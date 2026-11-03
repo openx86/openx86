@@ -27,6 +27,10 @@ module exception_interrupt_unit (
     input  logic         i_has_error_code,
     input  logic [31: 0] i_error_code,
     input  logic         i_external_intr,
+    // PM→RM 远跳/分支的 IP reload 脉冲期间不接受外部中断：此时 i_current_eip/cs
+    // 是过渡态（曾锁存 0/0 进中断帧，IRET 弹回 0:0 跑飞）。IRQ 由 PIC 保持电平，
+    // 推迟一拍无损失。
+    input  logic         i_reload_in_flight,
     input  logic         i_nmi,
     input  logic         i_if_flag,
     input  logic         i_software_int_valid,
@@ -136,7 +140,7 @@ module exception_interrupt_unit (
 
     assign pending_intr = i_exception_valid |
                           i_nmi |
-                          (i_external_intr & i_if_flag) |
+                          (i_external_intr & i_if_flag & ~i_reload_in_flight) |
                           i_software_int_valid;
 
     assign pending_iret = i_iret_valid & ~pending_intr;
@@ -152,7 +156,7 @@ module exception_interrupt_unit (
             pending_error_code = i_error_code;
         end else if (i_nmi) begin
             pending_vector = 8'h02;
-        end else if (i_external_intr & i_if_flag) begin
+        end else if (i_external_intr & i_if_flag & ~i_reload_in_flight) begin
             pending_vector   = 8'h20;
             pending_external = 1'b1;
         end else if (i_software_int_valid) begin
@@ -214,7 +218,8 @@ module exception_interrupt_unit (
                         // Soft INT: push next EIP from EXU. Faults/NMI/IRQ: faulting EIP.
                         latched_eip         <= (!pending_iret && i_software_int_valid &&
                                                 !i_exception_valid && !i_nmi &&
-                                                !(i_external_intr & i_if_flag)) ?
+                                                !(i_external_intr & i_if_flag &
+                                                  ~i_reload_in_flight)) ?
                                                i_software_int_eip : i_current_eip;
                         latched_cs          <= i_current_cs_selector;
                         latched_ss          <= i_current_ss_selector;

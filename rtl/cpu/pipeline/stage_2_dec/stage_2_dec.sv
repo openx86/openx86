@@ -130,6 +130,7 @@ module stage_2_dec (
     output logic                o_opcode_lar,
     output logic                o_opcode_lds,
     output logic                o_opcode_lea,
+    output logic                o_opcode_enter,
     output logic                o_opcode_leave,
     output logic                o_opcode_les,
     output logic                o_opcode_lfs,
@@ -455,6 +456,7 @@ module stage_2_dec (
     logic                     opcode_lar;
     logic                     opcode_lds;
     logic                     opcode_lea;
+    logic                     opcode_enter;
     logic                     opcode_leave;
     logic                     opcode_les;
     logic                     opcode_lfs;
@@ -625,6 +627,7 @@ module stage_2_dec (
     logic                     operand_index_reg_valid;
     logic [ 2: 0]             operand_index_reg_index;
     logic [ 2: 0]             operand_rm;
+    logic                     operand_modrm_present;
     logic                     operand_field_gpr_valid;
     logic [ 2: 0]             operand_field_gpr_index;
     logic [ 2: 0]             operand_seg_reg_index_addr;
@@ -905,6 +908,7 @@ module stage_2_dec (
     assign o_opcode_lar                = opcode_lar;
     assign o_opcode_lds                = opcode_lds;
     assign o_opcode_lea                = opcode_lea;
+    assign o_opcode_enter              = opcode_enter;
     assign o_opcode_leave              = opcode_leave;
     assign o_opcode_les                = opcode_les;
     assign o_opcode_lfs                = opcode_lfs;
@@ -1054,11 +1058,18 @@ module stage_2_dec (
     assign o_dec_displacement          = operand_disp_value;
     assign o_dec_immediate             = operand_imm_value;
     // mod=11: r/m encodes a GPR; opcode forms (B8+r etc.) use field gpr.
-    assign o_dec_base_reg_is_present   = operand_base_reg_valid | (operand_mod == 2'b11) |
+    // EA base（mod!=11 的内存形式）优先于 reg 字段——ADD/AND/TEST 等的
+    // field_gpr_valid 会把 ModRM.reg 误当 AGU 基址（寄存器操作数走 i_eee）。
+    // mod/rm/base 在无 ModRM 指令上全是残值，必须用 modrm_present 门控。
+    assign o_dec_base_reg_is_present   = (operand_modrm_present & operand_base_reg_valid) |
+                                         (operand_modrm_present & (operand_mod == 2'b11)) |
                                          operand_field_gpr_valid;
-    assign o_dec_base_reg_index        = operand_field_gpr_valid ? operand_field_gpr_index :
-                                         (operand_mod == 2'b11) ? operand_rm
-                                                               : operand_base_reg_index;
+    assign o_dec_base_reg_index        = (operand_modrm_present & operand_base_reg_valid) ?
+                                         operand_base_reg_index :
+                                         (operand_modrm_present & (operand_mod == 2'b11)) ?
+                                         operand_rm :
+                                         operand_field_gpr_valid ? operand_field_gpr_index :
+                                         operand_base_reg_index;
     assign o_dec_index_reg_is_present  = operand_index_reg_valid;
     assign o_dec_index_reg_index       = operand_index_reg_index;
     // Segment override prefix (2E/36/...) wins over ModRM default DS/SS.
@@ -1205,6 +1216,7 @@ module stage_2_dec (
         .o_opcode_x86_LAR_load_access_rights_byte        (opcode_lar),
         .o_opcode_x86_LDS_load_pointer_to_DS              (opcode_lds),
         .o_opcode_x86_LEA_load_effective_adddress_to_reg (opcode_lea),
+        .o_opcode_x86_ENTER_enter_procedure              (opcode_enter),
         .o_opcode_x86_LEAVE_high_level_procedure_exit    (opcode_leave),
         .o_opcode_x86_LES_load_pointer_to_ES              (opcode_les),
         .o_opcode_x86_LFS_load_pointer_to_FS              (opcode_lfs),
@@ -1525,7 +1537,7 @@ module stage_2_dec (
         .o_s_valid                   (),
         .o_s                         (),
         .o_eee                       (operand_eee),
-        .o_modrm_present             (),
+        .o_modrm_present             (operand_modrm_present),
         .o_mod                       (operand_mod),
         .o_rm                        (operand_rm),
         .o_imm_size_full             (),
@@ -1617,6 +1629,7 @@ module stage_2_dec (
         .i_opcode_x86_DEC_reg_mem                       (opcode_dec_reg_mem),
         .i_opcode_x86_DEC_reg                           (opcode_dec_reg),
         .i_opcode_x86_DIV_acc_by_reg_mem                (opcode_div),
+        .i_opcode_x86_ENTER_enter_procedure             (opcode_enter),
         .i_opcode_x86_HLT_halt                          (opcode_hlt),
         .i_opcode_x86_IDIV_acc_by_reg_mem               (opcode_idiv),
         .i_opcode_x86_IMUL_acc_with_reg_mem             (opcode_imul_acc),

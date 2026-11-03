@@ -49,6 +49,11 @@ module chip_mc146818_rtc #(
     output logic         o_rtc_irq,
 
     // =========================
+    // NMI mask (0x70 bit7: 0=NMI enabled, 1=masked)
+    // =========================
+    output logic         o_nmi_mask,
+
+    // =========================
     // clock and reset
     // =========================
     input  logic         clk,
@@ -391,6 +396,8 @@ module chip_mc146818_rtc #(
     end
 
     assign o_rtc_irq = reg_c_irqf;
+    // 0x70 写入的 bit7 存于 index_reg[7]（0=NMI 允许），供总线控制器路由 CPU NMI
+    assign o_nmi_mask = index_reg[7];
 
     // CMOS 写、日历推进、UIP、PIE/AIE/UIE 与读 C 清标志。
     always_ff @(posedge clk or negedge rstn_i) begin

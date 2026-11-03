@@ -28,7 +28,7 @@
 
 **Ports:** all `logic`; `i_`/`o_`/`b_`; PHY: `{dir}_{module}_phy_{name}`; last ports always `clk`, `rst_n` (exact names); bus widths `[31: 0]` style (spaces around `:`); align columns (dir, logic, width, name); one port/connection per line; port connections must use `.port_name (signal)` format with space before `(` and align `(` brackets vertically **within the same module instantiation**.
 
-**Internals:** `logic` only (no `wire`/`reg`); FSM `typedef enum logic [...]`; same-name continuous drive → single `logic x = expr;` (no split `assign`).
+**Internals:** `logic` only (no `wire`/`reg`); FSM `typedef enum logic [...]`; continuous drive → declare the signal, then a single `assign x = expr;` per driven signal (no split assigns). Declaration-assignment `logic x = expr;` is a **one-time initializer** under IEEE 1800 / Verilator, not a continuous driver — never use it for combinational logic.
 
 **Alignment:**
 
@@ -55,6 +55,18 @@
 **TB:** under `tb/`; path/name mirrors `rtl/` + `_tb.sv` suffix; each RTL module should have a TB; non-synth constructs only in `tb/`. Testbench file naming must be `{module_name}_tb.sv` where `module_name` exactly matches the RTL module name. The directory structure in `tb/` must mirror the directory structure in `rtl/` exactly.
 
 **Quality:** lint + TB regressions + no meaningful new synth warnings; assertions for invariants; deterministic TB reset/startup.
+
+**WSL verification (Windows host):** all lint/simulation runs execute inside WSL — never in Git Bash/PowerShell and never with a native Windows toolchain.
+
+- Invoke from Windows as `wsl.exe -e bash -lc "cd /mnt/d/GitHub/openx86/openx86 && <cmd>"`; inside WSL the repo lives at `/mnt/d/GitHub/openx86/openx86`. Long runs go to background.
+- Toolchain: Verilator 5.x (`verilator --version` — CI pins v5.046; Ubuntu apt builds acceptable locally) plus `python3`, `make`, `g++`. If missing: `sudo apt-get install verilator build-essential python3`.
+- Lint: `./scripts/verilator_lint.sh` — globs all `rtl/**/*.sv` itself (packages first), so new RTL files need no registration.
+- Single TB: `./scripts/sim_tb_verilator.sh --tb tb/<path>/<name>_tb.sv [--top MODULE] [-- +PLUSARGS...]`; plusargs after `--` or via `VERILATOR_TB_EXTRA_ARGS`.
+- Regression: `./scripts/test_cpu.sh` iterates `sim/filelists/ci_verilator_tbs.txt` — every new TB must be registered there before running the regression.
+- SoC-level TBs (`seabios_post_tb`, `dos_boot_tb`, `win95_boot_tb`) require artifacts first: `./scripts/fetch_build_seabios.sh`, `python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin`, `./scripts/fetch_freedos_img.sh`.
+- Pass/fail contract: the TB must print a line starting with `PASS` (`$display("<name>_tb PASS")` + `$finish`); any `FAIL`, `%Fatal`, or `Assertion failed` in the log fails the run (the runner greps `sim.log`).
+- TB bus strobes/decodes must be continuous assignments (`assign cs_n = ...;`), never declaration-assignments (see Internals rule) — a declaration-initialized strobe is stuck at its time-0 value and silently kills the TB.
+- Shell scripts edited from Windows must keep LF line endings (see Shell scripts rule) before being run in WSL.
 
 **Shell scripts (`*.sh`):** Unix line endings only (LF), not Windows CRLF. Normalize before commit so scripts run correctly on Linux/macOS and in CI.
 

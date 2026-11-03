@@ -41,6 +41,39 @@ module dos_boot_tb;
     bit           cp1_done;
     bit           cp2_done;
     bit           cp3_done;
+    bit           ifu_trace;
+    logic [15: 0] cschg_probe_r;
+    logic [15: 0] itrace_cs;
+    logic [31: 0] w2480_r;
+    // IRET 弹栈调查：F000:0xF065 的 IRET 前后 dump SS:SP 与栈顶
+    logic        iret_probe_done;
+    function automatic logic [31: 0] f_ss_base(input logic [63: 0] d);
+        f_ss_base = {d[31: 24], d[7: 0], d[63: 48]};
+    endfunction
+    always @(posedge clk) begin
+        if (rst_n && itrace && !iret_probe_done &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1] == 16'hF000) &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip[15: 0] == 16'hF065)) begin
+            iret_probe_done <= 1'b1;
+            begin
+                logic [31: 0] ssb;
+                logic [31: 0] sp;
+                logic [31: 0] la;
+                ssb = f_ss_base(dut.u_cpu.cpu_core_0.u_rf_seg_ss.o_descriptor);
+                sp  = dut.u_cpu.cpu_core_0.u_rf_gpr_esp.register;
+                la  = ssb + (sp & 32'h0000_FFFF);
+                $display("IRETP t=%0t ss=%04h ssbase=%08h sp=%08h la=%08h",
+                         $time, dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[2],
+                         ssb, sp, la);
+                $display("IRETP dword[la&~3]=%08h [ +4]=%08h [ +8]=%08h",
+                         dut.u_sdram.behav_mem[(la & 32'hFFFF_FFFC) >> 2],
+                         dut.u_sdram.behav_mem[((la & 32'hFFFF_FFFC) >> 2) + 1],
+                         dut.u_sdram.behav_mem[((la & 32'hFFFF_FFFC) >> 2) + 2]);
+            end
+        end
+    end
+    bit           itrace_cs_en;
+    bit           itrace;
     bit           pe_seen_clear;
     bit           reloc_replanted;
     bit           bootwin_early_logged;
@@ -94,6 +127,16 @@ module dos_boot_tb;
         .o_sdram_dqm       ( ),
         .io_sdram_dq       (sdram_dq)
     );
+
+    // 文件探测：Verilator 5.046 codegen 在 if 条件里直接展开 $fopen 会生成
+    // 非法 C++（"rb"s; 残尾分号），且泄漏句柄——先赋值再判断。
+    function automatic int tb_file_open_ro(input string path);
+        integer fh;
+        fh = $fopen(path, "rb");
+        if (fh != 0)
+            $fclose(fh);
+        return fh;
+    endfunction
 
     task automatic tb_load_bin_to_bios(input string path);
         integer fh, n;
@@ -198,9 +241,9 @@ module dos_boot_tb;
                 dut.u_bios_24lc32.mem[i] = 8'hFF;
             if ($value$plusargs("SEABIOS_BIN=%s", p))
                 tb_load_bin_to_bios(p);
-            else if ($fopen("artifacts/seabios/dos_bios.bin", "rb") != 0)
+            else if (tb_file_open_ro("artifacts/seabios/dos_bios.bin") != 0)
                 tb_load_bin_to_bios("artifacts/seabios/dos_bios.bin");
-            else if ($fopen("artifacts/seabios/bios.bin", "rb") != 0)
+            else if (tb_file_open_ro("artifacts/seabios/bios.bin") != 0)
                 tb_load_bin_to_bios("artifacts/seabios/bios.bin");
             else
                 tb_apply_default_pc_bootstub();
@@ -211,7 +254,7 @@ module dos_boot_tb;
                 tb_load_bin_to_disk(p);
             else if ($value$plusargs("DISK_BIN=%s", p))
                 tb_load_bin_to_disk(p);
-            else if ($fopen("artifacts/freedos/disk.img", "rb") != 0)
+            else if (tb_file_open_ro("artifacts/freedos/disk.img") != 0)
                 tb_load_bin_to_disk("artifacts/freedos/disk.img");
         end
         // D=0x20 I=0x17 R=0x13 Enter=0x1C (set-1 make); F0 xx break omitted for simplicity
@@ -437,9 +480,53 @@ module dos_boot_tb;
     endtask
 
     // Word stores to IVT share a dword; plant full vectors in one write each.
+    // INT10 teletype stub：硬件服务桩（SeaBIOS 原版 entry_10=iretw 空桩，无 VGA ROM
+    // 时 guest 输出全被吞）。种到 BIOS ROM 零洞 PA 0xF1900（file 0x19000，经 PAM
+    // shadow 生效）——0x9200 是 SeaBIOS 的 RAM 变量区（实测被其 0/byte0 写清掉）。
+    task automatic tb_plant_int10_stub();
+        dut.u_bios_24lc32.shadow_mem[18'h19000] = 8'h50;
+        dut.u_bios_24lc32.shadow_mem[18'h19001] = 8'h52;
+        dut.u_bios_24lc32.shadow_mem[18'h19002] = 8'h80;
+        dut.u_bios_24lc32.shadow_mem[18'h19003] = 8'hFC;
+        dut.u_bios_24lc32.shadow_mem[18'h19004] = 8'h0E;
+        dut.u_bios_24lc32.shadow_mem[18'h19005] = 8'h75;
+        dut.u_bios_24lc32.shadow_mem[18'h19006] = 8'h04;
+        dut.u_bios_24lc32.shadow_mem[18'h19007] = 8'hBA;
+        dut.u_bios_24lc32.shadow_mem[18'h19008] = 8'hF8;
+        dut.u_bios_24lc32.shadow_mem[18'h19009] = 8'h03;
+        dut.u_bios_24lc32.shadow_mem[18'h1900A] = 8'hEE;
+        dut.u_bios_24lc32.shadow_mem[18'h1900B] = 8'h5A;
+        dut.u_bios_24lc32.shadow_mem[18'h1900C] = 8'h58;
+        dut.u_bios_24lc32.shadow_mem[18'h1900D] = 8'hCF;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 0] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 1] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 2] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 3] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 4] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 5] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 6] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 7] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 8] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 9] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 10] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 11] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 12] = 1'b1;
+        dut.u_bios_24lc32.shadow_valid[18'h19000 + 13] = 1'b1;
+        // IVT[0x10] = F000:1900
+        dut.u_sdram.behav_mem[32'h40 >> 2] = 32'hF000_1900;
+    endtask
+
     task automatic tb_plant_ivt_bios_handlers();
-        // INT10 @ 0x40: F000:E400
-        dut.u_sdram.behav_mem[32'h40 >> 2] = 32'hF000_E400;
+        // INT10 teletype stub @ 0000:9200（补丁 SeaBIOS 的 entry_10 是 iretw 空桩，
+        // FreeDOS 输出全被吞；TB 直接种 13 字节 AH=0Eh→COM1 桩并重定向 IVT[0x10]）
+        // 50 52 80 FC 0E 75 04 BA F8 03 EE 5A 58 CF（push ax/dx; cmp ah,0E;
+        // jne +4→pop dx（只跳过 out）; mov dx,3F8; out dx,al; pop dx/ax; iret）
+        dut.u_sdram.behav_mem[32'h9200 >> 2] = 32'hFC80_5250;
+        dut.u_sdram.behav_mem[32'h9204 >> 2] = 32'hBA04_750E;
+        dut.u_sdram.behav_mem[32'h9208 >> 2] = 32'h5AEE_03F8;
+        dut.u_sdram.behav_mem[32'h920C >> 2] = 32'h9090_CF58;
+        // INT10 @ 0x40: 0000:9200
+        dut.u_sdram.behav_mem[32'h40 >> 2] = 32'h0000_9200;
         // INT13 @ 0x4C: F000:E500 — spans 0x4C..0x4F
         dut.u_sdram.behav_mem[32'h4C >> 2] = 32'hF000_E500;
         // INT16 @ 0x58: F000:E600
@@ -481,6 +568,165 @@ module dos_boot_tb;
         end
     end
 
+    // 取指级追踪（+ITRACE；eip_lo/eip_hi 窗口过滤）
+    int unsigned itrace_lo, itrace_hi;
+    initial begin
+        itrace    = $test$plusargs("ITRACE");
+        itrace_lo = 32'h0000_0000;
+        itrace_hi = 32'hFFFF_FFFF;
+        void'($value$plusargs("ITRACE_LO=%d", itrace_lo));
+        void'($value$plusargs("ITRACE_HI=%d", itrace_hi));
+    end
+    logic [15: 0] itrace_cs_r;
+    always @(posedge clk) begin
+        if (rst_n && itrace &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1] == 16'h0000) &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip[15: 0] >= 16'h9200) &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip[15: 0] <= 16'h9210) &&
+            dut.u_cpu.cpu_core_0.u_pipeline.u_dec_uop.o_uop_valid)
+            $display("STB  t=%0t eip=%04h esp=%08h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip[15: 0],
+                     dut.u_cpu.cpu_core_0.u_pipeline.i_gpr_esp);
+        if (rst_n && itrace &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1] == 16'h0F75) &&
+            (cschg_probe_r != 16'h0F75)) begin
+            cschg_probe_r <= 16'h0F75;
+            $display("RELOC t=%0t sdram[F750]=%08h %08h sdram[7C00]=%08h %08h",
+                     $time, dut.u_sdram.behav_mem[32'hF750 >> 2],
+                     dut.u_sdram.behav_mem[32'hF754 >> 2],
+                     dut.u_sdram.behav_mem[32'h7C00 >> 2],
+                     dut.u_sdram.behav_mem[32'h7C04 >> 2]);
+        end else if (~rst_n) begin
+            cschg_probe_r <= 16'h0;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (rst_n && itrace &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1] != itrace_cs_r)) begin
+            itrace_cs_r <= dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1];
+            $display("CSCHG t=%0t cs=%04h->%04h eip=%08h desc=%016h",
+                     $time, itrace_cs_r,
+                     dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                     dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_descriptor);
+        end
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.exc_valid)
+            $display("EXC t=%0t cs=%04h eip=%08h vec=%0d",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                     dut.u_cpu.cpu_core_0.u_pipeline.exc_vector);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_valid &&
+            dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_we &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr[19: 16] >= 4'hE))
+            $display("ROMW t=%0t cs=%04h eip=%08h pa=%08h wd=%08h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                     dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr,
+                     dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_wdata);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_valid &&
+            dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_we &&
+            dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr[31: 20] == 12'h000 &&
+            ((dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr[11: 0] >= 12'hB80 &&
+              dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr[11: 0] <= 12'hBA0) ||
+             (dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr >= 32'h0002_7980 &&
+              dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr <= 32'h0002_79B0)))
+            $display("STKW t=%0t pa=%08h wd=%08h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_addr,
+                     dut.u_cpu.cpu_core_0.u_pipeline.pipe_mem_wdata);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_mem_valid)
+            $display("EIUP t=%0t pa=%08h sz=%0d we=%b wd=%08h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_mem_address,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_mem_size,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_mem_write_enable,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_mem_write_data);
+        if (rst_n && itrace &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_mem_valid == 1'b0)) begin
+            if ((c % 1000) == 0)
+                $display("IVT40 t=%0t ivt10=%08h ivt13=%08h",
+                         $time, dut.u_sdram.behav_mem[32'h40 >> 2],
+                         dut.u_sdram.behav_mem[32'h4C >> 2]);
+        end
+        if (rst_n && itrace &&
+            dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.state == dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.EIU_IDLE &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.pending_intr |
+             dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.pending_iret))
+            $display("EIUA t=%0t vec=%02d ext=%b iret=%b cur_eip=%08h cur_cs=%04h cur_esp=%08h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.pending_vector,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.pending_external,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.pending_iret,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.i_current_eip,
+                     dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.i_current_esp);
+        if (rst_n && itrace &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.state == 4'd14) &&
+            dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.o_done)
+            $display("IRETC t=%0t eip=%08h cs=%04h esp=%08h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.iret_eip_r,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.iret_cs_r,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.u_idu.esp_r);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_request)
+            $display("FISS t=%0t eip=%04h cnt=%0d next=%04h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r[15: 0],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fifo_count,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_eip_next[15: 0]);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction_ready_r)
+            $display("FPUSH t=%0t skip=%0d pb=%0d d0=%02h d1=%02h d2=%02h d3=%02h d4=%02h d5=%02h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_skip_r,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_push_bytes_r,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[0],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[2],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[3],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[4],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[5]);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_active_r &&
+            dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_code_phase &&
+            dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.i_code_ready)
+            $display("CAPT t=%0t wi=%0d rd=%08h buf0=%02h buf1=%02h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_word_idx_r,
+                     dut.u_cpu.cpu_core_0.u_pipeline.i_code_data_read,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[0],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.fetch_instruction[1]);
+        if (rst_n && itrace &&
+            (dut.u_sdram.behav_mem[32'h2480] != w2480_r)) begin
+            $display("W2480 t=%0t old=%08h new=%08h wdata=%08h be=%b we=%b off=%08h",
+                     $time, w2480_r, dut.u_sdram.behav_mem[32'h2480],
+                     dut.u_sdram.lat_wdata, dut.u_sdram.lat_be_n,
+                     dut.u_sdram.lat_we, dut.u_sdram.lat_addr_off);
+            w2480_r <= dut.u_sdram.behav_mem[32'h2480];
+        end
+        if (rst_n && itrace && dut.u_bios_24lc32.i_sys_bios_we)
+            $display("BIOSW t=%0t off=%05h wd=%08h",
+                     $time, dut.u_bios_24lc32.i_sys_bios_byte_off,
+                     dut.u_bios_24lc32.i_sys_bios_wdata);
+        if (rst_n && itrace && (c % 50000 == 0) && (c > 200000))
+            $display("EEMP t=%0t mem[1F060..]=%02h %02h %02h %02h %02h %02h %02h %02h",
+                     $time, dut.u_bios_24lc32.mem[18'h1F060],
+                     dut.u_bios_24lc32.mem[18'h1F061],
+                     dut.u_bios_24lc32.mem[18'h1F062],
+                     dut.u_bios_24lc32.mem[18'h1F063],
+                     dut.u_bios_24lc32.mem[18'h1F064],
+                     dut.u_bios_24lc32.mem[18'h1F065],
+                     dut.u_bios_24lc32.mem[18'h1F066],
+                     dut.u_bios_24lc32.mem[18'h1F067]);
+        if (rst_n && itrace && dut.u_cpu.cache_code_valid && dut.u_cpu.cache_code_ready)
+            $display("FCH  t=%0t pa=%08h rd=%08h",
+                     $time, dut.u_cpu.cpu_core_0.o_code_address,
+                     dut.u_cpu.cpu_core_0.i_code_data_read);
+        if (rst_n && itrace && dut.u_cpu.cpu_core_0.u_pipeline.u_dec_uop.o_uop_valid &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip >= itrace_lo) &&
+            (dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip <= itrace_hi) &&
+            (!itrace_cs_en ||
+             (dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1] == itrace_cs)))
+            $display("ITR t=%0t cs=%04h eip=%04h b=%02h %02h %02h",
+                     $time, dut.u_cpu.cpu_core_0.u_pipeline.i_segment_selector[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip[15: 0],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_instruction[0],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_instruction[1],
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_instruction[2]);
+    end
+
     initial begin
         $display("=== dos_boot_tb ===");
         uart_buf      = "";
@@ -513,6 +759,7 @@ module dos_boot_tb;
         // Survive any reset-side effects. Under REQUIRE_DOS=1 the guest must
         // self-draw; TB must not plant IVT/VGA/DIR assist text.
         #20;
+        tb_plant_int10_stub();
         if (require_dos == 0) begin
             tb_plant_boot_sector_from_disk();
             tb_plant_ivt_bios_handlers();
@@ -526,6 +773,9 @@ module dos_boot_tb;
             if ((require_dos != 0) && (c > 100000) && ((c % 500) == 0)) begin
                 dut.u_sdram.behav_mem[32'h0000_046C >> 2] =
                     dut.u_sdram.behav_mem[32'h0000_046C >> 2] + 32'd1;
+                // 注意：不得用 behav_mem 直写重种 IVT——直写绕过 cache 破坏
+                // 一致性（IDU gate 读会命中陈旧行）。IVT[0x10] 由补丁的 SeaBIOS
+                // PM 代码经 CPU 写入（binary patch 指向 F000:1900），cache 一致。
             end
             if (cp3_done && ~dir_injected && ((c % 2000) == 0)) begin
                 if (ps2_idx < 4) begin

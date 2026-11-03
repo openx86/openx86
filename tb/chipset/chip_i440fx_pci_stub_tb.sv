@@ -1,0 +1,191 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : chip_i440fx_pci_stub_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : chip_i440fx_pci_stub_tb module
+// ============================================================================
+
+// ============================================================================
+// chip_i440fx_pci_stub testbench：CF8 地址寄存器、CFC 数据窗口（VID/DID、
+// 类别码、Subsys ID、PAM0-6 回读）、host bridge 设备过滤与未映射行为
+// ============================================================================
+`timescale 1ns/1ps
+module chip_i440fx_pci_stub_tb;
+
+    // ============================================================
+    // test signals
+    // ============================================================
+    logic        clk = 0;
+    logic        rst_n;
+    logic        cs_n;
+    logic        rd_n;
+    logic        wr_n;
+    logic        addr_n;   // 0=CF8, 1=CFC
+    logic [31: 0] wdata;
+    logic [31: 0] rdata;
+
+    // ============================================================
+    // internal signals
+    // ============================================================
+    int fail_cnt;
+
+    // ============================================================
+    // DUT instantiation
+    // ============================================================
+    chip_i440fx_pci_stub dut (
+        .clk     ( clk ),
+        .rst_n   ( rst_n ),
+        .i_cs_n  ( cs_n ),
+        .i_rd_n  ( rd_n ),
+        .i_wr_n  ( wr_n ),
+        .i_addr_n ( addr_n ),
+        .i_d     ( wdata ),
+        .o_d     ( rdata )
+    );
+
+    // ============================================================
+    // clock generation
+    // ============================================================
+    always #5 clk = ~clk;
+
+    // ============================================================
+    // tasks
+    // ============================================================
+    task automatic wr_cfg(input logic sel_addr, input logic [31: 0] d);
+        @(posedge clk);
+        cs_n   = 0;
+        wr_n   = 0;
+        addr_n = sel_addr;
+        wdata  = d;
+        @(posedge clk);
+        cs_n   = 1;
+        wr_n   = 1;
+        @(posedge clk);
+    endtask
+
+    task automatic rd_cfg(input logic sel_addr, output logic [31: 0] d);
+        @(posedge clk);
+        cs_n   = 0;
+        rd_n   = 0;
+        addr_n = sel_addr;
+        @(posedge clk);
+        @(negedge clk);
+        d = rdata;
+        cs_n = 1;
+        rd_n = 1;
+        @(posedge clk);
+    endtask
+
+    task automatic check(input logic cond, input string msg);
+        if (!cond) begin
+            fail_cnt++;
+            $error("FAIL: %s", msg);
+        end else begin
+            $display("PASS: %s", msg);
+        end
+    endtask
+
+    task automatic check_eq(input logic [31: 0] got, input logic [31: 0] exp, input string msg);
+        if (got !== exp) begin
+            fail_cnt++;
+            $error("FAIL: %s got=%h exp=%h", msg, got, exp);
+        end else begin
+            $display("PASS: %s", msg);
+        end
+    endtask
+
+    // ============================================================
+    // test procedure
+    // ============================================================
+    initial begin : main_test
+        logic [31: 0] v;
+        rst_n = 0;
+        cs_n  = 1;
+        rd_n  = 1;
+        wr_n  = 1;
+        addr_n = 0;
+        wdata = 32'h0;
+        repeat (3) @(posedge clk);
+        rst_n = 1;
+        repeat (2) @(posedge clk);
+
+        // 复位默认 cfg_addr = 0：CFC 读 host_sel=0 → 0xFFFFFFFF
+        rd_cfg(1, v);
+        check_eq(v, 32'hFFFF_FFFF, "reset: CFC read with addr[31]=0 returns 0xFFFFFFFF");
+
+        // CF8 地址寄存器写读回
+        wr_cfg(0, 32'h8000_0000);
+        rd_cfg(0, v);
+        check_eq(v, 32'h8000_0000, "CF8 address register readback");
+
+        // host bridge VID/DID
+        rd_cfg(1, v);
+        check_eq(v, 32'h1237_8086, "VID/DID = 8086:1237 (i440FX)");
+
+        // 类别码（host bridge 0600h）
+        wr_cfg(0, 32'h8000_0008);
+        rd_cfg(1, v);
+        check_eq(v, 32'h0600_0000, "class code 060000 host bridge");
+
+        // Header type（byte2 = 00h）
+        wr_cfg(0, 32'h8000_000C);
+        rd_cfg(1, v);
+        check_eq(v, 32'h0000_0000, "header type 00h");
+
+        // Subsystem ID（QEMU i440FX: 1AF4:1100）
+        wr_cfg(0, 32'h8000_002C);
+        rd_cfg(1, v);
+        check_eq(v, 32'h1100_1AF4, "subsystem VID/DID = 1AF4:1100");
+
+        // PAM0-2 复位默认（PAM0=0x10, PAM1/2=0x11）
+        wr_cfg(0, 32'h8000_0058);
+        rd_cfg(1, v);
+        check_eq(v, 32'h1111_1000, "PAM0-2 reset defaults");
+
+        // PAM3-6 复位默认（全 0x11）
+        wr_cfg(0, 32'h8000_005C);
+        rd_cfg(1, v);
+        check_eq(v, 32'h1111_1111, "PAM3-6 reset defaults");
+
+        // PAM 写回读（0x58: byte1=PAM0, byte2=PAM1, byte3=PAM2）
+        wr_cfg(0, 32'h8000_0058);
+        wr_cfg(1, 32'h3322_1100);
+        rd_cfg(1, v);
+        check_eq(v, 32'h3322_1100, "PAM0-2 write/readback");
+
+        // 0x5C: byte0=PAM3 .. byte3=PAM6
+        wr_cfg(0, 32'h8000_005C);
+        wr_cfg(1, 32'h0403_0201);
+        rd_cfg(1, v);
+        check_eq(v, 32'h0403_0201, "PAM3-6 write/readback");
+
+        // 未映射偏移读 0x0000_0000（QEMU i440FX 行为）
+        wr_cfg(0, 32'h8000_0010);
+        rd_cfg(1, v);
+        check_eq(v, 32'h0000_0000, "unmapped offset reads 0x00000000");
+
+        // 非 host bridge 设备（dev1）不响应
+        wr_cfg(0, 32'h8000_0800);
+        rd_cfg(1, v);
+        check_eq(v, 32'hFFFF_FFFF, "dev1 config space returns 0xFFFFFFFF");
+
+        if (fail_cnt != 0)
+            $fatal(1, "chip_i440fx_pci_stub_tb FAIL: %0d checks failed", fail_cnt);
+        $display("chip_i440fx_pci_stub_tb PASS");
+        $finish;
+    end
+
+endmodule

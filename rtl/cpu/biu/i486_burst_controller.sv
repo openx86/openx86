@@ -169,7 +169,10 @@ module i486_burst_controller (
                         latched_size  <= i_req_size;
                         latched_wdata <= wdata_lanes;
                         o_address     <= i_req_address;
-                        o_be_n        <= be_n_calc;
+                        // 读方向 BE 全使能：总线读返回完整 dword，宽度由请求方
+                        // lane 提取；若把写方向的 BE 用于读，SDRAM/ROM 会把未使能
+                        // 字节读成 0（INT10 桩/IVT 首字节曾读成 0x00 → 解码错位）。
+                        o_be_n        <= i_req_write ? be_n_calc : 4'h0;
                         o_wr_n        <= ~i_req_write;
                         o_dc_n        <= i_req_code ? 1'b1 : 1'b0;
                         o_mio_n       <= i_req_io ? 1'b1 : 1'b0;

@@ -134,6 +134,9 @@ module openx86_soc_top #(
     logic        sdram_phy_clk, sdram_phy_cke;
 
     logic        pic_intr;       // 主 PIC INTR → CPU
+    logic        nmi_cpu;        // NMI → CPU（0x70 bit7 屏蔽，外部源当前无）
+    logic        pc_speaker;     // 扬声器输出（PIT T2 OUT & 0x61 bit1）
+    logic        fast_reset;     // 0x92 bit0 fast reset（锁存电平，暂不接 CPU 复位）
 
     logic        cpu_ads_n;
     logic [31: 0] cpu_address;
@@ -165,7 +168,7 @@ module openx86_soc_top #(
         .i_hold     (cpu_hold),
         .o_hlda     (cpu_hlda),
         .i_intr     (pic_intr),
-        .i_nmi      (1'b0),
+        .i_nmi      (nmi_cpu),
         .o_ferr_n   (cpu_ferr_n),
         .clk        (clk),
         .rst_n      (rst_n)
@@ -287,6 +290,10 @@ module openx86_soc_top #(
         .o_sdio_dat_oe     (b_sd_dat_oe),
         .i_sdio_dat_i      (b_nat_dat_i),
         .o_pic_intr         (pic_intr),
+        .i_nmi_ext          (1'b0),
+        .o_nmi              (nmi_cpu),
+        .o_speaker          (pc_speaker),
+        .o_fast_reset       (fast_reset),
         .clk                (clk),
         .rst_n              (rst_n)
     );

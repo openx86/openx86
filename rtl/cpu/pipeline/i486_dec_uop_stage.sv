@@ -139,6 +139,7 @@ module i486_dec_uop_stage (
     logic              w_opcode_lar;
     logic              w_opcode_lds;
     logic              w_opcode_lea;
+    logic              w_opcode_enter;
     logic              w_opcode_leave;
     logic              w_opcode_les;
     logic              w_opcode_lfs;
@@ -401,6 +402,7 @@ module i486_dec_uop_stage (
         .o_opcode_lar                               (w_opcode_lar),
         .o_opcode_lds                               (w_opcode_lds),
         .o_opcode_lea                               (w_opcode_lea),
+        .o_opcode_enter                             (w_opcode_enter),
         .o_opcode_leave                             (w_opcode_leave),
         .o_opcode_les                               (w_opcode_les),
         .o_opcode_lfs                               (w_opcode_lfs),
@@ -647,6 +649,7 @@ module i486_dec_uop_stage (
         .i_opcode_lar                               (w_opcode_lar),
         .i_opcode_lds                               (w_opcode_lds),
         .i_opcode_lea                               (w_opcode_lea),
+        .i_opcode_enter                             (w_opcode_enter),
         .i_opcode_leave                             (w_opcode_leave),
         .i_opcode_les                               (w_opcode_les),
         .i_opcode_lfs                               (w_opcode_lfs),

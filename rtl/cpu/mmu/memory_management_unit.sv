@@ -31,6 +31,7 @@ module memory_management_unit #(
     // address translation context (segment + paging inputs)
     // =========================
     input  logic          i_protected_mode,
+    input  logic          i_virtual_8086_mode,
     input  logic [ 5: 0][15: 0] i_segment_selector,
     input  logic [ 5: 0][63: 0] i_segment_descriptor,
     input  logic [ 1: 0]        i_current_privilege_level,
@@ -79,6 +80,7 @@ module memory_management_unit #(
         .read_from_fetch (read_from_fetch)
     ) segmentation_unit (
         .i_protected_mode           (i_protected_mode),
+        .i_virtual_8086_mode        (i_virtual_8086_mode),
         .i_segment_selector         (i_segment_selector),
         .i_segment_descriptor       (i_segment_descriptor),
         .i_current_privilege_level  (i_current_privilege_level),

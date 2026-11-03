@@ -44,6 +44,10 @@ module chip_pc_bios_eeprom (
     localparam int unsigned EEPROM_BYTES = 131072;
 
     logic [ 7: 0] mem [0:EEPROM_BYTES-1];
+    // PAM/shadow：romvar 写落影子 RAM，读按字节 valid 位选择——真机 E0000-FFFFF
+    // 在 PAM 使能下可写（ROM shadow），写不落 EEPROM 本体、代码流不被污染。
+    logic [ 7: 0] shadow_mem [0:EEPROM_BYTES-1];
+    logic [EEPROM_BYTES-1:0] shadow_valid;
     logic [16: 0] ext_a0;
     logic [16: 0] ext_a1;
     logic [16: 0] ext_a2;
@@ -62,19 +66,28 @@ module chip_pc_bios_eeprom (
         sys_a1 = i_sys_bios_byte_off + 17'd1;
         sys_a2 = i_sys_bios_byte_off + 17'd2;
         sys_a3 = i_sys_bios_byte_off + 17'd3;
-        o_ext_bios_rdata = {mem[ext_a3], mem[ext_a2], mem[ext_a1], mem[ext_a0]};
-        o_sys_bios_rdata = {mem[sys_a3], mem[sys_a2], mem[sys_a1], mem[sys_a0]};
+        o_ext_bios_rdata = {f_rom_byte(ext_a3), f_rom_byte(ext_a2),
+                            f_rom_byte(ext_a1), f_rom_byte(ext_a0)};
+        o_sys_bios_rdata = {f_rom_byte(sys_a3), f_rom_byte(sys_a2),
+                            f_rom_byte(sys_a1), f_rom_byte(sys_a0)};
     end
+
+    function automatic logic [7: 0] f_rom_byte (input logic [16: 0] a);
+        f_rom_byte = shadow_valid[a] ? shadow_mem[a] : mem[a];
+    endfunction
 
     // ROM contents are loaded by the testbench / bitstream. Do not use an
     // initial mem[] fill here — it races with TB $fread and can wipe SeaBIOS.
-    // Writes enabled for SeaBIOS shadow/PAM bring-up (HaveRunPost, reloc).
     always_ff @(posedge clk) begin
         if (rst_n && i_sys_bios_we) begin
-            mem[sys_a0] <= i_sys_bios_wdata[ 7: 0];
-            mem[sys_a1] <= i_sys_bios_wdata[15: 8];
-            mem[sys_a2] <= i_sys_bios_wdata[23:16];
-            mem[sys_a3] <= i_sys_bios_wdata[31:24];
+            shadow_mem[sys_a0] <= i_sys_bios_wdata[ 7: 0];
+            shadow_mem[sys_a1] <= i_sys_bios_wdata[15: 8];
+            shadow_mem[sys_a2] <= i_sys_bios_wdata[23:16];
+            shadow_mem[sys_a3] <= i_sys_bios_wdata[31:24];
+            shadow_valid[sys_a0] <= 1'b1;
+            shadow_valid[sys_a1] <= 1'b1;
+            shadow_valid[sys_a2] <= 1'b1;
+            shadow_valid[sys_a3] <= 1'b1;
         end
     end
 

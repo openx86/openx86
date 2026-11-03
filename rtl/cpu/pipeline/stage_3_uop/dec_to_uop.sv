@@ -108,6 +108,7 @@ module dec_to_uop (
     input  logic                i_opcode_lds,
     input  logic                i_opcode_lea,
     input  logic                i_opcode_leave,
+    input  logic                i_opcode_enter,
     input  logic                i_opcode_les,
     input  logic                i_opcode_lfs,
     input  logic                i_opcode_lgdt,
@@ -306,13 +307,56 @@ module dec_to_uop (
         endcase
     endfunction
 
-    // Default micro-op (NOP)
+    // 字节操作中 4-7 是 AH/CH/DH/BH；回父 GPR（EAX/ECX/EDX/EBX）
+    function automatic logic [ 2: 0] f_gpr_parent (
+        input logic [ 2: 0] idx,
+        input logic         is_byte
+    );
+        f_gpr_parent = (is_byte & idx[2]) ? {1'b0, idx[1: 0]} : idx;
+    endfunction
+
+    // 内存形式 ALU：src1=AGU base、src2=AGU index、src3=寄存器值操作数；
+    // immediate[8]=1 → r := r op r/m（load 方向），=0 → r/m := r/m op r（RMW store 方向）
+    function automatic micro_op_t f_alu_mem_form (
+        input micro_op_t    u,
+        input logic [ 2: 0] base_idx,
+        input logic         base_present,
+        input logic [ 2: 0] index_idx,
+        input logic         index_present,
+        input logic [ 1: 0] sib_scale,
+        input logic [ 2: 0] reg_parent,
+        input logic         reg_high,
+        input logic [31: 0] displacement,
+        input logic         load_dir
+    );
+        f_alu_mem_form                    = u;
+        f_alu_mem_form.uop_src1_reg       = base_present ? base_idx : 3'b0;
+        f_alu_mem_form.uop_agu_base       = base_present;
+        f_alu_mem_form.uop_src2_reg       = index_present ? index_idx : 3'b0;
+        f_alu_mem_form.uop_agu_index      = index_present;
+        f_alu_mem_form.uop_sib_scale      = index_present ? sib_scale : 2'b0;
+        f_alu_mem_form.uop_src3_reg       = reg_parent;
+        f_alu_mem_form.uop_reg_high       = reg_high;
+        f_alu_mem_form.uop_mem_access     = 1'b1;
+        f_alu_mem_form.uop_has_disp       = 1'b1;
+        f_alu_mem_form.uop_displacement   = displacement;
+        f_alu_mem_form.uop_immediate      = {23'h0, load_dir, 8'h0};
+        f_alu_mem_form.uop_dest_reg       = load_dir ? reg_parent : 3'b0;
+        f_alu_mem_form.uop_rm_high        = 1'b0;
+    endfunction
+
+    // 默认微码（NOP）
     micro_op_t uop_default;
+    logic      dec_is_byte_op;
+    assign dec_is_byte_op = (i_gpr_bit_width == `bit_width_gpr__8);
     assign uop_default = '{
         uop_opcode:      `UOP_NOP,
         uop_dest_reg:    3'b0,
         uop_src1_reg:    3'b0,
         uop_src2_reg:    3'b0,
+        uop_src3_reg:    3'b0,
+        uop_rm_high:     1'b0,
+        uop_reg_high:    1'b0,
         uop_immediate:   32'd0,
         uop_displacement: 32'd0,
         uop_tttn:        4'b0,
@@ -375,29 +419,35 @@ module dec_to_uop (
                 end
             end else if (i_opcode_mov_reg_to_reg_mem || i_opcode_mov_reg_mem_to_reg) begin
                 // 88/89: r/m <- r ; 8A/8B: r <- r/m. ModRM.reg is i_eee.
-                // Mem address base: SIB base, else 32-bit non-SIB base in index_*.
-                // Do not use field_gpr as dest for mem forms — that became MOV ESP,EAX
-                // when SIB base=ESP was treated as a GPR dest with src2=EAX default.
+                // Mem 形式：src1/src2 供 AGU，reg-store 数据走 src3。
                 uop_next.uop_opcode = `UOP_MOV;
                 if (i_dec_modrm_mod != 2'b11) begin
                     uop_next.uop_mem_access   = 1'b1;
                     uop_next.uop_is_store     = i_opcode_mov_reg_to_reg_mem;
                     uop_next.uop_has_disp     = 1'b1;
                     uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_agu_base     = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
-                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                               (i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0);
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
                     if (i_opcode_mov_reg_to_reg_mem) begin
-                        uop_next.uop_src2_reg = i_eee;
+                        uop_next.uop_src3_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                        uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                     end else begin
-                        uop_next.uop_dest_reg = i_eee;
+                        uop_next.uop_dest_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                        uop_next.uop_rm_high  = dec_is_byte_op & i_eee[2];
                     end
                 end else if (i_opcode_mov_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_dest_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_eee[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_dec_base_reg_index[2];
                 end
             end else if (i_opcode_mov_imm_to_reg_mem || i_opcode_mov_imm_to_reg) begin
                 // C6/C7: r/m <- imm ; B0+r / B8+r: reg <- imm
@@ -419,9 +469,9 @@ module dec_to_uop (
                              (i_gpr_bit_width == `bit_width_gpr__8) &&
                              i_dec_base_reg_is_present &&
                              i_dec_base_reg_index[2]) begin
-                    // B4–B7: MOV AH/CH/DH/BH, Ib — dest is EAX/ECX/EDX/EBX, eee[0]=high byte
+                    // B4–B7: MOV AH/CH/DH/BH, Ib — dest is EAX/ECX/EDX/EBX 高字节
                     uop_next.uop_dest_reg = {1'b0, i_dec_base_reg_index[1: 0]};
-                    uop_next.uop_eee      = {5'b0, 1'b1};
+                    uop_next.uop_rm_high  = 1'b1;
                 end else begin
                     uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 end
@@ -520,38 +570,28 @@ module dec_to_uop (
             end
 
             // Arithmetic instructions: ADD, ADC, SUB, SBB, INC, DEC, NEG, CMP
-            // Mem forms must not treat EA base/index as GPR dest (that wrote
-            // SI+EAX into a GPR — FreeDOS boot overlay ADD [BX+SI+disp],AH).
-            // src2 is also AGU index, so base+index mem ops need a 3rd RF read;
-            // RMW and dual-EA forms are NOP until full RMW exists.
+            // 内存形式统一经 f_alu_mem_form：src1/src2 供 AGU，src3 携带寄存器值，
+            // immediate[8] 标记 load 方向；mod=11 走 EXU dispatcher（带字节通道掩码）。
             else if (i_opcode_add_reg_to_reg_mem || i_opcode_add_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_ADD;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    if (i_opcode_add_reg_to_reg_mem ||
-                        (i_dec_base_reg_is_present && i_dec_index_reg_is_present)) begin
-                        uop_next.uop_opcode = `UOP_NOP;
-                    end else begin
-                        // r := r + r/m — single-base/index EA; load then WB dest=eee
-                        uop_next.uop_mem_access   = 1'b1;
-                        uop_next.uop_has_disp     = 1'b1;
-                        uop_next.uop_displacement = i_dec_displacement;
-                        uop_next.uop_agu_base     = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
-                        uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                                   (i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0);
-                        uop_next.uop_dest_reg     = i_eee;
-                        uop_next.uop_src2_reg     = i_eee;
-                    end
-                end else if (i_opcode_add_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_add_reg_mem_to_reg);
                 end
             end else if (i_opcode_add_imm_to_reg_mem || i_opcode_add_imm_to_acc) begin
-                // 81/83 /0, 05: r/m := r/m + imm (RMW — src1 must be dest)
+                // 81/83 /0, 05: r/m := r/m + imm (RMW)
                 uop_next.uop_opcode = `UOP_ADD;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
@@ -559,64 +599,78 @@ module dec_to_uop (
                     uop_next.uop_dest_reg = 3'd0;
                     uop_next.uop_src1_reg = 3'd0;
                 end else if (i_dec_modrm_mod == 2'b11) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
                 end else begin
                     uop_next.uop_mem_access   = 1'b1;
                     uop_next.uop_has_disp     = 1'b1;
                     uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_agu_base     = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
-                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                               (i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0);
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
                 end
             end else if (i_opcode_adc_reg_to_reg_mem || i_opcode_adc_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_ADC;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    uop_next.uop_opcode = `UOP_NOP;
-                end else if (i_opcode_adc_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_adc_reg_mem_to_reg);
                 end
             end else if (i_opcode_adc_imm_to_reg_mem || i_opcode_adc_imm_to_acc) begin
                 uop_next.uop_opcode = `UOP_ADC;
-                uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
-                if (i_opcode_adc_imm_to_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
+                if (i_opcode_adc_imm_to_acc) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_src1_reg = 3'd0;
+                end else if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                end else begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                end
             end else if (i_opcode_sub_reg_to_reg_mem || i_opcode_sub_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_SUB;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    if (i_opcode_sub_reg_to_reg_mem ||
-                        (i_dec_base_reg_is_present && i_dec_index_reg_is_present)) begin
-                        uop_next.uop_opcode = `UOP_NOP;
-                    end else begin
-                        uop_next.uop_mem_access   = 1'b1;
-                        uop_next.uop_has_disp     = 1'b1;
-                        uop_next.uop_displacement = i_dec_displacement;
-                        uop_next.uop_agu_base     = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
-                        uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                                   (i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0);
-                        uop_next.uop_dest_reg     = i_eee;
-                        uop_next.uop_src2_reg     = i_eee;
-                    end
-                end else if (i_opcode_sub_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_sub_reg_mem_to_reg);
                 end
             end else if (i_opcode_sub_imm_to_reg_mem || i_opcode_sub_imm_to_acc) begin
-                // 80/81/83 /5, 2D: r/m := r/m - imm (RMW for mem form)
+                // 80/81/83 /5, 2D: r/m := r/m - imm (RMW)
                 uop_next.uop_opcode = `UOP_SUB;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
@@ -624,84 +678,133 @@ module dec_to_uop (
                     uop_next.uop_dest_reg = 3'd0;
                     uop_next.uop_src1_reg = 3'd0;
                 end else if (i_dec_modrm_mod == 2'b11) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
                 end else begin
                     uop_next.uop_mem_access   = 1'b1;
                     uop_next.uop_has_disp     = 1'b1;
                     uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_agu_base     = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
-                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                               (i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0);
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
                 end
             end else if (i_opcode_sbb_reg_to_reg_mem || i_opcode_sbb_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_SBB;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    uop_next.uop_opcode = `UOP_NOP;
-                end else if (i_opcode_sbb_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_sbb_reg_mem_to_reg);
                 end
             end else if (i_opcode_sbb_imm_to_reg_mem || i_opcode_sbb_imm_to_acc) begin
                 uop_next.uop_opcode = `UOP_SBB;
-                uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
-                if (i_opcode_sbb_imm_to_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
+                if (i_opcode_sbb_imm_to_acc) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_src1_reg = 3'd0;
+                end else if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                end else begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                end
             end else if (i_opcode_inc_reg_mem || i_opcode_inc_reg) begin
+                // FE/FF /0: INC r/m — mem 形式 RMW
                 uop_next.uop_opcode = `UOP_INC;
-                if (i_opcode_inc_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
-                else begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                if (i_opcode_inc_reg_mem && (i_dec_modrm_mod != 2'b11)) begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                    uop_next.uop_dest_reg     = 3'b0;
+                    uop_next.uop_rm_high      = 1'b0;
                 end
             end else if (i_opcode_dec_reg_mem || i_opcode_dec_reg) begin
+                // FE/FF /1: DEC r/m — mem 形式 RMW
                 uop_next.uop_opcode = `UOP_DEC;
-                if (i_opcode_dec_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
-                else begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                if (i_opcode_dec_reg_mem && (i_dec_modrm_mod != 2'b11)) begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                    uop_next.uop_dest_reg     = 3'b0;
+                    uop_next.uop_rm_high      = 1'b0;
                 end
             end else if (i_opcode_neg) begin
+                // F6/F7 /3: NEG r/m — mem 形式 RMW
                 uop_next.uop_opcode = `UOP_NEG;
-                if (i_dec_modrm_mod != 2'b11)
-                    uop_next.uop_opcode = `UOP_NOP;
-                else begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                if (i_dec_modrm_mod != 2'b11) begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                    uop_next.uop_dest_reg     = 3'b0;
+                    uop_next.uop_rm_high      = 1'b0;
                 end
             end else if (i_opcode_cmp_mem_reg || i_opcode_cmp_reg_mem) begin
                 uop_next.uop_opcode = `UOP_CMP;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    if (i_dec_base_reg_is_present && i_dec_index_reg_is_present) begin
-                        uop_next.uop_opcode = `UOP_NOP;
-                    end else begin
-                        // CMP r/m,r or CMP r,r/m — load r/m then compare in EXU
-                        uop_next.uop_mem_access   = 1'b1;
-                        uop_next.uop_has_disp     = 1'b1;
-                        uop_next.uop_displacement = i_dec_displacement;
-                        uop_next.uop_agu_base     = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
-                        uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                                   (i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0);
-                        // EXU CMP mem: imm[8]=1 → CMP r,r/m (eee-mem); else mem-eee
-                        uop_next.uop_src2_reg     = i_eee;
-                        uop_next.uop_immediate    = {23'h0, i_opcode_cmp_reg_mem, 8'h0};
-                    end
-                end else if (i_opcode_cmp_mem_reg) begin
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    // CMP r/m,r or CMP r,r/m — load r/m then compare in EXU
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                    // EXU CMP mem: imm[8]=1 → CMP r,r/m (eee-mem); else mem-eee
+                    uop_next.uop_src3_reg     = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_reg_high     = dec_is_byte_op & i_eee[2];
+                    uop_next.uop_immediate    = {23'h0, i_opcode_cmp_reg_mem, 8'h0};
                 end
             end else if (i_opcode_cmp_imm_acc) begin
                 // CMP AL/AX/EAX, imm — always accumulator; never treat as mem.
@@ -730,6 +833,9 @@ module dec_to_uop (
                     uop_next.uop_eee      = 6'b0;
                 end
                 uop_next.uop_agu_base = i_dec_base_reg_is_present & (i_dec_modrm_mod != 2'b11);
+                uop_next.uop_agu_index = i_dec_index_reg_is_present & (i_dec_modrm_mod != 2'b11);
+                uop_next.uop_src2_reg = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                uop_next.uop_sib_scale = i_dec_sib_scale_factor;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
                 uop_next.uop_mem_access = (i_dec_modrm_mod != 2'b11);
@@ -740,94 +846,176 @@ module dec_to_uop (
             // Logic instructions: AND, OR, XOR, NOT, TEST
             else if (i_opcode_and_reg_to_reg_mem || i_opcode_and_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_AND;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    uop_next.uop_opcode = `UOP_NOP;
-                end else if (i_opcode_and_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_and_reg_mem_to_reg);
                 end
             end else if (i_opcode_and_imm_to_reg_mem || i_opcode_and_imm_to_acc) begin
                 uop_next.uop_opcode = `UOP_AND;
-                uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
-                if (i_opcode_and_imm_to_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
+                if (i_opcode_and_imm_to_acc) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_src1_reg = 3'd0;
+                end else if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                end else begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                end
             end else if (i_opcode_or_reg_to_reg_mem || i_opcode_or_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_OR;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    uop_next.uop_opcode = `UOP_NOP;
-                end else if (i_opcode_or_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_or_reg_mem_to_reg);
                 end
             end else if (i_opcode_or_imm_to_reg_mem || i_opcode_or_imm_to_acc) begin
                 uop_next.uop_opcode = `UOP_OR;
-                uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
-                if (i_opcode_or_imm_to_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
+                if (i_opcode_or_imm_to_acc) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_src1_reg = 3'd0;
+                end else if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                end else begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                end
             end else if (i_opcode_xor_reg_to_reg_mem || i_opcode_xor_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_XOR;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    uop_next.uop_opcode = `UOP_NOP;
-                end else if (i_opcode_xor_reg_to_reg_mem) begin
-                    uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
                 end else begin
-                    uop_next.uop_dest_reg = i_eee;
-                    uop_next.uop_src1_reg = i_eee;
-                    uop_next.uop_src2_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next = f_alu_mem_form(uop_next,
+                                              i_dec_base_reg_index, i_dec_base_reg_is_present,
+                                              i_dec_index_reg_index, i_dec_index_reg_is_present,
+                                              i_dec_sib_scale_factor,
+                                              f_gpr_parent(i_eee, dec_is_byte_op),
+                                              dec_is_byte_op & i_eee[2],
+                                              i_dec_displacement,
+                                              i_opcode_xor_reg_mem_to_reg);
                 end
             end else if (i_opcode_xor_imm_to_reg_mem || i_opcode_xor_imm_to_acc) begin
                 uop_next.uop_opcode = `UOP_XOR;
-                uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
-                if (i_opcode_xor_imm_to_reg_mem && (i_dec_modrm_mod != 2'b11))
-                    uop_next.uop_opcode = `UOP_NOP;
-            end else if (i_opcode_not) begin
-                uop_next.uop_opcode = `UOP_NOT;
-                uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-            end else if (i_opcode_test_reg_mem) begin
-                // 84/85: TEST r/m, r — ModRM.reg = i_eee, r/m = base when mod=11
-                uop_next.uop_opcode = `UOP_TEST;
-                if (i_dec_modrm_mod != 2'b11) begin
-                    uop_next.uop_mem_access = 1'b1;
-                    uop_next.uop_has_disp   = 1'b1;
-                    uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_src1_reg   = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_agu_base   = i_dec_base_reg_is_present;
-                    uop_next.uop_src2_reg   = i_eee;
+                if (i_opcode_xor_imm_to_acc) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_src1_reg = 3'd0;
+                end else if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
                 end else begin
-                    uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-                    uop_next.uop_src2_reg = i_eee;
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                end
+            end else if (i_opcode_not) begin
+                // F6/F7 /2: NOT r/m — mem 形式 RMW（无标志位）
+                uop_next.uop_opcode = `UOP_NOT;
+                uop_next.uop_dest_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                if (i_dec_modrm_mod != 2'b11) begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                    uop_next.uop_dest_reg     = 3'b0;
+                    uop_next.uop_rm_high      = 1'b0;
+                end
+            end else if (i_opcode_test_reg_mem) begin
+                // 84/85: TEST r/m, r — mem 形式先 load 再比较
+                uop_next.uop_opcode = `UOP_TEST;
+                if (i_dec_modrm_mod == 2'b11) begin
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                    uop_next.uop_reg_high = dec_is_byte_op & i_eee[2];
+                end else begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                    uop_next.uop_src3_reg     = f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_reg_high     = dec_is_byte_op & i_eee[2];
                 end
             end else if (i_opcode_test_imm_reg_mem || i_opcode_test_imm_acc) begin
                 uop_next.uop_opcode = `UOP_TEST;
-                uop_next.uop_src1_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
                 uop_next.uop_has_imm = 1'b1;
                 uop_next.uop_immediate = i_dec_immediate;
-                uop_next.uop_mem_access = i_opcode_test_imm_reg_mem & (i_dec_modrm_mod != 2'b11);
-                uop_next.uop_has_disp = uop_next.uop_mem_access;
-                uop_next.uop_displacement = i_dec_displacement;
-                uop_next.uop_agu_base = i_dec_base_reg_is_present & uop_next.uop_mem_access;
+                if (i_opcode_test_imm_acc || (i_dec_modrm_mod == 2'b11)) begin
+                    uop_next.uop_src1_reg = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+                    uop_next.uop_rm_high  = dec_is_byte_op & i_dec_base_reg_index[2];
+                end else begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+                    uop_next.uop_sib_scale    = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
+                end
             end
 
             // Shift/rotate RMW: src1 must be r/m (dest). Count is imm/1 or CL
@@ -1061,6 +1249,7 @@ module dec_to_uop (
                 uop_next.uop_opcode = `UOP_PUSH;
                 uop_next.uop_src2_reg = `index_reg_gpr_ESP;
                 uop_next.uop_dest_reg = `index_reg_gpr_ESP;
+                uop_next.uop_immediate = {24'h0, `UOP_TAG_PUSHA};
                 uop_next.uop_mem_size = i_dec_opsz_32 ? 2'b10 : 2'b01;
             end else if (i_opcode_pop_reg || i_opcode_pop_reg_mem) begin
                 uop_next.uop_opcode = `UOP_POP;
@@ -1075,6 +1264,7 @@ module dec_to_uop (
             end else if (i_opcode_popa) begin
                 uop_next.uop_opcode = `UOP_POP;
                 uop_next.uop_src1_reg = `index_reg_gpr_ESP;
+                uop_next.uop_immediate = {24'h0, `UOP_TAG_POPA};
                 uop_next.uop_mem_size = i_dec_opsz_32 ? 2'b10 : 2'b01;
             end
 
@@ -1306,9 +1496,11 @@ module dec_to_uop (
                 uop_next.uop_opcode = `UOP_SETCC;
                 uop_next.uop_dest_reg = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
             end else if (i_opcode_xlat) begin
+                // D7: AL := [DS:BX+AL] — 永远字节宽
                 uop_next.uop_opcode = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_XLAT};
                 uop_next.uop_mem_access = 1'b1;
+                uop_next.uop_mem_size = 2'b00;
             end else if (i_opcode_cbw) begin
                 uop_next.uop_opcode = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_CBW};
@@ -1502,6 +1694,13 @@ module dec_to_uop (
                 uop_next.uop_opcode = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_LEAVE};
                 uop_next.uop_dest_reg = 3'd5; // EBP receives POP; ESP via special enable
+            end else if (i_opcode_enter) begin
+                // C8: displacement=alloc（iw/id），immediate[15:8]=level
+                uop_next.uop_opcode = `UOP_MISC;
+                uop_next.uop_immediate = {16'h0, i_dec_immediate[7: 0], `MISC_SUB_ENTER};
+                uop_next.uop_has_disp = 1'b1;
+                uop_next.uop_displacement = i_dec_displacement;
+                uop_next.uop_mem_size = i_dec_opsz_32 ? 2'b10 : 2'b01;
             end else if (i_opcode_lds) begin
                 uop_next.uop_opcode = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_LDS};

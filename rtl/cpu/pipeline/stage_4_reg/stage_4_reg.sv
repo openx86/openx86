@@ -69,6 +69,7 @@ module stage_4_reg (
     output micro_op_t           o_uop,
     output logic [31: 0]        o_src1_data,
     output logic [31: 0]        o_src2_data,
+    output logic [31: 0]        o_src3_data,
 
     // =========================
     // Flags output to stage_5_exu
@@ -106,9 +107,11 @@ module stage_4_reg (
     // ============================================================
     logic [31: 0] src1_data;
     logic [31: 0] src2_data;
+    logic [31: 0] src3_data;
 
     assign src1_data = gpr_by_idx[i_uop.uop_src1_reg];
     assign src2_data = gpr_by_idx[i_uop.uop_src2_reg];
+    assign src3_data = gpr_by_idx[i_uop.uop_src3_reg];
 
     // ============================================================
     // Pipeline register: latch when downstream is ready
@@ -119,6 +122,7 @@ module stage_4_reg (
             o_uop         <= '0;
             o_src1_data   <= 32'd0;
             o_src2_data   <= 32'd0;
+            o_src3_data   <= 32'd0;
             o_flag_cf     <= 1'b0;
             o_flag_pf     <= 1'b0;
             o_flag_af     <= 1'b0;
@@ -132,6 +136,7 @@ module stage_4_reg (
             o_uop         <= i_uop;
             o_src1_data   <= src1_data;
             o_src2_data   <= src2_data;
+            o_src3_data   <= src3_data;
             o_flag_cf     <= i_flag_cf;
             o_flag_pf     <= i_flag_pf;
             o_flag_af     <= i_flag_af;

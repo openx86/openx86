@@ -451,6 +451,9 @@ typedef struct packed {
     logic [ 2: 0] uop_dest_reg;      // Destination register index
     logic [ 2: 0] uop_src1_reg;      // Source register 1 index
     logic [ 2: 0] uop_src2_reg;      // Source register 2 index
+    logic [ 2: 0] uop_src3_reg;      // Source register 3 (RMW value operand)
+    logic        uop_rm_high;        // Byte op: r/m operand (src1/dest) is *H lane
+    logic        uop_reg_high;       // Byte op: reg-field operand (src2/src3) is *H lane
     logic [31: 0] uop_immediate;     // Immediate value
     logic [31: 0] uop_displacement;  // Displacement value
     logic [ 3: 0] uop_tttn;          // Condition code for Jcc/SETcc
@@ -587,5 +590,7 @@ typedef struct packed {
 // Stack / flag tags carried in uop_immediate[7:0] for PUSH/POP variants
 `define UOP_TAG_PUSHF     8'hFA
 `define UOP_TAG_POPF      8'hFB
+`define UOP_TAG_PUSHA     8'hFC
+`define UOP_TAG_POPA      8'hFD
 
 `endif

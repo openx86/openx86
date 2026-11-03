@@ -874,10 +874,30 @@ startBoot(void)
                 asm volatile("movl %0, (%1)" : : "r"(w), "r"(d) : "memory");
             }
         }
+        /* INT10 teletype stub at 0000:9200: AH=0Eh -> COM1 THR (SeaBIOS 原版
+         * entry_10 是 iretw 空桩，无 VGA ROM 时 FreeDOS 输出全部消失）。 */
+        static u8 stub10[] = {
+            0x50, 0x52, 0x80, 0xfc, 0x0e, 0x75, 0x04, 0xba,
+            0xf8, 0x03, 0xee, 0x5a, 0x58, 0xcf
+        };
+        {
+            u32 i, n = (sizeof(stub10) + 3) / 4;
+            for (i = 0; i < n; i++) {
+                u32 w = 0;
+                u32 j;
+                for (j = 0; j < 4; j++) {
+                    u32 off = i * 4 + j;
+                    if (off < sizeof(stub10))
+                        w |= ((u32)stub10[off]) << (j * 8);
+                }
+                u32 *d = (u32 *)(0x9200 + (i << 2));
+                asm volatile("movl %0, (%1)" : : "r"(w), "r"(d) : "memory");
+            }
+        }
         static volatile u8 rmidt[8] = {
             0xff, 0x03, 0x00, 0x00, 0x00, 0x00, 0x55, 0xaa
         };
-        u32 v13 = 0xF0009000, v10 = 0xF000F065, v16 = 0xF000E82E;
+        u32 v13 = 0xF0009000, v10 = 0x00009200, v16 = 0xF000E82E;
         asm volatile("movl %0, 0x4c" : : "r"(v13) : "memory");
         asm volatile("movl %0, 0x40" : : "r"(v10) : "memory");
         asm volatile("movl %0, 0x58" : : "r"(v16) : "memory");

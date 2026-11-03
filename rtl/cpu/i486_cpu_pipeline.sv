@@ -229,6 +229,7 @@ module i486_cpu_pipeline (
     micro_op_t           reg_uop;
     logic [31: 0]        reg_src1;
     logic [31: 0]        reg_src2;
+    logic [31: 0]        reg_src3;
     logic                reg_cf;
     logic                reg_pf;
     logic                reg_af;
@@ -272,6 +273,17 @@ module i486_cpu_pipeline (
     logic [ 2: 0]        slu_seg_write_index;
     logic [15: 0]        slu_seg_write_selector;
     logic [63: 0]        slu_seg_write_descriptor;
+    // 实模式下经 SLU 的远 RET/CALL：SLU 只产出 PM 描述符，这里换成
+    // base=sel<<4 的实模式隐藏描述符（FAR_JMP 的 EXU 路径已有同款）。
+    logic [63: 0]        slu_real_mode_desc;
+    assign slu_real_mode_desc = {
+        {slu_seg_write_selector[11: 0], 4'h0},
+        16'hFFFF,
+        8'h00,
+        8'h00,
+        (slu_seg_write_index == 3'd1) ? 8'h9B : 8'h93,
+        {4'h0, slu_seg_write_selector[15: 12]}
+    };
     logic                slu_ip_write_enable;
     logic [31: 0]        slu_ip_write_data;
     logic                slu_seg_np_fault;
@@ -642,6 +654,7 @@ module i486_cpu_pipeline (
         .i_has_error_code        (exc_has_ec),
         .i_error_code            (exc_error_code),
         .i_external_intr         (i_intr),
+        .i_reload_in_flight      (wbu_ip_enable),
         .i_nmi                   (i_nmi),
         .i_if_flag               (i_if_flag),
         .i_software_int_valid    (exu_software_int_valid),
@@ -699,6 +712,7 @@ module i486_cpu_pipeline (
         .o_mmu_bus_addr            (ifu_mmu_bus_addr),
         .i_mmu_bus_rdata           (i_mmu_data_read),
         .i_protected_mode          (i_protected_mode),
+        .i_virtual_8086_mode       (i_vm),
         .i_segment_selector        (i_segment_selector),
         .i_segment_descriptor      (i_segment_descriptor),
         .i_current_privilege_level (i_cpl),
@@ -744,6 +758,7 @@ module i486_cpu_pipeline (
         .i_effective_address     (exu_mem_addr),
         .i_segment_index         (lsu_seg_index),
         .i_protected_mode        (i_protected_mode),
+        .i_virtual_8086_mode     (i_vm),
         .i_segment_selector      (i_segment_selector),
         .i_segment_descriptor    (i_segment_descriptor),
         .i_cpl                   (i_cpl),
@@ -809,6 +824,7 @@ module i486_cpu_pipeline (
         .o_uop          (reg_uop),
         .o_src1_data    (reg_src1),
         .o_src2_data    (reg_src2),
+        .o_src3_data    (reg_src3),
         .o_flag_cf      (reg_cf),
         .o_flag_pf      (reg_pf),
         .o_flag_af      (reg_af),
@@ -834,11 +850,15 @@ module i486_cpu_pipeline (
         .i_idtr_limit            (i_idtr_limit),
         .i_src1_data             (reg_src1),
         .i_src2_data             (reg_src2),
+        .i_src3_data             (reg_src3),
         .i_gpr_eax               (i_gpr_eax),
+        .i_gpr_ebx               (i_gpr_ebx),
         .i_gpr_edx               (i_gpr_edx),
         .i_gpr_esp               (i_gpr_esp),
         .i_gpr_ebp               (i_gpr_ebp),
         .i_gpr_ecx               (i_gpr_ecx),
+        .i_gpr_esi               (i_gpr_esi),
+        .i_gpr_edi               (i_gpr_edi),
         .i_cr0_data              (i_cr0_data),
         .i_eip                   (i_eip),
         .i_cs_selector           (i_segment_selector[`index_reg_seg__CS]),
@@ -1004,7 +1024,9 @@ module i486_cpu_pipeline (
         .i_sreg_write_selector   (slu_seg_write_enable ? slu_seg_write_selector :
                                    ((eiu_cs_valid & ~i_protected_mode) ? eiu_cs_selector :
                                     exu_seg_selector)),
-        .i_sreg_write_descriptor (slu_seg_write_enable ? slu_seg_write_descriptor :
+        .i_sreg_write_descriptor (slu_seg_write_enable ?
+                                   (~i_protected_mode ? slu_real_mode_desc :
+                                                        slu_seg_write_descriptor) :
                                    ((eiu_cs_valid & ~i_protected_mode) ? eiu_cs_real_desc :
                                     exu_seg_descriptor)),
         .o_sreg_write_enable     (),

@@ -116,6 +116,14 @@ module bus_controller #(
     output logic         o_pic_intr,
 
     // =========================
+    // NMI / board signals (speaker, fast reset from system port A)
+    // =========================
+    input  logic         i_nmi_ext,
+    output logic         o_nmi,
+    output logic         o_speaker,
+    output logic         o_fast_reset,
+
+    // =========================
     // Clock and reset
     // =========================
     input  logic         clk,
@@ -165,6 +173,8 @@ module bus_controller #(
     logic is_vga_io_access;
     logic is_other_io_access;
     logic is_chipset_io;
+    logic sysport_a20_en;
+    logic [31: 0] decode_addr;
 
     logic         dma_master_valid;
     logic         dma_master_we;
@@ -195,13 +205,17 @@ module bus_controller #(
     // - i_bus_io_access = 1: I/O port access (lower 16 bits are I/O port address)
 
 assign is_memory_access   = !mux_io;
-assign is_ram_access      = is_memory_access && (mux_addr <= MEM_END_RAM);
-assign is_vram_access     = is_memory_access && (mux_addr >= MEM_BASE_VRAM) && (mux_addr <= MEM_END_VRAM);
-assign is_ext_bios_access = is_memory_access && (mux_addr >= MEM_BASE_EXT_BIOS) && (mux_addr <= MEM_END_EXT_BIOS);
+
+// A20 gate (system port 0x92 bit1): disabled 时屏蔽物理 bit20,
+// 实模式 1MiB 回绕与真实 PC（A20 关闭）一致。
+assign decode_addr         = sysport_a20_en ? mux_addr : (mux_addr & 32'hFFEF_FFFF);
+assign is_ram_access      = is_memory_access && (decode_addr <= MEM_END_RAM);
+assign is_vram_access     = is_memory_access && (decode_addr >= MEM_BASE_VRAM) && (decode_addr <= MEM_END_VRAM);
+assign is_ext_bios_access = is_memory_access && (decode_addr >= MEM_BASE_EXT_BIOS) && (decode_addr <= MEM_END_EXT_BIOS);
 assign is_sys_bios_access = is_memory_access &&
-                            (((mux_addr >= MEM_BASE_SYS_BIOS) && (mux_addr <= MEM_END_SYS_BIOS)) ||
-                             ((mux_addr >= MEM_BASE_BIOS_HI) && (mux_addr <= MEM_END_BIOS_HI)));
-assign is_sdram_access    = is_memory_access && (mux_addr >= MEM_BASE_SDRAM) && (mux_addr <= MEM_END_SDRAM);
+                            (((decode_addr >= MEM_BASE_SYS_BIOS) && (decode_addr <= MEM_END_SYS_BIOS)) ||
+                             ((decode_addr >= MEM_BASE_BIOS_HI) && (decode_addr <= MEM_END_BIOS_HI)));
+assign is_sdram_access    = is_memory_access && (decode_addr >= MEM_BASE_SDRAM) && (decode_addr <= MEM_END_SDRAM);
 
 assign is_io_access       = mux_io;
 assign is_vga_io_access   = is_io_access && (mux_addr[15: 0] >= IO_BASE_VGA) && (mux_addr[15: 0] <= IO_END_VGA);
@@ -220,7 +234,15 @@ assign is_chipset_io = is_other_io_access && (
     ((mux_addr[15: 0] >= 16'h01F0) && (mux_addr[15: 0] <= 16'h01F7)) ||
     (mux_addr[15: 0] == 16'h03F6) ||
     ((mux_addr[15: 0] >= 16'h0378) && (mux_addr[15: 0] <= 16'h037F)) ||
+    ((mux_addr[15: 0] >= 16'h0278) && (mux_addr[15: 0] <= 16'h027F)) ||
+    ((mux_addr[15: 0] >= 16'h02E8) && (mux_addr[15: 0] <= 16'h02EF)) ||
+    ((mux_addr[15: 0] >= 16'h02F8) && (mux_addr[15: 0] <= 16'h02FF)) ||
+    ((mux_addr[15: 0] >= 16'h03E8) && (mux_addr[15: 0] <= 16'h03EF)) ||
+    ((mux_addr[15: 0] >= 16'h03F0) && (mux_addr[15: 0] <= 16'h03F5)) ||
+    (mux_addr[15: 0] == 16'h03F7) ||
     ((mux_addr[15: 0] >= 16'h03F8) && (mux_addr[15: 0] <= 16'h03FF)) ||
+    (mux_addr[15: 0] == 16'h0061) ||
+    (mux_addr[15: 0] == 16'h0092) ||
     ((mux_addr[15: 0] >= 16'h0CF8) && (mux_addr[15: 0] <= 16'h0CFF))
 );
     logic [ 7: 0] chipset_io_rdata;
@@ -250,9 +272,9 @@ logic [ 7: 0] io_byte_data;
 
 assign mux_be_act = dma_master_valid ? 4'b0001 : ~i_bus_be_n;
 assign vram_wr_twobyte = is_vram_access && mux_valid && mux_we &&
-                         mux_be_act[0] && mux_be_act[1] && (mux_addr[1: 0] == 2'b00);
+                         mux_be_act[0] && mux_be_act[1] && (decode_addr[1: 0] == 2'b00);
 
-assign chipset_io_hit = chip_io_vld & (hit_dma | hit_pic_m | hit_pic_s | hit_pit | hit_ps2 | hit_rtc | hit_com | hit_lpt | hit_ide | hit_pci);
+assign chipset_io_hit = chip_io_vld & (hit_dma | hit_pic_m | hit_pic_s | hit_pit | hit_ps2 | hit_sysport | hit_rtc | hit_com | hit_com2 | hit_com3 | hit_com4 | hit_lpt | hit_lpt2 | hit_fdc | hit_ide | hit_pci);
 assign bios_data_selected = is_sys_bios_access ? i_bios_rdata : 32'h0;
 assign ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
 assign vram_ready_internal = vram_wr_pend_r ? 1'b1 :
@@ -275,7 +297,7 @@ assign chip_io_addr = mux_addr[15: 0];
 assign chip_io_vld  = mux_valid && mux_io && is_chipset_io;
 assign chip_io_we   = mux_we;
 
-logic [ 7: 0] r_dma, r_pic_m, r_pic_s, r_pit, r_ps2, r_rtc, r_com, r_lpt;
+logic [ 7: 0] r_dma, r_pic_m, r_pic_s, r_pit, r_ps2, r_sysport, r_rtc, r_com, r_com2, r_com3, r_com4, r_lpt, r_lpt2, r_fdc;
 logic [15: 0] r_ide;
 logic [31: 0] r_pci;
 
@@ -284,9 +306,15 @@ logic hit_pic_m;
 logic hit_pic_s;
 logic hit_pit;
 logic hit_ps2;
+logic hit_sysport;
 logic hit_rtc;
 logic hit_com;
+logic hit_com2;
+logic hit_com3;
+logic hit_com4;
 logic hit_lpt;
+logic hit_lpt2;
+logic hit_fdc;
 logic hit_ide;
 logic hit_pci;
 
@@ -312,6 +340,10 @@ logic cs_ps2_n;
 logic rd_ps2_n;
 logic wr_ps2_n;
 
+logic cs_sysport_n;
+logic rd_sysport_n;
+logic wr_sysport_n;
+
 logic cs_rtc_n;
 logic rd_rtc_n;
 logic wr_rtc_n;
@@ -320,9 +352,29 @@ logic cs_com_n;
 logic rd_com_n;
 logic wr_com_n;
 
+logic cs_com2_n;
+logic rd_com2_n;
+logic wr_com2_n;
+
+logic cs_com3_n;
+logic rd_com3_n;
+logic wr_com3_n;
+
+logic cs_com4_n;
+logic rd_com4_n;
+logic wr_com4_n;
+
 logic cs_lpt_n;
 logic rd_lpt_n;
 logic wr_lpt_n;
+
+logic cs_lpt2_n;
+logic rd_lpt2_n;
+logic wr_lpt2_n;
+
+logic cs_fdc_n;
+logic rd_fdc_n;
+logic wr_fdc_n;
 
 logic cs_ide_n;
 logic rd_ide_n;
@@ -339,9 +391,15 @@ assign hit_pic_m = (chip_io_addr >= 16'h0020) & (chip_io_addr <= 16'h0021);
 assign hit_pic_s = (chip_io_addr >= 16'h00A0) & (chip_io_addr <= 16'h00A1);
 assign hit_pit = (chip_io_addr >= 16'h0040) & (chip_io_addr <= 16'h0043);
 assign hit_ps2 = (chip_io_addr == 16'h0060) | (chip_io_addr == 16'h0064);
+assign hit_sysport = (chip_io_addr == 16'h0061) | (chip_io_addr == 16'h0092);
 assign hit_rtc = (chip_io_addr == 16'h0070) | (chip_io_addr == 16'h0071);
 assign hit_com = (chip_io_addr >= 16'h03F8) & (chip_io_addr <= 16'h03FF);
+assign hit_com2 = (chip_io_addr >= 16'h02F8) & (chip_io_addr <= 16'h02FF);
+assign hit_com3 = (chip_io_addr >= 16'h03E8) & (chip_io_addr <= 16'h03EF);
+assign hit_com4 = (chip_io_addr >= 16'h02E8) & (chip_io_addr <= 16'h02EF);
 assign hit_lpt = (chip_io_addr >= 16'h0378) & (chip_io_addr <= 16'h037F);
+assign hit_lpt2 = (chip_io_addr >= 16'h0278) & (chip_io_addr <= 16'h027F);
+assign hit_fdc = ((chip_io_addr >= 16'h03F0) & (chip_io_addr <= 16'h03F5)) | (chip_io_addr == 16'h03F7);
 assign hit_ide = ((chip_io_addr >= 16'h01F0) & (chip_io_addr <= 16'h01F7)) | (chip_io_addr == 16'h03F6);
 assign hit_pci = (chip_io_addr >= 16'h0CF8) & (chip_io_addr <= 16'h0CFF);
 
@@ -362,15 +420,33 @@ assign wr_pit_n = !(vld &  chip_io_we & hit_pit);
 assign cs_ps2_n = !(vld & hit_ps2);
 assign rd_ps2_n = !(vld & !chip_io_we & hit_ps2);
 assign wr_ps2_n = !(vld &  chip_io_we & hit_ps2);
+assign cs_sysport_n = !(vld & hit_sysport);
+assign rd_sysport_n = !(vld & !chip_io_we & hit_sysport);
+assign wr_sysport_n = !(vld &  chip_io_we & hit_sysport);
 assign cs_rtc_n = !(vld & hit_rtc);
 assign rd_rtc_n = !(vld & !chip_io_we & hit_rtc);
 assign wr_rtc_n = !(vld &  chip_io_we & hit_rtc);
 assign cs_com_n = !(vld & hit_com);
 assign rd_com_n = !(vld & !chip_io_we & hit_com);
 assign wr_com_n = !(vld &  chip_io_we & hit_com);
+assign cs_com2_n = !(vld & hit_com2);
+assign rd_com2_n = !(vld & !chip_io_we & hit_com2);
+assign wr_com2_n = !(vld &  chip_io_we & hit_com2);
+assign cs_com3_n = !(vld & hit_com3);
+assign rd_com3_n = !(vld & !chip_io_we & hit_com3);
+assign wr_com3_n = !(vld &  chip_io_we & hit_com3);
+assign cs_com4_n = !(vld & hit_com4);
+assign rd_com4_n = !(vld & !chip_io_we & hit_com4);
+assign wr_com4_n = !(vld &  chip_io_we & hit_com4);
 assign cs_lpt_n = !(vld & hit_lpt);
 assign rd_lpt_n = !(vld & !chip_io_we & hit_lpt);
 assign wr_lpt_n = !(vld &  chip_io_we & hit_lpt);
+assign cs_lpt2_n = !(vld & hit_lpt2);
+assign rd_lpt2_n = !(vld & !chip_io_we & hit_lpt2);
+assign wr_lpt2_n = !(vld &  chip_io_we & hit_lpt2);
+assign cs_fdc_n = !(vld & hit_fdc);
+assign rd_fdc_n = !(vld & !chip_io_we & hit_fdc);
+assign wr_fdc_n = !(vld &  chip_io_we & hit_fdc);
 assign cs_ide_n = !(vld & hit_ide);
 assign rd_ide_n = !(vld & !chip_io_we & hit_ide);
 assign wr_ide_n = !(vld &  chip_io_we & hit_ide);
@@ -378,11 +454,13 @@ assign cs_pci_n = !(vld & hit_pci);
 assign rd_pci_n = !(vld & !chip_io_we & hit_pci);
 assign wr_pci_n = !(vld &  chip_io_we & hit_pci);
 
-logic       pit_out0;   // PIT 通道 0 OUT → IRQ0
+logic pit_out0;   // PIT 通道 0 OUT → IRQ0
+logic pit_out2;   // PIT 通道 2 OUT → 扬声器（系统端口 0x61）
 logic       intr_m, intr_s;  // 主/从 PIC INTR
 
 logic [ 7: 0] ir_m;            // 主片 IRR 输入向量
 logic       rtc_irq;           // RTC 闹钟/周期等聚合
+logic       rtc_nmi_mask;      // 0x70 bit7（0=NMI 允许）
 logic       ps2_kbd_irq;       // 8042 键盘 OBF
 logic       ps2_aux_irq;       // 8042 AUX OBF
 logic [ 7: 0] pic_slave_ir_merged; // 从片 IR 线合并到主片 IR2
@@ -438,7 +516,7 @@ chip_8259_pic u_chip_pic_s (
     .o_intr (intr_s)
 );
 
-logic pit_out1_unused, pit_out2_unused;
+logic pit_out1_unused;
 chip_8254_pit u_chip_pit (
     .clk    (clk),
     .rst_n  (rst_n),
@@ -450,7 +528,7 @@ chip_8254_pit u_chip_pit (
     .o_d    (r_pit),
     .o_out0 (pit_out0),
     .o_out1 (pit_out1_unused),
-    .o_out2 (pit_out2_unused)
+    .o_out2 (pit_out2)
 );
 
 chip_i8042_ps2 #(
@@ -485,6 +563,21 @@ chip_i8042_ps2 #(
     .i_ps2_aux_dat_in  (i_ps2_aux_dat_in)
 );
 
+chip_pc_sysport u_chip_sysport (
+    .clk          (clk),
+    .rst_n        (rst_n),
+    .i_cs_n       (cs_sysport_n),
+    .i_rd_n       (rd_sysport_n),
+    .i_wr_n       (wr_sysport_n),
+    .i_addr       (chip_io_addr),
+    .i_d          (i_bus_data_write[7: 0]),
+    .o_d          (r_sysport),
+    .i_pit_out2   (pit_out2),
+    .o_a20_en     (sysport_a20_en),
+    .o_fast_reset (o_fast_reset),
+    .o_speaker    (o_speaker)
+);
+
 chip_mc146818_rtc u_chip_rtc (
     .clk       (clk),
     .rst_n     (rst_n),
@@ -494,7 +587,8 @@ chip_mc146818_rtc u_chip_rtc (
     .i_a0      (chip_io_addr[0]),
     .i_d       (i_bus_data_write[7: 0]),
     .o_d       (r_rtc),
-    .o_rtc_irq (rtc_irq)
+    .o_rtc_irq (rtc_irq),
+    .o_nmi_mask (rtc_nmi_mask)
 );
 
 chip_ns16550_com u_chip_com1 (
@@ -510,6 +604,45 @@ chip_ns16550_com u_chip_com1 (
     .i_rx_data (8'h0)
 );
 
+chip_ns16550_com u_chip_com2 (
+    .clk      (clk),
+    .rst_n    (rst_n),
+    .i_cs_n   (cs_com2_n),
+    .i_rd_n   (rd_com2_n),
+    .i_wr_n   (wr_com2_n),
+    .i_a      (chip_io_addr[2: 0]),
+    .i_d      (i_bus_data_write[7: 0]),
+    .o_d      (r_com2),
+    .i_rx_push (1'b0),
+    .i_rx_data (8'h0)
+);
+
+chip_ns16550_com u_chip_com3 (
+    .clk      (clk),
+    .rst_n    (rst_n),
+    .i_cs_n   (cs_com3_n),
+    .i_rd_n   (rd_com3_n),
+    .i_wr_n   (wr_com3_n),
+    .i_a      (chip_io_addr[2: 0]),
+    .i_d      (i_bus_data_write[7: 0]),
+    .o_d      (r_com3),
+    .i_rx_push (1'b0),
+    .i_rx_data (8'h0)
+);
+
+chip_ns16550_com u_chip_com4 (
+    .clk      (clk),
+    .rst_n    (rst_n),
+    .i_cs_n   (cs_com4_n),
+    .i_rd_n   (rd_com4_n),
+    .i_wr_n   (wr_com4_n),
+    .i_a      (chip_io_addr[2: 0]),
+    .i_d      (i_bus_data_write[7: 0]),
+    .o_d      (r_com4),
+    .i_rx_push (1'b0),
+    .i_rx_data (8'h0)
+);
+
 chip_centronics_lpt u_chip_lpt1 (
     .clk   (clk),
     .rst_n (rst_n),
@@ -519,6 +652,28 @@ chip_centronics_lpt u_chip_lpt1 (
     .i_a   (chip_io_addr[2: 0]),
     .i_d   (i_bus_data_write[7: 0]),
     .o_d   (r_lpt)
+);
+
+chip_centronics_lpt u_chip_lpt2 (
+    .clk   (clk),
+    .rst_n (rst_n),
+    .i_cs_n (cs_lpt2_n),
+    .i_rd_n (rd_lpt2_n),
+    .i_wr_n (wr_lpt2_n),
+    .i_a   (chip_io_addr[2: 0]),
+    .i_d   (i_bus_data_write[7: 0]),
+    .o_d   (r_lpt2)
+);
+
+chip_82077_fdc u_chip_fdc (
+    .clk    (clk),
+    .rst_n  (rst_n),
+    .i_cs_n (cs_fdc_n),
+    .i_rd_n (rd_fdc_n),
+    .i_wr_n (wr_fdc_n),
+    .i_a    (chip_io_addr[2: 0]),
+    .i_d    (i_bus_data_write[7: 0]),
+    .o_d    (r_fdc)
 );
 
 ide_controller #(
@@ -568,12 +723,24 @@ always_comb begin
             chipset_io_rdata = r_pit;
         else if (hit_ps2)
             chipset_io_rdata = r_ps2;
+        else if (hit_sysport)
+            chipset_io_rdata = r_sysport;
         else if (hit_rtc)
             chipset_io_rdata = r_rtc;
         else if (hit_com)
             chipset_io_rdata = r_com;
+        else if (hit_com2)
+            chipset_io_rdata = r_com2;
+        else if (hit_com3)
+            chipset_io_rdata = r_com3;
+        else if (hit_com4)
+            chipset_io_rdata = r_com4;
         else if (hit_lpt)
             chipset_io_rdata = r_lpt;
+        else if (hit_lpt2)
+            chipset_io_rdata = r_lpt2;
+        else if (hit_fdc)
+            chipset_io_rdata = r_fdc;
         else if (hit_ide)
             chipset_io_rdata = r_ide[7: 0];
         else if (hit_pci)
@@ -582,6 +749,8 @@ always_comb begin
 end
 
 assign o_pic_intr = intr_m;
+// NMI：外部源（顶层可接 SERR/PERR 等）经 0x70 bit7 屏蔽后送 CPU
+assign o_nmi = i_nmi_ext & ~rtc_nmi_mask;
 
 // 注意：VGA VRAM 读 1 周期延迟；写可按 BE 拆成 2 拍（stosw → B8000）
 
@@ -607,7 +776,7 @@ always_ff @(posedge clk or negedge rst_n) begin
             vram_wr_pend_r <= 1'b0;
         end else if (vram_wr_twobyte) begin
             vram_wr_pend_r <= 1'b1;
-            vram_wr_addr_r <= (mux_addr[19: 0] - MEM_BASE_VRAM[19: 0]) + 20'd1;
+            vram_wr_addr_r <= (decode_addr[19: 0] - MEM_BASE_VRAM[19: 0]) + 20'd1;
             vram_wr_data_r <= mux_wdata[15: 8];
         end else if (is_vram_access && mux_valid && ~mux_we) begin
             if (~vram_rd_pend_r) begin
@@ -626,26 +795,26 @@ assign o_vga_mem_en_w = vram_wr_pend_r ||
                         (is_vram_access && mux_valid && mux_we);
 assign o_vga_mem_en_r = is_vram_access && mux_valid && ~mux_we;
 assign o_vga_mem_addr = vram_wr_pend_r ? vram_wr_addr_r :
-                        (mux_addr[19: 0] - MEM_BASE_VRAM[19: 0]);
+                        (decode_addr[19: 0] - MEM_BASE_VRAM[19: 0]);
 assign o_vga_mem_data_w = vram_wr_pend_r ? vram_wr_data_r :
-                          (mux_addr[1: 0] == 2'b01) ? mux_wdata[15: 8] :
-                          (mux_addr[1: 0] == 2'b10) ? mux_wdata[23:16] :
-                          (mux_addr[1: 0] == 2'b11) ? mux_wdata[31:24] :
+                          (decode_addr[1: 0] == 2'b01) ? mux_wdata[15: 8] :
+                          (decode_addr[1: 0] == 2'b10) ? mux_wdata[23:16] :
+                          (decode_addr[1: 0] == 2'b11) ? mux_wdata[31:24] :
                           mux_wdata[ 7: 0];
 
 // BIOS 窗口：低位 E0000–FFFFF 与高位 FFFE0000–FFFFFFFF 共用 128KiB 映像
-assign o_bios_addr = (mux_addr >= MEM_BASE_BIOS_HI) ?
-                     mux_addr[16: 0] :
-                     (mux_addr[16: 0] - MEM_BASE_SYS_BIOS[16: 0]);
-assign o_ext_bios_addr = mux_addr[16: 0] - MEM_BASE_EXT_BIOS[16: 0];
+assign o_bios_addr = (decode_addr >= MEM_BASE_BIOS_HI) ?
+                     decode_addr[16: 0] :
+                     (decode_addr[16: 0] - MEM_BASE_SYS_BIOS[16: 0]);
+assign o_ext_bios_addr = decode_addr[16: 0] - MEM_BASE_EXT_BIOS[16: 0];
 assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
 
 // SDRAM（32 位字访问；常规 RAM 与高位窗口映射到同一物理地址空间，见 soc_top）
 assign o_sdram_en       = (is_ram_access || is_sdram_access) && mux_valid;
 assign o_sdram_we       = mux_we;
-assign o_sdram_addr_off = is_ram_access ? mux_addr[23: 0]
-                                        : (mux_addr[23: 0] - MEM_BASE_SDRAM[23: 0]);
+assign o_sdram_addr_off = is_ram_access ? decode_addr[23: 0]
+                                        : (decode_addr[23: 0] - MEM_BASE_SDRAM[23: 0]);
 assign o_sdram_wdata    = mux_wdata;
 assign o_sdram_be_n     = i_bus_be_n;
 

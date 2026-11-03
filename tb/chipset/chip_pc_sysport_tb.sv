@@ -1,0 +1,199 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : chip_pc_sysport_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : chip_pc_sysport_tb module
+// ============================================================================
+
+// ============================================================================
+// chip_pc_sysport testbench：0x92 A20/fast reset、0x61 Port B 扬声器/refresh
+// ============================================================================
+`timescale 1ns/1ps
+module chip_pc_sysport_tb;
+
+    // ============================================================
+    // test signals
+    // ============================================================
+    logic        clk = 0;
+    logic        rst_n;
+    logic        valid;
+    logic        we;
+    logic [15: 0] addr;
+    logic [ 7: 0] wdata;
+    logic [ 7: 0] rdata;
+    logic        pit_out2;
+    logic        a20_en;
+    logic        fast_reset;
+    logic        speaker;
+
+    logic hit_sysport;
+    logic cs_n;
+    logic wr_n;
+    logic rd_n;
+
+    assign hit_sysport = (addr == 16'h0061) || (addr == 16'h0092);
+    assign cs_n = !(valid && hit_sysport);
+    assign wr_n = !(valid && we && hit_sysport);
+    assign rd_n = !(valid && !we && hit_sysport);
+
+    // ============================================================
+    // internal signals
+    // ============================================================
+    int fail_cnt;
+
+    // ============================================================
+    // DUT instantiation
+    // ============================================================
+    chip_pc_sysport dut (
+        .clk          ( clk ),
+        .rst_n        ( rst_n ),
+        .i_cs_n       ( cs_n ),
+        .i_rd_n       ( rd_n ),
+        .i_wr_n       ( wr_n ),
+        .i_addr       ( addr ),
+        .i_d          ( wdata ),
+        .o_d          ( rdata ),
+        .i_pit_out2   ( pit_out2 ),
+        .o_a20_en     ( a20_en ),
+        .o_fast_reset ( fast_reset ),
+        .o_speaker    ( speaker )
+    );
+
+    // ============================================================
+    // clock generation
+    // ============================================================
+    always #5 clk = ~clk;
+
+    // ============================================================
+    // tasks
+    // ============================================================
+    task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
+        @(posedge clk);
+        valid = 1;
+        we    = 1;
+        addr  = a;
+        wdata = d;
+        @(posedge clk);
+        valid = 0;
+    endtask
+
+    task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
+        @(posedge clk);
+        valid = 1;
+        we    = 0;
+        addr  = a;
+        @(posedge clk);
+        d     = rdata;
+        valid = 0;
+    endtask
+
+    task automatic check(input logic cond, input string msg);
+        if (!cond) begin
+            fail_cnt++;
+            $error("FAIL: %s", msg);
+        end else begin
+            $display("PASS: %s", msg);
+        end
+    endtask
+
+    task automatic check_eq(input logic [ 7: 0] got, input logic [ 7: 0] exp, input string msg);
+        if (got !== exp) begin
+            fail_cnt++;
+            $error("FAIL: %s got=%h exp=%h", msg, got, exp);
+        end else begin
+            $display("PASS: %s", msg);
+        end
+    endtask
+
+    // ============================================================
+    // test procedure
+    // ============================================================
+    initial begin : main_test
+        logic [ 7: 0] v;
+        logic [ 7: 0] v1;
+        rst_n    = 0;
+        valid    = 0;
+        we       = 0;
+        addr     = 16'h0000;
+        wdata    = 8'h00;
+        pit_out2 = 0;
+        repeat (3) @(posedge clk);
+        rst_n = 1;
+        repeat (2) @(posedge clk);
+
+        // 复位默认：A20 启用，fast reset 无效
+        check(a20_en === 1'b1, "reset: A20 enabled");
+        check(fast_reset === 1'b0, "reset: fast_reset inactive");
+        rd(16'h0092, v);
+        check_eq(v, 8'h02, "reset: read 0x92 = 0x02");
+
+        // 0x92 bit1 关闭 A20 → decode 门控输入变 0
+        wr(16'h0092, 8'h00);
+        check(a20_en === 1'b0, "0x92 bit1=0: A20 disabled");
+        rd(16'h0092, v);
+        check_eq(v, 8'h00, "0x92 readback after disable");
+
+        // fast reset 为锁存电平，可写 1/写 0
+        wr(16'h0092, 8'h02);
+        check(a20_en === 1'b1, "0x92 bit1=1: A20 re-enabled");
+        wr(16'h0092, 8'h03);
+        check(fast_reset === 1'b1, "0x92 bit0=1: fast_reset asserted");
+        rd(16'h0092, v);
+        check_eq(v, 8'h03, "0x92 readback fast_reset=1");
+        wr(16'h0092, 8'h02);
+        check(fast_reset === 1'b0, "0x92 bit0=0: fast_reset deasserted");
+
+        // 仅 bit1:0 可写（QEMU 行为），高位写忽略
+        wr(16'h0092, 8'hFE);
+        rd(16'h0092, v);
+        check_eq(v, 8'h02, "0x92 upper bits ignored");
+        check(a20_en === 1'b1, "0x92 0xFE keeps A20 enabled");
+
+        // 0x61：写入锁存回读（bit4/bit5 为合成位）
+        wr(16'h0061, 8'h03);
+        rd(16'h0061, v);
+        check_eq(v[ 3: 0], 4'h3, "0x61 latch bits3:0 readback");
+        // bit4 refresh 每读翻转一次：连续两次读必然相反（相位无关）
+        rd(16'h0061, v);
+        rd(16'h0061, v1);
+        check(v1[4] !== v[4], "0x61 refresh bit4 alternates on consecutive reads");
+        rd(16'h0061, v);
+        check(v[4] !== v1[4], "0x61 refresh bit4 keeps flipping");
+
+        // bit5 回读 PIT T2 OUT；o_speaker = T2 OUT & bit1
+        pit_out2 = 1'b1;
+        rd(16'h0061, v);
+        check(v[5] === 1'b1, "0x61 bit5 reflects T2 OUT");
+        check(speaker === 1'b1, "speaker on: T2 OUT=1 bit1=1");
+        pit_out2 = 1'b0;
+        #1;
+        check(speaker === 1'b0, "speaker off: T2 OUT=0");
+        wr(16'h0061, 8'h01);
+        pit_out2 = 1'b1;
+        #1;
+        check(speaker === 1'b0, "speaker off: bit1=0 gate closed");
+
+        // 未命中端口（0x62 无片选）读返回 0xFF
+        rd(16'h0062, v);
+        check_eq(v, 8'hFF, "non-decoded port returns 0xFF");
+
+        if (fail_cnt != 0)
+            $fatal(1, "chip_pc_sysport_tb FAIL: %0d checks failed", fail_cnt);
+        $display("chip_pc_sysport_tb PASS");
+        $finish;
+    end
+
+endmodule

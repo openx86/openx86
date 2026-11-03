@@ -148,12 +148,13 @@ module segment_load_unit (
     logic         descriptor_fault_ss;
     logic         descriptor_fault_gp;
 
-    logic         dec_unused_b;
+    // 每个未用端口占独立位，避免多个输出驱动同一网络（Verilator MULTIDRIVEN）
+    logic [15: 0] dec_unused;
     logic [ 1: 0] dec_unused_dpl;
     logic [31: 0] cache_base_unused;
     logic [31: 0] cache_limit_unused;
     logic [ 1: 0] cache_present_unused;
-    logic         cache_bit_unused;
+    logic [ 9: 0] cache_unused;
 
     assign i_valid_rise = i_valid & ~i_valid_r;
 
@@ -172,18 +173,18 @@ module segment_load_unit (
     segment_descriptor_decode u_ldtr_descriptor_decode (
         .o_base                                (ldtr_base),
         .o_limit                               (ldtr_limit),
-        .o_date_or_code_present                (dec_unused_b),
+        .o_date_or_code_present                (dec_unused[0]),
         .o_date_or_code_privilege_level        (dec_unused_dpl),
-        .o_available_field                     (dec_unused_b),
-        .o_segment_type                        (dec_unused_b),
-        .o_date_or_code_granularity            (dec_unused_b),
-        .o_date_or_code_default_operation_size (dec_unused_b),
-        .o_date_or_code_executable             (dec_unused_b),
-        .o_data_expansion_direction            (dec_unused_b),
-        .o_data_writeable                      (dec_unused_b),
-        .o_code_conforming                     (dec_unused_b),
-        .o_code_readable                       (dec_unused_b),
-        .o_date_or_code_accessed               (dec_unused_b),
+        .o_available_field                     (dec_unused[1]),
+        .o_segment_type                        (dec_unused[2]),
+        .o_date_or_code_granularity            (dec_unused[3]),
+        .o_date_or_code_default_operation_size (dec_unused[4]),
+        .o_date_or_code_executable             (dec_unused[5]),
+        .o_data_expansion_direction            (dec_unused[6]),
+        .o_data_writeable                      (dec_unused[7]),
+        .o_code_conforming                     (dec_unused[8]),
+        .o_code_readable                       (dec_unused[9]),
+        .o_date_or_code_accessed               (dec_unused[10]),
         .i_descriptor                          (latched_ldtr_descriptor)
     );
 
@@ -224,16 +225,16 @@ module segment_load_unit (
         .o_limit                               (dec_limit),
         .o_date_or_code_present                (dec_present),
         .o_date_or_code_privilege_level        (dec_dpl),
-        .o_available_field                     (dec_unused_b),
+        .o_available_field                     (dec_unused[11]),
         .o_segment_type                        (dec_segment_type),
-        .o_date_or_code_granularity            (dec_unused_b),
-        .o_date_or_code_default_operation_size (dec_unused_b),
+        .o_date_or_code_granularity            (dec_unused[12]),
+        .o_date_or_code_default_operation_size (dec_unused[13]),
         .o_date_or_code_executable             (dec_executable),
-        .o_data_expansion_direction            (dec_unused_b),
+        .o_data_expansion_direction            (dec_unused[14]),
         .o_data_writeable                      (dec_writeable),
         .o_code_conforming                     (dec_conforming),
         .o_code_readable                       (dec_readable),
-        .o_date_or_code_accessed               (dec_unused_b),
+        .o_date_or_code_accessed               (dec_unused[15]),
         .i_descriptor                          (assembled_descriptor_next)
     );
 
@@ -244,19 +245,19 @@ module segment_load_unit (
         .i_is_code_segment     (load_cs),
         .i_write_data          (16'h0),
         .i_write_enable        (1'b0),
-        .o_read_data           (cache_bit_unused),
+        .o_read_data           (cache_unused[0]),
         .o_base                (cache_base_unused),
         .o_limit               (cache_limit_unused),
         .o_present             (cache_present_unused),
-        .o_privilege_level     (cache_bit_unused),
-        .o_accessed            (cache_bit_unused),
-        .o_granularity         (cache_bit_unused),
-        .o_expansion_direction (cache_bit_unused),
-        .o_readable            (cache_bit_unused),
-        .o_writeable           (cache_bit_unused),
-        .o_executable          (cache_bit_unused),
-        .o_stack_size          (cache_bit_unused),
-        .o_conforming_privilege(cache_bit_unused)
+        .o_privilege_level     (cache_unused[1]),
+        .o_accessed            (cache_unused[2]),
+        .o_granularity         (cache_unused[3]),
+        .o_expansion_direction (cache_unused[4]),
+        .o_readable            (cache_unused[5]),
+        .o_writeable           (cache_unused[6]),
+        .o_executable          (cache_unused[7]),
+        .o_stack_size          (cache_unused[8]),
+        .o_conforming_privilege(cache_unused[9])
     );
 
     function automatic void check_selector_faults(
@@ -323,24 +324,24 @@ module segment_load_unit (
     logic [15: 0] entry_tbl_limit;
     logic [31: 0] entry_ldtr_base;
     logic [19: 0] entry_ldtr_limit;
-    logic         entry_ldtr_unused_b;
     logic [ 1: 0] entry_ldtr_unused_dpl;
+    logic [10: 0] entry_dec_unused;
 
     segment_descriptor_decode u_entry_ldtr_decode (
         .o_base                                (entry_ldtr_base),
         .o_limit                               (entry_ldtr_limit),
-        .o_date_or_code_present                (entry_ldtr_unused_b),
+        .o_date_or_code_present                (entry_dec_unused[0]),
         .o_date_or_code_privilege_level        (entry_ldtr_unused_dpl),
-        .o_available_field                     (entry_ldtr_unused_b),
-        .o_segment_type                        (entry_ldtr_unused_b),
-        .o_date_or_code_granularity            (entry_ldtr_unused_b),
-        .o_date_or_code_default_operation_size (entry_ldtr_unused_b),
-        .o_date_or_code_executable             (entry_ldtr_unused_b),
-        .o_data_expansion_direction            (entry_ldtr_unused_b),
-        .o_data_writeable                      (entry_ldtr_unused_b),
-        .o_code_conforming                     (entry_ldtr_unused_b),
-        .o_code_readable                       (entry_ldtr_unused_b),
-        .o_date_or_code_accessed               (entry_ldtr_unused_b),
+        .o_available_field                     (entry_dec_unused[1]),
+        .o_segment_type                        (entry_dec_unused[2]),
+        .o_date_or_code_granularity            (entry_dec_unused[3]),
+        .o_date_or_code_default_operation_size (entry_dec_unused[4]),
+        .o_date_or_code_executable             (entry_dec_unused[5]),
+        .o_data_expansion_direction            (entry_dec_unused[6]),
+        .o_data_writeable                      (entry_dec_unused[7]),
+        .o_code_conforming                     (entry_dec_unused[8]),
+        .o_code_readable                       (entry_dec_unused[9]),
+        .o_date_or_code_accessed               (entry_dec_unused[10]),
         .i_descriptor                          (i_ldtr_descriptor)
     );
 

@@ -25,6 +25,7 @@ module segmentation_unit #(
     // segmentation context inputs (selector + descriptor + offset)
     // =========================
     input  logic          i_protected_mode,
+    input  logic          i_virtual_8086_mode,
     input  logic [ 5: 0][15: 0] i_segment_selector,
     input  logic [ 5: 0][63: 0] i_segment_descriptor,
     input  logic [ 2: 0]        i_segment_index,
@@ -173,10 +174,13 @@ module segmentation_unit #(
                                        o_segment_fault;
 
     // Linear address = segment base + offset.
-    // Real mode: base = selector << 4 (hidden descriptor is unused until PE=1).
+    // 实模式/V86：base = selector << 4。PE 实模式本身用隐藏描述符 base——
+    // 它由所有实模式段加载路径（MOV/POP/FAR JMP/CALL/RET/IRET/LxS）维护为
+    // sel<<4，PE 清除后的模式切换依赖隐藏 base 保持连续（x86 规范行为）。
     // Protected mode: base from descriptor cache/decode.
     logic [31: 0] effective_base;
-    assign effective_base   = i_protected_mode ? base : {12'h0, current_selector, 4'h0};
+    assign effective_base   = (i_protected_mode & ~i_virtual_8086_mode) ?
+                              base : {12'h0, current_selector, 4'h0};
     assign o_linear_address = effective_base + i_effective_address;
 
 endmodule

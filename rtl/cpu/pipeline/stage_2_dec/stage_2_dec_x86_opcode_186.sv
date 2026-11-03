@@ -56,6 +56,7 @@ module stage_2_dec_x86_opcode_186 (
     output logic                o_opcode_x86_DEC_reg_mem,
     output logic                o_opcode_x86_DEC_reg,
     output logic                o_opcode_x86_DIV_acc_by_reg_mem,
+    output logic                o_opcode_x86_ENTER_enter_procedure,
     output logic                o_opcode_x86_HLT_halt,
     output logic                o_opcode_x86_IDIV_acc_by_reg_mem,
     output logic                o_opcode_x86_IMUL_acc_with_reg_mem,
@@ -219,6 +220,7 @@ assign o_opcode_x86_DAS_decimal_adjust_AL_after_sub = (i_instruction[0][7: 0] ==
 
 assign o_opcode_x86_DEC_reg_mem                    = (i_instruction[0][7: 0] == 8'b1111_1111) & (i_instruction[1][5: 3] == 3'b001);
 assign o_opcode_x86_DEC_reg                        = (i_instruction[0][7: 3] == 5'b0100_1);
+assign o_opcode_x86_ENTER_enter_procedure          = (i_instruction[0][7: 0] == 8'b1100_1000);
 
 assign o_opcode_x86_DIV_acc_by_reg_mem             = (i_instruction[0][7: 1] == 7'b1111_011) & (i_instruction[1][5: 3] == 3'b110);
 

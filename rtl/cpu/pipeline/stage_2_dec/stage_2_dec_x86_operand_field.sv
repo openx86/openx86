@@ -115,6 +115,7 @@ module stage_2_dec_x86_operand_field (
     input  logic         i_opcode_x86_LAR_load_access_rights_byte,
     input  logic         i_opcode_x86_LDS_load_pointer_to_DS,
     input  logic         i_opcode_x86_LEA_load_effective_adddress_to_reg,
+    input  logic         i_opcode_x86_ENTER_enter_procedure,
     input  logic         i_opcode_x86_LEAVE_high_level_procedure_exit,
     input  logic         i_opcode_x86_LES_load_pointer_to_ES,
     input  logic         i_opcode_x86_LFS_load_pointer_to_FS,
@@ -687,6 +688,7 @@ assign o_imm_size_8b =
     i_opcode_x86_BTC_reg_mem_with_imm |
     i_opcode_x86_BTR_reg_mem_with_imm |
     i_opcode_x86_BTS_reg_mem_with_imm |
+    i_opcode_x86_ENTER_enter_procedure |
     i_opcode_x86_IN_port_fixed |
     i_opcode_x86_OUT_port_fixed |
     i_opcode_x86_INT_interrupt_type_n |
@@ -709,6 +711,7 @@ assign o_disp_size_full =
     i_opcode_x86_CALL_in_same_segment_direct |
     i_opcode_x86_Jcc_jump_if_cond_is_met_full_disp |
     i_opcode_x86_JMP_to_same_segment_direct |
+    i_opcode_x86_ENTER_enter_procedure |
     i_opcode_x86_MOV_mem_to_acc |
     i_opcode_x86_MOV_acc_to_mem |
     unsigned_full_offset_selector_is_present |
@@ -973,6 +976,7 @@ assign o_opcode_byte_1 =
     i_opcode_x86_DEC_reg_mem                     |
     i_opcode_x86_DEC_reg                         |
     i_opcode_x86_DIV_acc_by_reg_mem              |
+    i_opcode_x86_ENTER_enter_procedure           |
     i_opcode_x86_HLT_halt                        |
     i_opcode_x86_IDIV_acc_by_reg_mem             |
     i_opcode_x86_IMUL_acc_with_reg_mem           |

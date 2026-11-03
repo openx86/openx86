@@ -41,6 +41,7 @@ module stage_1_ifu (
     // CPU execution context
     // =========================
     input  logic                 i_protected_mode,
+    input  logic                 i_virtual_8086_mode,
     input  logic [ 5: 0][15: 0] i_segment_selector,
     input  logic [ 5: 0][63: 0] i_segment_descriptor,
     input  logic [ 1: 0]        i_current_privilege_level,
@@ -106,6 +107,9 @@ module stage_1_ifu (
     logic [31: 0][ 7: 0] fetch_push_data;
     logic [31: 0]        fetch_eip_r;
     logic [31: 0]        fetch_eip_next;
+    // 16 位码段（实模式或 PM 的 D=0 段）：EIP 在 64KB 段内回绕（8086/286 行为）。
+    // 否则越过 0xFFFF 会一路执行段外垃圾（FreeDOS boot sector 跑飞的根因）。
+    logic                 eip_wrap16;
 
     // ============================================================
     // FIFO signals
@@ -146,7 +150,11 @@ module stage_1_ifu (
     // skip!=0 → 6 dwords (24B raw).
     logic [ 5: 0] fifo_free_count;
     logic [ 4: 0] fetch_push_bytes;
-    assign fetch_eip_next     = eip_r + {26'h0, fifo_count};
+    assign eip_wrap16 = ~(i_protected_mode &
+                          i_segment_descriptor[`index_reg_seg__CS][22]);
+    assign fetch_eip_next     = eip_wrap16 ?
+                                {16'h0, eip_r[15: 0] + {13'h0, fifo_count}} :
+                                (eip_r + {26'h0, fifo_count});
     assign fetch_base_aligned = {fetch_eip_r[31: 2], 2'b00};
     assign fetch_linear_addr  = fetch_base_aligned + {27'h0, fetch_word_idx_r, 2'b00};
     assign fetch_need_mmu     = fetch_active_r & ~fetch_code_phase;
@@ -170,6 +178,7 @@ module stage_1_ifu (
         .i_valid                 (mmu_req_valid),
         .o_ready                 (mmu_req_ready),
         .i_protected_mode        (i_protected_mode),
+        .i_virtual_8086_mode     (i_virtual_8086_mode),
         .i_segment_selector      (i_segment_selector),
         .i_segment_descriptor    (i_segment_descriptor),
         .i_current_privilege_level (i_current_privilege_level),
@@ -198,8 +207,12 @@ module stage_1_ifu (
     // ============================================================
     // Append when the window may run short and the FIFO has room.
     // Wait for ~stall so IFU refill does not contend with EXU data loads.
+    // reload 拍禁止发起 fetch：此时 eip_r/fifo_count 还是旧值，fetch_eip_r 会
+    // 被旧和（后赋覆盖 reload 分支）毒化，陈旧字节进 fifo → 解码偏移
+    // （INT10 桩曾因此从 0x9203 而非 0x9200 开始解码）。
     assign fetch_request           = started_r & i_start & ~fetch_active_r &
                                      ~fetch_instruction_ready_r & ~i_stall &
+                                     ~i_reload_eip &
                                      (fifo_empty | (fifo_count < 6'd15)) &
                                      (fifo_free_count >= 6'd4);
     assign fifo_refill_clear       = 1'b0;
@@ -245,7 +258,9 @@ module stage_1_ifu (
             fetch_word_idx_r          <= 3'b000;
             fetch_instruction_ready_r <= 1'b0;
             fetch_skip_r              <= 2'b00;
-            fetch_eip_r               <= 32'h0;
+            // fetch_eip_r 必须跟随 reload EIP：置 0 会让 reload 后首个 burst 从
+            // PA 0 取指（IVT 零字节），fifo 头错位 3 字节 → handler 从半截解码。
+            fetch_eip_r               <= {i_reload_eip_value[31: 2], 2'b00};
             fetch_push_bytes_r        <= 5'd0;
             segment_fault_r           <= 1'b0;
             page_fault_r              <= 1'b0;
@@ -257,7 +272,9 @@ module stage_1_ifu (
                 eip_r     <= i_initial_eip;
                 started_r <= 1'b1;
             end else if (i_dec_fire & ~i_stall) begin
-                eip_r <= eip_r + {28'h0, i_dec_consume_bytes};
+                eip_r <= eip_wrap16 ?
+                         {16'h0, eip_r[15: 0] + {12'h0, i_dec_consume_bytes}} :
+                         (eip_r + {28'h0, i_dec_consume_bytes});
             end
 
             if (fetch_request) begin

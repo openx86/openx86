@@ -46,11 +46,15 @@ module stage_5_exu (
     // =========================
     input  logic [31: 0]        i_src1_data,
     input  logic [31: 0]        i_src2_data,
+    input  logic [31: 0]        i_src3_data,
     input  logic [31: 0]        i_gpr_eax,
+    input  logic [31: 0]        i_gpr_ebx,
     input  logic [31: 0]        i_gpr_edx,
     input  logic [31: 0]        i_gpr_esp,
     input  logic [31: 0]        i_gpr_ebp,
     input  logic [31: 0]        i_gpr_ecx,
+    input  logic [31: 0]        i_gpr_esi,
+    input  logic [31: 0]        i_gpr_edi,
     input  logic [31: 0]        i_cr0_data,
     input  logic [31: 0]        i_eip,
     input  logic [15: 0]        i_cs_selector,
@@ -213,6 +217,7 @@ module stage_5_exu (
 
     logic [31: 0] src1_data;
     logic [31: 0] src2_data;
+    logic [31: 0] src3_data;
     logic [31: 0] immediate;
     logic [31: 0] displacement;
     logic [ 2: 0] dest_reg;
@@ -274,6 +279,26 @@ module stage_5_exu (
     logic         movs_finish_r;
     logic         alu_rmw_store_r; // ADD/SUB imm → mem: load done, store pending
     logic [31: 0] alu_rmw_data_r;
+    // PUSHA/POPA 多拍栈 FSM（60/61：8 寄存器压弹，ESP 槽跳过）
+    logic         pusha_active_r;
+    logic         pusha_is_popa_r;
+    logic [ 3: 0] pusha_step_r;
+    logic [31: 0] pusha_esp_base_r;
+    logic [ 1: 0] pusha_size_r;
+    logic [31: 0] pusha_size_bytes;
+    logic [31: 0] pusha_push_data;
+    logic         pusha_finish_r;
+    // ENTER 多拍栈 FSM（C8：push EBP；level>0 复制高层帧指针；ESP -= alloc）
+    logic         enter_active_r;
+    logic [ 5: 0] enter_step_r;
+    logic [ 5: 0] enter_level_r;
+    logic [31: 0] enter_frame_r;
+    logic [31: 0] enter_top_r;
+    logic [31: 0] enter_alloc_r;
+    logic [ 1: 0] enter_size_r;
+    logic [31: 0] enter_size_bytes;
+    logic [31: 0] enter_data_r;
+    logic         enter_load_phase_r;
     logic [31: 0] far_ind_offset_r;
     logic [31: 0] far_ind_addr_r;
     // LGDT/LIDT beat2: set when beat0 is latched and addr+4 is issued; next mem_done
@@ -335,16 +360,18 @@ module stage_5_exu (
     // mem_op_complete_r=1 so load_pending never armed (FreeDOS ADD SI,[BP+disp]).
     assign mem_op_complete_eff = mem_op_complete_r &
                                  (mem_op_complete_gen_r == mem_op_gen_eff) &
-                                 (uop_opcode != `UOP_NOT) &
-                                 (uop_opcode != `UOP_TEST) &
+                                 // 寄存器形式（~mem_access）不吃 sticky——历史上这些
+                                 // 操作无内存形式；内存形式完成后必须靠 sticky 停止重发
+                                 ~((uop_opcode == `UOP_NOT) & ~mem_access) &
+                                 ~((uop_opcode == `UOP_TEST) & ~mem_access) &
                                  ~((uop_opcode == `UOP_BRANCH) & ~mem_access) &
-                                 (uop_opcode != `UOP_AND) &
-                                 (uop_opcode != `UOP_OR) &
-                                 (uop_opcode != `UOP_XOR) &
+                                 ~((uop_opcode == `UOP_AND) & ~mem_access) &
+                                 ~((uop_opcode == `UOP_OR) & ~mem_access) &
+                                 ~((uop_opcode == `UOP_XOR) & ~mem_access) &
                                  ~((uop_opcode == `UOP_ADD) & ~mem_access) &
                                  ~((uop_opcode == `UOP_SUB) & ~mem_access) &
-                                 (uop_opcode != `UOP_INC) &
-                                 (uop_opcode != `UOP_DEC);
+                                 ~((uop_opcode == `UOP_INC) & ~mem_access) &
+                                 ~((uop_opcode == `UOP_DEC) & ~mem_access);
 
     assign far_ind_beat2_ok =
         far_ind_beat2_issued_r &&
@@ -401,6 +428,7 @@ module stage_5_exu (
 
     assign src1_data = i_src1_data;
     assign src2_data = i_src2_data;
+    assign src3_data = i_src3_data;
     assign immediate = i_uop.uop_immediate;
     assign displacement = i_uop.uop_displacement;
     assign dest_reg = i_uop.uop_dest_reg;
@@ -435,6 +463,207 @@ module stage_5_exu (
                       agu_index_term +
                       (has_disp ? displacement : 32'h0);
 
+    // Lane-select mem operand for MUL/DIV (cache returns aligned dword).
+    logic [31: 0] muldiv_mem_lane;
+    logic [31: 0] muldiv_mem_op;
+    always_comb begin
+        unique case (mem_hold_addr_r[1: 0])
+            2'b00:   muldiv_mem_lane = i_mem_rdata;
+            2'b01:   muldiv_mem_lane = { 8'h0, i_mem_rdata[31: 8]};
+            2'b10:   muldiv_mem_lane = {16'h0, i_mem_rdata[31:16]};
+            default: muldiv_mem_lane = {24'h0, i_mem_rdata[31:24]};
+        endcase
+        unique case (i_uop.uop_mem_size)
+            2'b00:   muldiv_mem_op = {24'h0, muldiv_mem_lane[7: 0]};
+            2'b01:   muldiv_mem_op = {16'h0, muldiv_mem_lane[15: 0]};
+            default: muldiv_mem_op = muldiv_mem_lane;
+        endcase
+    end
+
+    // ============================================================
+    // ALU 统一操作数掩码 / 大小感知标志计算
+    // dispatcher（寄存器形式）与内存完成路径共用：
+    //   - 字节 op 提取 [7:0] 或（*H 寄存器）[15:8]；16 位取 [15:0]
+    //   - ADD/ADC 与 SUB/SBB/CMP 的 CF/OF/ZF/SF/PF/AF 全部按宽度计算
+    // ============================================================
+    function automatic logic [31: 0] f_lane_extract (
+        input logic [31: 0] val,
+        input logic [ 1: 0] size,
+        input logic         high
+    );
+        unique case (size)
+            2'b00:   f_lane_extract = {24'h0, high ? val[15: 8] : val[7: 0]};
+            2'b01:   f_lane_extract = {16'h0, val[15: 0]};
+            default: f_lane_extract = val;
+        endcase
+    endfunction
+
+    logic         alu_mask_en;
+    logic [ 1: 0] alu_size;
+    logic         alu_sign_bit;
+    logic [31: 0] alu_a;
+    logic [31: 0] alu_b;
+    logic         alu_ci;
+    logic [32: 0] alu_sum33;
+    logic [32: 0] alu_diff33;
+    logic [31: 0] alu_res;
+    logic         alu_cf;
+    logic         alu_of;
+    logic         alu_af;
+    logic         alu_zf;
+    logic         alu_sf;
+    logic         alu_pf;
+    logic         alu_is_sub;   // 减法类（SUB/SBB/CMP/DEC/NEG）
+    logic         alu_is_logic; // 逻辑类（AND/OR/XOR/TEST）
+    logic         alu_no_flags; // NOT
+
+    assign alu_mask_en = exu_opcode_is_alu(uop_opcode) | (uop_opcode == `UOP_MOV) |
+                         ((uop_opcode == `UOP_MISC) & (immediate[7: 0] == `MISC_SUB_XLAT));
+    assign alu_size    = i_uop.uop_mem_size;
+    assign alu_sign_bit = (alu_size == 2'b00) ? 7 : (alu_size == 2'b01) ? 15 : 31;
+    // 内存形式 ALU 完成拍：a/b 切到「内存操作数 vs 寄存器值」；其余拍用 RF 数据
+    logic         alu_done_beat;
+    logic         alu_load_dir;
+    logic [31: 0] alu_mem_val;
+    logic [31: 0] alu_reg_val;
+    assign alu_done_beat = load_pending_r & i_mem_done & exu_opcode_is_alu(uop_opcode) &
+                           mem_access;
+    assign alu_load_dir  = ~has_imm & immediate[8];
+    assign alu_mem_val   = f_lane_extract(muldiv_mem_op, alu_size, 1'b0);
+    assign alu_reg_val   = has_imm ? f_lane_extract(immediate, alu_size, 1'b0) :
+                           f_lane_extract(src3_data, alu_size, i_uop.uop_reg_high);
+    // dispatcher（寄存器形式）输入：src1=r/m（dest），src2/imm=寄存器域
+    assign alu_a = alu_done_beat ? (alu_load_dir ? alu_reg_val : alu_mem_val) :
+                   f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high);
+    assign alu_b = alu_done_beat ? (alu_load_dir ? alu_mem_val : alu_reg_val) :
+                   ((uop_opcode == `UOP_NEG) ? 32'h0 :
+                    (has_imm ? f_lane_extract(immediate, alu_size, 1'b0) :
+                     f_lane_extract(src2_data, alu_size, i_uop.uop_reg_high)));
+    assign alu_ci = ((uop_opcode == `UOP_ADC) | (uop_opcode == `UOP_SBB)) ?
+                    (alu_done_beat ? i_cf : i_cf) : 1'b0;
+    assign alu_is_sub = (uop_opcode == `UOP_SUB) | (uop_opcode == `UOP_SBB) |
+                        (uop_opcode == `UOP_CMP) | (uop_opcode == `UOP_DEC) |
+                        (uop_opcode == `UOP_NEG);
+    assign alu_is_logic = (uop_opcode == `UOP_AND) | (uop_opcode == `UOP_OR) |
+                          (uop_opcode == `UOP_XOR) | (uop_opcode == `UOP_TEST);
+    assign alu_no_flags = (uop_opcode == `UOP_NOT);
+
+    assign alu_sum33  = {1'b0, alu_a} + {1'b0, alu_b} + {32'h0, alu_ci};
+    assign alu_diff33 = {1'b0, alu_a} - {1'b0, alu_b} - {32'h0, alu_ci};
+
+    always_comb begin
+        alu_res = 32'd0;
+        alu_cf  = 1'b0;
+        alu_of  = 1'b0;
+        alu_af  = 1'b0;
+        alu_zf  = 1'b0;
+        alu_sf  = 1'b0;
+        alu_pf  = 1'b0;
+        if (alu_mask_en) begin
+            unique case (uop_opcode)
+                `UOP_ADD, `UOP_ADC: begin
+                    alu_res = alu_sum33[31: 0];
+                    alu_cf  = (alu_size == 2'b00) ? alu_sum33[8] :
+                              (alu_size == 2'b01) ? alu_sum33[16] : alu_sum33[32];
+                    alu_of  = ((alu_a[alu_sign_bit] == alu_b[alu_sign_bit]) &
+                               (alu_res[alu_sign_bit] != alu_a[alu_sign_bit]));
+                    alu_af  = (alu_a[3: 0] + alu_b[3: 0] + {3'h0, alu_ci}) >> 4;
+                end
+                `UOP_SUB, `UOP_SBB, `UOP_CMP, `UOP_NEG: begin
+                    alu_res = alu_diff33[31: 0];
+                    alu_cf  = (alu_size == 2'b00) ? alu_diff33[8] :
+                              (alu_size == 2'b01) ? alu_diff33[16] : alu_diff33[32];
+                    // NEG: CF = (operand != 0)
+                    if ((uop_opcode == `UOP_NEG) && (alu_size != 2'b01))
+                        alu_cf = (alu_size == 2'b00) ? (alu_a[7: 0] != 8'h0) :
+                                                        (alu_a != 32'h0);
+                    alu_of  = ((alu_a[alu_sign_bit] != alu_b[alu_sign_bit]) &
+                               (alu_res[alu_sign_bit] != alu_a[alu_sign_bit]));
+                    alu_af  = (alu_a[3: 0] - alu_b[3: 0] - {3'h0, alu_ci}) >> 4;
+                end
+                `UOP_AND, `UOP_OR, `UOP_XOR, `UOP_TEST: begin
+                    alu_res = (uop_opcode == `UOP_AND) ? (alu_a & alu_b) :
+                              (uop_opcode == `UOP_OR)  ? (alu_a | alu_b) :
+                              (uop_opcode == `UOP_XOR) ? (alu_a ^ alu_b) :
+                                                         (alu_a & alu_b);
+                    alu_cf  = 1'b0;
+                    alu_of  = 1'b0;
+                    alu_af  = 1'b0;
+                end
+                `UOP_INC, `UOP_DEC: begin
+                    alu_res = alu_is_sub ? (alu_a - 32'd1) : (alu_a + 32'd1);
+                    alu_cf  = i_cf; // INC/DEC 不改 CF
+                    alu_of  = alu_is_sub ?
+                              ((alu_a[alu_sign_bit] == 1'b0) &
+                               (alu_res[alu_sign_bit] == 1'b1)) :
+                              ((alu_a[alu_sign_bit] == 1'b1) &
+                               (alu_res[alu_sign_bit] == 1'b0));
+                    alu_af  = alu_is_sub ? ((alu_a[3: 0] - 4'd1) >> 4 == 4'hF) :
+                                          ((alu_a[3: 0] + 4'd1) >> 4 == 4'h1);
+                end
+                `UOP_NOT: begin
+                    alu_res = ~alu_a;
+                end
+                `UOP_MOV: begin
+                    // MOV r/m, r/imm：结果 = 掩码后的源操作数（alu_b）
+                    alu_res = alu_b;
+                end
+                default: alu_res = 32'd0;
+            endcase
+            alu_zf = ((alu_size == 2'b00) ? (alu_res[7: 0] == 8'h0) :
+                      (alu_size == 2'b01) ? (alu_res[15: 0] == 16'h0) :
+                      (alu_res == 32'h0));
+            alu_sf = alu_res[alu_sign_bit];
+            alu_pf = compute_pf(alu_res);
+        end
+    end
+    // dispatcher 结果按宽度/通道放回（*H 写回端口取 [15:8]）
+    logic         alu_dest_high;
+    logic [31: 0] alu_disp_result;    assign alu_dest_high = (alu_size == 2'b00) &
+                           (mem_access ? i_uop.uop_reg_high : i_uop.uop_rm_high);
+    assign alu_disp_result = ~alu_mask_en ? 32'd0 :
+                             (alu_size == 2'b00) ?
+                             (alu_dest_high ? {16'h0, alu_res[7: 0], 8'h0}
+                                            : {24'h0, alu_res[7: 0]}) :
+                             (alu_size == 2'b01) ? {16'h0, alu_res[15: 0]} :
+                             alu_res;
+    // 内存完成拍结果：load 方向按 dest 通道放置；RMW 按低对齐 store 数据
+    logic [31: 0] alu_done_result;
+    assign alu_done_result = (alu_size == 2'b00) ?
+                             ((alu_load_dir & alu_dest_high) ?
+                              {16'h0, alu_res[7: 0], 8'h0} : {24'h0, alu_res[7: 0]}) :
+                             (alu_size == 2'b01) ? {16'h0, alu_res[15: 0]} :
+                             alu_res;
+
+    // ============================================================
+    // PUSHA/POPA/ENTER 栈 FSM 数据通路
+    // ============================================================
+    assign pusha_size_bytes = (pusha_size_r == 2'b01) ? 32'd2 : 32'd4;
+    assign enter_size_bytes = (enter_size_r == 2'b01) ? 32'd2 : 32'd4;
+    // 16 位栈操作：地址与 SP 在 64KB 内回绕
+    function automatic logic [31: 0] f_stack_wrap (
+        input logic [31: 0] val,
+        input logic         is16
+    );
+        f_stack_wrap = is16 ? {16'h0, val[15: 0]} : val;
+    endfunction
+    // PUSHA 压栈顺序：EAX,ECX,EDX,EBX,原始ESP,EBP,ESI,EDI
+    function automatic logic [31: 0] f_pusha_data (
+        input logic [ 3: 0] step
+    );
+        unique case (step)
+            4'd0:    f_pusha_data = i_gpr_eax;
+            4'd1:    f_pusha_data = i_gpr_ecx;
+            4'd2:    f_pusha_data = i_gpr_edx;
+            4'd3:    f_pusha_data = i_gpr_ebx;
+            4'd4:    f_pusha_data = pusha_esp_base_r;
+            4'd5:    f_pusha_data = i_gpr_ebp;
+            4'd6:    f_pusha_data = i_gpr_esi;
+            default: f_pusha_data = i_gpr_edi;
+        endcase
+    endfunction
+    assign pusha_push_data = f_pusha_data(pusha_step_r);
+
     logic         disp_handled;
     exu_dispatch_out_t disp_out;
 
@@ -454,22 +683,6 @@ module stage_5_exu (
                        ((uop_opcode == `UOP_MUL) |
                         (uop_opcode == `UOP_DIV) | (uop_opcode == `UOP_IDIV));
 
-    // Lane-select mem operand for MUL/DIV (cache returns aligned dword).
-    logic [31: 0] muldiv_mem_lane;
-    logic [31: 0] muldiv_mem_op;
-    always_comb begin
-        unique case (mem_hold_addr_r[1: 0])
-            2'b00:   muldiv_mem_lane = i_mem_rdata;
-            2'b01:   muldiv_mem_lane = { 8'h0, i_mem_rdata[31: 8]};
-            2'b10:   muldiv_mem_lane = {16'h0, i_mem_rdata[31:16]};
-            default: muldiv_mem_lane = {24'h0, i_mem_rdata[31:24]};
-        endcase
-        unique case (i_uop.uop_mem_size)
-            2'b00:   muldiv_mem_op = {24'h0, muldiv_mem_lane[7: 0]};
-            2'b01:   muldiv_mem_op = {16'h0, muldiv_mem_lane[15: 0]};
-            default: muldiv_mem_op = muldiv_mem_lane;
-        endcase
-    end
     // High half for EDX/DX: dispatcher (reg form) or mem-completion path.
     // Byte MUL: product in AX only — leave DX unchanged (hi unused).
     logic [15: 0] muldiv_byte_rem;
@@ -499,9 +712,9 @@ module stage_5_exu (
     exu_dispatcher u_dispatcher (
         .i_valid         (i_uop_valid & ~load_pending_r),
         .i_uop_opcode    (uop_opcode),
-        .i_src1_data     (src1_data),
-        .i_src2_data     (src2_data),
-        .i_immediate     (immediate),
+        .i_src1_data     (alu_mask_en ? alu_a : src1_data),
+        .i_src2_data     (alu_mask_en ? alu_b : src2_data),
+        .i_immediate     (alu_mask_en ? f_lane_extract(immediate, alu_size, 1'b0) : immediate),
         .i_displacement  (displacement),
         .i_ecx           (i_gpr_ecx),
         .i_cf            (i_cf),
@@ -660,11 +873,9 @@ module stage_5_exu (
         mov_seg_real_selector = 16'h0;
 
         if (i_uop_valid && ~load_pending_r && ~mem_op_complete_eff) begin
-            // Memory-form CMP/MUL/DIV/ADD/SUB: load operand first; finish on i_mem_done.
+            // Memory-form ALU/MUL/DIV: load operand first; finish on i_mem_done.
             if (mem_access && ~is_store &&
-                ((uop_opcode == `UOP_CMP) |
-                 (uop_opcode == `UOP_ADD) |
-                 (uop_opcode == `UOP_SUB) |
+                (exu_opcode_is_alu(uop_opcode) |
                  (uop_opcode == `UOP_MUL) |
                  (uop_opcode == `UOP_DIV) |
                  (uop_opcode == `UOP_IDIV))) begin
@@ -672,7 +883,7 @@ module stage_5_exu (
                 mem_valid        = 1'b1;
                 mem_write_enable = 1'b0;
             end else if (disp_handled) begin
-                tmp_result       = disp_out.data.result;
+                tmp_result       = alu_mask_en ? alu_disp_result : disp_out.data.result;
                 new_cf           = disp_out.data.cf;
                 new_pf           = disp_out.data.pf;
                 new_af           = disp_out.data.af;
@@ -690,6 +901,54 @@ module stage_5_exu (
                 // (mem_start needs exu_mem_valid & lsu_done). Gating with
                 // ~load_pending dropped the request after the first cycle.
                 mem_valid        = disp_out.data.mem_valid;
+                // ALU 统一标志覆盖：dispatcher 单元按全宽计算，这里按操作数宽度修正
+                if (exu_opcode_is_alu(uop_opcode) & ~alu_no_flags) begin
+                    new_cf      = alu_cf;
+                    new_pf      = alu_pf;
+                    new_af      = alu_af;
+                    new_zf      = alu_zf;
+                    new_sf      = alu_sf;
+                    new_of      = alu_of;
+                    write_flags = 1'b1;
+                    flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
+                                                     new_zf, new_sf, new_of);
+                end
+                // PUSHA（UOP_TAG_PUSHA）：FSM 接管 8 拍压栈。首拍用 uop 现值发射
+                // 第一个 store（mem_valid=1 阻止 uop 当拍退休），后续拍由
+                // pusha_active_r FSM 经 mem_hold 推进。
+                if ((uop_opcode == `UOP_PUSH) &&
+                    (i_uop.uop_immediate[7: 0] == `UOP_TAG_PUSHA)) begin
+                    mem_address      = f_stack_wrap(
+                                         (pusha_active_r ? pusha_esp_base_r : i_gpr_esp) -
+                                         (((pusha_active_r ? pusha_step_r : 4'd0) + 32'd1) *
+                                          (pusha_active_r ? pusha_size_bytes :
+                                           ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4))),
+                                         (pusha_active_r ? pusha_size_r :
+                                          i_uop.uop_mem_size) == 2'b01);
+                    mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
+                    mem_write_enable = 1'b1;
+                    mem_write_data   = pusha_active_r ? pusha_push_data : i_gpr_eax;
+                end
+                // PUSHF：压入 EFLAGS（status + IF/DF/IOPL；TF/NT 暂为 0）
+                if ((uop_opcode == `UOP_PUSH) &&
+                    (i_uop.uop_immediate[7: 0] == `UOP_TAG_PUSHF)) begin
+                    mem_write_data = pack_eflags_status(eflags_base, i_cf, i_pf, i_af,
+                                                        i_zf, i_sf, i_of);
+                end
+                // POPA（UOP_TAG_POPA）：FSM 接管 8 拍弹栈。首拍用 uop 现值发射
+                // 第一个 load（[ESP]=DI），后续拍由 FSM 经 mem_hold 推进。
+                if ((uop_opcode == `UOP_POP) &&
+                    (i_uop.uop_immediate[7: 0] == `UOP_TAG_POPA)) begin
+                    mem_address      = f_stack_wrap(
+                                         (pusha_active_r ? pusha_esp_base_r : i_gpr_esp) +
+                                         ((pusha_active_r ? pusha_step_r : 4'd0) *
+                                          (pusha_active_r ? pusha_size_bytes :
+                                           ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4))),
+                                         (pusha_active_r ? pusha_size_r :
+                                          i_uop.uop_mem_size) == 2'b01);
+                    mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
+                    mem_write_enable = 1'b0;
+                end
                 // MOVS: replace STOS-like dispatcher with DS:SI load first.
                 // REP CX=0 is a no-op. Internal FSM continues elements without
                 // re-fetch (movs_active_r).
@@ -717,53 +976,6 @@ module stage_5_exu (
                         end
                     end
                 end
-                // Non-mem CMP: size-mask AL/AX/EAX vs imm/r/m so ZF matches ISA
-                // (full-width EAX−EAX when has_imm was lost made JNZ never fire).
-                // eee[0]=1 → AH/CH/DH/BH lane ([15:8]) for byte CMP.
-                if ((uop_opcode == `UOP_CMP) & ~mem_access) begin
-                    begin
-                        logic [31: 0] cmp_a_raw;
-                        logic [31: 0] cmp_b_raw;
-                        logic [31: 0] cmp_a;
-                        logic [31: 0] cmp_b;
-                        logic [31: 0] cmp_d;
-                        cmp_a_raw = src1_data;
-                        cmp_b_raw = has_imm ? immediate : src2_data;
-                        unique case (i_uop.uop_mem_size)
-                            2'b00: begin
-                                cmp_a = {24'h0, i_uop.uop_eee[0] ? cmp_a_raw[15: 8]
-                                                                 : cmp_a_raw[7: 0]};
-                                // Imm or r8 low-lane in [7:0]; *H vs *H uses eee on src2
-                                // only when both are high (src2 path sets eee separately).
-                                cmp_b = {24'h0, (~has_imm & i_uop.uop_eee[0]) ? cmp_b_raw[15: 8]
-                                                                              : cmp_b_raw[7: 0]};
-                            end
-                            2'b01: begin
-                                cmp_a = {16'h0, cmp_a_raw[15: 0]};
-                                cmp_b = {16'h0, cmp_b_raw[15: 0]};
-                            end
-                            default: begin
-                                cmp_a = cmp_a_raw;
-                                cmp_b = cmp_b_raw;
-                            end
-                        endcase
-                        cmp_d       = cmp_a - cmp_b;
-                        new_cf      = compute_cf_sub(cmp_a, cmp_b);
-                        new_pf      = compute_pf(cmp_d);
-                        new_af      = compute_af(cmp_a, cmp_b, 1'b1);
-                        new_zf      = compute_zf(cmp_d);
-                        new_sf      = (i_uop.uop_mem_size == 2'b00) ? cmp_d[7] :
-                                     (i_uop.uop_mem_size == 2'b01) ? cmp_d[15] : cmp_d[31];
-                        new_of      = compute_of_sub(cmp_a, cmp_b);
-                        write_flags = 1'b1;
-                        write_gpr   = 1'b0;
-                    end
-                end
-                // B4–B7 MOV AH/CH/DH/BH,Ib: place imm in [15:8] for *H write port
-                if ((uop_opcode == `UOP_MOV) & ~mem_access & has_imm &
-                    (i_uop.uop_mem_size == 2'b00) & i_uop.uop_eee[0]) begin
-                    tmp_result = {16'h0, immediate[7: 0], 8'h0};
-                end
                 // POP: mem data → dest on done; do not write new_esp to dest on issue
                 if (uop_opcode == `UOP_POP) begin
                     write_gpr = 1'b0;
@@ -786,7 +998,9 @@ module stage_5_exu (
                         mem_valid   = ~load_pending_r & ~mem_op_complete_eff;
                         if (is_store) begin
                             mem_write_enable = 1'b1;
-                            mem_write_data   = has_imm ? immediate : src2_data;
+                            // reg-store 数据在 src3（imm-store 仍用 immediate；
+                            // A2/A3 acc↔moffs 的 src3 缺省 0=EAX）
+                            mem_write_data   = has_imm ? immediate : src3_data;
                         end else begin
                             mem_write_enable = 1'b0;
                         end
@@ -868,8 +1082,9 @@ module stage_5_exu (
                             write_gpr  = 1'b1;
                         end
                         `MISC_SUB_LEAVE: begin
-                            // ESP := EBP; POP EBP skeleton (mem load into EBP)
-                            tmp_result       = i_gpr_ebp + 32'd4;
+                            // ESP := EBP; POP EBP（16 位弹 2 字节，32 位弹 4 字节）
+                            tmp_result       = i_gpr_ebp +
+                                               ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4);
                             write_gpr        = 1'b1;
                             mem_address      = i_gpr_ebp;
                             mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
@@ -958,7 +1173,9 @@ module stage_5_exu (
                                 `sreg_index_FS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__FS]};
                                 default:        mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__GS]};
                             endcase
-                            mem_address      = i_gpr_esp - ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4);
+                            mem_address      = (i_uop.uop_mem_size == 2'b01) ?
+                                               {16'h0, 16'(i_gpr_esp - 32'd2)} :
+                                               (i_gpr_esp - 32'd4);
                             mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                             mem_write_enable = 1'b1;
                             tmp_result       = mem_address;
@@ -969,6 +1186,23 @@ module stage_5_exu (
                             mem_address      = i_gpr_esp;
                             mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                             mem_write_enable = 1'b0;
+                        end
+                        `MISC_SUB_XLAT: begin
+                            // D7: AL := [DS:BX+AL]
+                            mem_address      = i_gpr_ebx + {24'h0, i_gpr_eax[7: 0]};
+                            mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
+                            mem_write_enable = 1'b0;
+                        end
+                        `MISC_SUB_ENTER: begin
+                            // C8 首拍：push EBP；后续拍由 always_ff FSM 推进
+                            if (~enter_active_r) begin
+                                mem_address      = (i_uop.uop_mem_size == 2'b01) ?
+                                                   {16'h0, 16'(i_gpr_esp - 32'd2)} :
+                                                   (i_gpr_esp - 32'd4);
+                                mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
+                                mem_write_enable = 1'b1;
+                                mem_write_data   = i_gpr_ebp;
+                            end
                         end
                         `MISC_SUB_FAR_JMP: begin
                             seg_load_op_type = 2'b01;
@@ -1075,126 +1309,22 @@ module stage_5_exu (
             if (uop_opcode == `UOP_BRANCH) begin
                 write_ip = 1'b1;
                 ip_data  = i_mem_rdata;
-            end else if (uop_opcode == `UOP_CMP) begin
-                begin
-                    logic [31: 0] cmp_op_a;
-                    logic [31: 0] cmp_op_b;
-                    if (has_imm) begin
-                        // CMP r/m, imm or CMP acc, imm — mem already in i_mem_rdata lane
-                        cmp_op_a = i_mem_rdata;
-                        cmp_op_b = immediate;
-                    end else if (immediate[8]) begin
-                        // CMP r, r/m — eee - mem
-                        cmp_op_a = src2_data;
-                        cmp_op_b = i_mem_rdata;
-                    end else begin
-                        // CMP r/m, r — mem - eee
-                        cmp_op_a = i_mem_rdata;
-                        cmp_op_b = src2_data;
-                    end
-                    new_cf      = compute_cf_sub(cmp_op_a, cmp_op_b);
-                    new_pf      = compute_pf(cmp_op_a - cmp_op_b);
-                    new_af      = compute_af(cmp_op_a, cmp_op_b, 1'b1);
-                    new_zf      = compute_zf(cmp_op_a - cmp_op_b);
-                    new_sf      = compute_sf(cmp_op_a - cmp_op_b);
-                    new_of      = compute_of_sub(cmp_op_a, cmp_op_b);
-                    write_flags = 1'b1;
-                    write_gpr   = 1'b0;
-                    flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-                end
-            end else if ((uop_opcode == `UOP_ADD) & mem_access & ~alu_rmw_store_r) begin
-                // r := r + r/m, or RMW mem := mem + imm
-                begin
-                    logic [31: 0] add_mem_lane;
-                    logic [31: 0] add_op_mem;
-                    logic [31: 0] add_sum;
-                    unique case (mem_hold_addr_r[1: 0])
-                        2'b00:   add_mem_lane = i_mem_rdata;
-                        2'b01:   add_mem_lane = { 8'h0, i_mem_rdata[31: 8]};
-                        2'b10:   add_mem_lane = {16'h0, i_mem_rdata[31:16]};
-                        default: add_mem_lane = {24'h0, i_mem_rdata[31:24]};
-                    endcase
-                    unique case (i_uop.uop_mem_size)
-                        2'b00:   add_op_mem = {24'h0, add_mem_lane[7: 0]};
-                        2'b01:   add_op_mem = {16'h0, add_mem_lane[15: 0]};
-                        default: add_op_mem = add_mem_lane;
-                    endcase
-                    if (has_imm) begin
-                        add_sum     = add_op_mem + immediate;
-                        tmp_result  = add_sum;
-                        new_cf      = compute_cf_add(add_op_mem, immediate);
-                        new_pf      = compute_pf(add_sum);
-                        new_af      = compute_af(add_op_mem, immediate, 1'b0);
-                        new_zf      = (i_uop.uop_mem_size == 2'b00) ? (add_sum[7: 0] == 8'h0) :
-                                     (i_uop.uop_mem_size == 2'b01) ? (add_sum[15: 0] == 16'h0) :
-                                     compute_zf(add_sum);
-                        new_sf      = (i_uop.uop_mem_size == 2'b00) ? add_sum[7] :
-                                     (i_uop.uop_mem_size == 2'b01) ? add_sum[15] :
-                                     compute_sf(add_sum);
-                        new_of      = compute_of_add(add_op_mem, immediate);
-                        write_gpr   = 1'b0;
-                        write_flags = 1'b1;
-                        flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-                    end else begin
-                        add_sum     = src2_data + add_op_mem;
-                        tmp_result  = add_sum;
-                        new_cf      = compute_cf_add(src2_data, add_op_mem);
-                        new_pf      = compute_pf(add_sum);
-                        new_af      = compute_af(src2_data, add_op_mem, 1'b0);
-                        new_zf      = compute_zf(add_sum);
-                        new_sf      = compute_sf(add_sum);
-                        new_of      = compute_of_add(src2_data, add_op_mem);
-                        write_gpr   = 1'b1;
-                        write_flags = 1'b1;
-                        flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-                    end
-                end
-            end else if ((uop_opcode == `UOP_SUB) & mem_access & ~alu_rmw_store_r) begin
-                begin
-                    logic [31: 0] sub_mem_lane;
-                    logic [31: 0] sub_op_mem;
-                    logic [31: 0] sub_diff;
-                    unique case (mem_hold_addr_r[1: 0])
-                        2'b00:   sub_mem_lane = i_mem_rdata;
-                        2'b01:   sub_mem_lane = { 8'h0, i_mem_rdata[31: 8]};
-                        2'b10:   sub_mem_lane = {16'h0, i_mem_rdata[31:16]};
-                        default: sub_mem_lane = {24'h0, i_mem_rdata[31:24]};
-                    endcase
-                    unique case (i_uop.uop_mem_size)
-                        2'b00:   sub_op_mem = {24'h0, sub_mem_lane[7: 0]};
-                        2'b01:   sub_op_mem = {16'h0, sub_mem_lane[15: 0]};
-                        default: sub_op_mem = sub_mem_lane;
-                    endcase
-                    if (has_imm) begin
-                        // RMW: mem := mem - imm (EXEPACK cs:[si+12] -= 10h)
-                        sub_diff    = sub_op_mem - immediate;
-                        tmp_result  = sub_diff;
-                        new_cf      = compute_cf_sub(sub_op_mem, immediate);
-                        new_pf      = compute_pf(sub_diff);
-                        new_af      = compute_af(sub_op_mem, immediate, 1'b1);
-                        new_zf      = (i_uop.uop_mem_size == 2'b00) ? (sub_diff[7: 0] == 8'h0) :
-                                     (i_uop.uop_mem_size == 2'b01) ? (sub_diff[15: 0] == 16'h0) :
-                                     compute_zf(sub_diff);
-                        new_sf      = (i_uop.uop_mem_size == 2'b00) ? sub_diff[7] :
-                                     (i_uop.uop_mem_size == 2'b01) ? sub_diff[15] :
-                                     compute_sf(sub_diff);
-                        new_of      = compute_of_sub(sub_op_mem, immediate);
-                        write_gpr   = 1'b0;
-                        write_flags = 1'b1;
-                        flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-                    end else begin
-                        sub_diff    = src2_data - sub_op_mem;
-                        tmp_result  = sub_diff;
-                        new_cf      = compute_cf_sub(src2_data, sub_op_mem);
-                        new_pf      = compute_pf(sub_diff);
-                        new_af      = compute_af(src2_data, sub_op_mem, 1'b1);
-                        new_zf      = compute_zf(sub_diff);
-                        new_sf      = compute_sf(sub_diff);
-                        new_of      = compute_of_sub(src2_data, sub_op_mem);
-                        write_gpr   = 1'b1;
-                        write_flags = 1'b1;
-                        flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-                    end
+            end else if (exu_opcode_is_alu(uop_opcode) & mem_access & ~alu_rmw_store_r) begin
+                // 内存形式 ALU 完成拍：alu_a/alu_b 已切到「内存操作数 / 寄存器值」，
+                // 标志与结果按操作数宽度计算（含 *H 通道）；RMW 方向随后武装 store 拍。
+                tmp_result  = alu_done_result;
+                write_gpr   = alu_load_dir & ~((uop_opcode == `UOP_CMP) |
+                                               (uop_opcode == `UOP_TEST));
+                write_flags = ~alu_no_flags;
+                if (~alu_no_flags) begin
+                    new_cf      = alu_cf;
+                    new_pf      = alu_pf;
+                    new_af      = alu_af;
+                    new_zf      = alu_zf;
+                    new_sf      = alu_sf;
+                    new_of      = alu_of;
+                    flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
+                                                     new_zf, new_sf, new_of);
                 end
             end else if ((uop_opcode == `UOP_MUL) & mem_access) begin
                 if (i_uop.uop_mem_size == 2'b00)
@@ -1245,11 +1375,26 @@ module stage_5_exu (
                     endcase
                     write_gpr = 1'b1;
                 end
+            end else if ((uop_opcode == `UOP_POP) &
+                         (i_uop.uop_immediate[7: 0] == `UOP_TAG_POPF)) begin
+                // POPF：弹出值写入 EFLAGS（bit1 恒 1；特权位掩码在批次3补全）
+                write_gpr   = 1'b0;
+                write_flags = 1'b1;
+                if (i_uop.uop_mem_size == 2'b01)
+                    flags_data = {16'h0, muldiv_mem_op[15: 0]} | 32'h0000_0002;
+                else
+                    flags_data = muldiv_mem_op | 32'h0000_0002;
             end else if (~((uop_opcode == `UOP_PUSH) | (uop_opcode == `UOP_CALL) |
                   (uop_opcode == `UOP_RET) |
                   (uop_opcode == `UOP_STORE) |
                   (uop_opcode == `UOP_BRANCH) |
                   (uop_opcode == `UOP_STRING) |
+                  // 内存形式 ALU 在完成拍已写回（load 方向）；RMW store 拍不得
+                  // 重复写 GPR（否则 store 拍把内存数据写进目标寄存器）
+                  (exu_opcode_is_alu(uop_opcode) & mem_access) |
+                  // POPF：弹出值写 EFLAGS 而非 GPR（专用分支处理）
+                  ((uop_opcode == `UOP_POP) &
+                   (i_uop.uop_immediate[7: 0] == `UOP_TAG_POPF)) |
                   ((uop_opcode == `UOP_MOV) & is_store) |
                   ((uop_opcode == `UOP_MISC) &
                    ((misc_subcode_r == `MISC_SUB_MOV_SEG) |
@@ -1309,7 +1454,9 @@ module stage_5_exu (
             end
             // CALL: commit ESP and redirect only after return address is stored.
             if (uop_opcode == `UOP_CALL) begin
-                tmp_result = src2_data - ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4);
+                tmp_result = (i_uop.uop_mem_size == 2'b01) ?
+                             {16'h0, 16'(src2_data - 32'd2)} :
+                             (src2_data - 32'd4);
                 write_gpr  = 1'b1;
                 write_ip   = 1'b1;
                 // Match dispatcher call_target: direct uses disp; reg-indirect uses src1.
@@ -1372,10 +1519,14 @@ module stage_5_exu (
                     mov_seg_real_index    = immediate[10: 8];
                     mov_seg_real_selector = pop_seg_lane[15: 0];
                 end
-                tmp_result = i_gpr_esp + ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4);
+                tmp_result = (i_uop.uop_mem_size == 2'b01) ?
+                             {16'h0, 16'(i_gpr_esp + 32'd2)} :
+                             (i_gpr_esp + 32'd4);
                 write_gpr  = 1'b1;
             end else if ((uop_opcode == `UOP_MISC) && (misc_subcode_r == `MISC_SUB_PUSH_SEG)) begin
-                tmp_result = i_gpr_esp - ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4);
+                tmp_result = (i_uop.uop_mem_size == 2'b01) ?
+                             {16'h0, 16'(i_gpr_esp - 32'd2)} :
+                             (i_gpr_esp - 32'd4);
                 write_gpr  = 1'b1;
             end else if ((uop_opcode == `UOP_MISC) &&
                          ((misc_subcode_r == `MISC_SUB_LDS) |
@@ -1430,12 +1581,10 @@ module stage_5_exu (
             // load_pending&done; ESP adjust is enabled separately below.
             write_gpr = 1'b0;
         end else if (load_pending_r &
-                     ((uop_opcode == `UOP_CMP) |
-                      (uop_opcode == `UOP_ADD) |
-                      (uop_opcode == `UOP_SUB))) begin
+                     exu_opcode_is_alu(uop_opcode)) begin
             // Hold mem request until MMU+memory complete (one-cycle pulse is not enough).
             // Drop valid on the done beat so the cache cannot re-issue from IDLE.
-            // Imm RMW store beat: write enable via hold.
+            // ALU RMW store beat: write enable via hold.
             mem_address      = mem_hold_addr_r;
             mem_valid        = ~i_mem_done;
             mem_write_enable = alu_rmw_store_r;
@@ -1465,7 +1614,7 @@ module stage_5_exu (
             mem_address      = agu_addr;
             mem_valid        = ~i_mem_done;
             mem_write_enable = 1'b1;
-            mem_write_data   = has_imm ? immediate : src2_data;
+            mem_write_data   = has_imm ? immediate : src3_data;
         end else if (load_pending_r & (uop_opcode == `UOP_MISC) &
                      ((misc_subcode_r == `MISC_SUB_LGDT) |
                       (misc_subcode_r == `MISC_SUB_LIDT))) begin
@@ -1590,6 +1739,8 @@ module stage_5_exu (
         end else begin
             if (movs_finish_r)
                 movs_finish_r <= 1'b0;
+            if (pusha_finish_r)
+                pusha_finish_r <= 1'b0;
             // Keep mem_op_complete sticky across brief ~valid bubbles (IFU reload
             // after CALL write_ip). Clearing it here allowed the same CALL uop to
             // re-arm and push a second return address over the stack argument.
@@ -1642,6 +1793,20 @@ module stage_5_exu (
                 mem_hold_io_r          <= 1'b0;
                 far_ind_beat2_issued_r <= 1'b1;
                 far_ind_beat2_arm_r    <= 1'b0;
+            end
+            // PUSHA/POPA 启动：uop 到达即进入 8 拍 FSM（抑制单拍 PUSH/POP 发射）
+            if (i_uop_valid & i_wrb_ready & ~load_pending_r & ~far_call_pending_r &
+                ~mem_op_complete_eff &
+                (((uop_opcode == `UOP_PUSH) &
+                  (i_uop.uop_immediate[7: 0] == `UOP_TAG_PUSHA)) |
+                 ((uop_opcode == `UOP_POP) &
+                  (i_uop.uop_immediate[7: 0] == `UOP_TAG_POPA))) &
+                ~pusha_active_r) begin
+                pusha_active_r   <= 1'b1;
+                pusha_is_popa_r  <= (uop_opcode == `UOP_POP);
+                pusha_step_r     <= 4'd0;
+                pusha_esp_base_r <= i_gpr_esp;
+                pusha_size_r     <= i_uop.uop_mem_size;
             end
             // Protected-mode segment loads: wait for SLU before retiring (avoids re-issue).
             if (i_uop_valid & i_wrb_ready & i_cr0_data[0] & ~load_pending_r &
@@ -1780,9 +1945,11 @@ module stage_5_exu (
                             end
                         end
                     end
-                end else if (((uop_opcode == `UOP_ADD) | (uop_opcode == `UOP_SUB)) & has_imm &
+                end else if (exu_opcode_is_alu(uop_opcode) & mem_access & ~alu_load_dir &
+                             ~((uop_opcode == `UOP_CMP) | (uop_opcode == `UOP_TEST)) &
                              ~alu_rmw_store_r) begin
-                    // Imm→mem RMW: load done — commit flags/result, arm store beat.
+                    // 内存形式 ALU RMW：load 完成 — 提交标志/结果，武装 store 拍
+                    // （imm 与寄存器值操作数统一；CMP/TEST 只读不写；load 方向无需 store）
                     alu_rmw_store_r    <= 1'b1;
                     alu_rmw_data_r     <= tmp_result;
                     load_pending_r     <= 1'b1;
@@ -1796,6 +1963,123 @@ module stage_5_exu (
                     mem_hold_valid_r      <= 1'b0;
                     mem_op_complete_r     <= 1'b1;
                     mem_op_complete_gen_r <= mem_op_gen_eff;
+                end else if ((uop_opcode == `UOP_PUSH) &
+                             (i_uop.uop_immediate[7: 0] == `UOP_TAG_PUSHA)) begin
+                    // PUSHA store 拍推进：最后一步收尾并提交 ESP
+                    if (pusha_step_r == 4'd7) begin
+                        pusha_active_r        <= 1'b0;
+                        pusha_finish_r        <= 1'b1;
+                        load_pending_r        <= 1'b0;
+                        mem_hold_valid_r      <= 1'b0;
+                        mem_op_complete_r     <= 1'b1;
+                        mem_op_complete_gen_r <= mem_op_gen_eff;
+                    end else begin
+                        pusha_step_r     <= pusha_step_r + 4'd1;
+                        load_pending_r   <= 1'b1;
+                        mem_hold_valid_r <= 1'b1;
+                        mem_hold_we_r    <= 1'b1;
+                        mem_hold_addr_r  <= f_stack_wrap(
+                                             pusha_esp_base_r -
+                                             (({28'h0, pusha_step_r} + 32'd2) *
+                                              pusha_size_bytes),
+                                             pusha_size_r == 2'b01);
+                        mem_hold_wdata_r <= f_pusha_data(pusha_step_r + 4'd1);
+                    end
+                end else if ((uop_opcode == `UOP_POP) &
+                             (i_uop.uop_immediate[7: 0] == `UOP_TAG_POPA)) begin
+                    // POPA load 拍推进：最后一步收尾并提交 ESP
+                    if (pusha_step_r == 4'd7) begin
+                        pusha_active_r        <= 1'b0;
+                        pusha_finish_r        <= 1'b1;
+                        load_pending_r        <= 1'b0;
+                        mem_hold_valid_r      <= 1'b0;
+                        mem_op_complete_r     <= 1'b1;
+                        mem_op_complete_gen_r <= mem_op_gen_eff;
+                    end else begin
+                        pusha_step_r     <= pusha_step_r + 4'd1;
+                        load_pending_r   <= 1'b1;
+                        mem_hold_valid_r <= 1'b1;
+                        mem_hold_we_r    <= 1'b0;
+                        mem_hold_addr_r  <= f_stack_wrap(
+                                             pusha_esp_base_r +
+                                             (({28'h0, pusha_step_r} + 32'd1) *
+                                              pusha_size_bytes),
+                                             pusha_size_r == 2'b01);
+                    end
+                end else if ((uop_opcode == `UOP_MISC) &
+                             (immediate[7: 0] == `MISC_SUB_ENTER) & ~enter_active_r) begin
+                    // ENTER 首拍（push EBP）完成：初始化 FSM
+                    enter_active_r   <= 1'b1;
+                    enter_step_r     <= 6'd0;
+                    enter_level_r    <= {1'b0, immediate[12: 8]};
+                    enter_frame_r    <= (i_uop.uop_mem_size == 2'b01) ?
+                                        {16'h0, mem_hold_addr_r[15: 0]} : mem_hold_addr_r;
+                    enter_top_r      <= (i_uop.uop_mem_size == 2'b01) ?
+                                        {16'h0, mem_hold_addr_r[15: 0]} : mem_hold_addr_r;
+                    enter_alloc_r    <= i_uop.uop_displacement;
+                    enter_size_r     <= i_uop.uop_mem_size;
+                    if (immediate[12: 8] == 8'd0) begin
+                        // level=0：直接结束（ESP=frame-alloc，EBP=frame）
+                        enter_active_r        <= 1'b0;
+                        enter_load_phase_r    <= 1'b0;
+                        load_pending_r        <= 1'b0;
+                        mem_hold_valid_r      <= 1'b0;
+                        mem_op_complete_r     <= 1'b1;
+                        mem_op_complete_gen_r <= mem_op_gen_eff;
+                    end else begin
+                        enter_load_phase_r <= 1'b1;
+                        load_pending_r     <= 1'b1;
+                        mem_hold_valid_r   <= 1'b1;
+                        mem_hold_we_r      <= 1'b0;
+                        mem_hold_addr_r    <= f_stack_wrap(
+                                             mem_hold_addr_r -
+                                             ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4),
+                                             i_uop.uop_mem_size == 2'b01);
+                    end
+                end else if (enter_active_r) begin
+                    if (enter_load_phase_r) begin
+                        // 复制循环 load 完成 → 存到 top-size
+                        logic [31: 0] enter_lane;
+                        unique case (mem_hold_addr_r[1: 0])
+                            2'b00:   enter_lane = i_mem_rdata;
+                            2'b01:   enter_lane = { 8'h0, i_mem_rdata[31: 8]};
+                            2'b10:   enter_lane = {16'h0, i_mem_rdata[31:16]};
+                            default: enter_lane = {24'h0, i_mem_rdata[31:24]};
+                        endcase
+                        unique case (enter_size_r)
+                            2'b00:   enter_data_r = {24'h0, enter_lane[7: 0]};
+                            2'b01:   enter_data_r = {16'h0, enter_lane[15: 0]};
+                            default: enter_data_r = enter_lane;
+                        endcase
+                        enter_load_phase_r <= 1'b0;
+                        load_pending_r     <= 1'b1;
+                        mem_hold_valid_r   <= 1'b1;
+                        mem_hold_we_r      <= 1'b1;
+                        mem_hold_addr_r    <= f_stack_wrap(enter_top_r - enter_size_bytes,
+                                                           enter_size_r == 2'b01);
+                        mem_hold_wdata_r   <= enter_data_r;
+                    end else begin
+                        // 复制循环 store 完成 → 下一层或结束
+                        enter_top_r <= enter_top_r - enter_size_bytes;
+                        if (enter_step_r == enter_level_r) begin
+                            enter_active_r        <= 1'b0;
+                            load_pending_r        <= 1'b0;
+                            mem_hold_valid_r      <= 1'b0;
+                            mem_op_complete_r     <= 1'b1;
+                            mem_op_complete_gen_r <= mem_op_gen_eff;
+                        end else begin
+                            enter_step_r     <= enter_step_r + 6'd1;
+                            enter_load_phase_r <= 1'b1;
+                            load_pending_r   <= 1'b1;
+                            mem_hold_valid_r <= 1'b1;
+                            mem_hold_we_r    <= 1'b0;
+                            mem_hold_addr_r  <= f_stack_wrap(
+                                                enter_frame_r -
+                                                (({26'h0, enter_step_r} + 32'd1) *
+                                                 enter_size_bytes),
+                                                enter_size_r == 2'b01);
+                        end
+                    end
                 end else begin
                 load_pending_r      <= 1'b0;
                 mem_hold_valid_r    <= 1'b0;
@@ -1913,6 +2197,8 @@ module stage_5_exu (
     assign multi_beat_mid =
         (movs_active_r & ~movs_finish_r) |
         (alu_rmw_store_r) |
+        (pusha_active_r) |
+        (enter_active_r) |
         (load_pending_r & (uop_opcode == `UOP_MISC) &
         (((misc_subcode_r == `MISC_SUB_LGDT) | (misc_subcode_r == `MISC_SUB_LIDT)) ?
          ~(far_ind_beat2_ok & i_mem_done) :
@@ -2112,6 +2398,67 @@ module stage_5_exu (
                 endcase
             end
         end
+        // ALU/MOV 字节与 16 位写回窄化：只写目标寄存器的 *L/*H 或 AX 通道，
+        // 防止全宽结果破坏父寄存器高位（ADD AL,1 曾把 EAX 写成 32 位和）。
+        // dest 通道：寄存器形式 = r/m（rm_high）；内存 load 方向 = eee（reg_high）。
+        if (write_gpr & alu_mask_en & ~exu_opcode_is_shift(uop_opcode) &
+            (i_uop.uop_mem_size != 2'b10)) begin
+            o_wrb_gpr_enable_EAX = 1'b0;
+            o_wrb_gpr_enable_AX  = 1'b0;
+            o_wrb_gpr_enable_AL  = 1'b0;
+            o_wrb_gpr_enable_AH  = 1'b0;
+            o_wrb_gpr_enable_ECX = 1'b0;
+            o_wrb_gpr_enable_CX  = 1'b0;
+            o_wrb_gpr_enable_CL  = 1'b0;
+            o_wrb_gpr_enable_CH  = 1'b0;
+            o_wrb_gpr_enable_EDX = 1'b0;
+            o_wrb_gpr_enable_DX  = 1'b0;
+            o_wrb_gpr_enable_DL  = 1'b0;
+            o_wrb_gpr_enable_DH  = 1'b0;
+            o_wrb_gpr_enable_EBX = 1'b0;
+            o_wrb_gpr_enable_BX  = 1'b0;
+            o_wrb_gpr_enable_BL  = 1'b0;
+            o_wrb_gpr_enable_BH  = 1'b0;
+            o_wrb_gpr_enable_ESP = 1'b0;
+            o_wrb_gpr_enable_SP  = 1'b0;
+            o_wrb_gpr_enable_EBP = 1'b0;
+            o_wrb_gpr_enable_BP  = 1'b0;
+            o_wrb_gpr_enable_ESI = 1'b0;
+            o_wrb_gpr_enable_SI  = 1'b0;
+            o_wrb_gpr_enable_EDI = 1'b0;
+            o_wrb_gpr_enable_DI  = 1'b0;
+            if (i_uop.uop_mem_size == 2'b00) begin
+                if (alu_dest_high) begin
+                    unique case (active_dest)
+                        3'd0: o_wrb_gpr_enable_AH = 1'b1;
+                        3'd1: o_wrb_gpr_enable_CH = 1'b1;
+                        3'd2: o_wrb_gpr_enable_DH = 1'b1;
+                        3'd3: o_wrb_gpr_enable_BH = 1'b1;
+                        default: ;
+                    endcase
+                end else begin
+                    unique case (active_dest)
+                        3'd0: o_wrb_gpr_enable_AL = 1'b1;
+                        3'd1: o_wrb_gpr_enable_CL = 1'b1;
+                        3'd2: o_wrb_gpr_enable_DL = 1'b1;
+                        3'd3: o_wrb_gpr_enable_BL = 1'b1;
+                        default: ;
+                    endcase
+                end
+            end else begin
+                unique case (active_dest)
+                    3'd0: o_wrb_gpr_enable_AX = 1'b1;
+                    3'd1: o_wrb_gpr_enable_CX = 1'b1;
+                    3'd2: o_wrb_gpr_enable_DX = 1'b1;
+                    3'd3: o_wrb_gpr_enable_BX = 1'b1;
+                    3'd4: o_wrb_gpr_enable_SP = 1'b1;
+                    3'd5: o_wrb_gpr_enable_BP = 1'b1;
+                    3'd6: o_wrb_gpr_enable_SI = 1'b1;
+                    3'd7: o_wrb_gpr_enable_DI = 1'b1;
+                    default: ;
+                endcase
+            end
+        end
         // LODSB/LODSW: only touch AL or AX; do not clear AH via full EAX enable.
         if (load_pending_r & i_mem_done & (uop_opcode == `UOP_STRING) & ~is_store &
             ~string_is_movs & write_gpr) begin
@@ -2147,6 +2494,56 @@ module stage_5_exu (
                (misc_subcode_r == `MISC_SUB_PUSH_SEG))))) begin
             o_wrb_gpr_enable_ESP = 1'b1;
             o_wrb_gpr_enable_SP  = 1'b1;
+        end
+        // POPA：每步写目标寄存器（step3 为原始 ESP 槽，跳过）；最终 ESP 单独提交
+        if (load_pending_r & i_mem_done & pusha_active_r & pusha_is_popa_r) begin
+            o_wrb_gpr_enable_EAX = 1'b0;
+            o_wrb_gpr_enable_AX  = 1'b0;
+            o_wrb_gpr_enable_AL  = 1'b0;
+            o_wrb_gpr_enable_AH  = 1'b0;
+            o_wrb_gpr_enable_ESP = 1'b0;
+            o_wrb_gpr_enable_SP  = 1'b0;
+            if (pusha_step_r != 4'd3) begin
+                if (i_uop.uop_mem_size == 2'b01) begin
+                    unique case (pusha_step_r)
+                        4'd0: o_wrb_gpr_enable_DI = 1'b1;
+                        4'd1: o_wrb_gpr_enable_SI = 1'b1;
+                        4'd2: o_wrb_gpr_enable_BP = 1'b1;
+                        4'd4: o_wrb_gpr_enable_BX = 1'b1;
+                        4'd5: o_wrb_gpr_enable_DX = 1'b1;
+                        4'd6: o_wrb_gpr_enable_CX = 1'b1;
+                        4'd7: o_wrb_gpr_enable_AX = 1'b1;
+                        default: ;
+                    endcase
+                end else begin
+                    unique case (pusha_step_r)
+                        4'd0: o_wrb_gpr_enable_EDI = 1'b1;
+                        4'd1: o_wrb_gpr_enable_ESI = 1'b1;
+                        4'd2: o_wrb_gpr_enable_EBP = 1'b1;
+                        4'd4: o_wrb_gpr_enable_EBX = 1'b1;
+                        4'd5: o_wrb_gpr_enable_EDX = 1'b1;
+                        4'd6: o_wrb_gpr_enable_ECX = 1'b1;
+                        4'd7: o_wrb_gpr_enable_EAX = 1'b1;
+                        default: ;
+                    endcase
+                end
+            end
+        end
+        // PUSHA/POPA 结束：提交最终 ESP
+        if (pusha_finish_r) begin
+            o_wrb_gpr_enable_ESP = 1'b1;
+            o_wrb_gpr_enable_SP  = 1'b1;
+        end
+        // ENTER 结束：提交 ESP（=top-alloc）与 EBP（=frame）。
+        // level=0 时 active_r 在同一拍被清零，故以 uop 匹配而非 active 门控；
+        // 首拍 frame/top 取当前 store 地址（寄存器尚未更新）。
+        if (load_pending_r & i_mem_done &
+            (uop_opcode == `UOP_MISC) & (immediate[7: 0] == `MISC_SUB_ENTER) &
+            (enter_step_r == enter_level_r) & ~enter_load_phase_r) begin
+            o_wrb_gpr_enable_ESP = 1'b1;
+            o_wrb_gpr_enable_SP  = 1'b1;
+            o_wrb_gpr_enable_EBP = 1'b1;
+            o_wrb_gpr_enable_BP  = 1'b1;
         end
         // CPUID: write EAX/EBX/ECX/EDX together
         if (i_uop_valid & ~load_pending_r & ~far_call_pending_r &
@@ -2240,21 +2637,54 @@ module stage_5_exu (
     assign o_wrb_gpr_data_DX  = o_wrb_gpr_data_EDX[15: 0];
     assign o_wrb_gpr_data_DL  = o_wrb_gpr_data_EDX[ 7: 0];
     assign o_wrb_gpr_data_DH  = o_wrb_gpr_data_EDX[15: 8];
-    assign o_wrb_gpr_data_ESP = (load_pending_r & i_mem_done &
+    assign o_wrb_gpr_data_ESP = pusha_finish_r ?
+                                (pusha_is_popa_r ?
+                                 f_stack_wrap(pusha_esp_base_r +
+                                              (32'd8 * pusha_size_bytes),
+                                              pusha_size_r == 2'b01) :
+                                 f_stack_wrap(pusha_esp_base_r -
+                                              (32'd8 * pusha_size_bytes),
+                                              pusha_size_r == 2'b01)) :
+                                (load_pending_r & i_mem_done &
+                                 (uop_opcode == `UOP_MISC) &
+                                 (immediate[7: 0] == `MISC_SUB_ENTER) &
+                                 (enter_step_r == enter_level_r) &
+                                 ~enter_load_phase_r) ?
+                                f_stack_wrap(((enter_step_r == 6'd0) ?
+                                              mem_hold_addr_r :
+                                              (enter_top_r - enter_size_bytes)) -
+                                             enter_alloc_r,
+                                             (enter_step_r == 6'd0) ?
+                                             (i_uop.uop_mem_size == 2'b01) :
+                                             (enter_size_r == 2'b01)) :
+                                (load_pending_r & i_mem_done &
                                  ((uop_opcode == `UOP_POP) | (uop_opcode == `UOP_RET) |
                                   ((uop_opcode == `UOP_MISC) &
                                    ((misc_subcode_r == `MISC_SUB_POP_SEG) |
                                     (misc_subcode_r == `MISC_SUB_PUSH_SEG))))) ?
                                 ((uop_opcode == `UOP_MISC) &
                                  (misc_subcode_r == `MISC_SUB_PUSH_SEG)) ?
-                                (i_gpr_esp - ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4)) :
+                                ((i_uop.uop_mem_size == 2'b01) ?
+                                 {16'h0, 16'(i_gpr_esp - 32'd2)} :
+                                 (i_gpr_esp - 32'd4)) :
                                 (has_imm && (uop_opcode == `UOP_RET) ?
-                                 (src1_data + immediate) :
-                                 (src1_data + ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4))) :
+                                 ((i_uop.uop_mem_size == 2'b01) ?
+                                  {16'h0, 16'(src1_data + immediate)} :
+                                  (src1_data + immediate)) :
+                                 ((i_uop.uop_mem_size == 2'b01) ?
+                                  {16'h0, 16'(src1_data + 32'd2)} :
+                                  (src1_data + 32'd4))) :
+                                tmp_result;
+    assign o_wrb_gpr_data_EBP = (load_pending_r & i_mem_done &
+                                 (uop_opcode == `UOP_MISC) &
+                                 (immediate[7: 0] == `MISC_SUB_ENTER) &
+                                 (enter_step_r == enter_level_r) &
+                                 ~enter_load_phase_r) ?
+                                ((enter_step_r == 6'd0) ? mem_hold_addr_r :
+                                                         enter_frame_r) :
                                 tmp_result;
     assign o_wrb_gpr_data_SP  = o_wrb_gpr_data_ESP[15: 0];
-    assign o_wrb_gpr_data_EBP = tmp_result;
-    assign o_wrb_gpr_data_BP  = tmp_result[15: 0];
+    assign o_wrb_gpr_data_BP  = o_wrb_gpr_data_EBP[15: 0];
     assign o_wrb_gpr_data_ESI = movs_finish_r ? movs_si_r : tmp_result;
     assign o_wrb_gpr_data_SI  = movs_finish_r ? movs_si_r[15: 0] : tmp_result[15: 0];
     assign o_wrb_gpr_data_EDI = movs_finish_r ? movs_di_r : tmp_result;

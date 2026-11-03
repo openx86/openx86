@@ -115,6 +115,7 @@ module stage_2_dec_x86_operand (
     input  logic                i_opcode_x86_LAR_load_access_rights_byte,
     input  logic                i_opcode_x86_LDS_load_pointer_to_DS,
     input  logic                i_opcode_x86_LEA_load_effective_adddress_to_reg,
+    input  logic                i_opcode_x86_ENTER_enter_procedure,
     input  logic                i_opcode_x86_LEAVE_high_level_procedure_exit,
     input  logic                i_opcode_x86_LES_load_pointer_to_ES,
     input  logic                i_opcode_x86_LFS_load_pointer_to_FS,
@@ -448,6 +449,7 @@ stage_2_dec_x86_operand_field u_field (
     .i_opcode_x86_LAR_load_access_rights_byte (i_opcode_x86_LAR_load_access_rights_byte),
     .i_opcode_x86_LDS_load_pointer_to_DS   (i_opcode_x86_LDS_load_pointer_to_DS),
     .i_opcode_x86_LEA_load_effective_adddress_to_reg (i_opcode_x86_LEA_load_effective_adddress_to_reg),
+    .i_opcode_x86_ENTER_enter_procedure    (i_opcode_x86_ENTER_enter_procedure),
     .i_opcode_x86_LEAVE_high_level_procedure_exit (i_opcode_x86_LEAVE_high_level_procedure_exit),
     .i_opcode_x86_LES_load_pointer_to_ES   (i_opcode_x86_LES_load_pointer_to_ES),
     .i_opcode_x86_LFS_load_pointer_to_FS   (i_opcode_x86_LFS_load_pointer_to_FS),
@@ -678,8 +680,15 @@ logic far_direct_ptr;
 logic far_direct_ptr16;
 logic far_direct_ptr32;
 logic near_rel_full_16;
+logic acc_moffs_form;
+logic enter_form;
 logic effective_opsz32;
 assign effective_opsz32 = (i_default_op_size[0] == `default_operation_size_32) ^ i_opsz_override;
+// A0-A3：moffs 宽度跟随地址/操作数宽度（16 位模式下是 2 字节，不是 4 字节）
+assign acc_moffs_form =
+    i_opcode_x86_MOV_mem_to_acc | i_opcode_x86_MOV_acc_to_mem;
+// C8：imm16/id（alloc）+ imm8（level）；alloc 按操作数宽度取位移通道
+assign enter_form = i_opcode_x86_ENTER_enter_procedure;
 assign far_direct_ptr =
     i_opcode_x86_JMP_to_other_segment_direct |
     i_opcode_x86_CALL_in_other_segment_direct;
@@ -699,9 +708,14 @@ always_comb begin
                    (sib_present_eff & sib_disp_size_1b);
     disp_size_2b = (field_modrm_present & modrm_disp_size_16b) |
                    (field_disp_size_full & far_direct_ptr16) |
-                   (field_disp_size_full & near_rel_full_16);
-    disp_size_4b = (field_disp_size_full & ~far_direct_ptr & ~near_rel_full_16) |
+                   (field_disp_size_full & near_rel_full_16) |
+                   (field_disp_size_full & acc_moffs_form & ~effective_opsz32) |
+                   (field_disp_size_full & enter_form & ~effective_opsz32);
+    disp_size_4b = (field_disp_size_full & ~far_direct_ptr & ~near_rel_full_16 &
+                    ~(acc_moffs_form & ~effective_opsz32) &
+                    ~(enter_form & ~effective_opsz32)) |
                    (field_disp_size_full & far_direct_ptr32) |
+                   (field_disp_size_full & enter_form & effective_opsz32) |
                    (field_modrm_present & modrm_disp_size_32b) |
                    (sib_present_eff & sib_disp_size_4b);
 end

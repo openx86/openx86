@@ -34,7 +34,9 @@ module exu_pop (
     logic [31: 0] stack_delta;
 
     assign stack_delta = (i_mem_size == 2'b01) ? 32'd2 : 32'd4;
-    assign new_esp = i_src1_data + stack_delta;
+    // 16 位栈（mem_size=01）：SP 在 64KB 内回绕
+    assign new_esp = (i_mem_size == 2'b01) ?
+                     {16'h0, 16'(i_src1_data + stack_delta)} : (i_src1_data + stack_delta);
 
     assign o_result.result           = new_esp;
     assign o_result.cf               = 1'b0;

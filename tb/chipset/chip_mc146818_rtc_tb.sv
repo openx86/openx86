@@ -41,11 +41,17 @@ module chip_mc146818_rtc_tb;
     logic [ 7: 0] io_wdata;
     logic [ 7: 0] io_rdata;
     logic        rtc_irq;
+    logic        nmi_mask;
 
-    logic rtc_hit = (io_addr == 16'h0070) | (io_addr == 16'h0071);
-    logic cs_n    = !(io_valid && rtc_hit);
-    logic wr_n    = !(io_valid && io_we && rtc_hit);
-    logic rd_n    = !(io_valid && !io_we && rtc_hit);
+    logic rtc_hit;
+    logic cs_n;
+    logic wr_n;
+    logic rd_n;
+
+    assign rtc_hit = (io_addr == 16'h0070) | (io_addr == 16'h0071);
+    assign cs_n    = !(io_valid && rtc_hit);
+    assign wr_n    = !(io_valid && io_we && rtc_hit);
+    assign rd_n    = !(io_valid && !io_we && rtc_hit);
 
     // ============================================================
     // clock generation
@@ -56,7 +62,7 @@ module chip_mc146818_rtc_tb;
     // DUT instantiation
     // ============================================================
     chip_mc146818_rtc #(
-        .CLK_HZ ( RTC_HZ )
+        .P_CLK_HZ ( RTC_HZ )
     ) dut (
         .clk    ( clk ),
         .rst_n    ( rst_n ),
@@ -66,7 +72,8 @@ module chip_mc146818_rtc_tb;
         .i_a0       ( io_addr[0] ),
         .i_d        ( io_wdata ),
         .o_d        ( io_rdata ),
-        .o_rtc_irq  ( rtc_irq )
+        .o_rtc_irq  ( rtc_irq ),
+        .o_nmi_mask ( nmi_mask )
     );
 
     // ============================================================
@@ -111,6 +118,20 @@ module chip_mc146818_rtc_tb;
         repeat (4) @(posedge clk);
         rst_n = 1;
         @(posedge clk);
+
+        // 复位默认 NMI 允许（0x70 bit7 = 0）
+        if (nmi_mask !== 1'b0)
+            $fatal(1, "FAIL reset nmi_mask got %b", nmi_mask);
+
+        // 写 0x70 bit7=1 → NMI 屏蔽
+        io_write(16'h0070, 8'h80);
+        if (nmi_mask !== 1'b1)
+            $fatal(1, "FAIL nmi_mask set got %b", nmi_mask);
+
+        // 恢复 NMI 允许
+        io_write(16'h0070, 8'h00);
+        if (nmi_mask !== 1'b0)
+            $fatal(1, "FAIL nmi_mask clear got %b", nmi_mask);
 
         set_index(7'h00);
         read_data(v);
