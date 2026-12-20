@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cpuid.sv
+//  File        : cpuid.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CPUID leaf 0/1 feature reporting (80486DX identity)
 // ============================================================================
 
 `include "openx86_defs.h.sv"
 
-module i486_cpuid (
+module cpuid (
     input  logic [31: 0] i_eax_in,
     input  logic [31: 0] i_ecx_in,
     output logic [31: 0] o_eax,

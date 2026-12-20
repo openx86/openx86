@@ -16,7 +16,7 @@
 //  File        : isa_string_io_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end ISA test for the string family through
-//                i486_cpu_core: REP STOS/LODS/SCAS/CMPS + INS/OUTS port
+//                cpu_core: REP STOS/LODS/SCAS/CMPS + INS/OUTS port
 //                streaming (REP INSW is the FreeDOS INT13 read path)
 // ============================================================================
 
@@ -250,7 +250,7 @@ module isa_string_io_tb;
             $fatal(1, "FAIL 16-bit effective address did not wrap: %08h", data_address);
     end
 
-    i486_cpu_core dut (
+    cpu_core dut (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),

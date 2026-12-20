@@ -16,7 +16,7 @@
 //  File        : isa_alu_stack_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end ISA test for ALU memory forms, byte lanes,
-//                PUSHA/POPA, PUSHF/POPF, ENTER/LEAVE, XLAT through i486_cpu_core
+//                PUSHA/POPA, PUSHF/POPF, ENTER/LEAVE, XLAT through cpu_core
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -207,7 +207,7 @@ module isa_alu_stack_tb;
                      data_data_write);
     end
 
-    i486_cpu_core dut (
+    cpu_core dut (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),

@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : lsu_mmu_translate.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Data-side MMU translation before memory_stage access
+//  Description : LSU MMU translate front-end (instantiated by cpu_core)
 // ============================================================================
 
 `include "openx86_defs.h.sv"

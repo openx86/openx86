@@ -13,17 +13,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cpu_core.sv
+//  File        : cpu_core.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : i486_cpu_core module
+//  Description : cpu_core module
 // ============================================================================
 
 // ============================================================================
-// i486_cpu_core — core-side pipeline (prefetch/decode/execute/memory/writeback)
+// cpu_core — x86 core integrating register files, MMU and pipeline
 // ============================================================================
 `include "openx86_defs.h.sv"
 
-module i486_cpu_core (
+module cpu_core (
     // =========================
     // MMU channel
     // =========================
@@ -819,8 +819,119 @@ module i486_cpu_core (
     logic [15: 0] pipe_fpu_fsw_wdata;
     logic         pipe_fpu_exception;
 
+    // ============================================================
+    // MMU subsystem signals (shared by IFU and LSU paths)
+    // ============================================================
+    logic         ifu_mmu_valid;
+    logic [31: 0] ifu_mmu_effective_address;
+    logic         ifu_mmu_ready;
+    logic [31: 0] ifu_mmu_physical_address;
+    logic         ifu_mmu_segment_fault;
+    logic         ifu_mmu_page_fault;
+    logic         ifu_mmu_fault_present;
+    logic [31: 0] ifu_mmu_fault_linear_address;
+    logic         ifu_mmu_bus_valid;
+    logic         ifu_mmu_bus_ready;
+    logic [31: 0] ifu_mmu_bus_addr;
+    logic         lsu_mmu_start;
+    logic         lsu_mmu_is_write;
+    logic [31: 0] lsu_mmu_effective_address;
+    logic [ 2: 0] lsu_mmu_segment_index;
+    logic         lsu_mmu_done;
+    logic         lsu_mmu_busy;
+    logic [31: 0] lsu_mmu_physical_address;
+    logic         lsu_mmu_segment_fault;
+    logic         lsu_mmu_page_fault;
+    logic         lsu_mmu_fault_present;
+    logic [31: 0] lsu_mmu_fault_linear_address;
+    logic         lsu_mmu_bus_valid;
+    logic         lsu_mmu_bus_ready;
+    logic [31: 0] lsu_mmu_bus_addr;
+    logic         tlb_invlpg_cmd;
+    logic [31: 0] tlb_invlpg_linear;
+
     assign o_invalidate_cache = invalidate_cache | cr3_flush_pulse;
     assign o_wbinvd           = wbinvd_cmd;
+
+    // ============================================================
+    // x86 core MMU: IFU/LSU translation plus page-walk arbiter
+    // ============================================================
+    memory_management_unit #(
+        .read_from_fetch (1'b1)
+    ) u_ifu_mmu (
+        .i_valid                   (ifu_mmu_valid),
+        .o_ready                   (ifu_mmu_ready),
+        .i_protected_mode          (PE),
+        .i_virtual_8086_mode       (VM),
+        .i_segment_selector        (segment_selector),
+        .i_segment_descriptor      (descriptor_cache),
+        .i_current_privilege_level (cpl),
+        .i_segment_index           (`sreg_index_CS),
+        .i_effective_address       (ifu_mmu_effective_address),
+        .i_write_enable            (1'b0),
+        .i_paging_enable           (PG),
+        .i_page_directory_base     ({12'h0, page_directory_base}),
+        .i_tlb_invall              (1'b0),
+        .i_tlb_invlpg              (tlb_invlpg_cmd),
+        .i_tlb_invlpg_linear       (tlb_invlpg_linear),
+        .o_physical_address        (ifu_mmu_physical_address),
+        .o_segment_fault           (ifu_mmu_segment_fault),
+        .o_page_fault              (ifu_mmu_page_fault),
+        .o_fault_present           (ifu_mmu_fault_present),
+        .o_fault_linear_address    (ifu_mmu_fault_linear_address),
+        .o_bus_valid               (ifu_mmu_bus_valid),
+        .i_bus_ready               (ifu_mmu_bus_ready),
+        .o_bus_write_enable        (),
+        .o_bus_address             (ifu_mmu_bus_addr),
+        .i_bus_data_read           (i_mmu_data_read),
+        .o_bus_data_write          (),
+        .clk                       (clk),
+        .rst_n                     (rst_n)
+    );
+
+    lsu_mmu_translate u_lsu_mmu (
+        .i_start                (lsu_mmu_start),
+        .i_is_write             (lsu_mmu_is_write),
+        .i_effective_address    (lsu_mmu_effective_address),
+        .i_segment_index        (lsu_mmu_segment_index),
+        .i_protected_mode       (PE),
+        .i_virtual_8086_mode    (VM),
+        .i_segment_selector     (segment_selector),
+        .i_segment_descriptor   (descriptor_cache),
+        .i_cpl                  (cpl),
+        .i_paging_enable        (PG),
+        .i_page_directory_base  ({12'h0, page_directory_base}),
+        .i_tlb_invall           (1'b0),
+        .i_tlb_invlpg           (tlb_invlpg_cmd),
+        .i_tlb_invlpg_linear    (tlb_invlpg_linear),
+        .o_done                 (lsu_mmu_done),
+        .o_busy                 (lsu_mmu_busy),
+        .o_physical_address     (lsu_mmu_physical_address),
+        .o_segment_fault        (lsu_mmu_segment_fault),
+        .o_page_fault           (lsu_mmu_page_fault),
+        .o_fault_present        (lsu_mmu_fault_present),
+        .o_fault_linear_address (lsu_mmu_fault_linear_address),
+        .o_mmu_bus_valid        (lsu_mmu_bus_valid),
+        .i_mmu_bus_ready        (lsu_mmu_bus_ready),
+        .o_mmu_bus_addr         (lsu_mmu_bus_addr),
+        .i_mmu_bus_rdata        (i_mmu_data_read),
+        .clk                    (clk),
+        .rst_n                  (rst_n)
+    );
+
+    mmu_bus_arbiter u_mmu_arb (
+        .i_ifu_valid   (ifu_mmu_bus_valid),
+        .o_ifu_ready   (ifu_mmu_bus_ready),
+        .i_ifu_address (ifu_mmu_bus_addr),
+        .i_lsu_valid   (lsu_mmu_bus_valid),
+        .o_lsu_ready   (lsu_mmu_bus_ready),
+        .i_lsu_address (lsu_mmu_bus_addr),
+        .o_mmu_valid   (o_mmu_valid),
+        .i_mmu_ready   (i_mmu_ready),
+        .o_mmu_address (o_mmu_address),
+        .clk           (clk),
+        .rst_n         (rst_n)
+    );
 
     always_ff @(posedge clk or negedge rst_n) begin : ff_cr3_flush
         if (~rst_n) begin
@@ -830,11 +941,28 @@ module i486_cpu_core (
         end
     end
 
-    i486_cpu_pipeline u_pipeline (
-        .o_mmu_valid               (o_mmu_valid),
-        .i_mmu_ready               (i_mmu_ready),
-        .o_mmu_address             (o_mmu_address),
-        .i_mmu_data_read           (i_mmu_data_read),
+    cpu_pipeline u_pipeline (
+        .o_ifu_mmu_valid                (ifu_mmu_valid),
+        .o_ifu_mmu_effective_address    (ifu_mmu_effective_address),
+        .i_ifu_mmu_ready                (ifu_mmu_ready),
+        .i_ifu_mmu_physical_address     (ifu_mmu_physical_address),
+        .i_ifu_mmu_segment_fault        (ifu_mmu_segment_fault),
+        .i_ifu_mmu_page_fault           (ifu_mmu_page_fault),
+        .i_ifu_mmu_fault_present        (ifu_mmu_fault_present),
+        .i_ifu_mmu_fault_linear_address (ifu_mmu_fault_linear_address),
+        .o_lsu_mmu_start                (lsu_mmu_start),
+        .o_lsu_mmu_is_write             (lsu_mmu_is_write),
+        .o_lsu_mmu_effective_address    (lsu_mmu_effective_address),
+        .o_lsu_mmu_segment_index        (lsu_mmu_segment_index),
+        .i_lsu_mmu_done                 (lsu_mmu_done),
+        .i_lsu_mmu_busy                 (lsu_mmu_busy),
+        .i_lsu_mmu_physical_address     (lsu_mmu_physical_address),
+        .i_lsu_mmu_segment_fault        (lsu_mmu_segment_fault),
+        .i_lsu_mmu_page_fault           (lsu_mmu_page_fault),
+        .i_lsu_mmu_fault_present        (lsu_mmu_fault_present),
+        .i_lsu_mmu_fault_linear_address (lsu_mmu_fault_linear_address),
+        .o_tlb_invlpg_cmd               (tlb_invlpg_cmd),
+        .o_tlb_invlpg_linear            (tlb_invlpg_linear),
         .o_code_valid              (o_code_valid),
         .i_code_ready              (i_code_ready),
         .o_code_address            (o_code_address),
@@ -867,8 +995,6 @@ module i486_cpu_core (
         .i_segment_selector        (segment_selector),
         .i_segment_descriptor      (descriptor_cache),
         .i_cpl                     (cpl),
-        .i_paging_enable           (PG),
-        .i_page_directory_base     ({12'h0, page_directory_base}),
         .i_idtr_base               (IDTR_base),
         .i_idtr_limit              (IDTR_limit),
         .i_gdtr_base               (GDTR_base),

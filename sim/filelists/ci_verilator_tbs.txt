@@ -4,14 +4,14 @@ tb/common/edge_detect_tb.sv
 tb/common/fifo_tb.sv
 tb/openx86_soc_top_tb.sv
 tb/cpu/biu/bus_interface_unit_tb.sv
-tb/cpu/biu/i486_burst_controller_tb.sv
-tb/cpu/cache/i486_cache_unit_tb.sv
-tb/cpu/i486_soc_bus_bridge_tb.sv
+tb/cpu/biu/burst_controller_tb.sv
+tb/cpu/cache/cache_unit_tb.sv
+tb/cpu/soc_bus_bridge_tb.sv
 tb/memory/sdram_controller_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/exu_string_tb.sv
 tb/cpu/pipeline/common/exception_interrupt_unit_tb.sv
 tb/cpu/pipeline/common/interrupt_delivery_unit_tb.sv
-tb/cpu/i486_cpu_core_tb.sv
+tb/cpu/cpu_core_tb.sv
 tb/cpu/mmu/paging_unit_tb.sv
 tb/cpu/mmu/tlb_simple_tb.sv
 tb/cpu/mmu/tss_privilege_stack_tb.sv
@@ -49,7 +49,7 @@ tb/cpu/isa/isa_raw_hazard_tb.sv
 tb/cpu/pipeline/stage_4_reg_read/stage_4_reg_read_tb.sv
 tb/cpu/pipeline/stage_3_uop/pipeline_reg_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_dispatcher_alu_tb.sv
-tb/cpu/pipeline/stage_5_exu/i486_instruction_matrix_tb.sv
+tb/cpu/pipeline/stage_5_exu/instruction_matrix_tb.sv
 tb/chipset/chip_8254_pit_tb.sv
 tb/chipset/chip_mc146818_rtc_tb.sv
 tb/chipset/chip_pc_sysport_tb.sv

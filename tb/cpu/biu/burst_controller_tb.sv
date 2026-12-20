@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_burst_controller_tb.sv
+//  File        : burst_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Verify each BIU I/O request issues one bus read
 // ============================================================================
 
 `timescale 1ns/1ns
 
-module i486_burst_controller_tb;
+module burst_controller_tb;
 
     logic         clk;
     logic         rst_n;
@@ -54,7 +54,7 @@ module i486_burst_controller_tb;
         end
     end
 
-    i486_burst_controller dut (
+    burst_controller dut (
         .i_req_valid     (req_valid),
         .o_req_ready     (req_ready),
         .i_req_write     (1'b0),
@@ -82,7 +82,7 @@ module i486_burst_controller_tb;
         .rst_n           (rst_n)
     );
 
-    i486_soc_bus_bridge u_bridge (
+    soc_bus_bridge u_bridge (
         .i_ads_n            (ads_n),
         .i_address          (address),
         .i_data_out         (data_out),
@@ -136,7 +136,7 @@ module i486_burst_controller_tb;
         repeat (12) @(negedge clk);
         if (bus_reads != 2)
             $fatal(1, "FAIL repeated I/O address issued %0d bus reads", bus_reads);
-        $display("PASS i486_burst_controller_tb");
+        $display("PASS burst_controller_tb");
         $finish;
     end
 

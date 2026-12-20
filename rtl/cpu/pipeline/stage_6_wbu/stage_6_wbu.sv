@@ -15,7 +15,10 @@
 // ----------------------------------------------------------------------------
 //  File        : stage_6_wbu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Write-back stage — aggregates EXU/MEM/EIU write ports
+//  Description : Combinational write-back aggregation of EXU/MEM/EIU write ports.
+//                This is not a sequential pipeline stage: it has no pipeline
+//                register and only forwards write-back buses. GPR write-back
+//                is driven directly from EXU outputs at the top level.
 // ============================================================================
 
 module stage_6_wbu (

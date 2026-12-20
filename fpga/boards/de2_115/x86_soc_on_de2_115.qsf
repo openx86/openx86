@@ -1225,8 +1225,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/simple_dual_p
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/single_port_ram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/single_port_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/true_dual_port_ram.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/i486_cpu.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/i486_cpu_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/cpu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/cpu_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/biu/bus_interface_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/load_store/access_memory.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/load_store/memory_stage.sv
@@ -1262,7 +1262,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_4_reg/stage_4_reg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/stage_5_exu.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/i486/i486_cpuid.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/cpuid/cpuid.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_6_wbu/stage_6_wbu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr0.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr1.sv

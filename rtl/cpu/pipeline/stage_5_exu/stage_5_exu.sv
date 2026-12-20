@@ -76,7 +76,7 @@ module stage_5_exu (
     input  logic [ 1: 0] i_iopl,
 
     // =========================
-    // Write-back outputs to i486_cpu_core
+    // Write-back outputs to cpu_core
     // =========================
     output logic         o_wrb_gpr_enable_EAX,
     output logic         o_wrb_gpr_enable_AX,
@@ -2005,7 +2005,7 @@ module stage_5_exu (
         end
     end
 
-    i486_cpuid u_cpuid (
+    cpuid u_cpuid (
         .i_eax_in (src1_data),
         .i_ecx_in (src2_data),
         .o_eax    (cpuid_eax),

@@ -30,23 +30,22 @@ module stage_1_ifu (
     input  logic [31: 0] i_code_data_read,
 
     // =========================
-    // MMU backend bus interface
+    // MMU translation interface
     // =========================
-    output logic         o_mmu_bus_valid,
-    input  logic         i_mmu_bus_ready,
-    output logic [31: 0] o_mmu_bus_addr,
-    input  logic [31: 0] i_mmu_bus_rdata,
+    output logic         o_mmu_req_valid,
+    output logic [31: 0] o_mmu_effective_address,
+    input  logic         i_mmu_req_ready,
+    input  logic [31: 0] i_mmu_physical_address,
+    input  logic         i_mmu_segment_fault,
+    input  logic         i_mmu_page_fault,
+    input  logic         i_mmu_fault_present,
+    input  logic [31: 0] i_mmu_fault_linear_address,
 
     // =========================
     // CPU execution context
     // =========================
     input  logic                i_protected_mode,
-    input  logic                i_virtual_8086_mode,
-    input  logic [ 5: 0][15: 0] i_segment_selector,
     input  logic [ 5: 0][63: 0] i_segment_descriptor,
-    input  logic [ 1: 0]        i_current_privilege_level,
-    input  logic                i_paging_enable,
-    input  logic [31: 0]        i_page_directory_base,
 
     // =========================
     // IFU control
@@ -71,9 +70,6 @@ module stage_1_ifu (
     input  logic [ 3: 0]        i_dec_consume_bytes,
     input  logic                i_dec_error,
     input  logic                i_stall,
-    input  logic                i_tlb_invall,
-    input  logic                i_tlb_invlpg,
-    input  logic [31: 0]        i_tlb_invlpg_linear,
 
     // =========================
     // clock and reset
@@ -134,15 +130,6 @@ module stage_1_ifu (
     // ============================================================
     // MMU request gating and signals
     // ============================================================
-    logic         mmu_req_valid;
-    logic         mmu_req_ready;
-    logic         mmu_bus_we;
-    logic [31: 0] mmu_bus_wdata;
-    logic         mmu_seg_fault;
-    logic         mmu_page_fault;
-    logic         mmu_fault_present;
-    logic [31: 0] mmu_fault_linear;
-    logic [31: 0] mmu_phys_addr;
     logic         fetch_need_mmu;
     logic [31: 0] fetch_linear_addr;
     logic [31: 0] fetch_base_aligned;
@@ -161,8 +148,9 @@ module stage_1_ifu (
                                 (eip_r + {26'h0, fifo_count});
     assign fetch_base_aligned = {fetch_eip_r[31: 2], 2'b00};
     assign fetch_linear_addr  = fetch_base_aligned + {27'h0, fetch_word_idx_r, 2'b00};
-    assign fetch_need_mmu     = fetch_active_r & ~fetch_code_phase;
-    assign mmu_req_valid      = fetch_need_mmu;
+    assign fetch_need_mmu          = fetch_active_r & ~fetch_code_phase;
+    assign o_mmu_req_valid         = fetch_need_mmu;
+    assign o_mmu_effective_address = fetch_linear_addr;
     assign fetch_last_word    = (|fetch_skip_r) ? 3'd5 : 3'd3;
     assign fifo_free_count    = 6'd32 - fifo_count;
     // Empty fill: take all useful bytes from the burst. Append fill: up to 16B.
@@ -175,39 +163,6 @@ module stage_1_ifu (
             fetch_push_data[i] = fetch_instruction[{4'b0, fetch_skip_r} + 6'(i)];
         end
     end
-
-    memory_management_unit #(
-        .read_from_fetch (1'b1)
-    ) u_ifu_mmu (
-        .i_valid                   (mmu_req_valid),
-        .o_ready                   (mmu_req_ready),
-        .i_protected_mode          (i_protected_mode),
-        .i_virtual_8086_mode       (i_virtual_8086_mode),
-        .i_segment_selector        (i_segment_selector),
-        .i_segment_descriptor      (i_segment_descriptor),
-        .i_current_privilege_level (i_current_privilege_level),
-        .i_segment_index           (`sreg_index_CS),
-        .i_effective_address       (fetch_linear_addr),
-        .i_write_enable            (1'b0),
-        .i_paging_enable           (i_paging_enable),
-        .i_page_directory_base     (i_page_directory_base),
-        .i_tlb_invall              (i_tlb_invall),
-        .i_tlb_invlpg              (i_tlb_invlpg),
-        .i_tlb_invlpg_linear       (i_tlb_invlpg_linear),
-        .o_physical_address        (mmu_phys_addr),
-        .o_segment_fault           (mmu_seg_fault),
-        .o_page_fault              (mmu_page_fault),
-        .o_fault_present           (mmu_fault_present),
-        .o_fault_linear_address    (mmu_fault_linear),
-        .o_bus_valid               (o_mmu_bus_valid),
-        .i_bus_ready               (i_mmu_bus_ready),
-        .o_bus_write_enable        (mmu_bus_we),
-        .o_bus_address             (o_mmu_bus_addr),
-        .i_bus_data_read           (i_mmu_bus_rdata),
-        .o_bus_data_write          (mmu_bus_wdata),
-        .clk                       (clk),
-        .rst_n                     (rst_n)
-    );
 
     // ============================================================
     // fetch control assignments
@@ -226,7 +181,7 @@ module stage_1_ifu (
     assign fetch_instruction_ready = fetch_instruction_ready_r;
 
     assign o_code_valid   = fetch_active_r & fetch_code_phase;
-    assign o_code_address = mmu_phys_addr;
+    assign o_code_address = i_mmu_physical_address;
 
     // ============================================================
     // decode interface assignments
@@ -299,17 +254,17 @@ module stage_1_ifu (
 
             if (fetch_active_r) begin
                 if (~fetch_code_phase) begin
-                    if (mmu_req_ready) begin
-                        if (mmu_seg_fault) begin
+                    if (i_mmu_req_ready) begin
+                        if (i_mmu_segment_fault) begin
                             fetch_active_r            <= 1'b0;
                             fetch_instruction_ready_r <= 1'b0;
                             segment_fault_r           <= 1'b1;
-                            fault_linear_r            <= mmu_fault_linear;
-                        end else if (mmu_page_fault) begin
+                            fault_linear_r            <= i_mmu_fault_linear_address;
+                        end else if (i_mmu_page_fault) begin
                             fetch_active_r            <= 1'b0;
                             fetch_instruction_ready_r <= 1'b0;
                             page_fault_r              <= 1'b1;
-                            fault_linear_r            <= mmu_fault_linear;
+                            fault_linear_r            <= i_mmu_fault_linear_address;
                         end else begin
                             fetch_code_phase <= 1'b1;
                         end
@@ -406,7 +361,7 @@ module stage_1_ifu (
     logic unused_ifu;
     assign unused_ifu =
         fifo_push_ready ^ fifo_pop_ready ^ fifo_full ^ i_dec_ready ^ i_dec_error ^
-        mmu_bus_we ^ mmu_bus_wdata[0] ^ mmu_fault_present;
+        i_mmu_fault_present;
     /* verilator lint_on UNUSEDSIGNAL */
 
 endmodule

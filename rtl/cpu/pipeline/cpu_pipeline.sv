@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cpu_pipeline.sv
+//  File        : cpu_pipeline.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Integrated IFU/DEC/UOP/REG/EXU pipeline with EIU
 // ============================================================================
@@ -21,15 +21,37 @@
 `include "openx86_defs.h.sv"
 `include "exu_common.h.sv"
 
-module i486_cpu_pipeline (
+module cpu_pipeline (
     // =========================
-    // MMU / CODE / DATA bus
+    // Core-owned MMU translation interfaces
     // =========================
-    output logic         o_mmu_valid,
-    input  logic         i_mmu_ready,
-    output logic [31: 0] o_mmu_address,
-    input  logic [31: 0] i_mmu_data_read,
+    output logic         o_ifu_mmu_valid,
+    output logic [31: 0] o_ifu_mmu_effective_address,
+    input  logic         i_ifu_mmu_ready,
+    input  logic [31: 0] i_ifu_mmu_physical_address,
+    input  logic         i_ifu_mmu_segment_fault,
+    input  logic         i_ifu_mmu_page_fault,
+    input  logic         i_ifu_mmu_fault_present,
+    input  logic [31: 0] i_ifu_mmu_fault_linear_address,
 
+    output logic         o_lsu_mmu_start,
+    output logic         o_lsu_mmu_is_write,
+    output logic [31: 0] o_lsu_mmu_effective_address,
+    output logic [ 2: 0] o_lsu_mmu_segment_index,
+    input  logic         i_lsu_mmu_done,
+    input  logic         i_lsu_mmu_busy,
+    input  logic [31: 0] i_lsu_mmu_physical_address,
+    input  logic         i_lsu_mmu_segment_fault,
+    input  logic         i_lsu_mmu_page_fault,
+    input  logic         i_lsu_mmu_fault_present,
+    input  logic [31: 0] i_lsu_mmu_fault_linear_address,
+
+    output logic         o_tlb_invlpg_cmd,
+    output logic [31: 0] o_tlb_invlpg_linear,
+
+    // =========================
+    // CODE / DATA bus
+    // =========================
     output logic         o_code_valid,
     input  logic         i_code_ready,
     output logic [31: 0] o_code_address,
@@ -75,8 +97,6 @@ module i486_cpu_pipeline (
     input  logic [ 5: 0][15: 0] i_segment_selector,
     input  logic [ 5: 0][63: 0] i_segment_descriptor,
     input  logic [ 1: 0]        i_cpl,
-    input  logic                i_paging_enable,
-    input  logic [31: 0]        i_page_directory_base,
     input  logic [31: 0]        i_idtr_base,
     input  logic [15: 0]        i_idtr_limit,
     input  logic [31: 0]        i_gdtr_base,
@@ -398,17 +418,6 @@ module i486_cpu_pipeline (
 
     logic                load_pending;
 
-    logic                ifu_mmu_bus_valid;
-    logic [31: 0]        ifu_mmu_bus_addr;
-    logic                lsu_mmu_bus_valid;
-    logic [31: 0]        lsu_mmu_bus_addr;
-    logic                lsu_mmu_done;
-    logic                lsu_mmu_busy;
-    logic [31: 0]        lsu_phys_addr;
-    logic                lsu_seg_fault;
-    logic                lsu_page_fault;
-    logic                lsu_fault_present;
-    logic [31: 0]        lsu_fault_linear;
     logic [ 2: 0]        lsu_seg_index;
     logic [ 2: 0]        lsu_seg_hold_r;
     logic                mem_start;
@@ -417,8 +426,6 @@ module i486_cpu_pipeline (
     logic                seg_fault_event;
     logic [31: 0]        pf_cr2_addr;
     logic [31: 0]        pf_error_code;
-    logic                ifu_mmu_ready;
-    logic                lsu_mmu_ready;
     logic [31: 0]        wbu_cr_write_data;
 
     logic                lsu_mmu_start;
@@ -458,23 +465,28 @@ module i486_cpu_pipeline (
                                     ((exu_mem_addr != lsu_hold_eff_addr_r) |
                                      (lsu_seg_req != lsu_seg_hold_r));
 
-    assign lsu_mmu_start = exu_mem_valid & ~exu_data_io & ~lsu_mmu_busy &
+    assign lsu_mmu_start = exu_mem_valid & ~exu_data_io & ~i_lsu_mmu_busy &
                            (~lsu_result_hold_r | lsu_hold_addr_mismatch);
+    assign o_lsu_mmu_start             = lsu_mmu_start;
+    assign o_lsu_mmu_is_write          = exu_mem_we;
+    assign o_lsu_mmu_effective_address = exu_mem_addr;
 
     // Latch segment for the outstanding data access so a later uop (default DS)
     // cannot change LSU translation while CMP/LGDT still holds mem_valid.
-    assign lsu_seg_index = (lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
+    assign lsu_seg_index = (i_lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
                            lsu_seg_req;
+    assign o_lsu_mmu_segment_index = lsu_seg_index;
 
-    assign page_fault_event = ifu_page_fault | lsu_page_fault;
-    assign seg_fault_event  = ifu_segment_fault | lsu_seg_fault;
+    assign page_fault_event = ifu_page_fault | i_lsu_mmu_page_fault;
+    assign seg_fault_event  = ifu_segment_fault | i_lsu_mmu_segment_fault;
 
-    assign pf_cr2_addr = ifu_page_fault ? ifu_fault_linear : lsu_fault_linear;
+    assign pf_cr2_addr = ifu_page_fault ? ifu_fault_linear :
+                                        i_lsu_mmu_fault_linear_address;
 
     assign pf_error_code = {29'h0,
                             i_cpl[0],
-                            lsu_page_fault ? exu_mem_we : 1'b0,
-                            lsu_page_fault ? lsu_fault_present : 1'b0};
+                            i_lsu_mmu_page_fault ? exu_mem_we : 1'b0,
+                            i_lsu_mmu_page_fault ? i_lsu_mmu_fault_present : 1'b0};
 
     assign exc_valid      = seg_fault_event | page_fault_event |
                             slu_seg_np_fault | slu_seg_ss_fault | slu_seg_gp_fault |
@@ -494,14 +506,15 @@ module i486_cpu_pipeline (
     assign exc_error_code = pf_error_code;
 
     assign pipe_flush = pipe_flush_ctrl | eiu_flush;
-    assign mem_stall  = mem_busy | multicycle_stall | (lsu_mmu_busy & ~exu_data_io) |
+    assign mem_stall  = mem_busy | multicycle_stall | (i_lsu_mmu_busy & ~exu_data_io) |
                             idu_busy;
     // slu_busy is not in mem_stall: EXU seg_load_pending waits for SLU; including
     // slu_busy here deadlocks retirement on the SLU ready cycle.
     assign mem_start      = exu_data_io ? exu_mem_valid :
                             (exu_mem_valid & lsu_hold_addr_match &
-                             ~lsu_seg_fault & ~lsu_page_fault);
-    assign mem_phys_addr  = exu_data_io ? exu_mem_addr : lsu_phys_addr;
+                             ~i_lsu_mmu_segment_fault & ~i_lsu_mmu_page_fault);
+    assign mem_phys_addr  = exu_data_io ? exu_mem_addr :
+                                          i_lsu_mmu_physical_address;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
@@ -512,7 +525,7 @@ module i486_cpu_pipeline (
             if (lsu_mmu_start) begin
                 lsu_seg_hold_r <= lsu_seg_req;
             end
-            if (lsu_mmu_done) begin
+            if (i_lsu_mmu_done) begin
                 lsu_result_hold_r   <= 1'b1;
                 lsu_hold_eff_addr_r <= exu_mem_addr;
             end else if (lsu_hold_addr_mismatch |
@@ -521,7 +534,7 @@ module i486_cpu_pipeline (
                          // mem_done while exu_mem_valid is still high restarts LSU and
                          // re-fires access_memory (POP then increments ESP forever).
                          (mem_done & ~exu_mem_valid) |
-                         (~exu_mem_valid & ~lsu_mmu_busy)) begin
+                         (~exu_mem_valid & ~i_lsu_mmu_busy)) begin
                 lsu_result_hold_r <= 1'b0;
             end
         end
@@ -702,20 +715,16 @@ module i486_cpu_pipeline (
         .i_code_ready              (i_code_ready),
         .o_code_address            (o_code_address),
         .i_code_data_read          (i_code_data_read),
-        .o_mmu_bus_valid           (ifu_mmu_bus_valid),
-        .i_mmu_bus_ready           (ifu_mmu_ready),
-        .o_mmu_bus_addr            (ifu_mmu_bus_addr),
-        .i_mmu_bus_rdata           (i_mmu_data_read),
+        .o_mmu_req_valid           (o_ifu_mmu_valid),
+        .o_mmu_effective_address   (o_ifu_mmu_effective_address),
+        .i_mmu_req_ready           (i_ifu_mmu_ready),
+        .i_mmu_physical_address    (i_ifu_mmu_physical_address),
+        .i_mmu_segment_fault       (i_ifu_mmu_segment_fault),
+        .i_mmu_page_fault          (i_ifu_mmu_page_fault),
+        .i_mmu_fault_present        (i_ifu_mmu_fault_present),
+        .i_mmu_fault_linear_address (i_ifu_mmu_fault_linear_address),
         .i_protected_mode          (i_protected_mode),
-        .i_virtual_8086_mode       (i_vm),
-        .i_segment_selector        (i_segment_selector),
         .i_segment_descriptor      (i_segment_descriptor),
-        .i_current_privilege_level (i_cpl),
-        .i_paging_enable           (i_paging_enable),
-        .i_page_directory_base     (i_page_directory_base),
-        .i_tlb_invall              (1'b0),
-        .i_tlb_invlpg              (exu_invlpg_cmd),
-        .i_tlb_invlpg_linear       (exu_invlpg_linear),
         .i_start                   (1'b1),
         .i_initial_eip             (32'h0000_FFF0),
         .i_reload_eip              (o_wrb_IP_write_enable),
@@ -736,51 +745,10 @@ module i486_cpu_pipeline (
         .rst_n                     (rst_n)
     );
 
-    mmu_bus_arbiter u_mmu_arb (
-        .i_ifu_valid   (ifu_mmu_bus_valid),
-        .o_ifu_ready   (ifu_mmu_ready),
-        .i_ifu_address (ifu_mmu_bus_addr),
-        .i_lsu_valid   (lsu_mmu_bus_valid),
-        .o_lsu_ready   (lsu_mmu_ready),
-        .i_lsu_address (lsu_mmu_bus_addr),
-        .o_mmu_valid   (o_mmu_valid),
-        .i_mmu_ready   (i_mmu_ready),
-        .o_mmu_address (o_mmu_address),
-        .clk           (clk),
-        .rst_n         (rst_n)
-    );
+    assign o_tlb_invlpg_cmd    = exu_invlpg_cmd;
+    assign o_tlb_invlpg_linear = exu_invlpg_linear;
 
-    lsu_mmu_translate u_lsu_mmu (
-        .i_start                (lsu_mmu_start),
-        .i_is_write             (exu_mem_we),
-        .i_effective_address    (exu_mem_addr),
-        .i_segment_index        (lsu_seg_index),
-        .i_protected_mode       (i_protected_mode),
-        .i_virtual_8086_mode    (i_vm),
-        .i_segment_selector     (i_segment_selector),
-        .i_segment_descriptor   (i_segment_descriptor),
-        .i_cpl                  (i_cpl),
-        .i_paging_enable        (i_paging_enable),
-        .i_page_directory_base  (i_page_directory_base),
-        .i_tlb_invall           (1'b0),
-        .i_tlb_invlpg           (exu_invlpg_cmd),
-        .i_tlb_invlpg_linear    (exu_invlpg_linear),
-        .o_done                 (lsu_mmu_done),
-        .o_busy                 (lsu_mmu_busy),
-        .o_physical_address     (lsu_phys_addr),
-        .o_segment_fault        (lsu_seg_fault),
-        .o_page_fault           (lsu_page_fault),
-        .o_fault_present        (lsu_fault_present),
-        .o_fault_linear_address (lsu_fault_linear),
-        .o_mmu_bus_valid        (lsu_mmu_bus_valid),
-        .i_mmu_bus_ready        (lsu_mmu_ready),
-        .o_mmu_bus_addr         (lsu_mmu_bus_addr),
-        .i_mmu_bus_rdata        (i_mmu_data_read),
-        .clk                    (clk),
-        .rst_n                  (rst_n)
-    );
-
-    i486_dec_uop_stage u_dec_uop (
+    dec_uop_stage u_dec_uop (
         .i_ifu_instruction       (ifu_instruction),
         .i_ifu_instruction_valid (ifu_instruction_valid),
         .i_ifu_segment_fault     (ifu_segment_fault),

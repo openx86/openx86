@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : instruction_footprint_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Lightweight i486_cpu_core cycle footprint scaffold TB
+//  Description : Lightweight cpu_core cycle footprint scaffold TB
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -53,7 +53,7 @@ module instruction_footprint_tb;
     assign data_ready     = data_valid;
     assign data_data_read = 32'h0;
 
-    i486_cpu_core dut (
+    cpu_core dut (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),

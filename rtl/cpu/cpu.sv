@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cpu.sv
+//  File        : cpu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486 pin-level CPU top with integrated cache and BIU
 // ============================================================================
 
-module i486_cpu (
+module cpu (
     // =========================
     // 80486 external bus
     // =========================
@@ -109,7 +109,7 @@ module i486_cpu (
     logic        invalidate_cache;
     logic        wbinvd_cmd;
 
-    i486_cpu_core cpu_core_0 (
+    cpu_core cpu_core_0 (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),
@@ -135,7 +135,7 @@ module i486_cpu (
         .rst_n               (rst_n)
     );
 
-    i486_cache_unit u_cache (
+    cache_unit u_cache (
         .i_code_valid        (cache_code_valid),
         .o_code_ready        (cache_code_ready),
         .i_code_address      (cache_code_address),
@@ -220,7 +220,7 @@ module i486_cpu (
     assign burst_req_wdata   = biu_bus_write_data;
     assign burst_req_code    = code_valid;
 
-    i486_burst_controller u_burst (
+    burst_controller u_burst (
         .i_req_valid     (burst_req_valid),
         .o_req_ready     (burst_req_ready),
         .i_req_write     (burst_req_write),

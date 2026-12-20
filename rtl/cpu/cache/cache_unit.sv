@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cache_unit.sv
+//  File        : cache_unit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486-style 8KB unified write-through cache (4-way, 32B line)
 // ============================================================================
 
-module i486_cache_unit (
+module cache_unit (
     // =========================
     // CPU-side CODE port
     // =========================

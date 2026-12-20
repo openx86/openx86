@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_instruction_matrix_tb.sv
+//  File        : instruction_matrix_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ROM-driven instruction matrix smoke test for exu_dispatcher
 // ============================================================================
@@ -21,7 +21,7 @@
 `include "openx86_defs.h.sv"
 `include "exu_common.h.sv"
 
-module i486_instruction_matrix_tb;
+module instruction_matrix_tb;
 
     typedef struct packed {
         logic [ 5: 0] opcode;
@@ -298,7 +298,7 @@ module i486_instruction_matrix_tb;
         for (int i = 0; i < LP_NUM_TESTS; i++) begin
             run_case(i);
         end
-        $display("PASS i486_instruction_matrix_tb (%0d cases)", LP_NUM_TESTS);
+        $display("PASS instruction_matrix_tb (%0d cases)", LP_NUM_TESTS);
         $finish(0);
     end
 

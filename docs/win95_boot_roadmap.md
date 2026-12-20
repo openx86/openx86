@@ -60,7 +60,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 ### M4 — Virtual 8086
 
 - [x] `rtl/cpu/pipeline/common/v86_sensitive_check.sv` (CLI/STI/PUSHF/POPF/INT/IRET/IN/OUT vs IOPL)
-- [x] Instantiate checker in `i486_cpu_pipeline` (CLI/STI/PUSHF/POPF/INT/IRET/IN/OUT from uop)
+- [x] Instantiate checker in `cpu_pipeline` (CLI/STI/PUSHF/POPF/INT/IRET/IN/OUT from uop)
 - [ ] Full V86 monitor exception restart (ongoing)
 - [ ] I/O permission bitmap walk (ongoing)
 

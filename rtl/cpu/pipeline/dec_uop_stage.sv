@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_dec_uop_stage.sv
+//  File        : dec_uop_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Combined decode + micro-op stage (stage_2_dec + stage_3_uop)
 // ============================================================================
 
 `include "openx86_defs.h.sv"
 
-module i486_dec_uop_stage (
+module dec_uop_stage (
     input  logic [15: 0][ 7: 0] i_ifu_instruction,
     input  logic                i_ifu_instruction_valid,
     input  logic                i_ifu_segment_fault,

@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_soc_bus_bridge.sv
+//  File        : soc_bus_bridge.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Bridge 80486 burst bus to openx86 SoC valid/ready bus
 // ============================================================================
 
-module i486_soc_bus_bridge (
+module soc_bus_bridge (
     // =========================
     // 80486 CPU bus (master)
     // =========================

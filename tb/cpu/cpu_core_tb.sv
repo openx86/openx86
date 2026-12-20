@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cpu_core_tb.sv
+//  File        : cpu_core_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Smoke and fetch activity test for i486_cpu_core
+//  Description : Smoke and fetch activity test for cpu_core
 // ============================================================================
 
 `timescale 1ns/1ns
 
-module i486_cpu_core_tb;
+module cpu_core_tb;
 
     logic clk;
     logic rst_n;
@@ -111,7 +111,7 @@ module i486_cpu_core_tb;
                 end
                 if (cycle_count == 64) begin
                     if (code_fetch_count == 0) begin
-                        $display("FAIL i486_cpu_core_tb no code fetch activity");
+                        $display("FAIL cpu_core_tb no code fetch activity");
                         $finish(1);
                     end
                     pf_test_phase <= 1'b1;
@@ -127,24 +127,24 @@ module i486_cpu_core_tb;
                 end
                 if (cycle_count == 256) begin
                     if (pf_cr2_seen && pf_vector_seen) begin
-                        $display("PASS i486_cpu_core_tb code_fetch_count=%0d pf_cr2=1 pm=1",
+                        $display("PASS cpu_core_tb code_fetch_count=%0d pf_cr2=1 pm=1",
                                  code_fetch_count);
                     end else begin
-                        $display("FAIL i486_cpu_core_tb pf_cr2=%b pf_vector=%b fetch=%0d",
+                        $display("FAIL cpu_core_tb pf_cr2=%b pf_vector=%b fetch=%0d",
                                  pf_cr2_seen, pf_vector_seen, code_fetch_count);
                     end
                     $finish;
                 end
                 if (cycle_count == 192) begin
                     if (dut.u_rf_cr0.register[31]) begin
-                        $display("INFO i486_cpu_core_tb protected_mode_cr0=1");
+                        $display("INFO cpu_core_tb protected_mode_cr0=1");
                     end
                 end
             end
         end
     end
 
-    i486_cpu_core dut (
+    cpu_core dut (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),

@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_burst_controller.sv
+//  File        : burst_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486 external burst bus protocol (address/data phases)
 // ============================================================================
 
-module i486_burst_controller (
+module burst_controller (
     // =========================
     // Internal BIU handshake (single beat)
     // =========================

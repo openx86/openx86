@@ -53,7 +53,7 @@ module isa_raw_hazard_tb;
     assign data_ready     = data_valid;
     assign data_data_read = 32'h0;
 
-    i486_cpu_core dut (
+    cpu_core dut (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),

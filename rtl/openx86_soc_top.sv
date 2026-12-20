@@ -19,7 +19,7 @@
 // ============================================================================
 
 // ============================================================================
-// 最小 SoC：i486_cpu 仅接 bus_controller；SDRAM/ROM/VGA/chipset 由总线控制器译码驱动
+// 最小 SoC：cpu 仅接 bus_controller；SDRAM/ROM/VGA/chipset 由总线控制器译码驱动
 // ============================================================================
 
 module openx86_soc_top #(
@@ -157,7 +157,7 @@ module openx86_soc_top #(
     logic        cpu_hlda;
     logic        cpu_ferr_n;
 
-    i486_cpu u_cpu (
+    cpu u_cpu (
         .o_ads_n    (cpu_ads_n),
         .o_address  (cpu_address),
         .o_data_out (cpu_data_out),
@@ -180,7 +180,7 @@ module openx86_soc_top #(
 
     assign cpu_hold = 1'b0;
 
-    i486_soc_bus_bridge u_cpu_bridge (
+    soc_bus_bridge u_cpu_bridge (
         .i_ads_n            (cpu_ads_n),
         .i_address          (cpu_address),
         .i_data_out         (cpu_data_out),

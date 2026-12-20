@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_soc_bus_bridge_tb.sv
+//  File        : soc_bus_bridge_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for 80486 to SoC bus bridge
 // ============================================================================
 
 `timescale 1ns/1ns
 
-module i486_soc_bus_bridge_tb;
+module soc_bus_bridge_tb;
 
     logic clk;
     logic rst_n;
@@ -73,11 +73,11 @@ module i486_soc_bus_bridge_tb;
             $display("FAIL: bus_valid stuck after transaction");
             $fatal(1);
         end
-        $display("PASS i486_soc_bus_bridge_tb");
+        $display("PASS soc_bus_bridge_tb");
         $finish;
     end
 
-    i486_soc_bus_bridge dut (
+    soc_bus_bridge dut (
         .i_ads_n            (ads_n),
         .i_address          (address),
         .i_data_out         (data_out),

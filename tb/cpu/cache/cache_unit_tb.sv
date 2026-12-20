@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : i486_cache_unit_tb.sv
+//  File        : cache_unit_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Read operands spanning two cache lines
 // ============================================================================
 
 `timescale 1ns/1ns
 
-module i486_cache_unit_tb;
+module cache_unit_tb;
 
     logic         clk;
     logic         rst_n;
@@ -42,7 +42,7 @@ module i486_cache_unit_tb;
     logic [31: 0] backing [ 0: 15];
     int           requests;
 
-    i486_cache_unit dut (
+    cache_unit dut (
         .i_code_valid        (1'b0),
         .o_code_ready        (),
         .i_code_address      (32'h0),
@@ -159,7 +159,7 @@ module i486_cache_unit_tb;
         if (backing[7] !== 32'h5678_1211 || backing[8] !== 32'h7FAA_1234 ||
             backing[9] !== 32'h0000_0002)
             $fatal(1, "FAIL stores left stale or incorrect backing memory");
-        $display("PASS i486_cache_unit_tb");
+        $display("PASS cache_unit_tb");
         $finish;
     end
 
