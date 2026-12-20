@@ -45,9 +45,9 @@ privileges, the default size of the operands (16-bit or
 32-bit), and the type of segment. All of the attribute
 information about a segment is contained in 12 bits
 in the segment descriptor. Figure 4-5 shows the general format of a i_descriptor. All segments on the Intel486 DX have three attribute fields in common: the
-P bit, the DPL bit, and the S bit. The o_date_or_code_present P bit is
+P bit, the DPL bit, and the S bit. The o_data_or_code_present P bit is
 1 if the segment is loaded in physical memory, if
-Pe0 then any attempt to access this segment causes a not o_date_or_code_present exception (exception 11). The Descriptor Privilege Level DPL is a two-bit field which
+Pe0 then any attempt to access this segment causes a not o_data_or_code_present exception (exception 11). The Descriptor Privilege Level DPL is a two-bit field which
 specifies the protection level 0–3 associated with a
 segment
 */
@@ -58,18 +58,18 @@ module segment_descriptor_decode (
     // =========================
     output logic [31: 0] o_base,
     output logic [19: 0] o_limit,
-    output logic          o_date_or_code_present,
-    output logic [ 1: 0] o_date_or_code_privilege_level,
+    output logic          o_data_or_code_present,
+    output logic [ 1: 0] o_data_or_code_privilege_level,
     output logic          o_available_field,
     output logic          o_segment_type,
-    output logic          o_date_or_code_granularity,
-    output logic          o_date_or_code_default_operation_size,
-    output logic          o_date_or_code_executable,
+    output logic          o_data_or_code_granularity,
+    output logic          o_data_or_code_default_operation_size,
+    output logic          o_data_or_code_executable,
     output logic          o_data_expansion_direction,
-    output logic          o_data_writeable,
+    output logic          o_data_writable,
     output logic          o_code_conforming,
     output logic          o_code_readable,
-    output logic          o_date_or_code_accessed,
+    output logic          o_data_or_code_accessed,
 
     // =========================
     // input
@@ -117,17 +117,17 @@ assign o_limit_19_16                        = i_descriptor[19: 16];
 
 assign o_base                                = {o_base_31_24, o_base_23_16, o_base_15__0};
 assign o_limit                               = {o_limit_19_16, o_limit_15__0};
-assign o_date_or_code_present                = i_descriptor[15];
-assign o_date_or_code_privilege_level        = i_descriptor[14: 13];
+assign o_data_or_code_present                = i_descriptor[15];
+assign o_data_or_code_privilege_level        = i_descriptor[14: 13];
 assign o_available_field                     = i_descriptor[20];
 assign o_segment_type                        = i_descriptor[12];
-assign o_date_or_code_granularity            = i_descriptor[23];
-assign o_date_or_code_default_operation_size = i_descriptor[22];
-assign o_date_or_code_executable             = i_descriptor[11];
+assign o_data_or_code_granularity            = i_descriptor[23];
+assign o_data_or_code_default_operation_size = i_descriptor[22];
+assign o_data_or_code_executable             = i_descriptor[11];
 assign o_data_expansion_direction            = i_descriptor[10];
-assign o_data_writeable                      = i_descriptor[9];
+assign o_data_writable                      = i_descriptor[9];
 assign o_code_conforming                     = i_descriptor[10];
 assign o_code_readable                       = i_descriptor[9];
-assign o_date_or_code_accessed               = i_descriptor[8];
+assign o_data_or_code_accessed               = i_descriptor[8];
 
 endmodule

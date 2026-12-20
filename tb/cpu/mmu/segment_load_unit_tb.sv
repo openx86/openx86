@@ -73,12 +73,12 @@ module segment_load_unit_tb;
         .i_privilege_level                           (2'b00),
         .i_available_field                           (1'b0),
         .i_descriptor_type                           (1'b1),
-        .i_date_or_code_granularity                  (1'b1),
-        .i_date_or_code_default_operation_size       (1'b1),
-        .i_date_or_code_executable                   (1'b1),
+        .i_data_or_code_granularity                  (1'b1),
+        .i_data_or_code_default_operation_size       (1'b1),
+        .i_data_or_code_executable                   (1'b1),
         .i_data_expansion_direction_code_conforming  (1'b0),
-        .i_data_writeable_code_readable              (1'b1),
-        .i_date_or_code_accessed                     (1'b0),
+        .i_data_writable_code_readable               (1'b1),
+        .i_data_or_code_accessed                     (1'b0),
         .o_descriptor                                (expected_descriptor)
     );
 

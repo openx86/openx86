@@ -66,18 +66,18 @@ module segmentation_unit #(
     // ============================================================
     logic [31: 0] base;
     logic [19: 0] limit;
-    logic        date_or_code_present;
-    logic [ 1: 0] date_or_code_privilege_level;
+    logic        data_or_code_present;
+    logic [ 1: 0] data_or_code_privilege_level;
     logic        available_field;
     logic        segment_type;
-    logic        date_or_code_granularity;
-    logic        date_or_code_default_operation_size;
-    logic        date_or_code_executable;
+    logic        data_or_code_granularity;
+    logic        data_or_code_default_operation_size;
+    logic        data_or_code_executable;
     logic        data_expansion_direction;
-    logic        data_writeable;
+    logic        data_writable;
     logic        code_conforming;
     logic        code_readable;
-    logic        date_or_code_accessed;
+    logic        data_or_code_accessed;
 
     // ============================================================
     // segment descriptor decode
@@ -85,18 +85,18 @@ module segmentation_unit #(
     segment_descriptor_decode u_segment_descriptor_decode (
         .o_base                                (base),
         .o_limit                               (limit),
-        .o_date_or_code_present                (date_or_code_present),
-        .o_date_or_code_privilege_level        (date_or_code_privilege_level),
+        .o_data_or_code_present                (data_or_code_present),
+        .o_data_or_code_privilege_level        (data_or_code_privilege_level),
         .o_available_field                     (available_field),
         .o_segment_type                        (segment_type),
-        .o_date_or_code_granularity            (date_or_code_granularity),
-        .o_date_or_code_default_operation_size (date_or_code_default_operation_size),
-        .o_date_or_code_executable             (date_or_code_executable),
+        .o_data_or_code_granularity            (data_or_code_granularity),
+        .o_data_or_code_default_operation_size (data_or_code_default_operation_size),
+        .o_data_or_code_executable             (data_or_code_executable),
         .o_data_expansion_direction            (data_expansion_direction),
-        .o_data_writeable                      (data_writeable),
+        .o_data_writable                       (data_writable),
         .o_code_conforming                     (code_conforming),
         .o_code_readable                       (code_readable),
-        .o_date_or_code_accessed               (date_or_code_accessed),
+        .o_data_or_code_accessed               (data_or_code_accessed),
         .i_descriptor                          (segment_descriptor)
     );
 
@@ -138,11 +138,11 @@ module segmentation_unit #(
                                      i_current_privilege_level : selector_rpl;
     assign is_index_CS            = (i_segment_index == 3'b001);
     assign is_index_SS            = (i_segment_index == 3'b010);
-    assign is_data_segment        = segment_type & ~date_or_code_executable;
+    assign is_data_segment        = segment_type & ~data_or_code_executable;
     assign is_read                 = ~i_write_enable;
     assign is_write                = i_write_enable;
-    assign is_granularity_byte    = ~date_or_code_granularity;
-    assign is_granularity_page    = date_or_code_granularity;
+    assign is_granularity_byte    = ~data_or_code_granularity;
+    assign is_granularity_page    = data_or_code_granularity;
     logic [31: 0] limit_ext;
     logic [31: 0] limit_page_scaled;
     assign limit_ext              = {12'h0, limit};
@@ -150,18 +150,18 @@ module segmentation_unit #(
     assign limit_page_scaled      = {limit, 12'hFFF};
     assign exception_limit        = (is_granularity_byte & (i_effective_address > limit_ext)) |
                                     (is_granularity_page & (i_effective_address > limit_page_scaled));
-    assign exception_not_present    = i_protected_mode & ~date_or_code_present;
+    assign exception_not_present    = i_protected_mode & ~data_or_code_present;
     assign exception_ss_privilege   = i_protected_mode & is_index_SS &
-                                      (i_current_privilege_level != date_or_code_privilege_level);
+                                      (i_current_privilege_level != data_or_code_privilege_level);
     assign exception_rpl_cpl        = i_protected_mode & ~exception_not_present & (
-                                      (date_or_code_executable & ~code_conforming &
-                                       (i_current_privilege_level < date_or_code_privilege_level)) |
+                                      (data_or_code_executable & ~code_conforming &
+                                       (i_current_privilege_level < data_or_code_privilege_level)) |
                                       (is_data_segment &
-                                       (effective_privilege > date_or_code_privilege_level))
+                                       (effective_privilege > data_or_code_privilege_level))
                                       );
     assign exception_read           = is_read & ~read_from_fetch & ~code_readable;
     assign exception_write          = (is_write & is_index_CS) |
-                                      (is_write & is_data_segment & ~data_writeable);
+                                      (is_write & is_data_segment & ~data_writable);
 
     assign fault_limit_ss           = i_protected_mode & is_index_SS & exception_limit;
     assign fault_limit_gp           = i_protected_mode & ~is_index_SS & exception_limit;

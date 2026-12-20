@@ -62,12 +62,12 @@ module segment_descriptor_encode (
     input  logic [ 1: 0] i_privilege_level,
     input  logic          i_available_field,
     input  logic          i_descriptor_type,
-    input  logic          i_date_or_code_granularity,
-    input  logic          i_date_or_code_default_operation_size,
-    input  logic          i_date_or_code_executable,
+    input  logic          i_data_or_code_granularity,
+    input  logic          i_data_or_code_default_operation_size,
+    input  logic          i_data_or_code_executable,
     input  logic          i_data_expansion_direction_code_conforming,
-    input  logic          i_data_writeable_code_readable,
-    input  logic          i_date_or_code_accessed,
+    input  logic          i_data_writable_code_readable,
+    input  logic          i_data_or_code_accessed,
 
     // =========================
     // output
@@ -82,18 +82,18 @@ module segment_descriptor_encode (
     i_base[15: 0],
     i_limit[15: 0],
     i_base[31: 24],
-    i_date_or_code_granularity,
-    i_date_or_code_default_operation_size,
+    i_data_or_code_granularity,
+    i_data_or_code_default_operation_size,
     1'b0,
     i_available_field,
     i_limit[19: 16],
     i_present,
     i_privilege_level,
     i_descriptor_type,
-    i_date_or_code_executable,
+    i_data_or_code_executable,
     i_data_expansion_direction_code_conforming,
-    i_data_writeable_code_readable,
-    i_date_or_code_accessed,
+    i_data_writable_code_readable,
+    i_data_or_code_accessed,
     i_base[23: 16]
 };
 

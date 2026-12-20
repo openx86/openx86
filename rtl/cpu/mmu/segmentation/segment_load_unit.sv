@@ -136,7 +136,7 @@ module segment_load_unit (
     logic [ 1: 0] dec_dpl;
     logic         dec_segment_type;
     logic         dec_executable;
-    logic         dec_writeable;
+    logic         dec_writable;
     logic         dec_readable;
     logic         dec_conforming;
 
@@ -179,18 +179,18 @@ module segment_load_unit (
     segment_descriptor_decode u_ldtr_descriptor_decode (
         .o_base                                (ldtr_base),
         .o_limit                               (ldtr_limit),
-        .o_date_or_code_present                (dec_unused[0]),
-        .o_date_or_code_privilege_level        (dec_unused_dpl),
+        .o_data_or_code_present                (dec_unused[0]),
+        .o_data_or_code_privilege_level        (dec_unused_dpl),
         .o_available_field                     (dec_unused[1]),
         .o_segment_type                        (dec_unused[2]),
-        .o_date_or_code_granularity            (dec_unused[3]),
-        .o_date_or_code_default_operation_size (dec_unused[4]),
-        .o_date_or_code_executable             (dec_unused[5]),
+        .o_data_or_code_granularity            (dec_unused[3]),
+        .o_data_or_code_default_operation_size (dec_unused[4]),
+        .o_data_or_code_executable             (dec_unused[5]),
         .o_data_expansion_direction            (dec_unused[6]),
-        .o_data_writeable                      (dec_unused[7]),
+        .o_data_writable                       (dec_unused[7]),
         .o_code_conforming                     (dec_unused[8]),
         .o_code_readable                       (dec_unused[9]),
-        .o_date_or_code_accessed               (dec_unused[10]),
+        .o_data_or_code_accessed               (dec_unused[10]),
         .i_descriptor                          (latched_ldtr_descriptor)
     );
 
@@ -229,18 +229,18 @@ module segment_load_unit (
     segment_descriptor_decode u_segment_descriptor_decode (
         .o_base                                (dec_base),
         .o_limit                               (dec_limit),
-        .o_date_or_code_present                (dec_present),
-        .o_date_or_code_privilege_level        (dec_dpl),
+        .o_data_or_code_present                (dec_present),
+        .o_data_or_code_privilege_level        (dec_dpl),
         .o_available_field                     (dec_unused[11]),
         .o_segment_type                        (dec_segment_type),
-        .o_date_or_code_granularity            (dec_unused[12]),
-        .o_date_or_code_default_operation_size (dec_unused[13]),
-        .o_date_or_code_executable             (dec_executable),
+        .o_data_or_code_granularity            (dec_unused[12]),
+        .o_data_or_code_default_operation_size (dec_unused[13]),
+        .o_data_or_code_executable             (dec_executable),
         .o_data_expansion_direction            (dec_unused[14]),
-        .o_data_writeable                      (dec_writeable),
+        .o_data_writable                       (dec_writable),
         .o_code_conforming                     (dec_conforming),
         .o_code_readable                       (dec_readable),
-        .o_date_or_code_accessed               (dec_unused[15]),
+        .o_data_or_code_accessed               (dec_unused[15]),
         .i_descriptor                          (assembled_descriptor_next)
     );
 
@@ -260,7 +260,7 @@ module segment_load_unit (
         .o_granularity          (cache_unused[3]),
         .o_expansion_direction  (cache_unused[4]),
         .o_readable             (cache_unused[5]),
-        .o_writeable            (cache_unused[6]),
+        .o_writable             (cache_unused[6]),
         .o_executable           (cache_unused[7]),
         .o_stack_size           (cache_unused[8]),
         .o_conforming_privilege (cache_unused[9])
@@ -338,18 +338,18 @@ module segment_load_unit (
     segment_descriptor_decode u_entry_ldtr_decode (
         .o_base                                (entry_ldtr_base),
         .o_limit                               (entry_ldtr_limit),
-        .o_date_or_code_present                (entry_dec_unused[0]),
-        .o_date_or_code_privilege_level        (entry_ldtr_unused_dpl),
+        .o_data_or_code_present                (entry_dec_unused[0]),
+        .o_data_or_code_privilege_level        (entry_ldtr_unused_dpl),
         .o_available_field                     (entry_dec_unused[1]),
         .o_segment_type                        (entry_dec_unused[2]),
-        .o_date_or_code_granularity            (entry_dec_unused[3]),
-        .o_date_or_code_default_operation_size (entry_dec_unused[4]),
-        .o_date_or_code_executable             (entry_dec_unused[5]),
+        .o_data_or_code_granularity            (entry_dec_unused[3]),
+        .o_data_or_code_default_operation_size (entry_dec_unused[4]),
+        .o_data_or_code_executable             (entry_dec_unused[5]),
         .o_data_expansion_direction            (entry_dec_unused[6]),
-        .o_data_writeable                      (entry_dec_unused[7]),
+        .o_data_writable                       (entry_dec_unused[7]),
         .o_code_conforming                     (entry_dec_unused[8]),
         .o_code_readable                       (entry_dec_unused[9]),
-        .o_date_or_code_accessed               (entry_dec_unused[10]),
+        .o_data_or_code_accessed               (entry_dec_unused[10]),
         .i_descriptor                          (i_ldtr_descriptor)
     );
 
@@ -383,7 +383,7 @@ module segment_load_unit (
                 descriptor_fault_gp = 1'b1;
             end
         end else if (is_target_ss) begin
-            if (dec_executable || ~dec_writeable) begin
+            if (dec_executable || ~dec_writable) begin
                 descriptor_fault_ss = 1'b1;
             end else if ((latched_cpl != dec_dpl) || (selector_rpl != latched_cpl)) begin
                 descriptor_fault_ss = 1'b1;

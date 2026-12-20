@@ -60,7 +60,7 @@ module segment_descriptor_cache (
     output logic         o_granularity,
     output logic         o_expansion_direction,
     output logic         o_readable,
-    output logic         o_writeable,
+    output logic         o_writable,
     output logic         o_executable,
     output logic         o_stack_size,
     output logic         o_conforming_privilege
@@ -79,7 +79,7 @@ module segment_descriptor_cache (
     logic        dec_default_operation_size;
     logic        dec_executable;
     logic        dec_data_expansion_direction;
-    logic        dec_data_writeable;
+    logic        dec_data_writable;
     logic        dec_code_conforming;
     logic        dec_code_readable;
     logic        dec_accessed;
@@ -90,18 +90,18 @@ module segment_descriptor_cache (
     segment_descriptor_decode u_segment_descriptor_decode (
     .o_base                                (dec_base),
     .o_limit                               (dec_limit),
-    .o_date_or_code_present                (dec_present),
-    .o_date_or_code_privilege_level        (dec_privilege_level),
+    .o_data_or_code_present                (dec_present),
+    .o_data_or_code_privilege_level        (dec_privilege_level),
     .o_available_field                     (dec_available_field),
     .o_segment_type                        (dec_segment_type),
-    .o_date_or_code_granularity            (dec_granularity),
-    .o_date_or_code_default_operation_size (dec_default_operation_size),
-    .o_date_or_code_executable             (dec_executable),
+    .o_data_or_code_granularity            (dec_granularity),
+    .o_data_or_code_default_operation_size (dec_default_operation_size),
+    .o_data_or_code_executable             (dec_executable),
     .o_data_expansion_direction            (dec_data_expansion_direction),
-    .o_data_writeable                      (dec_data_writeable),
+    .o_data_writable                       (dec_data_writable),
     .o_code_conforming                     (dec_code_conforming),
     .o_code_readable                       (dec_code_readable),
-    .o_date_or_code_accessed               (dec_accessed),
+    .o_data_or_code_accessed               (dec_accessed),
     .i_descriptor                          (i_segment_descriptor)
 );
 
@@ -118,7 +118,7 @@ module segment_descriptor_cache (
         o_granularity          = dec_granularity;
         o_expansion_direction  = dec_data_expansion_direction;
         o_readable             = dec_code_readable;
-        o_writeable            = dec_data_writeable;
+        o_writable            = dec_data_writable;
         o_executable           = dec_executable;
         o_stack_size           = dec_default_operation_size;
         o_conforming_privilege = dec_code_conforming;
@@ -131,7 +131,7 @@ module segment_descriptor_cache (
         o_granularity          = `granularity_byte;
         o_expansion_direction  = `data_expansion_direction_up;
         o_readable             = 1'b1;
-        o_writeable            = 1'b1;
+        o_writable            = 1'b1;
         o_executable           = i_is_code_segment;
         o_stack_size           = `default_operation_size_16;
         o_conforming_privilege = 1'b0;
