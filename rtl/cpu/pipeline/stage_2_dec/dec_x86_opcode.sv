@@ -107,14 +107,14 @@ module dec_x86_opcode (
     output logic                o_opcode_x86_LAHF_load_flags_to_ah,
     output logic                o_opcode_x86_LAR_load_access_rights_byte,
     output logic                o_opcode_x86_LDS_load_pointer_to_DS,
-    output logic                o_opcode_x86_LEA_load_effective_adddress_to_reg,
+    output logic                o_opcode_x86_LEA_load_effective_address_to_reg,
     output logic                o_opcode_x86_LEAVE_high_level_procedure_exit,
     output logic                o_opcode_x86_LES_load_pointer_to_ES,
     output logic                o_opcode_x86_LFS_load_pointer_to_FS,
-    output logic                o_opcode_x86_LGDT_load_global_desciptor_table_reg,
+    output logic                o_opcode_x86_LGDT_load_global_descriptor_table_reg,
     output logic                o_opcode_x86_LGS_load_pointer_to_GS,
-    output logic                o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg,
-    output logic                o_opcode_x86_LLDT_load_local_desciptor_table_reg,
+    output logic                o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg,
+    output logic                o_opcode_x86_LLDT_load_local_descriptor_table_reg,
     output logic                o_opcode_x86_LMSW_load_status_word,
     output logic                o_opcode_x86_LODS_load_string_operand,
     output logic                o_opcode_x86_LOOP_count,
@@ -209,8 +209,8 @@ module dec_x86_opcode (
     output logic                o_opcode_x86_SHR_reg_mem_by_imm,
     output logic                o_opcode_x86_SHRD_reg_mem_by_imm,
     output logic                o_opcode_x86_SHRD_reg_mem_by_CL,
-    output logic                o_opcode_x86_SIDT_store_interrupt_desciptor_table_register,
-    output logic                o_opcode_x86_SLDT_store_local_desciptor_table_register,
+    output logic                o_opcode_x86_SIDT_store_interrupt_descriptor_table_register,
+    output logic                o_opcode_x86_SLDT_store_local_descriptor_table_register,
     output logic                o_opcode_x86_SMSW_store_machine_status_word,
     output logic                o_opcode_x86_STC_carry,
     output logic                o_opcode_x86_STD_dir,
@@ -313,7 +313,7 @@ dec_x86_opcode_186 u_186 (
     .o_opcode_x86_JMP_to_other_segment_indirect        (o_opcode_x86_JMP_to_other_segment_indirect),
     .o_opcode_x86_LAHF_load_flags_to_ah                (o_opcode_x86_LAHF_load_flags_to_ah),
     .o_opcode_x86_LDS_load_pointer_to_DS               (o_opcode_x86_LDS_load_pointer_to_DS),
-    .o_opcode_x86_LEA_load_effective_adddress_to_reg   (o_opcode_x86_LEA_load_effective_adddress_to_reg),
+    .o_opcode_x86_LEA_load_effective_address_to_reg    (o_opcode_x86_LEA_load_effective_address_to_reg),
     .o_opcode_x86_ENTER_enter_procedure                (o_opcode_x86_ENTER_enter_procedure),
     .o_opcode_x86_LEAVE_high_level_procedure_exit      (o_opcode_x86_LEAVE_high_level_procedure_exit),
     .o_opcode_x86_LES_load_pointer_to_ES               (o_opcode_x86_LES_load_pointer_to_ES),
@@ -405,23 +405,23 @@ dec_x86_opcode_186 u_186 (
 );
 
 dec_x86_opcode_286 u_286 (
-    .i_instruction                                              (i_instruction),
-    .o_opcode_x86_ARPL_adjust_RPL_field_of_selector             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector),
-    .o_opcode_x86_CLTS_clear_task_switched_flag                 (o_opcode_x86_CLTS_clear_task_switched_flag),
-    .o_opcode_x86_LGDT_load_global_desciptor_table_reg          (o_opcode_x86_LGDT_load_global_desciptor_table_reg),
-    .o_opcode_x86_SGDT_store_global_descriptor_table_register   (o_opcode_x86_SGDT_store_global_descriptor_table_register),
-    .o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg       (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg),
-    .o_opcode_x86_SIDT_store_interrupt_desciptor_table_register (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register),
-    .o_opcode_x86_LLDT_load_local_desciptor_table_reg           (o_opcode_x86_LLDT_load_local_desciptor_table_reg),
-    .o_opcode_x86_SLDT_store_local_desciptor_table_register     (o_opcode_x86_SLDT_store_local_desciptor_table_register),
-    .o_opcode_x86_LMSW_load_status_word                         (o_opcode_x86_LMSW_load_status_word),
-    .o_opcode_x86_SMSW_store_machine_status_word                (o_opcode_x86_SMSW_store_machine_status_word),
-    .o_opcode_x86_LTR_load_task_register                        (o_opcode_x86_LTR_load_task_register),
-    .o_opcode_x86_STR_store_task_register                       (o_opcode_x86_STR_store_task_register),
-    .o_opcode_x86_LAR_load_access_rights_byte                   (o_opcode_x86_LAR_load_access_rights_byte),
-    .o_opcode_x86_LSL_load_segment_limit                        (o_opcode_x86_LSL_load_segment_limit),
-    .o_opcode_x86_VERR_verify_a_segment_for_reading             (o_opcode_x86_VERR_verify_a_segment_for_reading),
-    .o_opcode_x86_VERW_verify_a_segment_for_writing             (o_opcode_x86_VERW_verify_a_segment_for_writing)
+    .i_instruction                                               (i_instruction),
+    .o_opcode_x86_ARPL_adjust_RPL_field_of_selector              (o_opcode_x86_ARPL_adjust_RPL_field_of_selector),
+    .o_opcode_x86_CLTS_clear_task_switched_flag                  (o_opcode_x86_CLTS_clear_task_switched_flag),
+    .o_opcode_x86_LGDT_load_global_descriptor_table_reg          (o_opcode_x86_LGDT_load_global_descriptor_table_reg),
+    .o_opcode_x86_SGDT_store_global_descriptor_table_register    (o_opcode_x86_SGDT_store_global_descriptor_table_register),
+    .o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg       (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg),
+    .o_opcode_x86_SIDT_store_interrupt_descriptor_table_register (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register),
+    .o_opcode_x86_LLDT_load_local_descriptor_table_reg           (o_opcode_x86_LLDT_load_local_descriptor_table_reg),
+    .o_opcode_x86_SLDT_store_local_descriptor_table_register     (o_opcode_x86_SLDT_store_local_descriptor_table_register),
+    .o_opcode_x86_LMSW_load_status_word                          (o_opcode_x86_LMSW_load_status_word),
+    .o_opcode_x86_SMSW_store_machine_status_word                 (o_opcode_x86_SMSW_store_machine_status_word),
+    .o_opcode_x86_LTR_load_task_register                         (o_opcode_x86_LTR_load_task_register),
+    .o_opcode_x86_STR_store_task_register                        (o_opcode_x86_STR_store_task_register),
+    .o_opcode_x86_LAR_load_access_rights_byte                    (o_opcode_x86_LAR_load_access_rights_byte),
+    .o_opcode_x86_LSL_load_segment_limit                         (o_opcode_x86_LSL_load_segment_limit),
+    .o_opcode_x86_VERR_verify_a_segment_for_reading              (o_opcode_x86_VERR_verify_a_segment_for_reading),
+    .o_opcode_x86_VERW_verify_a_segment_for_writing              (o_opcode_x86_VERW_verify_a_segment_for_writing)
 );
 
 dec_x86_opcode_386 u_386 (
@@ -472,7 +472,7 @@ dec_x86_opcode_486 u_486 (
     .o_opcode_x86_UD2_undefined_instruction                  (o_opcode_x86_UD2_undefined_instruction)
 );
 
-dec_x86_opcode_586 u_586 (
+dec_x86_opcode_p5 u_p5 (
     .i_instruction                                       (i_instruction),
     .o_opcode_x86_RDTSC_read_time_stamp_counter          (o_opcode_x86_RDTSC_read_time_stamp_counter),
     .o_opcode_x86_RDMSR_read_from_model_specific_reg     (o_opcode_x86_RDMSR_read_from_model_specific_reg),
@@ -481,26 +481,22 @@ dec_x86_opcode_586 u_586 (
 );
 /* verilator lint_on PINMISSING */
 
-dec_x86_opcode_686 u_686 (
-    .i_instruction                                                           (i_instruction),
-    .o_opcode_x86_RDPMC_read_performance_monitoring_counters                 (o_opcode_x86_RDPMC_read_performance_monitoring_counters),
-    .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id),
-    .o_opcode_x86_NOP_no_operation_multi_byte                                (o_opcode_x86_NOP_no_operation_multi_byte),
-    .o_opcode_x86_UD0_undefined_instruction                                  (o_opcode_x86_UD0_undefined_instruction),
-    .o_opcode_x86_UD1_undefined_instruction                                  (o_opcode_x86_UD1_undefined_instruction),
-    .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg        (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg),
-    .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem        (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem),
-    .o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size)
-);
-
 dec_x86_opcode_p6 u_p6 (
-    .i_instruction                                                           (i_instruction),
-    .o_opcode_x86_CMOVcc_conditional_move                (o_opcode_x86_CMOVcc_conditional_move),
-    .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
-    .o_opcode_x86_SYSENTER_fast_system_call              (o_opcode_x86_SYSENTER_fast_system_call),
-    .o_opcode_x86_SYSEXIT_fast_system_return             (o_opcode_x86_SYSEXIT_fast_system_return),
-    .o_opcode_x86_FXSAVE_save_FPU_SSE_state              (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
-    .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state          (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state)
+    .i_instruction                                                             (i_instruction),
+    .o_opcode_x86_CMOVcc_conditional_move                                      (o_opcode_x86_CMOVcc_conditional_move),
+    .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                       (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
+    .o_opcode_x86_SYSENTER_fast_system_call                                    (o_opcode_x86_SYSENTER_fast_system_call),
+    .o_opcode_x86_SYSEXIT_fast_system_return                                   (o_opcode_x86_SYSEXIT_fast_system_return),
+    .o_opcode_x86_FXSAVE_save_FPU_SSE_state                                    (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
+    .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                                (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state),
+    .o_opcode_x86_RDPMC_read_performance_monitoring_counters                   (o_opcode_x86_RDPMC_read_performance_monitoring_counters),
+    .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id               (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id),
+    .o_opcode_x86_NOP_no_operation_multi_byte                                  (o_opcode_x86_NOP_no_operation_multi_byte),
+    .o_opcode_x86_UD0_undefined_instruction                                    (o_opcode_x86_UD0_undefined_instruction),
+    .o_opcode_x86_UD1_undefined_instruction                                    (o_opcode_x86_UD1_undefined_instruction),
+    .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg          (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg),
+    .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem          (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem),
+    .o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size   (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size)
 );
 
 endmodule

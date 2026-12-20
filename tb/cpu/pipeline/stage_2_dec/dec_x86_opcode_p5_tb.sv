@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_586_tb.sv
+//  File        : dec_x86_opcode_p5_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Directed decode coverage for dec_x86_opcode_586
+//  Description : Directed decode coverage for dec_x86_opcode_p5
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Directed decode testbench for dec_x86_opcode_586, exercising its opcode
+//  Directed decode testbench for dec_x86_opcode_p5, exercising its opcode
 //  and operand decode cases.
 // ============================================================================
 
@@ -26,7 +26,7 @@
 
 `include "openx86_defs.h.sv"
 
-module dec_x86_opcode_586_tb;
+module dec_x86_opcode_p5_tb;
 
     logic [ 3: 0][ 7: 0] i_instruction;
     logic o_opcode_x86_RDTSC_read_time_stamp_counter;
@@ -34,7 +34,7 @@ module dec_x86_opcode_586_tb;
     logic o_opcode_x86_WRMSR_write_to_model_specific_register;
     logic o_opcode_x86_RSM_resume_from_system_management_mode;
 
-    dec_x86_opcode_586 u_dut (
+    dec_x86_opcode_p5 u_dut (
         .o_opcode_x86_RDTSC_read_time_stamp_counter          (o_opcode_x86_RDTSC_read_time_stamp_counter),
         .o_opcode_x86_RDMSR_read_from_model_specific_reg     (o_opcode_x86_RDMSR_read_from_model_specific_reg),
         .o_opcode_x86_WRMSR_write_to_model_specific_register (o_opcode_x86_WRMSR_write_to_model_specific_register),
@@ -61,7 +61,7 @@ module dec_x86_opcode_586_tb;
             (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b0) ||
             (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_586 vector 1 (o_opcode_x86_RDTSC_read_time_stamp_counter)");
+            $display("FAIL dec_x86_opcode_p5 vector 1 (o_opcode_x86_RDTSC_read_time_stamp_counter)");
             $finish(1);
         end
         // Vector 2: o_opcode_x86_RDMSR_read_from_model_specific_reg
@@ -76,7 +76,7 @@ module dec_x86_opcode_586_tb;
             (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b0) ||
             (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_586 vector 2 (o_opcode_x86_RDMSR_read_from_model_specific_reg)");
+            $display("FAIL dec_x86_opcode_p5 vector 2 (o_opcode_x86_RDMSR_read_from_model_specific_reg)");
             $finish(1);
         end
         // Vector 3: o_opcode_x86_WRMSR_write_to_model_specific_register
@@ -91,7 +91,7 @@ module dec_x86_opcode_586_tb;
             (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b1) ||
             (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_586 vector 3 (o_opcode_x86_WRMSR_write_to_model_specific_register)");
+            $display("FAIL dec_x86_opcode_p5 vector 3 (o_opcode_x86_WRMSR_write_to_model_specific_register)");
             $finish(1);
         end
         // Vector 4: o_opcode_x86_RSM_resume_from_system_management_mode
@@ -106,10 +106,10 @@ module dec_x86_opcode_586_tb;
             (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b0) ||
             (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b1)
         ) begin
-            $display("FAIL dec_x86_opcode_586 vector 4 (o_opcode_x86_RSM_resume_from_system_management_mode)");
+            $display("FAIL dec_x86_opcode_p5 vector 4 (o_opcode_x86_RSM_resume_from_system_management_mode)");
             $finish(1);
         end
-        $display("PASS dec_x86_opcode_586_tb");
+        $display("PASS dec_x86_opcode_p5_tb");
         $finish;
     end
 

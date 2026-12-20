@@ -29,8 +29,7 @@ tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_186_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_286_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_386_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_486_tb.sv
-tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_586_tb.sv
-tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_686_tb.sv
+tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_p5_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_p6_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_operand_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_operand_disp_imm_tb.sv

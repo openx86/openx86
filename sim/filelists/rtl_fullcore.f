@@ -56,8 +56,7 @@ rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_186.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_286.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_386.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_486.sv
-rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_586.sv
-rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_686.sv
+rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_p5.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_p6.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_operand.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_operand_disp_imm.sv

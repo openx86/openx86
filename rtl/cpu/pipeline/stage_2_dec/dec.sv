@@ -1648,15 +1648,15 @@ module dec (
         .o_opcode_x86_LAHF_load_flags_to_ah                                      (opcode_lahf),
         .o_opcode_x86_LAR_load_access_rights_byte                                (opcode_lar),
         .o_opcode_x86_LDS_load_pointer_to_DS                                     (opcode_lds),
-        .o_opcode_x86_LEA_load_effective_adddress_to_reg                         (opcode_lea),
+        .o_opcode_x86_LEA_load_effective_address_to_reg                          (opcode_lea),
         .o_opcode_x86_ENTER_enter_procedure                                      (opcode_enter),
         .o_opcode_x86_LEAVE_high_level_procedure_exit                            (opcode_leave),
         .o_opcode_x86_LES_load_pointer_to_ES                                     (opcode_les),
         .o_opcode_x86_LFS_load_pointer_to_FS                                     (opcode_lfs),
-        .o_opcode_x86_LGDT_load_global_desciptor_table_reg                       (opcode_lgdt),
+        .o_opcode_x86_LGDT_load_global_descriptor_table_reg                      (opcode_lgdt),
         .o_opcode_x86_LGS_load_pointer_to_GS                                     (opcode_lgs),
-        .o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg                    (opcode_lidt),
-        .o_opcode_x86_LLDT_load_local_desciptor_table_reg                        (opcode_lldt),
+        .o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg                   (opcode_lidt),
+        .o_opcode_x86_LLDT_load_local_descriptor_table_reg                       (opcode_lldt),
         .o_opcode_x86_LMSW_load_status_word                                      (opcode_lmsw),
         .o_opcode_x86_LODS_load_string_operand                                   (opcode_lods),
         .o_opcode_x86_LOOP_count                                                 (opcode_loop),
@@ -1751,8 +1751,8 @@ module dec (
         .o_opcode_x86_SHR_reg_mem_by_imm                                         (opcode_shr_imm),
         .o_opcode_x86_SHRD_reg_mem_by_imm                                        (opcode_shrd_imm),
         .o_opcode_x86_SHRD_reg_mem_by_CL                                         (opcode_shrd_cl),
-        .o_opcode_x86_SIDT_store_interrupt_desciptor_table_register              (opcode_sidt),
-        .o_opcode_x86_SLDT_store_local_desciptor_table_register                  (opcode_sldt),
+        .o_opcode_x86_SIDT_store_interrupt_descriptor_table_register             (opcode_sidt),
+        .o_opcode_x86_SLDT_store_local_descriptor_table_register                 (opcode_sldt),
         .o_opcode_x86_SMSW_store_machine_status_word                             (opcode_smsw),
         .o_opcode_x86_STC_carry                                                  (opcode_stc),
         .o_opcode_x86_STD_dir                                                    (opcode_std),
@@ -1781,7 +1781,13 @@ module dec (
         .o_opcode_x86_XOR_reg_to_reg_mem                                         (opcode_xor_reg_to_reg_mem),
         .o_opcode_x86_XOR_reg_mem_to_reg                                         (opcode_xor_reg_mem_to_reg),
         .o_opcode_x86_XOR_imm_to_reg_mem                                         (opcode_xor_imm_to_reg_mem),
-        .o_opcode_x86_XOR_imm_to_acc                                             (opcode_xor_imm_to_acc)
+        .o_opcode_x86_XOR_imm_to_acc                                             (opcode_xor_imm_to_acc),
+        .o_opcode_x86_CMOVcc_conditional_move                                    (opcode_x86_CMOVcc_conditional_move),
+        .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                     (opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
+        .o_opcode_x86_SYSENTER_fast_system_call                                  (opcode_x86_SYSENTER_fast_system_call),
+        .o_opcode_x86_SYSEXIT_fast_system_return                                 (opcode_x86_SYSEXIT_fast_system_return),
+        .o_opcode_x86_FXSAVE_save_FPU_SSE_state                                  (opcode_x86_FXSAVE_save_FPU_SSE_state),
+        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                              (opcode_x86_FXRSTOR_restore_FPU_SSE_state)
     );
     /* verilator lint_on PINMISSING */
 
@@ -2004,16 +2010,6 @@ module dec (
         .i_instruction        (opcode_instruction_bytes)
     );
 
-    dec_x86_opcode_p6 u_x86_opcode_p6 (
-        .i_instruction                                                           (opcode_instruction_bytes),
-        .o_opcode_x86_CMOVcc_conditional_move                (opcode_x86_CMOVcc_conditional_move),
-        .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
-        .o_opcode_x86_SYSENTER_fast_system_call              (opcode_x86_SYSENTER_fast_system_call),
-        .o_opcode_x86_SYSEXIT_fast_system_return             (opcode_x86_SYSEXIT_fast_system_return),
-        .o_opcode_x86_FXSAVE_save_FPU_SSE_state              (opcode_x86_FXSAVE_save_FPU_SSE_state),
-        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state          (opcode_x86_FXRSTOR_restore_FPU_SSE_state)
-    );
-
     // ============================================================
     // Operand module instantiation (bytes[prefix_count ..] includes opcode)
     // Field expects opcode at [0]; disp/imm are sliced after opcode+modrm+sib.
@@ -2171,14 +2167,14 @@ module dec (
         .i_opcode_x86_LAHF_load_flags_to_ah                                      (opcode_lahf),
         .i_opcode_x86_LAR_load_access_rights_byte                                (opcode_lar),
         .i_opcode_x86_LDS_load_pointer_to_DS                                     (opcode_lds),
-        .i_opcode_x86_LEA_load_effective_adddress_to_reg                         (opcode_lea),
+        .i_opcode_x86_LEA_load_effective_address_to_reg                          (opcode_lea),
         .i_opcode_x86_LEAVE_high_level_procedure_exit                            (opcode_leave),
         .i_opcode_x86_LES_load_pointer_to_ES                                     (opcode_les),
         .i_opcode_x86_LFS_load_pointer_to_FS                                     (opcode_lfs),
-        .i_opcode_x86_LGDT_load_global_desciptor_table_reg                       (opcode_lgdt),
+        .i_opcode_x86_LGDT_load_global_descriptor_table_reg                      (opcode_lgdt),
         .i_opcode_x86_LGS_load_pointer_to_GS                                     (opcode_lgs),
-        .i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg                    (opcode_lidt),
-        .i_opcode_x86_LLDT_load_local_desciptor_table_reg                        (opcode_lldt),
+        .i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg                   (opcode_lidt),
+        .i_opcode_x86_LLDT_load_local_descriptor_table_reg                       (opcode_lldt),
         .i_opcode_x86_LMSW_load_status_word                                      (opcode_lmsw),
         .i_opcode_x86_LODS_load_string_operand                                   (opcode_lods),
         .i_opcode_x86_LOOP_count                                                 (opcode_loop),
@@ -2261,7 +2257,6 @@ module dec (
         .i_opcode_x86_SBB_imm_to_acc                                             (opcode_sbb_imm_to_acc),
         .i_opcode_x86_SCAS_scan_string                                           (opcode_scas),
         .i_opcode_x86_SETcc_byte_set_on_condition                                (opcode_setcc),
-        .i_opcode_x86_SLDT_store_local_desciptor_table_register_register         (opcode_sldt),
         .i_opcode_x86_SHL_reg_mem_by_1                                           (opcode_shl_1),
         .i_opcode_x86_SHL_reg_mem_by_CL                                          (opcode_shl_cl),
         .i_opcode_x86_SHL_reg_mem_by_imm                                         (opcode_shl_imm),
@@ -2272,8 +2267,8 @@ module dec (
         .i_opcode_x86_SHR_reg_mem_by_imm                                         (opcode_shr_imm),
         .i_opcode_x86_SHRD_reg_mem_by_imm                                        (opcode_shrd_imm),
         .i_opcode_x86_SHRD_reg_mem_by_CL                                         (opcode_shrd_cl),
-        .i_opcode_x86_SIDT_store_interrupt_desciptor_table_register              (opcode_sidt),
-        .i_opcode_x86_SLDT_store_local_desciptor_table_register                  (opcode_sldt),
+        .i_opcode_x86_SIDT_store_interrupt_descriptor_table_register             (opcode_sidt),
+        .i_opcode_x86_SLDT_store_local_descriptor_table_register                 (opcode_sldt),
         .i_opcode_x86_SMSW_store_machine_status_word                             (opcode_smsw),
         .i_opcode_x86_STC_set_carry_flag                                         (opcode_stc),
         .i_opcode_x86_STD_set_direction_flag                                     (opcode_std),
@@ -2306,7 +2301,6 @@ module dec (
     );
     /* verilator lint_on PINCONNECTEMPTY */
     /* verilator lint_on PINMISSING */
-
 
     // ============================================================
     // MMX / SSE sub-opcode encoders and store-direction detection

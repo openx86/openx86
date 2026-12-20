@@ -13,16 +13,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_586.sv
+//  File        : dec_x86_opcode_p5.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode_586 module
+//  Description : dec_x86_opcode_p5 module
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Instruction-class decode table for the Pentium (P5) instruction
 //  extensions.
 // ============================================================================
 
-module dec_x86_opcode_586 (
+module dec_x86_opcode_p5 (
     output logic                o_opcode_x86_RDTSC_read_time_stamp_counter,
     output logic                o_opcode_x86_RDMSR_read_from_model_specific_reg,
     output logic                o_opcode_x86_WRMSR_write_to_model_specific_register,
@@ -30,7 +30,7 @@ module dec_x86_opcode_586 (
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
 
-// Pentium (586) new instructions
+// Pentium (P5) new instructions
 
 // Shared two-byte escape predicate.
     logic is_0f_opcode;
