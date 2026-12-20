@@ -38,6 +38,18 @@ def embed(bios_path, pa, blob):
           (pa, off, len(blob), blob[:4].hex()))
 
 
+import sys
+
+if len(sys.argv) > 1:
+    # 目标镜像模式：仅嵌入两个桩（供 pc profile 使用——其 startBoot 的
+    # 实模式 thunk 自己种植 IVT，无需 unpacker/IVT 二进制迁移补丁）。
+    target = sys.argv[1]
+    embed(target, 0xF8200,
+          Path("artifacts/seabios/int13_stub.bin").read_bytes())
+    embed(target, 0xF8500, INT10_STUB)
+    sys.exit(0)
+
+
 embed("artifacts/seabios/bios.bin", 0xF8200,
       Path("artifacts/seabios/int13_stub.bin").read_bytes())
 embed("artifacts/seabios/bios.bin", 0xF8500, INT10_STUB)

@@ -109,6 +109,11 @@ fi
 echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
 
 if [ "$PROFILE" = pc ]; then
+  # pc profile：ata_scan 被补丁跳过，引导扇区的 int13 由 F000:8200 的
+  # INT13 ATA 桩服务（startBoot 的实模式 thunk 种植 IVT[0x13]）。
+  python3 "$ROOT/scripts/_gen_int13_stub.py"
+  python3 "$ROOT/scripts/_embed_int13_stub_rom.py" "$OUT_DIR/bios.bin"
+  echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
   exit 0
 fi
 
