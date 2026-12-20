@@ -47,7 +47,7 @@ the addressing mode for the current instruction is
 specified by addressing bytes following the primary
 opcode. The primary addressing byte is the ``mod
 r/m'' byte, and a second byte of addressing information,
-the ``s-i-b'' (scale-index-basecan beyte) is specified
+the ``s-i-b'' (scale-index-base byte) is specified
 when using 32-bit addressing ``mod1 or 10.
 When the sib byte is present, the 32-bit addressing
 mode is a function of the mod, ss, index, fields.
