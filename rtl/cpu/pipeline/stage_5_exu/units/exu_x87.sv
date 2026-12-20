@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : exu_x87.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : X87 execution unit — delegates to x87_fpu_core
+//  Description : X87 execution unit — delegates to fpu_x87_core
 // ============================================================================
 
 `include "openx86_defs.h.sv"
@@ -64,7 +64,7 @@ module exu_x87 (
     logic         mem_we;
     logic [31: 0] mem_wdata;
 
-    x87_fpu_core u_fpu (
+    fpu_x87_core u_fpu (
         .i_valid             (i_valid),
         .i_x87_subop         (i_x87_subop),
         .i_sti_index         (i_sti_index),

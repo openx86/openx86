@@ -1,0 +1,101 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : dec_x86_prefix_one_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Directed decode coverage for dec_x86_prefix_one
+// ============================================================================
+
+`timescale 1ns/1ns
+
+`include "openx86_defs.h.sv"
+
+module dec_x86_prefix_one_tb;
+
+    logic [ 7: 0] i_instruction;
+    logic o_group_1_lock_bus;
+    logic o_group_1_repeat_not_equal;
+    logic o_group_1_repeat_equal;
+    logic o_group_1_bound;
+    logic o_group_2_segment_override;
+    logic o_group_2_hint_branch_not_taken;
+    logic o_group_2_hint_branch_taken;
+    logic o_group_3_operand_size;
+    logic o_group_4_address_size;
+    logic o_group_1_is_present;
+    logic o_group_2_is_present;
+    logic o_group_3_is_present;
+    logic o_group_4_is_present;
+    logic o_is_present;
+    logic [ 2: 0] o_segment_override_index;
+
+    dec_x86_prefix_one u_dut (
+        .i_instruction                   (i_instruction),
+        .o_group_1_lock_bus              (o_group_1_lock_bus),
+        .o_group_1_repeat_not_equal      (o_group_1_repeat_not_equal),
+        .o_group_1_repeat_equal          (o_group_1_repeat_equal),
+        .o_group_1_bound                 (o_group_1_bound),
+        .o_group_2_segment_override      (o_group_2_segment_override),
+        .o_group_2_hint_branch_not_taken (o_group_2_hint_branch_not_taken),
+        .o_group_2_hint_branch_taken     (o_group_2_hint_branch_taken),
+        .o_group_3_operand_size          (o_group_3_operand_size),
+        .o_group_4_address_size          (o_group_4_address_size),
+        .o_group_1_is_present            (o_group_1_is_present),
+        .o_group_2_is_present            (o_group_2_is_present),
+        .o_group_3_is_present            (o_group_3_is_present),
+        .o_group_4_is_present            (o_group_4_is_present),
+        .o_is_present                    (o_is_present),
+        .o_segment_override_index        (o_segment_override_index)
+    );
+
+    initial begin
+        i_instruction = 8'h00;
+        #1;
+        i_instruction = 8'hF0;
+        #1;
+        if (!o_group_1_lock_bus || !o_group_1_is_present || !o_is_present) begin
+            $display("FAIL LOCK prefix");
+            $finish(1);
+        end
+        i_instruction = 8'hF3;
+        #1;
+        if (!o_group_1_repeat_equal || o_group_1_lock_bus) begin
+            $display("FAIL REP prefix");
+            $finish(1);
+        end
+        i_instruction = 8'h66;
+        #1;
+        if (!o_group_3_operand_size || !o_group_3_is_present) begin
+            $display("FAIL 66 prefix");
+            $finish(1);
+        end
+        i_instruction = 8'h67;
+        #1;
+        if (!o_group_4_address_size || !o_group_4_is_present) begin
+            $display("FAIL 67 prefix");
+            $finish(1);
+        end
+        i_instruction = 8'h3E;
+        #1;
+        if (!o_group_2_hint_branch_taken || !o_group_2_is_present) begin
+            $display("FAIL 3E prefix");
+            $finish(1);
+        end
+
+        $display("PASS dec_x86_prefix_one_tb");
+        $finish;
+    end
+
+endmodule

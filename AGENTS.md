@@ -63,7 +63,7 @@
 - Lint: `./scripts/verilator_lint.sh` — globs all `rtl/**/*.sv` itself (packages first), so new RTL files need no registration.
 - Single TB: `./scripts/sim_tb_verilator.sh --tb tb/<path>/<name>_tb.sv [--top MODULE] [-- +PLUSARGS...]`; plusargs after `--` or via `VERILATOR_TB_EXTRA_ARGS`.
 - Regression: `./scripts/test_cpu.sh` iterates `sim/filelists/ci_verilator_tbs.txt` — every new TB must be registered there before running the regression.
-- SoC-level TBs (`seabios_post_tb`, `dos_boot_tb`, `win95_boot_tb`) require artifacts first: `./scripts/fetch_build_seabios.sh`, `python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin`, `./scripts/fetch_freedos_img.sh`.
+- SoC-level TBs (`seabios_post_tb`, `dos_boot_tb`, and paused `win95_boot_tb`) require artifacts first: `./scripts/fetch_build_seabios.sh`, `python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin`, `./scripts/fetch_freedos_img.sh`; `dos_boot_tb` is the active system-level boot target (SeaBIOS POST through FreeDOS prompt and DIR), while Win95 boot (`win95_boot_tb`) is temporarily paused, retained in tree, and disabled in CI.
 - Pass/fail contract: the TB must print a line starting with `PASS` (`$display("<name>_tb PASS")` + `$finish`); any `FAIL`, `%Fatal`, or `Assertion failed` in the log fails the run (the runner greps `sim.log`).
 - TB bus strobes/decodes must be continuous assignments (`assign cs_n = ...;`), never declaration-assignments (see Internals rule) — a declaration-initialized strobe is stuck at its time-0 value and silently kills the TB.
 - Shell scripts edited from Windows must keep LF line endings (see Shell scripts rule) before being run in WSL.

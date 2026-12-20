@@ -1,8 +1,11 @@
-# OpenX86 — 80486DX ISA + Windows 95 Desktop Roadmap
+# OpenX86 — 80486DX ISA + FreeDOS Boot / Windows 95 Desktop Roadmap
 
 Acceptance environment: **Verilator + full SoC** (`openx86_soc_top`).
 Architectural target: **Intel 80486DX** (CPUID family=4, on-chip FPU).
+Active system-level boot target: **FreeDOS** (`tb/dos_boot_tb.sv`).
 Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_IMG=`.
+
+> **目标状态（2026-12-20）**：FreeDOS 启动为当前活动测试目标；Win95 启动与桌面验证（M8 / `tb/win95_boot_tb.sv`）暂时暂停，相关代码、测试与文档保留，CI 暂不运行。
 
 ## Policy
 
@@ -67,7 +70,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 ### M5 — x87 (486DX)
 
 - [x] `x87_cr0_gate` (#NM when CR0.EM|TS)
-- [x] FLDCW / FSTCW / FSTSW / FINIT subops in `x87_fpu_core`
+- [x] FLDCW / FSTCW / FSTSW / FINIT subops in `fpu_x87_core`
 - [x] Wire `x87_cr0_gate` into EXU/#NM delivery (vector 7)
 - [ ] FLDENV/FSTENV/full compare/transcendentals (ongoing)
 - [ ] Wait/#MF precise delivery (ongoing)
@@ -104,7 +107,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
       `isa_alu_stack_tb` 注释有最小复现描述）——boot sector 因此无法正常执行
 - 调试工具：`dos_boot_tb +ITRACE +ITRACE_LO=<dec> +ITRACE_HI=<dec>`（%d 不解析 0x）
 - 2026-11-01 根因链（IRET 弹回 0:0）：PM→RM 切换的远跳 reload 窗口内 IRQ0（IF=1）被
-  `exception_interrupt_unit` 合法 accept，但 EIU 锁存的 saved EIP/CS 为过渡态 0/0 →
+  `eiu_exception_interrupt_unit` 合法 accept，但 EIU 锁存的 saved EIP/CS 为过渡态 0/0 →
   中断帧 0:0 → 处理器 IRET 返回 0:0 → F000:0x1001（ROM 零洞）跑飞 → 「搬迁拷贝未落
   0xF750」是下游症状。修法：外部中断 accept 加 reload-in-flight 门控（批次1b）。
   门控已实施（i_reload_in_flight ← wbu_ip_enable）但未解决——0/0 帧 accept 时刻假设
@@ -117,13 +120,13 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
   （mov eax,0xFF065→0x9200）+ dos_boot_tb `tb_plant_int10_stub()` 无条件种桩 + 软 tick
   重种 IVT[0x40]。**实证生效：uart_len 90→91**（FreeDOS 首个 INT10 输出到达 UART）。
 - 2026-11-01 当前阻塞：INT10 桩 iret 后执行流窜到 CS=0x0086（FLAGS 值被当 CS 弹）——
-  interrupt_delivery_unit 的 esp_r 记账（S_PUSH_* 减 2×3 与 IRET +6 的基值同源性）。
+  eiu_interrupt_delivery_unit 的 esp_r 记账（S_PUSH_* 减 2×3 与 IRET +6 的基值同源性）。
   2026-11-01 审计结论：IDU esp_r 记账自洽；EXU 平衡 push/pop 序列健康（progD PASS）。
   2026-11-01 **根因终审**：INT10 桩的解码从 0x9203 开始（0x9200-02 的 push ax/push dx
   从未执行）——实际执行 0x9203 `FC`、0x9204 `0E`(push cs，−2)、jne、pop×2（从失衡
   基址 +2）、iret → CS 弹到 FLAGS 槽 0x0086 跑飞。**真根因：IDU 向量重载后 IFU
   fifo/eip 对齐偏 3 字节**（reload EIP=0x9200 但首条解码在 0x9203）。下一步：修
-  stage_1_ifu reload 对齐（eip_r/fifo 头/fetch_eip_r 重置序列 vs o_eip 消费指针）。
+  ifu_stage reload 对齐（eip_r/fifo 头/fetch_eip_r 重置序列 vs o_eip 消费指针）。
   2026-11-01 fetch_eip_r reload 修复已实施（`<= {reload_eip[31:2],2'b00}`，原置 0
   会让 reload 后首 burst 从 PA 0 取指——架构错误已修但 +3 偏移仍在）——下一步探
   IDU o_new_eip/i_reload_eip_value 在 reload 拍的实际值（0x9200 vs 0x9203），核对
@@ -165,12 +168,12 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 INT13 桩同址碰撞、TB 字面量手误），IFU/cache/burst/SDRAM 读路径全部无辜。
 
 **已修复（RTL）**：
-- 串指令家族七种 kind 全实装（`dec_to_uop` kind 编码扩 imm[4:2]；`stage_5_exu` MOVS 式
+- 串指令家族七种 kind 全实装（`dec_to_uop` kind 编码扩 imm[4:2]；`exu_stage` MOVS 式
   FSM 推广到 STOS/LODS/CMPS/SCAS/INS/OUTS；REP/REPNE 内部循环；SCAS/CMPS 按宽度标志；
   INS/OUTS 走 IO 通路；hold 相位 IO 多周期握手 `str_io_hold`）。此前非 MOVS 串全部残废
   （kind 全映射 STOS、REP 永不循环、指针推进错地址、REPNE 不循环、IO 死锁）。
 - REP 计数改走 src3（REG 站读 ECX）——`i_gpr_ecx` 旁路读有 RAW 冒险。
-- 串宽按 W 位贯通（`o_opcode_str_w`：186→opcode wrapper→stage_2_dec→dec_uop_stage→
+- 串宽按 W 位贯通（`o_opcode_str_w`：186→opcode wrapper→dec_stage→dec_uop_stage→
   dec_to_uop；串指令无 ModRM，`i_gpr_bit_width` 不可靠）。
 - **A0-A3 moffs 三修**：has_disp 恒 1（stale modrm_mod 曾丢位移）、mem_size 按 W 位
   （无 ModRM 宽度不可靠）、A2/A3 store 发射覆盖（dispatcher MOV 表项 mem_valid=0
@@ -214,12 +217,12 @@ cp artifacts/seabios/src/out/bios.bin artifacts/seabios/bios.bin
 
 WSL CI gate: `./scripts/verilator_lint.sh` then `./scripts/test_cpu.sh`.
 
-### M8 — Windows 95 desktop
+### M8 — Windows 95 desktop (暂停 / PAUSED)
 
-- [x] `tb/win95_boot_tb.sv` CP0–CP6 checkpoint framework
-- [ ] CP2–CP6 pass against real Win95 image (local / private runner)
+- [x] `tb/win95_boot_tb.sv` CP0–CP6 checkpoint framework (retained, paused in CI)
+- [ ] CP2–CP6 pass against real Win95 image (local / private runner) (paused)
 
-## Boot checkpoints (Win95 TB)
+## Boot checkpoints (Win95 TB, paused)
 
 | CP | Meaning |
 |----|---------|
@@ -243,8 +246,8 @@ WSL CI gate: `./scripts/verilator_lint.sh` then `./scripts/test_cpu.sh`.
 ## Local run examples
 
 ```bash
-# Smoke (no guest images)
-scripts/sim_tb_verilator.sh --tb tb/win95_boot_tb.sv
+# Paused: Win95 boot smoke (code retained; re-enable when Win95 target resumes)
+# scripts/sim_tb_verilator.sh --tb tb/win95_boot_tb.sv
 
 # Fetch/build guest artifacts (not committed; gitignored under artifacts/)
 scripts/fetch_build_seabios.sh          # → artifacts/seabios/bios.bin + dos_bios.bin

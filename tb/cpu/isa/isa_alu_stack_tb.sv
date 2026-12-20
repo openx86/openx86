@@ -387,7 +387,7 @@ module isa_alu_stack_tb;
         // 已知问题（批次1b 待修，IFU 预取 append 丢字节，A2/A3 用例见 git 历史）：
         //   - 慢 store（RMW/moffs）完成后取指 append 偶发吞掉 1 字节
         //     （progD：B0 9D 之后的 A2 操作码字节丢失导致脱轨）
-        //   - A3 store 完成路径 latency：access_memory COOLDOWN 双写（同值，良性）
+        //   - A3 store 完成路径 latency：lsu_access_memory COOLDOWN 双写（同值，良性）
 
         // Count branches select CX/ECX by address size and preserve EFLAGS.
         code_mem[8'h00] = 32'h0000_B966;

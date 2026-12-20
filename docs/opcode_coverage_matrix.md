@@ -31,7 +31,7 @@ Status legend: `OK` = mapped + executed subset; `MAP` = MISC/uop mapped, semanti
 | CPUID | OK | 486DX identity + 4-reg WB |
 | INVD / WBINVD / INVLPG | MAP | INVLPG→TLB parent TBD |
 | x87 | MAP | Subset + CR0 #NM gate |
-| MMX / SSE / MSR / RDTSC | UD | stage_2_dec decodes MMX/SSE1/P6 hits only; execution still UD |
+| MMX / SSE / MSR / RDTSC | UD | dec_stage decodes MMX/SSE1/P6 hits only; execution still UD |
 | V86 sensitive trap | MAP | INT/IRET/IN/OUT wired |
 | TSS privilege stack | MAP | Helper + IDU inputs |
 | Task switch | - | Ongoing |

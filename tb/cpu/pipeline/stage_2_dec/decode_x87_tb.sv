@@ -33,7 +33,7 @@ module decode_x87_tb;
     logic             is_mem;
     logic             is_store;
 
-    stage_2_dec_x87_opcode u_opcode (
+    dec_x87_opcode u_opcode (
         .i_instruction                    (instruction),
         .o_opcode_x87_FLD_load_real       (),
         .o_opcode_x87_FST_store_real      (),
@@ -60,7 +60,7 @@ module decode_x87_tb;
         .o_opcode_x87_FNSTSW              ()
     );
 
-    stage_2_dec_x87_operand u_operand (
+    dec_x87_operand u_operand (
         .o_op_x87_is_memory               (is_mem),
         .o_op_x87_is_reg_stack            (),
         .o_op_x87_sti                     (sti),
@@ -87,7 +87,7 @@ module decode_x87_tb;
         .i_instruction                    (instruction)
     );
 
-    stage_2_dec_x87_encode u_encode (
+    dec_x87_encode u_encode (
         .o_x87_any                        (any_flag),
         .o_x87_exe_subop                  (exe_subop),
         .o_x87_mem_access                 (),

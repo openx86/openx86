@@ -856,7 +856,7 @@ module cpu_core (
     // ============================================================
     // x86 core MMU: IFU/LSU translation plus page-walk arbiter
     // ============================================================
-    memory_management_unit #(
+    mmu_core #(
         .read_from_fetch (1'b1)
     ) u_ifu_mmu (
         .i_valid                   (ifu_mmu_valid),

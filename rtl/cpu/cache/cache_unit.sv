@@ -123,7 +123,7 @@ module cache_unit (
     logic [31: 0] split_read_data;
     // 事务归属寄存器：S_IDLE 服务请求时锁存其地址与写标志，S_RESP 排空完成时
     // 与当前挂起请求比对——cache 忙碌（排空上一写直达/fill）期间新请求只能
-    // 等待，旧实现的排空完成 ready 脉冲会被 access_memory 误认领为下一事务
+    // 等待，旧实现的排空完成 ready 脉冲会被 lsu_access_memory 误认领为下一事务
     // 的完成，导致该 store/load 被静默丢弃（实测：warn_fn 返回地址 store 丢失
     // → ret 弹栈 0 → 重定向 0x0001 → #GP 死循环）。
     logic [31: 0] served_addr_r;
@@ -553,7 +553,7 @@ module cache_unit (
                             end
                             // ready 归属修正（事务匹配）：排空完成只属「锁存时
                             // 所服务的那个请求」——cache 忙碌期间新请求只能等待，
-                            // 旧实现无条件脉冲 o_data_ready 会被 access_memory
+                            // 旧实现无条件脉冲 o_data_ready 会被 lsu_access_memory
                             // 误认领为下一事务的完成，该 store/load 被静默丢弃
                             //（实测：warn_fn 返回地址 store 丢失 → ret 弹栈 0 →
                             // 重定向 0x0001 → #GP 死循环）。code fill 与地址/写

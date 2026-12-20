@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : x87_smoke_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x87_fpu_core reg-stack FADD/FXCH smoke test
+//  Description : fpu_x87_core reg-stack FADD/FXCH smoke test
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -56,7 +56,7 @@ module x87_smoke_tb;
 
     always #1 clk = ~clk;
 
-    x87_fpu_core dut (
+    fpu_x87_core dut (
         .i_valid             (valid),
         .i_x87_subop         (subop),
         .i_sti_index         (sti),

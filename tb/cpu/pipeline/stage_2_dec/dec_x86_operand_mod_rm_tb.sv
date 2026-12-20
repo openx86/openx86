@@ -1,0 +1,104 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : dec_x86_operand_mod_rm_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Directed decode coverage for dec_x86_operand_mod_rm
+// ============================================================================
+
+`timescale 1ns/1ns
+
+`include "openx86_defs.h.sv"
+
+module dec_x86_operand_mod_rm_tb;
+
+    logic [ 1: 0] i_mod;
+    logic [ 2: 0] i_rm;
+    logic i_w_present;
+    logic i_w;
+    logic i_address_size_32;
+    logic i_operand_size_32;
+    logic [ 2: 0] o_seg_reg_index;
+    logic o_base_reg_valid;
+    logic [ 2: 0] o_base_reg_index;
+    logic o_index_reg_valid;
+    logic [ 2: 0] o_index_reg_index;
+    logic o_gpr_reg_valid;
+    logic [ 2: 0] o_gpr_reg_index;
+    logic [ 2: 0] o_gpr_reg_bit_width;
+    logic o_disp_present;
+    logic o_disp_size_8b;
+    logic o_disp_size_16b;
+    logic o_disp_size_32b;
+    logic o_sib_present;
+
+    dec_x86_operand_mod_rm u_dut (
+        .i_mod               (i_mod),
+        .i_rm                (i_rm),
+        .i_w_present         (i_w_present),
+        .i_w                 (i_w),
+        .i_address_size_32   (i_address_size_32),
+        .i_operand_size_32   (i_operand_size_32),
+        .o_seg_reg_index     (o_seg_reg_index),
+        .o_base_reg_valid    (o_base_reg_valid),
+        .o_base_reg_index    (o_base_reg_index),
+        .o_index_reg_valid   (o_index_reg_valid),
+        .o_index_reg_index   (o_index_reg_index),
+        .o_gpr_reg_valid     (o_gpr_reg_valid),
+        .o_gpr_reg_index     (o_gpr_reg_index),
+        .o_gpr_reg_bit_width (o_gpr_reg_bit_width),
+        .o_disp_present      (o_disp_present),
+        .o_disp_size_8b      (o_disp_size_8b),
+        .o_disp_size_16b     (o_disp_size_16b),
+        .o_disp_size_32b     (o_disp_size_32b),
+        .o_sib_present       (o_sib_present)
+    );
+
+    initial begin
+        // Default neutral stimulus
+        i_mod = 2'd0;
+        i_rm = 3'd0;
+        i_w_present = 1'b0;
+        i_w = 1'b0;
+        i_address_size_32 = 1'b0;
+        i_operand_size_32 = 1'b0;
+        #1;
+        // Vector 1: o_base_reg_valid
+        i_mod = 2'd0;
+        i_rm = 3'd0;
+        i_w_present = 1'b0;
+        i_w = 1'b0;
+        i_address_size_32 = 1'b0;
+        i_operand_size_32 = 1'b0;
+        #1;
+        if (
+            (o_base_reg_valid !== 1'b1) ||
+            (o_index_reg_valid !== 1'b1) ||
+            (o_gpr_reg_valid !== 1'b0) ||
+            (o_gpr_reg_index !== 3'd0) ||
+            (o_disp_present !== 1'b0) ||
+            (o_disp_size_8b !== 1'b0) ||
+            (o_disp_size_16b !== 1'b0) ||
+            (o_disp_size_32b !== 1'b0) ||
+            (o_sib_present !== 1'b0)
+        ) begin
+            $display("FAIL dec_x86_operand_mod_rm vector 1 (o_base_reg_valid)");
+            $finish(1);
+        end
+        $display("PASS dec_x86_operand_mod_rm_tb");
+        $finish;
+    end
+
+endmodule

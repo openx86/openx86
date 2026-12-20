@@ -19,7 +19,7 @@
 // ============================================================================
 
 // ============================================================================
-// 最小 SoC：cpu 仅接 bus_controller；SDRAM/ROM/VGA/chipset 由总线控制器译码驱动
+// 最小 SoC：cpu_top 仅接 bus_controller；SDRAM/ROM/VGA/chipset 由总线控制器译码驱动
 // ============================================================================
 
 module openx86_soc_top #(
@@ -157,7 +157,7 @@ module openx86_soc_top #(
     logic        cpu_hlda;
     logic        cpu_ferr_n;
 
-    cpu u_cpu (
+    cpu_top u_cpu (
         .o_ads_n    (cpu_ads_n),
         .o_address  (cpu_address),
         .o_data_out (cpu_data_out),

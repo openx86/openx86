@@ -1,0 +1,367 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : ifu_stage.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : ifu_stage module
+// ============================================================================
+
+`include "openx86_defs.h.sv"
+
+module ifu_stage (
+    // =========================
+    // instruction fetch bus interface
+    // =========================
+    output logic         o_code_valid,
+    input  logic         i_code_ready,
+    output logic [31: 0] o_code_address,
+    input  logic [31: 0] i_code_data_read,
+
+    // =========================
+    // MMU translation interface
+    // =========================
+    output logic         o_mmu_req_valid,
+    output logic [31: 0] o_mmu_effective_address,
+    input  logic         i_mmu_req_ready,
+    input  logic [31: 0] i_mmu_physical_address,
+    input  logic         i_mmu_segment_fault,
+    input  logic         i_mmu_page_fault,
+    input  logic         i_mmu_fault_present,
+    input  logic [31: 0] i_mmu_fault_linear_address,
+
+    // =========================
+    // CPU execution context
+    // =========================
+    input  logic                i_protected_mode,
+    input  logic [ 5: 0][63: 0] i_segment_descriptor,
+
+    // =========================
+    // IFU control
+    // =========================
+    input  logic         i_start,
+    input  logic [31: 0] i_initial_eip,
+    input  logic         i_reload_eip,
+    input  logic [31: 0] i_reload_eip_value,
+
+    // =========================
+    // IFU to DEC handshake
+    // =========================
+    output logic [15: 0][ 7: 0] o_instruction,
+    output logic                o_instruction_valid,
+    output logic                o_segment_fault,
+    output logic                o_page_fault,
+    output logic [31: 0]        o_fault_linear_address,
+    output logic [ 5: 0]        o_fifo_count,
+    output logic [31: 0]        o_eip,
+    input  logic                i_dec_ready,
+    input  logic                i_dec_fire,
+    input  logic [ 3: 0]        i_dec_consume_bytes,
+    input  logic                i_dec_error,
+    input  logic                i_stall,
+
+    // =========================
+    // clock and reset
+    // =========================
+    input  logic clk,
+    input  logic rst_n
+);
+
+    // Clear prefetch on control-flow redirect so decode does not drain stale bytes.
+
+    // ============================================================
+    // IFU state registers
+    // ============================================================
+    logic [31: 0] eip_r;
+    logic         started_r;
+    logic         fetch_active_r;
+    logic         fetch_code_phase;
+    logic [ 2: 0] fetch_word_idx_r;
+    logic         fetch_instruction_ready_r;
+    logic         segment_fault_r;
+    logic         page_fault_r;
+    logic [31: 0] fault_linear_r;
+
+    // ============================================================
+    // fetch control signals
+    // ============================================================
+    logic         fetch_request;
+
+    logic [31: 0][ 7: 0] fetch_instruction;
+    logic                fetch_instruction_ready;
+    logic [ 1: 0]        fetch_skip_r;
+    logic [ 2: 0]        fetch_last_word;
+    logic [ 4: 0]        fetch_push_bytes_r;
+    logic [31: 0][ 7: 0] fetch_push_data;
+    logic [31: 0]        fetch_eip_r;
+    logic [31: 0]        fetch_eip_next;
+    // 16 位码段（实模式或 PM 的 D=0 段）：EIP 在 64KB 段内回绕（8086/286 行为）。
+    // 否则越过 0xFFFF 会一路执行段外垃圾（FreeDOS boot sector 跑飞的根因）。
+    logic                 eip_wrap16;
+
+    // ============================================================
+    // FIFO signals
+    // ============================================================
+    logic [15: 0][ 7: 0] fifo_window;
+    logic [ 5: 0]        fifo_count;
+    logic                fifo_push_ready;
+    logic                fifo_pop_ready;
+    logic                fifo_full;
+    logic                fifo_empty;
+    logic                fifo_refill_clear;
+
+    // ============================================================
+    // decode interface signals
+    // ============================================================
+    logic                ifu_valid;
+    logic [ 5: 0]        dec_consume_bytes_ext;
+
+    // ============================================================
+    // MMU request gating and signals
+    // ============================================================
+    logic         fetch_need_mmu;
+    logic [31: 0] fetch_linear_addr;
+    logic [31: 0] fetch_base_aligned;
+
+    // Prefetch appends at eip+fifo_count. Do not clear leftovers — they remain
+    // a valid prefix of the instruction stream.
+    // skip=0 → 4 dwords (16B) so EIP=FFF0 does not fetch past BIOS at 0x100000.
+    // skip!=0 → 6 dwords (24B raw).
+    logic [15: 0] fetch_eip_next_16;
+    logic [ 5: 0] fifo_free_count;
+    logic [ 4: 0] fetch_push_bytes;
+    assign eip_wrap16 = ~(i_protected_mode &
+                          i_segment_descriptor[`index_reg_seg__CS][22]);
+    assign fetch_eip_next_16 = eip_r[15: 0] + {10'h0, fifo_count};
+    assign fetch_eip_next    = eip_wrap16 ? {16'h0, fetch_eip_next_16} :
+                                (eip_r + {26'h0, fifo_count});
+    assign fetch_base_aligned = {fetch_eip_r[31: 2], 2'b00};
+    assign fetch_linear_addr  = fetch_base_aligned + {27'h0, fetch_word_idx_r, 2'b00};
+    assign fetch_need_mmu          = fetch_active_r & ~fetch_code_phase;
+    assign o_mmu_req_valid         = fetch_need_mmu;
+    assign o_mmu_effective_address = fetch_linear_addr;
+    assign fetch_last_word    = (|fetch_skip_r) ? 3'd5 : 3'd3;
+    assign fifo_free_count    = 6'd32 - fifo_count;
+    // Empty fill: take all useful bytes from the burst. Append fill: up to 16B.
+    assign fetch_push_bytes   = fifo_empty ?
+                                ((|eip_r[ 1: 0]) ? (5'd24 - {3'b0, eip_r[ 1: 0]}) : 5'd16) :
+                                ((fifo_free_count < 6'd16) ? fifo_free_count[ 4: 0] : 5'd16);
+
+    always_comb begin
+        for (int unsigned i = 0; i < 32; i++) begin
+            fetch_push_data[i] = fetch_instruction[{4'b0, fetch_skip_r} + 6'(i)];
+        end
+    end
+
+    // ============================================================
+    // fetch control assignments
+    // ============================================================
+    // Append when the window may run short and the FIFO has room.
+    // Wait for ~stall so IFU refill does not contend with EXU data loads.
+    // reload 拍禁止发起 fetch：此时 eip_r/fifo_count 还是旧值，fetch_eip_r 会
+    // 被旧和（后赋覆盖 reload 分支）毒化，陈旧字节进 fifo → 解码偏移
+    // （INT10 桩曾因此从 0x9203 而非 0x9200 开始解码）。
+    assign fetch_request           = started_r & i_start & ~fetch_active_r &
+                                     ~fetch_instruction_ready_r & ~i_stall &
+                                     ~i_reload_eip &
+                                     (fifo_empty | (fifo_count < 6'd15)) &
+                                     (fifo_free_count >= 6'd4);
+    assign fifo_refill_clear       = 1'b0;
+    assign fetch_instruction_ready = fetch_instruction_ready_r;
+
+    assign o_code_valid   = fetch_active_r & fetch_code_phase;
+    assign o_code_address = i_mmu_physical_address;
+
+    // ============================================================
+    // decode interface assignments
+    // ============================================================
+    assign dec_consume_bytes_ext = {2'b0, i_dec_consume_bytes};
+    assign ifu_valid             = (fifo_count >= 6'd15);
+
+    assign o_instruction          = fifo_window;
+    assign o_instruction_valid    = ifu_valid;
+    assign o_segment_fault        = segment_fault_r;
+    assign o_page_fault           = page_fault_r;
+    assign o_fault_linear_address = fault_linear_r;
+    assign o_fifo_count           = fifo_count;
+    assign o_eip                  = eip_r;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (~rst_n) begin
+            eip_r                     <= 32'h0000_0000;
+            started_r                 <= 1'b0;
+            fetch_active_r            <= 1'b0;
+            fetch_code_phase          <= 1'b0;
+            fetch_word_idx_r          <= 3'b000;
+            fetch_instruction_ready_r <= 1'b0;
+            fetch_instruction         <= '0;
+            fetch_skip_r              <= 2'b00;
+            fetch_eip_r               <= 32'h0;
+            fetch_push_bytes_r        <= 5'd0;
+            segment_fault_r           <= 1'b0;
+            page_fault_r              <= 1'b0;
+            fault_linear_r            <= 32'h0;
+        end else if (i_reload_eip) begin
+            eip_r                     <= i_reload_eip_value;
+            started_r                 <= 1'b1;
+            fetch_active_r            <= 1'b0;
+            fetch_code_phase          <= 1'b0;
+            fetch_word_idx_r          <= 3'b000;
+            fetch_instruction_ready_r <= 1'b0;
+            fetch_skip_r              <= 2'b00;
+            // fetch_eip_r 必须跟随 reload EIP：置 0 会让 reload 后首个 burst 从
+            // PA 0 取指（IVT 零字节），fifo 头错位 3 字节 → handler 从半截解码。
+            fetch_eip_r        <= {i_reload_eip_value[31: 2], 2'b00};
+            fetch_push_bytes_r <= 5'd0;
+            segment_fault_r    <= 1'b0;
+            page_fault_r       <= 1'b0;
+            fault_linear_r     <= 32'h0;
+        end else begin
+            fetch_instruction_ready_r <= 1'b0;
+
+            if (~started_r && i_start) begin
+                eip_r     <= i_initial_eip;
+                started_r <= 1'b1;
+            end else if (i_dec_fire) begin
+                // eip 前进与指令 FIFO 弹出（i_dec_fire & ~reload 门控）保持同一
+                // 消费事件——曾加 ~i_stall 门而弹出未门控，stall 拍 fire 时 eip
+                // 滞后于弹出，下一条指令的 eip 计算丢失当前指令字节数。
+                eip_r <= eip_wrap16 ?
+                         {16'h0, eip_r[15: 0] + {12'h0, i_dec_consume_bytes}} :
+                         (eip_r + {28'h0, i_dec_consume_bytes});
+            end
+
+            if (fetch_request) begin
+                fetch_active_r     <= 1'b1;
+                fetch_code_phase   <= 1'b0;
+                fetch_word_idx_r   <= 3'b000;
+                fetch_eip_r        <= fetch_eip_next;
+                fetch_skip_r       <= fetch_eip_next[ 1: 0];
+                fetch_push_bytes_r <= fetch_push_bytes;
+                fetch_instruction  <= '0;
+            end
+
+            if (fetch_active_r) begin
+                if (~fetch_code_phase) begin
+                    if (i_mmu_req_ready) begin
+                        if (i_mmu_segment_fault) begin
+                            fetch_active_r            <= 1'b0;
+                            fetch_instruction_ready_r <= 1'b0;
+                            segment_fault_r           <= 1'b1;
+                            fault_linear_r            <= i_mmu_fault_linear_address;
+                        end else if (i_mmu_page_fault) begin
+                            fetch_active_r            <= 1'b0;
+                            fetch_instruction_ready_r <= 1'b0;
+                            page_fault_r              <= 1'b1;
+                            fault_linear_r            <= i_mmu_fault_linear_address;
+                        end else begin
+                            fetch_code_phase <= 1'b1;
+                        end
+                    end
+                end else if (i_code_ready) begin
+                    fetch_code_phase <= 1'b0;
+                    unique case (fetch_word_idx_r)
+                    3'd0: begin
+                        fetch_instruction[0] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[1] <= i_code_data_read[15: 8];
+                        fetch_instruction[2] <= i_code_data_read[23: 16];
+                        fetch_instruction[3] <= i_code_data_read[31: 24];
+                    end
+                    3'd1: begin
+                        fetch_instruction[4] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[5] <= i_code_data_read[15: 8];
+                        fetch_instruction[6] <= i_code_data_read[23: 16];
+                        fetch_instruction[7] <= i_code_data_read[31: 24];
+                    end
+                    3'd2: begin
+                        fetch_instruction[8]  <= i_code_data_read[ 7: 0];
+                        fetch_instruction[9]  <= i_code_data_read[15: 8];
+                        fetch_instruction[10] <= i_code_data_read[23: 16];
+                        fetch_instruction[11] <= i_code_data_read[31: 24];
+                    end
+                    3'd3: begin
+                        fetch_instruction[12] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[13] <= i_code_data_read[15: 8];
+                        fetch_instruction[14] <= i_code_data_read[23: 16];
+                        fetch_instruction[15] <= i_code_data_read[31: 24];
+                    end
+                    3'd4: begin
+                        fetch_instruction[16] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[17] <= i_code_data_read[15: 8];
+                        fetch_instruction[18] <= i_code_data_read[23: 16];
+                        fetch_instruction[19] <= i_code_data_read[31: 24];
+                    end
+                    3'd5: begin
+                        fetch_instruction[20] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[21] <= i_code_data_read[15: 8];
+                        fetch_instruction[22] <= i_code_data_read[23: 16];
+                        fetch_instruction[23] <= i_code_data_read[31: 24];
+                    end
+                    3'd6: begin
+                        fetch_instruction[24] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[25] <= i_code_data_read[15: 8];
+                        fetch_instruction[26] <= i_code_data_read[23: 16];
+                        fetch_instruction[27] <= i_code_data_read[31: 24];
+                    end
+                    default: begin
+                        fetch_instruction[28] <= i_code_data_read[ 7: 0];
+                        fetch_instruction[29] <= i_code_data_read[15: 8];
+                        fetch_instruction[30] <= i_code_data_read[23: 16];
+                        fetch_instruction[31] <= i_code_data_read[31: 24];
+                    end
+                    endcase
+
+                    if (fetch_word_idx_r == fetch_last_word) begin
+                        fetch_active_r            <= 1'b0;
+                        fetch_instruction_ready_r <= 1'b1;
+                        segment_fault_r           <= 1'b0;
+                        page_fault_r              <= 1'b0;
+                    end else begin
+                        fetch_word_idx_r <= fetch_word_idx_r + 3'd1;
+                    end
+                end
+            end
+        end
+    end
+
+    fifo #(
+        .P_DEPTH      (32),
+        .P_WINDOW     (16),
+        .P_PUSH_MAX   (32),
+        .P_DATA_WIDTH (8)
+    ) u_stage_1_ifu_fifo (
+        .i_push_valid  (fetch_instruction_ready & ~i_reload_eip),
+        .i_push_data   (fetch_push_data),
+        .i_push_bytes  ({1'b0, fetch_push_bytes_r}),
+        .o_push_ready  (fifo_push_ready),
+        .i_pop_valid   (i_dec_fire & ~i_reload_eip & ~fifo_refill_clear),
+        .i_pop_bytes   (dec_consume_bytes_ext),
+        .o_pop_ready   (fifo_pop_ready),
+        .o_window_data (fifo_window),
+        .o_count       (fifo_count),
+        .o_full        (fifo_full),
+        .o_empty       (fifo_empty),
+        .i_clear       (i_reload_eip | fifo_refill_clear),
+        .clk           (clk),
+        .rst_n         (rst_n)
+    );
+
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic unused_ifu;
+    assign unused_ifu =
+        fifo_push_ready ^ fifo_pop_ready ^ fifo_full ^ i_dec_ready ^ i_dec_error ^
+        i_mmu_fault_present;
+    /* verilator lint_on UNUSEDSIGNAL */
+
+endmodule

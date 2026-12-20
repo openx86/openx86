@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : dec_uop_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Combined decode + micro-op stage (stage_2_dec + stage_3_uop)
+//  Description : Combined decode + micro-op stage (dec_stage + uop_stage)
 // ============================================================================
 
 `include "openx86_defs.h.sv"
@@ -299,7 +299,7 @@ module dec_uop_stage (
     assign o_ifu_dec_ready = ifu_dec_ready_raw;
     assign o_ifu_dec_fire  = ifu_dec_fire_raw;
 
-    stage_2_dec u_dec (
+    dec_stage u_dec (
         .i_ifu_instruction           (i_ifu_instruction),
         .i_ifu_instruction_valid     (i_ifu_instruction_valid),
         .i_ifu_segment_fault         (i_ifu_segment_fault),
@@ -688,7 +688,7 @@ module dec_uop_stage (
         .rst_n                        (rst_n)
     );
 
-    stage_3_uop u_uop (
+    uop_stage u_uop (
         .i_dec_base_reg_index        (w_dec_base_reg_index),
         .i_dec_base_reg_is_present   (w_dec_base_reg_is_present),
         .i_dec_displacement          (w_dec_displacement),

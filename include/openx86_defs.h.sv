@@ -444,7 +444,7 @@
 `define EXE_INT_SMSW        6'd59
 `define EXE_INT_LOOP_CTRL   6'd60
 
-// Micro-op structure definition for stage_3_uop
+// Micro-op structure definition for uop_stage
 // Micro-op format: simplified internal instruction representation
 typedef struct packed {
     logic [ 5: 0] uop_opcode;        // Micro-op operation code

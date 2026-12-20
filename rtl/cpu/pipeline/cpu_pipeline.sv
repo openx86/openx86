@@ -435,7 +435,7 @@ module cpu_pipeline (
     logic                stall_reg;
     logic                stall_exu;
     logic                dec_reg_ready;
-    // Hold LSU translate result until memory_stage accepts (avoids LSU restart
+    // Hold LSU translate result until lsu_memory_stage accepts (avoids LSU restart
     // while EXU still asserts mem_valid, and survives the LSU done pulse).
     // Match held effective address so multi-beat ops (LGDT beat2 at addr+4) cannot
     // reuse a stale translate / mem_done from the previous beat.
@@ -532,7 +532,7 @@ module cpu_pipeline (
                          (mem_start & ~exu_data_io & ~mem_busy) |
                          // Keep translate hold until EXU drops the request; clearing on
                          // mem_done while exu_mem_valid is still high restarts LSU and
-                         // re-fires access_memory (POP then increments ESP forever).
+                         // re-fires lsu_access_memory (POP then increments ESP forever).
                          (mem_done & ~exu_mem_valid) |
                          (~exu_mem_valid & ~i_lsu_mmu_busy)) begin
                 lsu_result_hold_r <= 1'b0;
@@ -656,7 +656,7 @@ module cpu_pipeline (
         .rst_n                  (rst_n)
     );
 
-    exception_interrupt_unit u_eiu (
+    eiu_exception_interrupt_unit u_eiu (
         .i_exception_valid     (exc_valid),
         .i_exception_vector    (exc_vector),
         .i_has_error_code      (exc_has_ec),
@@ -710,7 +710,7 @@ module cpu_pipeline (
         .rst_n                 (rst_n)
     );
 
-    stage_1_ifu u_ifu (
+    ifu_stage u_ifu (
         .o_code_valid              (o_code_valid),
         .i_code_ready              (i_code_ready),
         .o_code_address            (o_code_address),
@@ -768,7 +768,7 @@ module cpu_pipeline (
         .rst_n                   (rst_n)
     );
 
-    stage_4_reg u_reg (
+    reg_stage u_reg (
         .i_uop_valid    (uop_valid),
         .i_uop          (uop),
         .o_stage3_ready (reg_stage_ready),
@@ -804,7 +804,7 @@ module cpu_pipeline (
         .rst_n          (rst_n)
     );
 
-    stage_5_exu u_exu (
+    exu_stage u_exu (
         .i_uop_valid             (reg_stage_valid),
         .i_uop                   (reg_uop),
         .o_stage_ready           (exu_stage_ready),
@@ -971,7 +971,7 @@ module cpu_pipeline (
         .rst_n                   (rst_n)
     );
 
-    stage_6_wbu u_wbu (
+    wbu_stage u_wbu (
         .i_stage4_valid     (exu_valid),
         .o_stage_valid      (),
         .i_stage5_ready     (1'b1),
@@ -1096,7 +1096,7 @@ module cpu_pipeline (
                               (idu_busy ? eiu_mem_size : exu_mem_size);
     assign o_fpu_exception  = fpu_exception_r;
 
-    memory_stage u_mem (
+    lsu_memory_stage u_mem (
         .i_stage3_valid (mem_start),
         .o_stage_valid  (),
         .o_stage_ready  (),

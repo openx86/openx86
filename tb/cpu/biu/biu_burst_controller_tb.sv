@@ -1,0 +1,143 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : biu_burst_controller_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Verify each BIU I/O request issues one bus read
+// ============================================================================
+
+`timescale 1ns/1ns
+
+module biu_burst_controller_tb;
+
+    logic         clk;
+    logic         rst_n;
+    logic         req_valid;
+    logic         req_ready;
+    logic [31: 0] req_rdata;
+    logic         ads_n;
+    logic [31: 0] address;
+    logic [31: 0] data_out;
+    logic [31: 0] data_in;
+    logic [ 3: 0] be_n;
+    logic         wr_n;
+    logic         mio_n;
+    logic         blast_n;
+    logic         bready_n;
+    logic         bus_valid;
+    logic [31: 0] bus_address;
+    logic [31: 0] bus_data;
+    int unsigned  bus_reads;
+
+    always #1 clk = ~clk;
+    assign bus_data = 32'h0000_005A + bus_reads;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            bus_reads <= 0;
+        end else if (bus_valid) begin
+            if (bus_address != 32'h0000_0060)
+                $fatal(1, "FAIL unexpected I/O address %08h", bus_address);
+            bus_reads <= bus_reads + 1;
+        end
+    end
+
+    biu_burst_controller dut (
+        .i_req_valid     (req_valid),
+        .o_req_ready     (req_ready),
+        .i_req_write     (1'b0),
+        .i_req_io        (1'b1),
+        .i_req_code      (1'b0),
+        .i_req_size      (2'b00),
+        .i_req_address   (32'h0000_0060),
+        .i_req_wdata     (32'h0),
+        .o_req_rdata     (req_rdata),
+        .o_req_beat_addr (),
+        .o_ads_n         (ads_n),
+        .o_address       (address),
+        .o_data_out      (data_out),
+        .o_data_oe       (),
+        .i_data_in       (data_in),
+        .o_be_n          (be_n),
+        .o_wr_n          (wr_n),
+        .o_dc_n          (),
+        .o_mio_n         (mio_n),
+        .o_blast_n       (blast_n),
+        .i_bready_n      (bready_n),
+        .i_hold          (1'b0),
+        .o_hlda          (),
+        .clk             (clk),
+        .rst_n           (rst_n)
+    );
+
+    soc_bus_bridge u_bridge (
+        .i_ads_n            (ads_n),
+        .i_address          (address),
+        .i_data_out         (data_out),
+        .o_data_in          (data_in),
+        .i_be_n             (be_n),
+        .i_wr_n             (wr_n),
+        .i_mio_n            (mio_n),
+        .i_blast_n          (blast_n),
+        .o_bready_n         (bready_n),
+        .o_bus_valid        (bus_valid),
+        .i_bus_ready        (bus_valid),
+        .i_bus_busy         (1'b0),
+        .o_bus_write_enable (),
+        .o_bus_io_access    (),
+        .o_bus_address      (bus_address),
+        .i_bus_read_data    (bus_data),
+        .o_bus_write_data   (),
+        .o_bus_be_n         (),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    task automatic read_port(input logic [31: 0] expected);
+        req_valid = 1'b1;
+        repeat (32) begin
+            @(negedge clk);
+            if (req_ready) begin
+                if (req_rdata !== expected)
+                    $fatal(1, "FAIL I/O read returned %08h, expected %08h", req_rdata, expected);
+                // The requester keeps valid asserted through the ready edge.
+                @(posedge clk);
+                @(negedge clk);
+                req_valid = 1'b0;
+                return;
+            end
+        end
+        $fatal(1, "FAIL I/O read timed out");
+    endtask
+
+    initial begin
+        clk       = 1'b0;
+        rst_n     = 1'b0;
+        req_valid = 1'b0;
+        repeat (2) @(negedge clk);
+        rst_n = 1'b1;
+        read_port(32'h0000_005A);
+        repeat (12) @(negedge clk);
+        if (bus_reads != 1)
+            $fatal(1, "FAIL first I/O request issued %0d bus reads", bus_reads);
+        read_port(32'h0000_005B);
+        repeat (12) @(negedge clk);
+        if (bus_reads != 2)
+            $fatal(1, "FAIL repeated I/O address issued %0d bus reads", bus_reads);
+        $display("PASS biu_burst_controller_tb");
+        $finish;
+    end
+
+endmodule

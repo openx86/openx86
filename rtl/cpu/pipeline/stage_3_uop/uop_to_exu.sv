@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : uop_to_exu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Pipeline register from stage_3_uop to stage_4_exu
+//  Description : Pipeline register from uop_stage to stage_4_exu
 // ============================================================================
 
 `include "openx86_defs.h.sv"

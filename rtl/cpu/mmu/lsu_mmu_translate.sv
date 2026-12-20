@@ -63,7 +63,7 @@ module lsu_mmu_translate (
     logic [31: 0] latched_eff_addr;
     logic [ 2: 0] latched_seg_index;
 
-    memory_management_unit #(
+    mmu_core #(
         .read_from_fetch (1'b0)
     ) u_lsu_mmu (
         .i_valid                   (mmu_valid),
