@@ -89,6 +89,9 @@ module eiu_exception_interrupt_unit (
     } eiu_state_t;
 
     eiu_state_t state;
+    logic       state_is_tss;
+    logic       state_is_idu;
+    logic       state_active;
 
     logic         pending_intr;
     logic         pending_iret;
@@ -173,18 +176,21 @@ module eiu_exception_interrupt_unit (
     assign need_tss_fetch = pending_intr & ~pending_iret & i_protected_mode &
                             (i_cpl != 2'b00) & (i_tss_base != 32'h0);
 
-    assign o_idu_busy = (state != EIU_IDLE) | idu_busy | tss_busy;
+    assign o_idu_busy = state_active | idu_busy | tss_busy;
 
-    assign o_mem_valid        = (state == EIU_TSS) ? tss_bus_valid : idu_mem_valid;
-    assign o_mem_write_enable = (state == EIU_TSS) ? tss_bus_we    : idu_mem_we;
-    assign o_mem_size         = (state == EIU_TSS) ? 2'b10         : idu_mem_size;
-    assign o_mem_address      = (state == EIU_TSS) ? tss_bus_addr  : idu_mem_addr;
-    assign o_mem_write_data   = (state == EIU_TSS) ? tss_bus_wdata : idu_mem_wdata;
+    assign state_is_tss       = (state == EIU_TSS);
+    assign state_is_idu       = (state == EIU_IDU);
+    assign state_active       = (state != EIU_IDLE);
+    assign o_mem_valid        = state_is_tss ? tss_bus_valid : idu_mem_valid;
+    assign o_mem_write_enable = state_is_tss ? tss_bus_we    : idu_mem_we;
+    assign o_mem_size         = state_is_tss ? 2'b10         : idu_mem_size;
+    assign o_mem_address      = state_is_tss ? tss_bus_addr  : idu_mem_addr;
+    assign o_mem_write_data   = state_is_tss ? tss_bus_wdata : idu_mem_wdata;
 
     logic         tss_started_r;
 
-    assign idu_start = (state == EIU_IDU) & ~idu_busy & request_latched_r;
-    assign tss_start = (state == EIU_TSS) & ~tss_started_r;
+    assign idu_start = state_is_idu & ~idu_busy & request_latched_r;
+    assign tss_start = state_is_tss & ~tss_started_r;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
@@ -269,7 +275,7 @@ module eiu_exception_interrupt_unit (
         .o_new_esp          (tss_new_esp),
         .o_new_ss           (tss_new_ss),
         .o_bus_valid        (tss_bus_valid),
-        .i_bus_ready        (i_mem_ready & (state == EIU_TSS)),
+        .i_bus_ready        (i_mem_ready & state_is_tss),
         .o_bus_write_enable (tss_bus_we),
         .o_bus_address      (tss_bus_addr),
         .i_bus_data_read    (i_mem_rdata),
@@ -315,7 +321,7 @@ module eiu_exception_interrupt_unit (
         .o_eflags_write_enable (idu_eflags_we),
         .o_eflags_write_data   (idu_eflags_data),
         .o_mem_valid           (idu_mem_valid),
-        .i_mem_ready           (i_mem_ready & (state == EIU_IDU)),
+        .i_mem_ready           (i_mem_ready & state_is_idu),
         .o_mem_write_enable    (idu_mem_we),
         .o_mem_size            (idu_mem_size),
         .o_mem_address         (idu_mem_addr),
@@ -325,7 +331,7 @@ module eiu_exception_interrupt_unit (
         .rst_n                 (rst_n)
     );
 
-    assign o_flush_pipeline      = (state != EIU_IDLE) | idu_flush;
+    assign o_flush_pipeline      = state_active | idu_flush;
     assign o_clear_if            = idu_clear_if;
     assign o_new_eip_valid       = idu_new_eip_valid;
     assign o_new_eip             = idu_new_eip;

@@ -122,6 +122,14 @@ module cache_unit (
     logic         mem_ready_q;
     logic         mem_ready_rise;
     logic         read_spans_line;
+    logic         data_size_byte;
+    logic         data_size_word;
+    logic         data_size_dword;
+    logic         pending_size_word;
+    logic         pending_size_dword;
+    logic         data_sized_read;
+    logic         pending_sized_read;
+    logic         fill_gap_done;
     logic         split_read_r;
     logic [31: 0] split_read_first_r;
     logic [31: 0] split_read_data;
@@ -171,10 +179,21 @@ module cache_unit (
     logic [ 2: 0] first_write_bytes;
     logic [ 2: 0] split_beat_bytes;
 
-    assign write_mask = (i_data_size == 2'b00) ? 32'h0000_00FF :
-                        (i_data_size == 2'b01) ? 32'h0000_FFFF : 32'hFFFF_FFFF;
-    assign write_byte_count = (i_data_size == 2'b00) ? 3'd1 :
-                              (i_data_size == 2'b01) ? 3'd2 : 3'd4;
+    assign data_size_byte      = (i_data_size == 2'b00);
+    assign data_size_word      = (i_data_size == 2'b01);
+    assign data_size_dword     = (i_data_size == 2'b10);
+    assign pending_size_word   = (pending_size == 2'b01);
+    assign pending_size_dword  = (pending_size == 2'b10);
+    assign data_sized_read     = ~i_data_write_enable &
+                                 ((data_size_word & (i_data_address[ 1: 0] == 2'b11)) |
+                                  (data_size_dword & (i_data_address[ 1: 0] != 2'b00)));
+    assign pending_sized_read  = (pending_size_word & (pending_addr[ 1: 0] == 2'b11)) |
+                                 (pending_size_dword & (pending_addr[ 1: 0] != 2'b00));
+    assign fill_gap_done       = (fill_gap_r == 2'd2);
+    assign write_mask = data_size_byte ? 32'h0000_00FF :
+                        data_size_word ? 32'h0000_FFFF : 32'hFFFF_FFFF;
+    assign write_byte_count = data_size_byte ? 3'd1 :
+                              data_size_word ? 3'd2 : 3'd4;
     assign aligned_write_mask = {32'd0, write_mask} << {i_data_address[ 1: 0], 3'b000};
     assign aligned_write_data = {32'd0, i_data_wdata & write_mask} << {i_data_address[ 1: 0], 3'b000};
     assign write_spans_word   = i_data_write_enable && !i_data_io_access &&
@@ -215,9 +234,7 @@ module cache_unit (
                 //  - halfword with EA[1:0]==11 (spans two dwords)
                 //  - dword with EA[1:0]!=00 (e.g. LES far ptr at BP+0x5A)
                 // Aligned hits keep returning the containing dword for EXU lanes.
-                if (~i_data_write_enable &&
-                    (((i_data_size == 2'b01) && (i_data_address[ 1: 0] == 2'b11)) ||
-                     ((i_data_size == 2'b10) && (i_data_address[ 1: 0] != 2'b00))))
+                if (data_sized_read)
                     data_hit_data = f_extract_sized(
                         data_mem[data_index][w], data_offset, i_data_size);
                 else
@@ -230,9 +247,7 @@ module cache_unit (
     // IO responses forward BIU rdata (never the hit mux, which would be 0).
     assign fill_resp_active = (state == S_RESP) & ~o_mem_valid;
     assign fill_resp_data   =
-        ((!pending_code) &&
-         (((pending_size == 2'b01) && (pending_addr[ 1: 0] == 2'b11)) ||
-          ((pending_size == 2'b10) && (pending_addr[ 1: 0] != 2'b00)))) ?
+        ((!pending_code) && pending_sized_read) ?
         f_extract_sized(
             data_mem[fill_index][fill_way],
             pending_addr[LP_OFFSET_BITS - 1: 0],
@@ -250,8 +265,8 @@ module cache_unit (
     // previous beat cannot corrupt fill beat0.
     assign mem_ready_rise  = i_mem_ready & ~mem_ready_q;
     assign read_spans_line = !i_data_write_enable && !i_data_io_access &&
-                             ((i_data_size == 2'b01 && data_offset == 5'd31) ||
-                              (i_data_size == 2'b10 && data_offset >= 5'd29));
+                             ((data_size_word && data_offset == 5'd31) ||
+                              (data_size_dword && data_offset >= 5'd29));
     assign split_read_data   = 32'({i_mem_rdata, split_read_first_r} >> {pending_addr[ 1: 0], 3'b000});
     assign served_data_match = i_data_valid && (served_addr_r == i_data_address) &&
                                (served_we_r == i_data_write_enable) && (o_mem_io == i_data_io_access);
@@ -497,7 +512,7 @@ module cache_unit (
                 S_FILL_GAP: begin
                     o_mem_valid <= 1'b0;
                     fill_gap_r  <= fill_gap_r + 2'd1;
-                    if (fill_gap_r == 2'd2) begin
+                    if (fill_gap_done) begin
                         o_mem_valid <= 1'b1;
                         mem_ready_q <= 1'b1;
                         state       <= S_FILL_WAIT;
@@ -506,7 +521,7 @@ module cache_unit (
                 S_WR_SPAN2: begin
                     if (fill_gap_r != 2'd0) begin
                         fill_gap_r <= fill_gap_r + 2'd1;
-                        if (fill_gap_r == 2'd2) begin
+                        if (fill_gap_done) begin
                             o_mem_valid       <= 1'b1;
                             o_mem_address     <= span2_pend_addr;
                             o_mem_wdata       <= span2_pend_wdata;
@@ -533,7 +548,7 @@ module cache_unit (
                 end
                 S_RD_SPAN_GAP: begin
                     fill_gap_r <= fill_gap_r + 2'd1;
-                    if (fill_gap_r == 2'd2) begin
+                    if (fill_gap_done) begin
                         o_mem_address <= o_mem_address + 32'd4;
                         o_mem_valid   <= 1'b1;
                         mem_ready_q   <= 1'b1;
@@ -551,7 +566,7 @@ module cache_unit (
                             // while stack[6ffc] still held the CALL return address).
                             if (~o_mem_write && served_data_match) begin
                                 io_rdata_r       <= split_read_r ?
-                                                    ((pending_size == 2'b01) ? {16'h0, split_read_data[15: 0]} :
+                                                    (pending_size_word ? {16'h0, split_read_data[15: 0]} :
                                                      split_read_data) : i_mem_rdata;
                                 io_rdata_valid_r <= 1'b1;
                             end

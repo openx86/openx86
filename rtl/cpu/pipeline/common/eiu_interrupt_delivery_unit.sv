@@ -129,6 +129,18 @@ module eiu_interrupt_delivery_unit (
     logic [31: 0] gate_addr_c;
     logic [31: 0] stack_lane_rdata;
     logic         mem_issue_r;
+    logic         mem_issue_done;
+    logic         state_active;
+
+    function automatic logic f_idt_limit_fault (
+        input logic [ 7: 0] vec,
+        input logic         protected_mode,
+        input logic [15: 0] limit
+    );
+        if (protected_mode)
+            return (({21'd0, vec, 3'b000} + 32'd7) > {16'd0, limit});
+        return (({22'd0, vec, 2'b00} + 32'd3) > {16'd0, limit});
+    endfunction
 
     // Real mode: IVT entry = idtr_base + vector*4; Protected: IDT gate = base + vector*8
     assign gate_addr_c = pm_r ?
@@ -155,8 +167,10 @@ module eiu_interrupt_delivery_unit (
                               i_mem_rdata >> {stack_lin[ 1: 0], 3'b000};
     // Release the completed request before issuing the next stack or gate access.
     assign o_mem_valid      = mem_issue_r;
-    assign o_busy           = (state != S_IDLE);
-    assign o_flush_pipeline = (state != S_IDLE);
+    assign state_active     = (state != S_IDLE);
+    assign mem_issue_done   = mem_issue_r & i_mem_ready;
+    assign o_busy           = state_active;
+    assign o_flush_pipeline = state_active;
     assign o_inta_req       = (state == S_INTA);
 
     always_ff @(posedge clk or negedge rst_n) begin : ff_idu_fsm
@@ -237,9 +251,7 @@ module eiu_interrupt_delivery_unit (
                             state <= S_IRET_POP_EIP;
                         end else if (i_is_external) begin
                             state <= S_INTA;
-                        end else if (i_protected_mode ?
-                                     (({21'd0, i_vector, 3'b000} + 32'd7) > {16'd0, i_idtr_limit}) :
-                                     (({22'd0, i_vector, 2'b00} + 32'd3) > {16'd0, i_idtr_limit})) begin
+                        end else if (f_idt_limit_fault(i_vector, i_protected_mode, i_idtr_limit)) begin
                             idt_fault_r <= 1'b1;
                             state       <= S_COMMIT;
                         end else begin
@@ -250,9 +262,7 @@ module eiu_interrupt_delivery_unit (
                 S_INTA: begin
                     if (i_inta_vector_valid) begin
                         vector_r <= i_inta_vector;
-                        if (pm_r ?
-                            (({21'd0, i_inta_vector, 3'b000} + 32'd7) > {16'd0, i_idtr_limit}) :
-                            (({22'd0, i_inta_vector, 2'b00} + 32'd3) > {16'd0, i_idtr_limit})) begin
+                        if (f_idt_limit_fault(i_inta_vector, pm_r, i_idtr_limit)) begin
                             idt_fault_r <= 1'b1;
                             state       <= S_COMMIT;
                         end else begin
@@ -264,7 +274,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_write_enable <= 1'b0;
                     o_mem_size         <= 2'b10;
                     o_mem_address      <= gate_addr_c;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         gate_lo_r   <= i_mem_rdata;
                         mem_issue_r <= 1'b0;
                         if (~pm_r) begin
@@ -282,7 +292,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_write_enable <= 1'b0;
                     o_mem_size         <= 2'b10;
                     o_mem_address      <= gate_addr_c + 32'd4;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         gate_hi_r   <= i_mem_rdata;
                         mem_issue_r <= 1'b0;
                         if (need_stack_switch_r) begin
@@ -301,7 +311,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
                     o_mem_write_data   <= {16'h0, old_ss_r};
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         esp_r       <= esp_r - stack_delta;
                         state       <= S_PUSH_OLD_ESP;
                         mem_issue_r <= 1'b0;
@@ -314,7 +324,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
                     o_mem_write_data   <= old_esp_r;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         esp_r       <= esp_r - stack_delta;
                         state       <= S_PUSH_EFLAGS;
                         mem_issue_r <= 1'b0;
@@ -327,7 +337,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
                     o_mem_write_data   <= push_wdata_flags;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         esp_r       <= esp_r - stack_delta;
                         state       <= S_PUSH_CS;
                         mem_issue_r <= 1'b0;
@@ -340,7 +350,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
                     o_mem_write_data   <= push_wdata_cs;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         esp_r       <= esp_r - stack_delta;
                         state       <= S_PUSH_EIP;
                         mem_issue_r <= 1'b0;
@@ -353,7 +363,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
                     o_mem_write_data   <= push_wdata_ip;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         mem_issue_r <= 1'b0;
                         if (has_error_r & pm_r) begin
                             esp_r <= esp_r - stack_delta;
@@ -370,7 +380,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_size         <= 2'b10;
                     o_mem_address      <= stack_lin;
                     o_mem_write_data   <= error_code_r;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         state       <= S_COMMIT;
                         mem_issue_r <= 1'b0;
                     end else begin
@@ -398,7 +408,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_write_enable <= 1'b0;
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         iret_eip_r  <= pm_r ? i_mem_rdata : {16'h0, stack_lane_rdata[15: 0]};
                         esp_r       <= esp_r + stack_delta;
                         state       <= S_IRET_POP_CS;
@@ -411,7 +421,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_write_enable <= 1'b0;
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         iret_cs_r   <= stack_lane_rdata[15: 0];
                         esp_r       <= esp_r + stack_delta;
                         state       <= S_IRET_POP_EFLAGS;
@@ -424,7 +434,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_write_enable <= 1'b0;
                     o_mem_size         <= stack_size;
                     o_mem_address      <= stack_lin;
-                    if (mem_issue_r & i_mem_ready) begin
+                    if (mem_issue_done) begin
                         iret_eflags_r <= pm_r ? i_mem_rdata :
                                          {16'h0, stack_lane_rdata[15: 0]};
                         esp_r       <= esp_r + stack_delta;

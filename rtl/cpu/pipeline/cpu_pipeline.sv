@@ -281,6 +281,10 @@ module cpu_pipeline (
     logic                eiu_ip_valid;
     logic [31: 0]        eiu_new_eip;
     logic                eiu_cs_valid;
+    logic                eiu_cs_real_mode_valid;
+    logic                reg_uop_is_misc;
+    logic                reg_stage_misc_valid;
+    logic                slu_seg_write_is_cs;
     logic [15: 0]        eiu_cs_selector;
     logic [63: 0]        eiu_cs_real_desc;
     // Real-mode INT/IRET CS reload: base = selector<<4, limit = FFFFh, code access
@@ -312,7 +316,7 @@ module cpu_pipeline (
         16'hFFFF,
         8'h00,
         8'h00,
-        (slu_seg_write_index == 3'd1) ? 8'h9B : 8'h93,
+        slu_seg_write_is_cs ? 8'h9B : 8'h93,
         {4'h0, slu_seg_write_selector[15: 12]}
     };
     logic                slu_ip_write_enable;
@@ -464,7 +468,7 @@ module cpu_pipeline (
                           ((reg_uop.uop_opcode == `UOP_POP) && !reg_uop.uop_mem_access) |
                           ((reg_uop.uop_opcode == `UOP_CALL) && !reg_uop.uop_mem_access) |
                           (reg_uop.uop_opcode == `UOP_RET)  |
-                          ((reg_uop.uop_opcode == `UOP_MISC) &
+                          ((reg_uop_is_misc) &
                            ((reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_PUSH_SEG) |
                             (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_POP_SEG) |
                             (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_FAR_RET)))
@@ -982,6 +986,12 @@ module cpu_pipeline (
         .rst_n                   (rst_n)
     );
 
+    // Shared pipeline predicates for real-mode CS writes and MISC uops.
+    assign eiu_cs_real_mode_valid = eiu_cs_valid & ~i_protected_mode;
+    assign reg_uop_is_misc        = (reg_uop.uop_opcode == `UOP_MISC);
+    assign reg_stage_misc_valid   = reg_stage_valid & reg_uop_is_misc;
+    assign slu_seg_write_is_cs    = (slu_seg_write_index == 3'd1);
+
     wbu u_wbu (
         .i_stage4_valid     (exu_valid),
         .o_stage_valid      (),
@@ -994,23 +1004,23 @@ module cpu_pipeline (
         .o_gpr_write_index  (),
         .o_gpr_write_data   (),
         .i_sreg_write_enable     (slu_seg_write_enable |
-                                   (eiu_cs_valid & ~i_protected_mode) |
+                                   (eiu_cs_real_mode_valid) |
                                    ((exu_seg_es | exu_seg_cs | exu_seg_ss | exu_seg_ds |
                                      exu_seg_fs | exu_seg_gs) & ~i_protected_mode)),
         .i_sreg_write_index      (slu_seg_write_enable ? slu_seg_write_index :
-                                   ((eiu_cs_valid & ~i_protected_mode) ? 3'd1 :
+                                   ((eiu_cs_real_mode_valid) ? 3'd1 :
                                     (exu_seg_gs ? 3'd5 :
                                      exu_seg_fs ? 3'd4 :
                                      exu_seg_ds ? 3'd3 :
                                      exu_seg_ss ? 3'd2 :
                                      exu_seg_cs ? 3'd1 : 3'd0))),
         .i_sreg_write_selector   (slu_seg_write_enable ? slu_seg_write_selector :
-                                   ((eiu_cs_valid & ~i_protected_mode) ? eiu_cs_selector :
+                                   ((eiu_cs_real_mode_valid) ? eiu_cs_selector :
                                     exu_seg_selector)),
         .i_sreg_write_descriptor (slu_seg_write_enable ?
                                    (~i_protected_mode ? slu_real_mode_desc :
                                                         slu_seg_write_descriptor) :
-                                   ((eiu_cs_valid & ~i_protected_mode) ? eiu_cs_real_desc :
+                                   ((eiu_cs_real_mode_valid) ? eiu_cs_real_desc :
                                     exu_seg_descriptor)),
         .o_sreg_write_enable     (),
         .o_sreg_write_index      (),
@@ -1083,7 +1093,7 @@ module cpu_pipeline (
     assign stack_addr_32 = i_protected_mode && !i_vm &&
                            i_segment_descriptor[`index_reg_seg__SS][22];
     assign slu_seg_write_es = slu_seg_write_enable & (slu_seg_write_index == 3'd0);
-    assign slu_seg_write_cs = slu_seg_write_enable & (slu_seg_write_index == 3'd1);
+    assign slu_seg_write_cs = slu_seg_write_enable & slu_seg_write_is_cs;
     assign slu_seg_write_ss = slu_seg_write_enable & (slu_seg_write_index == 3'd2);
     assign slu_seg_write_ds = slu_seg_write_enable & (slu_seg_write_index == 3'd3);
     assign slu_seg_write_fs = slu_seg_write_enable & (slu_seg_write_index == 3'd4);
@@ -1093,16 +1103,16 @@ module cpu_pipeline (
     assign o_wrb_gpr_write_data_ESP   = slu_far_ret_esp_we ? slu_far_ret_new_esp_r :
                                           eiu_esp_we ? eiu_esp_data : exu_gpr_esp_data;
     assign o_wrb_seg_cs_write_enable  = (exu_seg_cs & ~i_protected_mode) |
-                                         (eiu_cs_valid & ~i_protected_mode) |
+                                         (eiu_cs_real_mode_valid) |
                                          slu_seg_write_cs;
-    assign o_wrb_seg_write_selector   = (eiu_cs_valid & ~i_protected_mode) ?
+    assign o_wrb_seg_write_selector   = (eiu_cs_real_mode_valid) ?
                                          eiu_cs_selector : wbu_seg_selector;
     assign o_wrb_seg_ss_write_enable = (exu_seg_ss & ~i_protected_mode) | slu_seg_write_ss;
     assign o_wrb_seg_ds_write_enable = (exu_seg_ds & ~i_protected_mode) | slu_seg_write_ds;
     assign o_wrb_seg_fs_write_enable = (exu_seg_fs & ~i_protected_mode) | slu_seg_write_fs;
     assign o_wrb_seg_gs_write_enable = (exu_seg_gs & ~i_protected_mode) | slu_seg_write_gs;
     assign branch_taken = wbu_ip_enable & ~eiu_ip_valid;
-    assign pipe_hlt     = (reg_uop.uop_opcode == `UOP_MISC) &
+    assign pipe_hlt     = (reg_uop_is_misc) &
                               (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_HLT) &
                               reg_stage_valid;
     assign o_data_io_access = exu_data_io;
@@ -1148,13 +1158,13 @@ module cpu_pipeline (
                           (reg_uop.uop_immediate[ 7: 0] == `UOP_TAG_PUSHF);
     assign v86_op_popf  = reg_stage_valid & (reg_uop.uop_opcode == `UOP_POP) &
                           (reg_uop.uop_immediate[ 7: 0] == `UOP_TAG_POPF);
-    assign v86_op_int  = reg_stage_valid & (reg_uop.uop_opcode == `UOP_MISC) &
+    assign v86_op_int  = reg_stage_misc_valid &
                          (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_INT);
-    assign v86_op_iret = reg_stage_valid & (reg_uop.uop_opcode == `UOP_MISC) &
+    assign v86_op_iret = reg_stage_misc_valid &
                          (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_IRET);
-    assign v86_op_in   = reg_stage_valid & (reg_uop.uop_opcode == `UOP_MISC) &
+    assign v86_op_in   = reg_stage_misc_valid &
                          (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_IN);
-    assign v86_op_out  = reg_stage_valid & (reg_uop.uop_opcode == `UOP_MISC) &
+    assign v86_op_out  = reg_stage_misc_valid &
                          (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_OUT);
     v86_sensitive_check u_v86_sensitive (
         .i_vm       (i_vm),

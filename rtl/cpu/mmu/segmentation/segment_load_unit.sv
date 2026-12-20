@@ -76,6 +76,8 @@ module segment_load_unit (
     input  logic rst_n
 );
 
+    logic real_mode_active;
+    assign real_mode_active = ~i_protected_mode;
     localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00;
     localparam logic [ 1: 0] LP_OP_FAR_JMP  = 2'b01;
     localparam logic [ 1: 0] LP_OP_FAR_CALL = 2'b10;
@@ -276,22 +278,24 @@ module segment_load_unit (
         logic [12: 0] idx;
         logic         sel_null;
         logic         out_of_bounds;
+        logic         target_is_cs;
         begin
             ss_fault = 1'b0;
             gp_fault = 1'b0;
-            if (~i_protected_mode) begin
+            if (real_mode_active) begin
                 return;
             end
             idx           = sel[15: 3];
             sel_null      = (sel[15: 3] == 13'b0);
             out_of_bounds = ({idx, 3'b0} > tbl_limit_in);
-            if ((op == LP_OP_MOV_SEG) && (target == `sreg_index_CS)) begin
+            target_is_cs  = (target == `sreg_index_CS);
+            if ((op == LP_OP_MOV_SEG) && target_is_cs) begin
                 gp_fault = 1'b1;
             end else if ((target == `sreg_index_SS) && sel_null) begin
                 ss_fault = 1'b1;
-            end else if (((op != LP_OP_MOV_SEG) || (target == `sreg_index_CS)) && sel_null &&
+            end else if (((op != LP_OP_MOV_SEG) || target_is_cs) && sel_null &&
                          ((op == LP_OP_FAR_JMP) || (op == LP_OP_FAR_CALL) || (op == LP_OP_FAR_RET) ||
-                          (target == `sreg_index_CS))) begin
+                          target_is_cs)) begin
                 gp_fault = 1'b1;
             end else if (out_of_bounds) begin
                 if (target == `sreg_index_SS) begin
@@ -366,7 +370,7 @@ module segment_load_unit (
         descriptor_fault_ss = 1'b0;
         descriptor_fault_gp = 1'b0;
         descriptor_valid    = 1'b0;
-        if (~i_protected_mode) begin
+        if (real_mode_active) begin
             descriptor_valid = 1'b1;
         end else if (~dec_present) begin
             descriptor_fault_np = 1'b1;
@@ -496,7 +500,7 @@ module segment_load_unit (
                                 fault_gp_r <= entry_selector_fault_gp;
                                 fault_ss_r <= entry_selector_fault_ss;
                                 state      <= STATE_DONE;
-                            end else if (~i_protected_mode) begin
+                            end else if (real_mode_active) begin
                                 seg_write_selector_r   <= i_far_selector;
                                 seg_write_descriptor_r <= real_mode_descriptor(i_far_selector, 1'b1);
                                 seg_write_index_r      <= `sreg_index_CS;
@@ -514,7 +518,7 @@ module segment_load_unit (
                                 fault_gp_r <= entry_selector_fault_gp;
                                 fault_ss_r <= entry_selector_fault_ss;
                                 state      <= STATE_DONE;
-                            end else if (~i_protected_mode) begin
+                            end else if (real_mode_active) begin
                                 seg_write_selector_r   <= i_selector;
                                 seg_write_descriptor_r <= real_mode_descriptor(
                                     i_selector, (i_target_seg_index == `sreg_index_CS));
@@ -583,7 +587,7 @@ module segment_load_unit (
                             fault_gp_r <= ret_gp_fault;
                             fault_ss_r <= ret_ss_fault;
                             state      <= STATE_DONE;
-                        end else if (~i_protected_mode) begin
+                        end else if (real_mode_active) begin
                             seg_write_selector_r   <= i_bus_data_read[15: 0];
                             seg_write_descriptor_r <= real_mode_descriptor(i_bus_data_read[15: 0], 1'b1);
                             seg_write_index_r      <= `sreg_index_CS;

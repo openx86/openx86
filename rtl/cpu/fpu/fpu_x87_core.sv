@@ -86,6 +86,7 @@ module fpu_x87_core (
     logic [15: 0] fcw_next;
 
     logic op_add;
+    logic op_fstp;
     logic op_sub;
     logic op_mul;
     logic op_div;
@@ -114,11 +115,12 @@ module fpu_x87_core (
     assign sti_val = st_phys[phys_sti[2: 0]];
 
     assign op_add     = i_x87_subop == `EXE_X87_FADD;
+    assign op_fstp    = i_x87_subop == `EXE_X87_FSTP;
     assign op_sub     = (i_x87_subop == `EXE_X87_FSUB) | (i_x87_subop == `EXE_X87_FSUBR);
     assign op_mul     = i_x87_subop == `EXE_X87_FMUL;
     assign op_div     = (i_x87_subop == `EXE_X87_FDIV) | (i_x87_subop == `EXE_X87_FDIVR);
     assign op_load    = i_x87_subop == `EXE_X87_FLD;
-    assign op_store   = (i_x87_subop == `EXE_X87_FST) | (i_x87_subop == `EXE_X87_FSTP);
+    assign op_store   = (i_x87_subop == `EXE_X87_FST) | (op_fstp);
     assign op_fld_sti = i_x87_subop == `EXE_X87_FLD_STI;
     assign op_fxch    = i_x87_subop == `EXE_X87_FXCH;
     assign op_fldcw   = i_x87_subop == `EXE_X87_FLDCW;
@@ -190,7 +192,7 @@ module fpu_x87_core (
                 st_we[stack_top]   = 1'b1;
             end
 
-            if (i_x87_subop == `EXE_X87_FSTP) begin
+            if (op_fstp) begin
                 top_next         = stack_top + 3'd1;
                 fsw_next[13: 11] = top_next;
                 o_fsw_we         = 1'b1;
@@ -220,7 +222,7 @@ module fpu_x87_core (
 
     always_comb begin
         o_stack_push       = 1'b0;
-        o_stack_pop        = (i_x87_subop == `EXE_X87_FSTP);
+        o_stack_pop        = (op_fstp);
         o_mem_valid        = i_valid & (op_fstcw | op_fstsw | ls_mem_we);
         o_mem_write_enable = op_fstcw | op_fstsw | ls_mem_we;
         if (op_fstcw)
