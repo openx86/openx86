@@ -176,6 +176,36 @@ module dec_x86_opcode_186 (
 
 // 8086 base + 80186 instructions
 
+// Shared opcode-group and ModR/M reg-field predicates.
+    logic is_alu_imm_group;
+    logic is_f6_f7_group;
+    logic is_shift_by1_group;
+    logic is_shift_bycl_group;
+    logic is_shift_byimm_group;
+    logic is_ff_group;
+    logic modrm_reg_is_000;
+    logic modrm_reg_is_001;
+    logic modrm_reg_is_010;
+    logic modrm_reg_is_011;
+    logic modrm_reg_is_100;
+    logic modrm_reg_is_101;
+    logic modrm_reg_is_110;
+    logic modrm_reg_is_111;
+    assign is_alu_imm_group      = (i_instruction[0][ 7: 2] == 6'b1000_00);
+    assign is_f6_f7_group        = (i_instruction[0][ 7: 1] == 7'b1111_011);
+    assign is_shift_by1_group    = (i_instruction[0][ 7: 1] == 7'b1101_000);
+    assign is_shift_bycl_group   = (i_instruction[0][ 7: 1] == 7'b1101_001);
+    assign is_shift_byimm_group  = (i_instruction[0][ 7: 1] == 7'b1100_000);
+    assign is_ff_group           = (i_instruction[0][ 7: 0] == 8'b1111_1111);
+    assign modrm_reg_is_000      = (i_instruction[1][ 5: 3] == 3'b000);
+    assign modrm_reg_is_001      = (i_instruction[1][ 5: 3] == 3'b001);
+    assign modrm_reg_is_010      = (i_instruction[1][ 5: 3] == 3'b010);
+    assign modrm_reg_is_011      = (i_instruction[1][ 5: 3] == 3'b011);
+    assign modrm_reg_is_100      = (i_instruction[1][ 5: 3] == 3'b100);
+    assign modrm_reg_is_101      = (i_instruction[1][ 5: 3] == 3'b101);
+    assign modrm_reg_is_110      = (i_instruction[1][ 5: 3] == 3'b110);
+    assign modrm_reg_is_111      = (i_instruction[1][ 5: 3] == 3'b111);
+
 assign o_opcode_x86_AAA_ASCII_adjust_after_add     = (i_instruction[0][ 7: 0] == 8'b0011_0111);
 assign o_opcode_x86_AAD_ASCII_AX_before_div        = (i_instruction[0][ 7: 0] == 8'b1101_0101) & (i_instruction[1][ 7: 0] == 8'b0000_1010);
 assign o_opcode_x86_AAM_ASCII_AX_after_mul         = (i_instruction[0][ 7: 0] == 8'b1101_0100) & (i_instruction[1][ 7: 0] == 8'b0000_1010);
@@ -183,25 +213,25 @@ assign o_opcode_x86_AAS_ASCII_adjust_after_sub     = (i_instruction[0][ 7: 0] ==
 
 assign o_opcode_x86_ADC_reg_to_reg_mem             = (i_instruction[0][ 7: 1] == 7'b0001_000);
 assign o_opcode_x86_ADC_reg_mem_to_reg             = (i_instruction[0][ 7: 1] == 7'b0001_001);
-assign o_opcode_x86_ADC_imm_to_reg_mem            = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b010);
+assign o_opcode_x86_ADC_imm_to_reg_mem            = (is_alu_imm_group) & (modrm_reg_is_010);
 assign o_opcode_x86_ADC_imm_to_acc                 = (i_instruction[0][ 7: 1] == 7'b0001_010);
 
 assign o_opcode_x86_ADD_reg_to_reg_mem             = (i_instruction[0][ 7: 1] == 7'b0000_000);
 assign o_opcode_x86_ADD_reg_mem_to_reg             = (i_instruction[0][ 7: 1] == 7'b0000_001);
-assign o_opcode_x86_ADD_imm_to_reg_mem            = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b000);
+assign o_opcode_x86_ADD_imm_to_reg_mem            = (is_alu_imm_group) & (modrm_reg_is_000);
 assign o_opcode_x86_ADD_imm_to_acc                 = (i_instruction[0][ 7: 1] == 7'b0000_010);
 
 assign o_opcode_x86_AND_reg_to_reg_mem             = (i_instruction[0][ 7: 1] == 7'b0010_000);
 assign o_opcode_x86_AND_reg_mem_to_reg             = (i_instruction[0][ 7: 1] == 7'b0010_001);
-assign o_opcode_x86_AND_imm_to_reg_mem            = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b100);
+assign o_opcode_x86_AND_imm_to_reg_mem            = (is_alu_imm_group) & (modrm_reg_is_100);
 assign o_opcode_x86_AND_imm_to_acc                 = (i_instruction[0][ 7: 1] == 7'b0010_010);
 
 assign o_opcode_x86_BOUND_check_array_against_bounds = (i_instruction[0][ 7: 0] == 8'b0110_0010);
 
 assign o_opcode_x86_CALL_in_same_segment_direct    = (i_instruction[0][ 7: 0] == 8'b1110_1000);
-assign o_opcode_x86_CALL_in_same_segment_indirect   = (i_instruction[0][ 7: 0] == 8'b1111_1111) & (i_instruction[1][ 5: 3] == 3'b010);
+assign o_opcode_x86_CALL_in_same_segment_indirect   = (is_ff_group) & (modrm_reg_is_010);
 assign o_opcode_x86_CALL_in_other_segment_direct   = (i_instruction[0][ 7: 0] == 8'b1001_1010);
-assign o_opcode_x86_CALL_in_other_segment_indirect  = (i_instruction[0][ 7: 0] == 8'b1111_1111) & (i_instruction[1][ 5: 3] == 3'b011);
+assign o_opcode_x86_CALL_in_other_segment_indirect  = (is_ff_group) & (modrm_reg_is_011);
 
 assign o_opcode_x86_CBW_convert_byte_to_word        = (i_instruction[0][ 7: 0] == 8'b1001_1000);
 
@@ -212,7 +242,7 @@ assign o_opcode_x86_CMC_carry       = (i_instruction[0][ 7: 0] == 8'b1111_0101);
 
 assign o_opcode_x86_CMP_mem_with_reg                = (i_instruction[0][ 7: 1] == 7'b0011_100);
 assign o_opcode_x86_CMP_reg_with_mem                = (i_instruction[0][ 7: 1] == 7'b0011_101);
-assign o_opcode_x86_CMP_imm_with_reg_mem            = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b111);
+assign o_opcode_x86_CMP_imm_with_reg_mem            = (is_alu_imm_group) & (modrm_reg_is_111);
 assign o_opcode_x86_CMP_imm_to_acc                  = (i_instruction[0][ 7: 1] == 7'b0011_110);
 
 assign o_opcode_x86_CMPS_compare_string_operands    = (i_instruction[0][ 7: 1] == 7'b1010_011);
@@ -222,23 +252,23 @@ assign o_opcode_x86_CWD_convert_word_to_double      = (i_instruction[0][ 7: 0] =
 assign o_opcode_x86_DAA_decimal_adjust_AL_after_add = (i_instruction[0][ 7: 0] == 8'b0010_0111);
 assign o_opcode_x86_DAS_decimal_adjust_AL_after_sub = (i_instruction[0][ 7: 0] == 8'b0010_1111);
 
-assign o_opcode_x86_DEC_reg_mem                    = (i_instruction[0][ 7: 1] == 7'b1111_111) & (i_instruction[1][ 5: 3] == 3'b001);
+assign o_opcode_x86_DEC_reg_mem                    = (i_instruction[0][ 7: 1] == 7'b1111_111) & (modrm_reg_is_001);
 assign o_opcode_x86_DEC_reg                        = (i_instruction[0][ 7: 3] == 5'b0100_1);
 assign o_opcode_x86_ENTER_enter_procedure          = (i_instruction[0][ 7: 0] == 8'b1100_1000);
 
-assign o_opcode_x86_DIV_acc_by_reg_mem             = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b110);
+assign o_opcode_x86_DIV_acc_by_reg_mem             = (is_f6_f7_group) & (modrm_reg_is_110);
 
 assign o_opcode_x86_HLT_halt                       = (i_instruction[0][ 7: 0] == 8'b1111_0100);
 
-assign o_opcode_x86_IDIV_acc_by_reg_mem              = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b111);
+assign o_opcode_x86_IDIV_acc_by_reg_mem              = (is_f6_f7_group) & (modrm_reg_is_111);
 
-assign o_opcode_x86_IMUL_acc_with_reg_mem           = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b101);
+assign o_opcode_x86_IMUL_acc_with_reg_mem           = (is_f6_f7_group) & (modrm_reg_is_101);
 assign o_opcode_x86_IMUL_reg_mem_with_imm_to_reg    = (i_instruction[0][ 7: 2] == 6'b0110_10) & (i_instruction[0][0] == 1'b1);
 
 assign o_opcode_x86_IN_port_fixed                  = (i_instruction[0][ 7: 1] == 7'b1110_010);
 assign o_opcode_x86_IN_port_variable                 = (i_instruction[0][ 7: 1] == 7'b1110_110);
 
-assign o_opcode_x86_INC_reg_mem                      = (i_instruction[0][ 7: 1] == 7'b1111_111) & (i_instruction[1][ 5: 3] == 3'b000);
+assign o_opcode_x86_INC_reg_mem                      = (i_instruction[0][ 7: 1] == 7'b1111_111) & (modrm_reg_is_000);
 assign o_opcode_x86_INC_reg                          = (i_instruction[0][ 7: 3] == 5'b0100_0);
 
 assign o_opcode_x86_INS_input_from_DX_port           = (i_instruction[0][ 7: 1] == 7'b0110_110);
@@ -257,9 +287,9 @@ assign o_opcode_x86_JCXZ_jump_on_CX_zero              = (i_instruction[0][ 7: 0]
 
 assign o_opcode_x86_JMP_to_same_segment_short         = (i_instruction[0][ 7: 0] == 8'b1110_1011);
 assign o_opcode_x86_JMP_to_same_segment_direct        = (i_instruction[0][ 7: 0] == 8'b1110_1001);
-assign o_opcode_x86_JMP_to_same_segment_indirect      = (i_instruction[0][ 7: 0] == 8'b1111_1111) & (i_instruction[1][ 5: 3] == 3'b100);
+assign o_opcode_x86_JMP_to_same_segment_indirect      = (is_ff_group) & (modrm_reg_is_100);
 assign o_opcode_x86_JMP_to_other_segment_direct       = (i_instruction[0][ 7: 0] == 8'b1110_1010);
-assign o_opcode_x86_JMP_to_other_segment_indirect      = (i_instruction[0][ 7: 0] == 8'b1111_1111) & (i_instruction[1][ 5: 3] == 3'b101);
+assign o_opcode_x86_JMP_to_other_segment_indirect      = (is_ff_group) & (modrm_reg_is_101);
 
 assign o_opcode_x86_LAHF_load_flags_to_ah            = (i_instruction[0][ 7: 0] == 8'b1001_1111);
 
@@ -276,7 +306,7 @@ assign o_opcode_x86_LOOPNZ_count_while_not_zero       = (i_instruction[0][ 7: 0]
 
 assign o_opcode_x86_MOV_reg_to_reg_mem                = (i_instruction[0][ 7: 1] == 7'b1000_100);
 assign o_opcode_x86_MOV_reg_mem_to_reg                = (i_instruction[0][ 7: 1] == 7'b1000_101);
-assign o_opcode_x86_MOV_imm_to_reg_mem                = (i_instruction[0][ 7: 1] == 7'b1100_011) & (i_instruction[1][ 5: 3] == 3'b000);
+assign o_opcode_x86_MOV_imm_to_reg_mem                = (i_instruction[0][ 7: 1] == 7'b1100_011) & (modrm_reg_is_000);
 assign o_opcode_x86_MOV_imm_to_reg                    = (i_instruction[0][ 7: 4] == 4'b1011);
 assign o_opcode_x86_MOV_mem_to_acc                    = (i_instruction[0][ 7: 1] == 7'b1010_000);
 assign o_opcode_x86_MOV_acc_to_mem                    = (i_instruction[0][ 7: 1] == 7'b1010_001);
@@ -285,22 +315,22 @@ assign o_opcode_x86_MOV_sreg_to_reg_mem               = (i_instruction[0][ 7: 0]
 
 assign o_opcode_x86_MOVS_move_data_from_string_to_string = (i_instruction[0][ 7: 1] == 7'b1010_010);
 
-assign o_opcode_x86_MUL_acc_with_reg_mem              = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b100);
+assign o_opcode_x86_MUL_acc_with_reg_mem              = (is_f6_f7_group) & (modrm_reg_is_100);
 
-assign o_opcode_x86_NEG_two_s_complement_negation     = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b011);
+assign o_opcode_x86_NEG_two_s_complement_negation     = (is_f6_f7_group) & (modrm_reg_is_011);
 assign o_opcode_x86_NOP_no_operation                  = (i_instruction[0][ 7: 0] == 8'b1001_0000);
-assign o_opcode_x86_NOT_one_s_complement_negation     = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b010);
+assign o_opcode_x86_NOT_one_s_complement_negation     = (is_f6_f7_group) & (modrm_reg_is_010);
 
 assign o_opcode_x86_OR_reg_to_reg_mem                 = (i_instruction[0][ 7: 1] == 7'b0000_100);
 assign o_opcode_x86_OR_reg_mem_to_reg                 = (i_instruction[0][ 7: 1] == 7'b0000_101);
-assign o_opcode_x86_OR_imm_to_reg_mem                 = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b001);
+assign o_opcode_x86_OR_imm_to_reg_mem                 = (is_alu_imm_group) & (modrm_reg_is_001);
 assign o_opcode_x86_OR_imm_to_acc                      = (i_instruction[0][ 7: 1] == 7'b0000_110);
 
 assign o_opcode_x86_OUT_port_fixed                    = (i_instruction[0][ 7: 1] == 7'b1110_011);
 assign o_opcode_x86_OUT_port_variable                 = (i_instruction[0][ 7: 1] == 7'b1110_111);
 assign o_opcode_x86_OUTS_output_string                 = (i_instruction[0][ 7: 1] == 7'b0110_111);
 
-assign o_opcode_x86_POP_reg_mem                    = (i_instruction[0][ 7: 0] == 8'b1000_1111) & (i_instruction[1][ 5: 3] == 3'b000);
+assign o_opcode_x86_POP_reg_mem                    = (i_instruction[0][ 7: 0] == 8'b1000_1111) & (modrm_reg_is_000);
 assign o_opcode_x86_POP_reg                        = (i_instruction[0][ 7: 3] == 5'b0101_1);
 // One-byte POP ES/SS/DS (07/17/1F). Do not sample instruction[1] — that is the
 // next opcode (e.g. FreeDOS boot self-mod ends with 1F before B9 MOV CX).
@@ -311,7 +341,7 @@ assign o_opcode_x86_POP_sreg_2                     =
 assign o_opcode_x86_POPA_popa_gpr  = (i_instruction[0][ 7: 0] == 8'b0110_0001);
 assign o_opcode_x86_POPF_popf_flags = (i_instruction[0][ 7: 0] == 8'b1001_1101);
 
-assign o_opcode_x86_PUSH_reg_mem                   = (i_instruction[0][ 7: 0] == 8'b1111_1111) & (i_instruction[1][ 5: 3] == 3'b110);
+assign o_opcode_x86_PUSH_reg_mem                   = (is_ff_group) & (modrm_reg_is_110);
 assign o_opcode_x86_PUSH_reg                       = (i_instruction[0][ 7: 3] == 5'b0101_0);
 // One-byte PUSH ES/CS/SS/DS (06/0E/16/1E)
 assign o_opcode_x86_PUSH_sreg_2                    =
@@ -323,47 +353,47 @@ assign o_opcode_x86_PUSH_imm                       = (i_instruction[0][ 7: 2] ==
 assign o_opcode_x86_PUSH_pusha_gpr     = (i_instruction[0][ 7: 0] == 8'b0110_0000);
 assign o_opcode_x86_PUSHF_pushf_flags    = (i_instruction[0][ 7: 0] == 8'b1001_1100);
 
-assign o_opcode_x86_RCL_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b010);
-assign o_opcode_x86_RCL_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b010);
-assign o_opcode_x86_RCL_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b010);
+assign o_opcode_x86_RCL_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_010);
+assign o_opcode_x86_RCL_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_010);
+assign o_opcode_x86_RCL_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_010);
 
-assign o_opcode_x86_RCR_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b011);
-assign o_opcode_x86_RCR_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b011);
-assign o_opcode_x86_RCR_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b011);
+assign o_opcode_x86_RCR_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_011);
+assign o_opcode_x86_RCR_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_011);
+assign o_opcode_x86_RCR_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_011);
 
 assign o_opcode_x86_RET_ret_near       = (i_instruction[0][ 7: 0] == 8'b1100_0011);
 assign o_opcode_x86_RET_ret_near_imm  = (i_instruction[0][ 7: 0] == 8'b1100_0010);
 assign o_opcode_x86_RET_ret_far      = (i_instruction[0][ 7: 0] == 8'b1100_1011);
 assign o_opcode_x86_RET_ret_far_imm = (i_instruction[0][ 7: 0] == 8'b1100_1010);
 
-assign o_opcode_x86_ROL_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b000);
-assign o_opcode_x86_ROL_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b000);
-assign o_opcode_x86_ROL_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b000);
+assign o_opcode_x86_ROL_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_000);
+assign o_opcode_x86_ROL_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_000);
+assign o_opcode_x86_ROL_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_000);
 
-assign o_opcode_x86_ROR_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b001);
-assign o_opcode_x86_ROR_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b001);
-assign o_opcode_x86_ROR_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b001);
+assign o_opcode_x86_ROR_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_001);
+assign o_opcode_x86_ROR_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_001);
+assign o_opcode_x86_ROR_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_001);
 
 assign o_opcode_x86_SAHF_store_ah_to_flags        = (i_instruction[0][ 7: 0] == 8'b1001_1110);
 
-assign o_opcode_x86_SAR_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b111);
-assign o_opcode_x86_SAR_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b111);
-assign o_opcode_x86_SAR_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b111);
+assign o_opcode_x86_SAR_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_111);
+assign o_opcode_x86_SAR_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_111);
+assign o_opcode_x86_SAR_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_111);
 
 assign o_opcode_x86_SBB_reg_to_reg_mem               = (i_instruction[0][ 7: 1] == 7'b0001_100);
 assign o_opcode_x86_SBB_reg_mem_to_reg               = (i_instruction[0][ 7: 1] == 7'b0001_101);
-assign o_opcode_x86_SBB_imm_to_reg_mem              = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b011);
+assign o_opcode_x86_SBB_imm_to_reg_mem              = (is_alu_imm_group) & (modrm_reg_is_011);
 assign o_opcode_x86_SBB_imm_to_acc                   = (i_instruction[0][ 7: 1] == 7'b0001_110);
 
 assign o_opcode_x86_SCAS_scan_string                 = (i_instruction[0][ 7: 1] == 7'b1010_111);
 
-assign o_opcode_x86_SHL_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b100);
-assign o_opcode_x86_SHL_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b100);
-assign o_opcode_x86_SHL_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b100);
+assign o_opcode_x86_SHL_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_100);
+assign o_opcode_x86_SHL_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_100);
+assign o_opcode_x86_SHL_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_100);
 
-assign o_opcode_x86_SHR_reg_mem_by_1                = (i_instruction[0][ 7: 1] == 7'b1101_000) & (i_instruction[1][ 5: 3] == 3'b101);
-assign o_opcode_x86_SHR_reg_mem_by_CL               = (i_instruction[0][ 7: 1] == 7'b1101_001) & (i_instruction[1][ 5: 3] == 3'b101);
-assign o_opcode_x86_SHR_reg_mem_by_imm              = (i_instruction[0][ 7: 1] == 7'b1100_000) & (i_instruction[1][ 5: 3] == 3'b101);
+assign o_opcode_x86_SHR_reg_mem_by_1                = (is_shift_by1_group) & (modrm_reg_is_101);
+assign o_opcode_x86_SHR_reg_mem_by_CL               = (is_shift_bycl_group) & (modrm_reg_is_101);
+assign o_opcode_x86_SHR_reg_mem_by_imm              = (is_shift_byimm_group) & (modrm_reg_is_101);
 
 assign o_opcode_x86_STC_carry               = (i_instruction[0][ 7: 0] == 8'b1111_1001);
 assign o_opcode_x86_STD_dir           = (i_instruction[0][ 7: 0] == 8'b1111_1101);
@@ -373,11 +403,11 @@ assign o_opcode_x86_STOS_store_string_data           = (i_instruction[0][ 7: 1] 
 
 assign o_opcode_x86_SUB_reg_to_reg_mem               = (i_instruction[0][ 7: 1] == 7'b0010_100);
 assign o_opcode_x86_SUB_reg_mem_to_reg               = (i_instruction[0][ 7: 1] == 7'b0010_101);
-assign o_opcode_x86_SUB_imm_to_reg_mem              = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b101);
+assign o_opcode_x86_SUB_imm_to_reg_mem              = (is_alu_imm_group) & (modrm_reg_is_101);
 assign o_opcode_x86_SUB_imm_to_acc                   = (i_instruction[0][ 7: 1] == 7'b0010_110);
 
 assign o_opcode_x86_TEST_reg_mem_and_reg             = (i_instruction[0][ 7: 1] == 7'b1000_010);
-assign o_opcode_x86_TEST_imm_and_reg_mem             = (i_instruction[0][ 7: 1] == 7'b1111_011) & (i_instruction[1][ 5: 3] == 3'b000);
+assign o_opcode_x86_TEST_imm_and_reg_mem             = (is_f6_f7_group) & (modrm_reg_is_000);
 assign o_opcode_x86_TEST_imm_to_acc                  = (i_instruction[0][ 7: 1] == 7'b1010_100);
 
 assign o_opcode_x86_WAIT_wait                       = (i_instruction[0][ 7: 0] == 8'b1001_1011);
@@ -389,7 +419,7 @@ assign o_opcode_x86_XLAT_table_look_up_translation   = (i_instruction[0][ 7: 0] 
 
 assign o_opcode_x86_XOR_reg_to_reg_mem               = (i_instruction[0][ 7: 1] == 7'b0011_000);
 assign o_opcode_x86_XOR_reg_mem_to_reg               = (i_instruction[0][ 7: 1] == 7'b0011_001);
-assign o_opcode_x86_XOR_imm_to_reg_mem              = (i_instruction[0][ 7: 2] == 6'b1000_00) & (i_instruction[1][ 5: 3] == 3'b110);
+assign o_opcode_x86_XOR_imm_to_reg_mem              = (is_alu_imm_group) & (modrm_reg_is_110);
 assign o_opcode_x86_XOR_imm_to_acc                   = (i_instruction[0][ 7: 1] == 7'b0011_010);
 
 endmodule

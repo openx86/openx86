@@ -63,19 +63,42 @@ logic group_1_repeat_bound;
 logic group_2_segment_hint;
 logic present_groups_12;
 logic present_groups_34;
+logic is_prefix_2e;
+logic is_prefix_36;
+logic is_prefix_3e;
+logic is_prefix_26;
+logic is_prefix_64;
+logic is_prefix_65;
+logic is_prefix_f0;
+logic is_prefix_f2;
+logic is_prefix_f3;
+logic is_prefix_66;
+logic is_prefix_67;
 
+// Shared single-byte prefix predicates.
+assign is_prefix_2e = (i_instruction[7: 0] == 8'h2E);
+assign is_prefix_36 = (i_instruction[7: 0] == 8'h36);
+assign is_prefix_3e = (i_instruction[7: 0] == 8'h3E);
+assign is_prefix_26 = (i_instruction[7: 0] == 8'h26);
+assign is_prefix_64 = (i_instruction[7: 0] == 8'h64);
+assign is_prefix_65 = (i_instruction[7: 0] == 8'h65);
+assign is_prefix_f0 = (i_instruction[7: 0] == 8'hF0);
+assign is_prefix_f2 = (i_instruction[7: 0] == 8'hF2);
+assign is_prefix_f3 = (i_instruction[7: 0] == 8'hF3);
+assign is_prefix_66 = (i_instruction[7: 0] == 8'h66);
+assign is_prefix_67 = (i_instruction[7: 0] == 8'h67);
 // Intel SDM Vol.2: 2E=CS, 36=SS, 3E=DS, 26=ES, 64=FS, 65=GS
-assign segment_override_CS = i_instruction[7: 0] == 8'h2E;
-assign segment_override_SS = i_instruction[7: 0] == 8'h36;
-assign segment_override_DS = i_instruction[7: 0] == 8'h3E;
-assign segment_override_ES = i_instruction[7: 0] == 8'h26;
-assign segment_override_FS = i_instruction[7: 0] == 8'h64;
-assign segment_override_GS = i_instruction[7: 0] == 8'h65;
+assign segment_override_CS = is_prefix_2e;
+assign segment_override_SS = is_prefix_36;
+assign segment_override_DS = is_prefix_3e;
+assign segment_override_ES = is_prefix_26;
+assign segment_override_FS = is_prefix_64;
+assign segment_override_GS = is_prefix_65;
 
-assign o_group_1_lock_bus            = i_instruction[7: 0] == 8'hF0;
-assign o_group_1_repeat_not_equal    = i_instruction[7: 0] == 8'hF2;
-assign o_group_1_repeat_equal        = i_instruction[7: 0] == 8'hF3;
-assign o_group_1_bound               = i_instruction[7: 0] == 8'hF2;
+assign o_group_1_lock_bus            = is_prefix_f0;
+assign o_group_1_repeat_not_equal    = is_prefix_f2;
+assign o_group_1_repeat_equal        = is_prefix_f3;
+assign o_group_1_bound               = is_prefix_f2;
 assign o_group_2_segment_override   = segment_override_CS |
                                       segment_override_DS |
                                       segment_override_ES |
@@ -83,10 +106,10 @@ assign o_group_2_segment_override   = segment_override_CS |
                                       segment_override_GS |
                                       segment_override_SS |
                                       1'b0;
-assign o_group_2_hint_branch_not_taken = i_instruction[7: 0] == 8'h2E;
-assign o_group_2_hint_branch_taken    = i_instruction[7: 0] == 8'h3E;
-assign o_group_3_operand_size         = i_instruction[7: 0] == 8'h66;
-assign o_group_4_address_size         = i_instruction[7: 0] == 8'h67;
+assign o_group_2_hint_branch_not_taken = is_prefix_2e;
+assign o_group_2_hint_branch_taken    = is_prefix_3e;
+assign o_group_3_operand_size         = is_prefix_66;
+assign o_group_4_address_size         = is_prefix_67;
 
 assign group_1_lock_repeat   = o_group_1_lock_bus | o_group_1_repeat_not_equal;
 assign group_1_repeat_bound  = o_group_1_repeat_equal | o_group_1_bound;

@@ -108,6 +108,14 @@ module dec_sse_opcode (
     assign modrm_mod = i_instruction[2][7: 6];
     assign modrm_reg = i_instruction[2][5: 3];
     assign modrm_rm  = i_instruction[2][2: 0];
+    logic         modrm_is_reg;
+    logic         modrm_is_mem;
+    logic         modrm_reg_is_010;
+    logic         modrm_reg_is_011;
+    assign modrm_is_reg     = (modrm_mod == 2'b11);
+    assign modrm_is_mem     = (modrm_mod != 2'b11);
+    assign modrm_reg_is_010 = (modrm_reg == 3'b010);
+    assign modrm_reg_is_011 = (modrm_reg == 3'b011);
 
     // ============================================================
     // XMM data movement
@@ -115,10 +123,10 @@ module dec_sse_opcode (
     assign o_opcode_sse_MOVAPS   = np & esc_0f & ((op == 8'h28) | (op == 8'h29));
     assign o_opcode_sse_MOVUPS   = np & esc_0f & ((op == 8'h10) | (op == 8'h11));
     assign o_opcode_sse_MOVSS    = i_prefix_f3 & esc_0f & ((op == 8'h10) | (op == 8'h11));
-    assign o_opcode_sse_MOVLPS   = np & esc_0f & ((op == 8'h13) | ((op == 8'h12) & (modrm_mod != 2'b11)));
-    assign o_opcode_sse_MOVHPS   = np & esc_0f & ((op == 8'h17) | ((op == 8'h16) & (modrm_mod != 2'b11)));
-    assign o_opcode_sse_MOVHLPS  = np & esc_0f & (op == 8'h12) & (modrm_mod == 2'b11);
-    assign o_opcode_sse_MOVLHPS  = np & esc_0f & (op == 8'h16) & (modrm_mod == 2'b11);
+    assign o_opcode_sse_MOVLPS   = np & esc_0f & ((op == 8'h13) | ((op == 8'h12) & modrm_is_mem));
+    assign o_opcode_sse_MOVHPS   = np & esc_0f & ((op == 8'h17) | ((op == 8'h16) & modrm_is_mem));
+    assign o_opcode_sse_MOVHLPS  = np & esc_0f & (op == 8'h12) & modrm_is_reg;
+    assign o_opcode_sse_MOVLHPS  = np & esc_0f & (op == 8'h16) & modrm_is_reg;
     assign o_opcode_sse_MOVNTPS  = np & esc_0f & (op == 8'h2B);
     assign o_opcode_sse_MOVMSKPS = np & esc_0f & (op == 8'h50);
 
@@ -198,13 +206,13 @@ module dec_sse_opcode (
     // ============================================================
     // State and prefetch
     // ============================================================
-    assign o_opcode_sse_SFENCE      = np & esc_0f & (op == 8'hAE) & (modrm_reg == 3'b111) & (modrm_mod == 2'b11) & (modrm_rm == 3'b000);
-    assign o_opcode_sse_LDMXCSR     = np & esc_0f & (op == 8'hAE) & (modrm_reg == 3'b010);
-    assign o_opcode_sse_STMXCSR     = np & esc_0f & (op == 8'hAE) & (modrm_reg == 3'b011);
+    assign o_opcode_sse_SFENCE      = np & esc_0f & (op == 8'hAE) & (modrm_reg == 3'b111) & modrm_is_reg & (modrm_rm == 3'b000);
+    assign o_opcode_sse_LDMXCSR     = np & esc_0f & (op == 8'hAE) & modrm_reg_is_010;
+    assign o_opcode_sse_STMXCSR     = np & esc_0f & (op == 8'hAE) & modrm_reg_is_011;
     assign o_opcode_sse_PREFETCHNTA = np & esc_0f & (op == 8'h18) & (modrm_reg == 3'b000);
     assign o_opcode_sse_PREFETCHT0  = np & esc_0f & (op == 8'h18) & (modrm_reg == 3'b001);
-    assign o_opcode_sse_PREFETCHT1  = np & esc_0f & (op == 8'h18) & (modrm_reg == 3'b010);
-    assign o_opcode_sse_PREFETCHT2  = np & esc_0f & (op == 8'h18) & (modrm_reg == 3'b011);
+    assign o_opcode_sse_PREFETCHT1  = np & esc_0f & (op == 8'h18) & modrm_reg_is_010;
+    assign o_opcode_sse_PREFETCHT2  = np & esc_0f & (op == 8'h18) & modrm_reg_is_011;
 
     // ============================================================
     // Aggregate hit

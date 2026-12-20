@@ -76,22 +76,30 @@ assign mod_10         = (i_mod_from_modrm == 2'b10);
 assign base_100       = (sib_2_0 == 3'b100);
 assign base_101       = (sib_2_0 == 3'b101);
 assign seg_SS_mod_00  = mod_00 & base_100;
-assign seg_SS_mod_01  = mod_01 & (base_100 | base_101);
-assign seg_SS_mod_10  = mod_10 & (base_100 | base_101);
+assign seg_SS_mod_01  = mod_01 & sib_base_stack_group;
+assign seg_SS_mod_10  = mod_10 & sib_base_stack_group;
 assign seg_SS_mod_xx  = seg_SS_mod_00 | seg_SS_mod_01 | seg_SS_mod_10;
 
 assign o_seg_reg_index = seg_SS_mod_xx ? `index_reg_seg__SS : `index_reg_seg__DS;
+
+logic sib_base_stack_group;
+logic sib_no_base_disp32;
+logic index_reg_none;
+
+assign sib_base_stack_group = base_100 | base_101;
+assign sib_no_base_disp32   = mod_00 & base_101;
+assign index_reg_none       = (o_index_reg_index == 3'b100);
 
 assign o_scale          = sib_7_6;
 assign o_index_reg_index = sib_5_3;
 assign o_base_reg_index  = sib_2_0;
 
 assign o_index_reg_valid = (o_index_reg_index != 3'b100);
-assign o_base_reg_valid  = ~(mod_00 & base_101);
+assign o_base_reg_valid  = ~sib_no_base_disp32;
 
 // displacement
 assign o_disp_size_1b    = mod_01;
-assign o_disp_size_4b    = mod_10 | (mod_00 & base_101);
+assign o_disp_size_4b    = mod_10 | sib_no_base_disp32;
 
 /*
 **IMPORTANT NOTE:
@@ -99,6 +107,6 @@ When index field is 100, indicating ``no index register,'' then
 ss field MUST equal 00. If index is 100 and ss does not
 equal 00, the effective address is undefined.
 */
-assign o_ea_undefined = (o_index_reg_index == 3'b100) & (o_scale != 2'b00);
+assign o_ea_undefined = index_reg_none & (o_scale != 2'b00);
 
 endmodule

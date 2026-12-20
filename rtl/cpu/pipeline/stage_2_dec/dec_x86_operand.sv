@@ -624,10 +624,12 @@ dec_x86_operand_field u_field (
 // ModRM module instantiation
 // Address size (CS.D XOR 0x67) selects 16-bit vs 32-bit ModRM/SIB forms.
 // Operand size (CS.D XOR 0x66) selects GPR width for mod=11 / W-bit forms.
+logic default_opsz_is_32;
 logic effective_adsz32;
 logic effective_opsz32_modrm;
-assign effective_adsz32 = (i_default_op_size[0] == `default_operation_size_32) ^ i_adsz_override;
-assign effective_opsz32_modrm = (i_default_op_size[0] == `default_operation_size_32) ^ i_opsz_override;
+assign default_opsz_is_32     = (i_default_op_size[0] == `default_operation_size_32);
+assign effective_adsz32       = default_opsz_is_32 ^ i_adsz_override;
+assign effective_opsz32_modrm = default_opsz_is_32 ^ i_opsz_override;
 dec_x86_operand_mod_rm u_modrm (
     .i_mod               (field_mod),
     .i_rm                (field_rm),
@@ -695,7 +697,7 @@ logic near_rel_full_16;
 logic acc_moffs_form;
 logic enter_form;
 logic effective_opsz32;
-assign effective_opsz32 = (i_default_op_size[0] == `default_operation_size_32) ^ i_opsz_override;
+assign effective_opsz32 = effective_opsz32_modrm;
 // A0-A3：moffs 宽度跟随地址/操作数宽度（16 位模式下是 2 字节，不是 4 字节）
 assign acc_moffs_form =
     i_opcode_x86_MOV_mem_to_acc | i_opcode_x86_MOV_acc_to_mem;
@@ -787,8 +789,10 @@ assign imm_opsz = field_imm_size_full & ~alu_grp1_imm_ib & ~alu_wbit_imm_ib &
 assign imm_size_1b   = field_imm_size_8b | alu_grp1_imm_ib | alu_wbit_imm_ib |
                        mov_imm_ib | push_imm_ib | imul_imm_ib;
 assign imm_size_2b   = field_imm_size_16b | (imm_opsz & ~effective_opsz32);
-assign imm_size_4b   = imm_opsz & effective_opsz32;
-assign imm_size_full = imm_opsz & effective_opsz32;
+logic imm_size_opsz32;
+assign imm_size_opsz32 = imm_opsz & effective_opsz32;
+assign imm_size_4b   = imm_size_opsz32;
+assign imm_size_full = imm_size_opsz32;
 
 // Disp/imm window starts after opcode (+ ModRM + SIB when present)
 logic [ 3: 0] disp_imm_byte_offset;

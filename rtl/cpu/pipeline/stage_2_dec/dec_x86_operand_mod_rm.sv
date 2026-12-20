@@ -112,6 +112,16 @@ logic rm_101;
 logic rm_110;
 logic rm_111;
 
+logic rm_bp_pair;
+logic rm_bp_base_group;
+logic rm_ds16_disp_group;
+logic rm_ds16_all_group;
+
+assign rm_bp_pair         = rm_010 | rm_011;
+assign rm_bp_base_group   = rm_bp_pair | rm_110;
+assign rm_ds16_disp_group = rm_000 | rm_001 | rm_100 | rm_101 | rm_111;
+assign rm_ds16_all_group  = rm_ds16_disp_group | rm_110;
+
 logic default_operation_size_16;
 logic default_operation_size_32;
 logic operand_size_16;
@@ -160,12 +170,12 @@ logic SS_32_bit;
 logic segment_reg_index_DS;
 logic segment_reg_index_SS;
 
-assign mod_00_DS_16_bit = mod_00 & (rm_000 | rm_001 | rm_100 | rm_101 | rm_110 | rm_111);
-assign mod_01_DS_16_bit = mod_01 & (rm_000 | rm_001 | rm_100 | rm_101 | rm_111);
-assign mod_10_DS_16_bit = mod_10 & (rm_000 | rm_001 | rm_100 | rm_101 | rm_111);
-assign mod_00_SS_16_bit = mod_00 & (rm_010 | rm_011);
-assign mod_01_SS_16_bit = mod_01 & (rm_010 | rm_011 | rm_110);
-assign mod_10_SS_16_bit = mod_10 & (rm_010 | rm_011 | rm_110);
+assign mod_00_DS_16_bit = mod_00 & rm_ds16_all_group;
+assign mod_01_DS_16_bit = mod_01 & rm_ds16_disp_group;
+assign mod_10_DS_16_bit = mod_10 & rm_ds16_disp_group;
+assign mod_00_SS_16_bit = mod_00 & rm_bp_pair;
+assign mod_01_SS_16_bit = mod_01 & rm_bp_base_group;
+assign mod_10_SS_16_bit = mod_10 & rm_bp_base_group;
 assign mod_00_DS_32_bit = mod_00;
 assign mod_01_DS_32_bit = mod_01 & ~rm_101;
 assign mod_10_DS_32_bit = mod_10 & ~rm_101;
@@ -212,9 +222,9 @@ logic base_32_ESI;
 logic base_32_EDI;
 
 assign base_mod_xx_BX = ~mod_11 & (rm_000 | rm_001 | rm_111);
-assign base_mod_00_BP = mod_00 & (rm_010 | rm_011);
-assign base_mod_01_BP = mod_01 & (rm_010 | rm_011 | rm_110);
-assign base_mod_10_BP = mod_10 & (rm_010 | rm_011 | rm_110);
+assign base_mod_00_BP = mod_00_SS_16_bit;
+assign base_mod_01_BP = mod_01_SS_16_bit;
+assign base_mod_10_BP = mod_10_SS_16_bit;
 assign base_16_BX = default_operation_size_16 & base_mod_xx_BX;
 assign base_16_BP = default_operation_size_16 &
                     (base_mod_00_BP | base_mod_01_BP | base_mod_10_BP);
