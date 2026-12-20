@@ -923,6 +923,7 @@ module dec (
     logic [ 3: 0]             opcode_byte_count;
     logic [ 3: 0]             total_byte_count;
     logic                     can_start_decode;
+    logic                     decode_stages_idle;
     logic                     pipeline_stall;
     logic                     can_fire_to_uop;
 
@@ -954,7 +955,8 @@ module dec (
     // ============================================================
     // Control signals
     // ============================================================
-    assign can_start_decode = i_ifu_instruction_valid & ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
+    assign decode_stages_idle = ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
+    assign can_start_decode   = i_ifu_instruction_valid & decode_stages_idle;
     assign pipeline_stall   = ~i_uop_stage2_ready;
     // Fire only in READY so o_uop_stage2_valid is high in the same cycle (avoids
     // IFU consume while dec_to_uop still sees stage2_valid=0 → NOP uop).

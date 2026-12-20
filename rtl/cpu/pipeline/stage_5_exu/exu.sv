@@ -303,6 +303,25 @@ module exu (
     logic [31: 0] pusha_esp_base_r;
     logic [ 1: 0] pusha_size_r;
     logic [31: 0] pusha_size_bytes;
+    logic [31: 0] pusha_cur_size;
+    logic [31: 0] pusha_step_count;
+    logic [31: 0] pusha_offset_bytes;
+    logic [31: 0] pusha_pop_offset_bytes;
+    logic [31: 0] pusha_push_addr;
+    logic [31: 0] pusha_pop_addr;
+    logic         wrb_data_valid;
+    logic         uop_issue_ok;
+    logic         seg_load_reg_issue;
+    logic         seg_load_mem_done;
+    logic         seg_load_far_done;
+    logic         mem_valid_hold;
+    logic         mem_valid_issue;
+    logic [ 1: 0] mem_size_far_call;
+    logic [31: 0] mem_write_data_hold;
+    logic [15: 0] far_ret_sp16;
+    logic         str_ins_phase0;
+    logic         str_outs_phase1;
+    logic         str_ds_force;
     logic [31: 0] pusha_push_data;
     logic         pusha_finish_r;
     // ENTER 多拍栈 FSM（C8：push EBP；level>0 复制高层帧指针；ESP -= alloc）
@@ -328,10 +347,26 @@ module exu (
     logic         far_ind_gdtr_commit_r;
     logic         far_ind_beat2_ok;
     logic         far_ptr16;
+    logic         far_jmp_ptr16;
+    logic         far_call_ptr16;
     logic         far_ret_real;
+    logic         far_ret_load_done;
     logic         far_ret_commit;
     logic [15: 0] far_ret_slot_bytes;
     logic [31: 0] far_ret_selector_address;
+    logic [31: 0] stack_slot_bytes;
+    logic         uop_is_misc;
+    logic         stack_mem_push_call;
+    logic [31: 0] stack_mem_push_addr;
+    logic [31: 0] pop_mem_advance_addr;
+    logic [31: 0] pop_mem_base_term;
+    logic [31: 0] pop_mem_index_term;
+    logic [31: 0] pop_mem_disp_term;
+    logic [31: 0] far_ret_disp_adjust;
+    logic [31: 0] far_call_mem_addr;
+    logic [31: 0] far_ret_next_addr;
+    logic         far_ptr_misc_inst;
+    logic         far_ind_second_beat_wait;
     logic         seg_load_valid;
     logic [ 1: 0] seg_load_op_type;
     logic [ 2: 0] seg_load_target_index;
@@ -445,26 +480,31 @@ module exu (
         far_ind_beat2_arm_r &&
         (far_ind_step_r != 2'd0) &&
         (mem_hold_addr_r == (far_ind_addr_r + 32'd4));
-    assign ret_stack_bytes    = (i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4;
+    assign stack_slot_bytes   = (i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4;
+    assign ret_stack_bytes    = stack_slot_bytes;
     assign ret_argument_bytes = has_imm ? {16'h0, immediate[15: 0]} : 32'd0;
     assign ret_next_sp        = src1_data + ret_stack_bytes + ret_argument_bytes;
-    assign stack_mem_source  = ((uop_opcode == `UOP_PUSH) || (uop_opcode == `UOP_CALL)) && mem_access;
-    assign stack_mem_stack16 = !i_stack_addr_32;
-    assign stack_mem_next_sp = f_stack_wrap(i_gpr_esp - ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4),
-                                          stack_mem_stack16);
+    assign stack_mem_push_call = (uop_opcode == `UOP_PUSH) || (uop_opcode == `UOP_CALL);
+    assign stack_mem_source    = stack_mem_push_call && mem_access;
+    assign stack_mem_stack16   = !i_stack_addr_32;
+    assign stack_mem_push_addr = i_gpr_esp - stack_slot_bytes;
+    assign stack_mem_next_sp   = f_stack_wrap(stack_mem_push_addr, stack_mem_stack16);
     assign pop_mem_inst    = (uop_opcode == `UOP_POP) && mem_access;
     assign pop_mem_stack16 = !i_cr0_data[0] || i_uop.uop_mem_size == 2'b01;
-    assign pop_mem_next_sp = f_stack_wrap(src1_data + ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4),
-                                         pop_mem_stack16);
+    assign pop_mem_advance_addr = src1_data + stack_slot_bytes;
+    assign pop_mem_next_sp = f_stack_wrap(pop_mem_advance_addr, pop_mem_stack16);
     // POP [ESP] addresses its destination after the stack pointer advances.
     assign pop_mem_base = i_uop.uop_src2_reg == `index_reg_gpr_ESP ?
                           (pop_mem_stack16 ? {src1_data[31: 16], pop_mem_next_sp[15: 0]} :
                                              pop_mem_next_sp) : src2_data;
-    assign pop_mem_ea_full = (i_uop.uop_agu_base ? pop_mem_base : 32'd0) +
-                             (i_uop.uop_agu_index ? (src3_data << i_uop.uop_sib_scale) : 32'd0) +
-                             displacement;
+    assign pop_mem_base_term  = i_uop.uop_agu_base ? pop_mem_base : 32'd0;
+    assign pop_mem_index_term = i_uop.uop_agu_index ? (src3_data << i_uop.uop_sib_scale) : 32'd0;
+    assign pop_mem_disp_term  = displacement;
+    assign pop_mem_ea_full    = pop_mem_base_term + pop_mem_index_term + pop_mem_disp_term;
     assign pop_mem_ea              = f_stack_wrap(pop_mem_ea_full, !i_uop.uop_addr_32);
-    assign far_call_inst           = (uop_opcode == `UOP_MISC) && (immediate[ 7: 0] == `MISC_SUB_FAR_CALL);
+    assign uop_is_misc = (uop_opcode == `UOP_MISC);
+    assign far_call_inst           = uop_is_misc &&
+                                     (immediate[ 7: 0] == `MISC_SUB_FAR_CALL);
     assign far_call_op16           = immediate[24];
     assign far_call_stack16        = !i_cr0_data[0] || far_call_op16;
     assign far_call_slot_bytes     = far_call_op16 ? 32'd2 : 32'd4;
@@ -472,14 +512,29 @@ module exu (
                                                   far_call_stack16);
     assign far_call_stack_after_ip = f_stack_wrap(far_call_stack_after_cs - far_call_slot_bytes,
                                                   far_call_stack16);
-    assign far_ptr16 = (uop_opcode == `UOP_MISC) &&
-                       (((misc_subcode_r == `MISC_SUB_FAR_JMP) && immediate[8]) ||
-                        ((misc_subcode_r == `MISC_SUB_FAR_CALL) && far_call_op16));
-    assign far_ret_real = !i_cr0_data[0] && (uop_opcode == `UOP_MISC) &&
+    assign far_jmp_ptr16  = uop_is_misc &&
+                            (misc_subcode_r == `MISC_SUB_FAR_JMP) && immediate[8];
+    assign far_call_ptr16 = uop_is_misc &&
+                            (misc_subcode_r == `MISC_SUB_FAR_CALL) && far_call_op16;
+    assign far_ptr16      = far_jmp_ptr16 || far_call_ptr16;
+    assign far_ret_real = !i_cr0_data[0] && uop_is_misc &&
                           (immediate[ 7: 0] == `MISC_SUB_FAR_RET);
-    assign far_ret_commit           = far_ret_real && load_pending_r && i_mem_done && (far_ind_step_r != 2'd0);
-    assign far_ret_slot_bytes       = (i_uop.uop_mem_size == 2'b01) ? 16'd2 : 16'd4;
+    assign far_ret_load_done = far_ret_real && load_pending_r && i_mem_done;
+    assign far_ret_commit    = far_ret_load_done && (far_ind_step_r != 2'd0);
+    assign far_ret_slot_bytes       = stack_slot_bytes[15: 0];
     assign far_ret_selector_address = {16'h0, far_ind_addr_r[15: 0] + far_ret_slot_bytes};
+    assign far_ret_disp_adjust = has_disp ? displacement : 32'd0;
+    assign far_call_mem_addr = (far_call_step_r == 2'd0) ?
+                               far_call_stack_after_cs : far_call_stack_after_ip;
+    assign far_ret_next_addr = far_ret_real ? far_ret_selector_address :
+                                              (far_ind_addr_r + 32'd4);
+    assign far_ptr_misc_inst = (misc_subcode_r == `MISC_SUB_FAR_JMP) |
+                               (misc_subcode_r == `MISC_SUB_FAR_CALL) |
+                               far_ret_real;
+    assign far_ind_second_beat_wait = load_pending_r & uop_is_misc &
+        (((misc_subcode_r == `MISC_SUB_LGDT) | (misc_subcode_r == `MISC_SUB_LIDT)) ?
+         ~(far_ind_beat2_ok & i_mem_done) :
+         (far_ptr_misc_inst & ~far_ptr16 & (far_ind_step_r == 2'd0)));
 
     logic         mov_seg_real_enable;
     logic [ 2: 0] mov_seg_real_index;
@@ -661,8 +716,20 @@ module exu (
         f_str_kind_uses_ds = (kind == `STRING_KIND_MOVS) | (kind == `STRING_KIND_CMPS) |
                              (kind == `STRING_KIND_LODS) | (kind == `STRING_KIND_OUTS);
     endfunction
+    function automatic logic [31: 0] f_seg_selector_word (input logic [ 2: 0] sreg_idx);
+        unique case (sreg_idx)
+            `sreg_index_ES: f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__ES]};
+            `sreg_index_CS: f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__CS]};
+            `sreg_index_SS: f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__SS]};
+            `sreg_index_DS: f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__DS]};
+            `sreg_index_FS: f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__FS]};
+            default:        f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__GS]};
+        endcase
+    endfunction
     // STRING FSM 共享步进/指针推进（16 位模式下 64KB 回绕）
     logic [31: 0] str_step;
+    logic [31: 0] str_step_size;
+    logic [31: 0] str_step_neg;
     logic [31: 0] str_si_n;
     logic [31: 0] str_di_n;
     logic [31: 0] str_cx_n;
@@ -672,11 +739,10 @@ module exu (
     assign str_src1_addr    = i_uop.uop_addr_32 ? src1_data : {16'h0, src1_data[15: 0]};
     assign str_src2_addr    = i_uop.uop_addr_32 ? src2_data : {16'h0, src2_data[15: 0]};
     assign str_repeat_count = i_uop.uop_addr_32 ? src3_data : {16'h0, src3_data[15: 0]};
-    assign str_step         = movs_df_r ?
-                      (~((movs_size_r == 2'b00) ? 32'd1 :
-                         (movs_size_r == 2'b01) ? 32'd2 : 32'd4) + 32'd1) :
-                      ((movs_size_r == 2'b00) ? 32'd1 :
-                       (movs_size_r == 2'b01) ? 32'd2 : 32'd4);
+    assign str_step_size    = (movs_size_r == 2'b00) ? 32'd1 :
+                              (movs_size_r == 2'b01) ? 32'd2 : 32'd4;
+    assign str_step_neg     = ~str_step_size + 32'd1;
+    assign str_step         = movs_df_r ? str_step_neg : str_step_size;
     assign str_si_n = movs_addr32_r ? (movs_si_r + str_step) :
                       {16'h0, movs_si_r[15: 0] + str_step[15: 0]};
     assign str_di_n = movs_addr32_r ? (movs_di_r + str_step) :
@@ -684,16 +750,30 @@ module exu (
     assign str_cx_n = movs_cx_r - 32'd1;
     // 本拍 load 元素：内存 load 按 EA 低位旋转 lane；IO load（INS p0）BIU 载荷已在低位
     logic [31: 0] str_lane;
+    logic         str_lane_full_width;
+    logic [ 1: 0] str_lane_byte_off;
+    logic [31: 0] str_lane_shift8;
+    logic [31: 0] str_lane_shift16;
+    logic [31: 0] str_lane_shift24;
     logic [31: 0] str_elem;
-    assign str_lane = (mem_hold_io_r || movs_size_r == 2'b10 ||
-                       (movs_size_r == 2'b01 && mem_hold_addr_r[ 1: 0] == 2'b11)) ? i_mem_rdata :
-                      (mem_hold_addr_r[ 1: 0] == 2'b01) ? { 8'h0, i_mem_rdata[31: 8]} :
-                      (mem_hold_addr_r[ 1: 0] == 2'b10) ? {16'h0, i_mem_rdata[31: 16]} :
-                      (mem_hold_addr_r[ 1: 0] == 2'b11) ? {24'h0, i_mem_rdata[31: 24]} :
-                                                          i_mem_rdata;
-    assign str_elem = (movs_size_r == 2'b00) ? {24'h0, str_lane[ 7: 0]} :
-                      (movs_size_r == 2'b01) ? {16'h0, str_lane[15: 0]} :
-                                                str_lane;
+    logic [31: 0] str_elem_byte;
+    logic [31: 0] str_elem_word;
+    assign str_lane_full_width = mem_hold_io_r || (movs_size_r == 2'b10) ||
+                                 ((movs_size_r == 2'b01) &&
+                                  (mem_hold_addr_r[ 1: 0] == 2'b11));
+    assign str_lane_byte_off = mem_hold_addr_r[ 1: 0];
+    assign str_lane_shift8   = { 8'h0, i_mem_rdata[31: 8]};
+    assign str_lane_shift16  = {16'h0, i_mem_rdata[31: 16]};
+    assign str_lane_shift24  = {24'h0, i_mem_rdata[31: 24]};
+    assign str_lane = str_lane_full_width ? i_mem_rdata :
+                      (str_lane_byte_off == 2'b01) ? str_lane_shift8 :
+                      (str_lane_byte_off == 2'b10) ? str_lane_shift16 :
+                      (str_lane_byte_off == 2'b11) ? str_lane_shift24 :
+                                                     i_mem_rdata;
+    assign str_elem_byte = {24'h0, str_lane[ 7: 0]};
+    assign str_elem_word = {16'h0, str_lane[15: 0]};
+    assign str_elem = (movs_size_r == 2'b00) ? str_elem_byte :
+                      (movs_size_r == 2'b01) ? str_elem_word : str_lane;
 
     // STRING FSM 推进/收尾：下一元素的访问保持 + 退休收尾（仅 always_ff 内调用）
     task automatic t_str_next (input logic [31: 0] addr,
@@ -922,6 +1002,19 @@ module exu (
     // PUSHA/POPA/ENTER 栈 FSM 数据通路
     // ============================================================
     assign pusha_size_bytes = (pusha_size_r == 2'b01) ? 32'd2 : 32'd4;
+    assign pusha_cur_size = pusha_active_r ? pusha_size_bytes :
+                            ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4);
+    assign pusha_step_count = pusha_active_r ? {28'h0, pusha_step_r} : 32'd0;
+    assign pusha_offset_bytes = (pusha_step_count + 32'd1) * pusha_cur_size;
+    assign pusha_pop_offset_bytes = pusha_step_count * pusha_cur_size;
+    assign pusha_push_addr = f_stack_wrap((pusha_active_r ? pusha_esp_base_r : i_gpr_esp) -
+                                          pusha_offset_bytes,
+                                          (pusha_active_r ? pusha_size_r :
+                                           i_uop.uop_mem_size) == 2'b01);
+    assign pusha_pop_addr = f_stack_wrap((pusha_active_r ? pusha_esp_base_r : i_gpr_esp) +
+                                         pusha_pop_offset_bytes,
+                                         (pusha_active_r ? pusha_size_r :
+                                          i_uop.uop_mem_size) == 2'b01);
     assign enter_size_bytes = (enter_size_r == 2'b01) ? 32'd2 : 32'd4;
     // 16 位栈操作：地址与 SP 在 64KB 内回绕
     function automatic logic [31: 0] f_stack_wrap (
@@ -976,33 +1069,41 @@ module exu (
     logic [31: 0]  imul_right_operand;
     logic [31: 0]  dispatch_src2_data;
     logic [31: 0]  dispatch_src1_data;
+    logic [31: 0]  dispatch_src1_shift;
+    logic [31: 0]  divide_src_lane;
+    logic [31: 0]  src2_lane_ext;
+    logic          muldiv_wb_reg_issue;
+    logic          muldiv_wb_mem_done;
 
     assign mul_mem_multiplicand = f_lane_extract(i_gpr_eax, i_uop.uop_mem_size, 1'b0);
     assign mul_mem_product      = {32'h0, mul_mem_multiplicand} * {32'h0, mem_operand};
     assign divide_inst          = (uop_opcode == `UOP_DIV) || (uop_opcode == `UOP_IDIV);
-    assign divide_operand       = mem_access ? mem_operand :
-                                   f_lane_extract(src1_data, i_uop.uop_mem_size, i_uop.uop_rm_high);
+    assign divide_src_lane      = f_lane_extract(src1_data, i_uop.uop_mem_size,
+                                                 i_uop.uop_rm_high);
+    assign divide_operand       = mem_access ? mem_operand : divide_src_lane;
     assign shift_high_byte = exu_opcode_is_shift(uop_opcode) &&
                              (i_uop.uop_mem_size == 2'b00) && i_uop.uop_rm_high;
     assign imul_inst          = (uop_opcode == `UOP_IMUL);
     assign imul_accumulator   = imul_inst && i_uop.uop_eee[5];
     assign mov_extend_inst    = (uop_opcode == `UOP_MOVSX) || (uop_opcode == `UOP_MOVZX);
     assign muldiv_accumulator = (uop_opcode == `UOP_MUL) || divide_inst || imul_accumulator;
-    assign muldiv_wb          = muldiv_accumulator && write_gpr &&
-                                ((i_uop_valid && !mem_access && !load_pending_r && !far_call_pending_r &&
-                                  !mem_op_complete_eff) ||
-                                 (load_pending_r && i_mem_done && mem_access));
+    assign muldiv_wb_reg_issue = i_uop_valid && !mem_access && !load_pending_r &&
+                                 !far_call_pending_r && !mem_op_complete_eff;
+    assign muldiv_wb_mem_done  = load_pending_r && i_mem_done && mem_access;
+    assign muldiv_wb = muldiv_accumulator && write_gpr &&
+                       (muldiv_wb_reg_issue || muldiv_wb_mem_done);
+    assign src2_lane_ext      = f_lane_extract(src2_data, i_uop.uop_mem_size,
+                                               i_uop.uop_rm_high);
     assign imul_left_operand  = mem_access ? (has_imm ? mem_operand : src3_data) : src1_data;
-    assign imul_right_operand = mem_access ? mem_operand :
-                                f_lane_extract(src2_data, i_uop.uop_mem_size, i_uop.uop_rm_high);
+    assign imul_right_operand = mem_access ? mem_operand : src2_lane_ext;
+    assign dispatch_src1_shift = shift_high_byte ? {24'h0, src1_data[15: 8]} : src1_data;
     assign dispatch_src1_data = alu_mask_en ? alu_a :
                                 divide_inst ? divide_operand :
                                 imul_inst ? imul_left_operand :
-                                shift_high_byte ? {24'h0, src1_data[15: 8]} : src1_data;
+                                dispatch_src1_shift;
     assign dispatch_src2_data = alu_mask_en ? alu_b :
                                 imul_inst ? imul_right_operand :
-                                mov_extend_inst ? f_lane_extract(src2_data, i_uop.uop_mem_size, i_uop.uop_rm_high) :
-                                src2_data;
+                                mov_extend_inst ? src2_lane_ext : src2_data;
 
     always_comb begin
         muldiv_hi_wb = muldiv_hi_r;
@@ -1268,13 +1369,7 @@ module exu (
                 // pusha_active_r FSM 经 mem_hold 推进。
                 if ((uop_opcode == `UOP_PUSH) &&
                     (i_uop.uop_immediate[ 7: 0] == `UOP_TAG_PUSHA)) begin
-                    mem_address      = f_stack_wrap(
-                                         (pusha_active_r ? pusha_esp_base_r : i_gpr_esp) -
-                                         (((pusha_active_r ? {28'h0, pusha_step_r} : 32'd0) + 32'd1) *
-                                          (pusha_active_r ? pusha_size_bytes :
-                                           ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4))),
-                                         (pusha_active_r ? pusha_size_r :
-                                          i_uop.uop_mem_size) == 2'b01);
+                    mem_address      = pusha_push_addr;
                     mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                     mem_write_enable = 1'b1;
                     mem_write_data   = pusha_active_r ? pusha_push_data : i_gpr_eax;
@@ -1289,13 +1384,7 @@ module exu (
                 // 第一个 load（[ESP]=DI），后续拍由 FSM 经 mem_hold 推进。
                 if ((uop_opcode == `UOP_POP) &&
                     (i_uop.uop_immediate[ 7: 0] == `UOP_TAG_POPA)) begin
-                    mem_address      = f_stack_wrap(
-                                         (pusha_active_r ? pusha_esp_base_r : i_gpr_esp) +
-                                         ((pusha_active_r ? {28'h0, pusha_step_r} : 32'd0) *
-                                          (pusha_active_r ? pusha_size_bytes :
-                                           ((i_uop.uop_mem_size == 2'b01) ? 32'd2 : 32'd4))),
-                                         (pusha_active_r ? pusha_size_r :
-                                          i_uop.uop_mem_size) == 2'b01);
+                    mem_address      = pusha_pop_addr;
                     mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                     mem_write_enable = 1'b0;
                 end
@@ -1536,14 +1625,7 @@ module exu (
                         end
                         `MISC_SUB_STORE_SEG: begin
                             // 8C: store Sreg selector to r/m
-                            unique case (immediate[10: 8])
-                                `sreg_index_ES: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__ES]};
-                                `sreg_index_CS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__CS]};
-                                `sreg_index_SS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__SS]};
-                                `sreg_index_DS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__DS]};
-                                `sreg_index_FS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__FS]};
-                                default:        mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__GS]};
-                            endcase
+                            mem_write_data = f_seg_selector_word(immediate[10: 8]);
                             if (mem_access) begin
                                 mem_address      = agu_addr;
                                 mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
@@ -1555,14 +1637,7 @@ module exu (
                         end
                         `MISC_SUB_PUSH_SEG: begin
                             // 06/0E/16/1E: PUSH Sreg (16-bit stack in real mode)
-                            unique case (immediate[10: 8])
-                                `sreg_index_ES: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__ES]};
-                                `sreg_index_CS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__CS]};
-                                `sreg_index_SS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__SS]};
-                                `sreg_index_DS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__DS]};
-                                `sreg_index_FS: mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__FS]};
-                                default:        mem_write_data = {16'h0, i_segment_selector[`index_reg_seg__GS]};
-                            endcase
+                            mem_write_data = f_seg_selector_word(immediate[10: 8]);
                             mem_address      = (i_uop.uop_mem_size == 2'b01) ?
                                                {16'h0, 16'(i_gpr_esp - 32'd2)} :
                                                (i_gpr_esp - 32'd4);
@@ -1631,7 +1706,7 @@ module exu (
                                 seg_load_valid        = 1'b1;
                                 seg_load_op_type      = 2'b11;
                                 seg_load_far_offset   = i_gpr_esp;
-                                far_ret_new_esp       = i_gpr_esp + (has_disp ? displacement : 32'd0) + 32'd8;
+                                far_ret_new_esp       = i_gpr_esp + far_ret_disp_adjust + 32'd8;
                                 far_ret_new_esp_valid = 1'b1;
                             end
                         end
@@ -2317,7 +2392,7 @@ module exu (
         end
 
         if (far_call_pending_r) begin
-            mem_address      = (far_call_step_r == 2'd0) ? far_call_stack_after_cs : far_call_stack_after_ip;
+            mem_address      = far_call_mem_addr;
             mem_valid        = !i_mem_done;
             mem_write_enable = 1'b1;
             mem_write_data   = (far_call_step_r == 2'd0) ? {16'h0, i_cs_selector} :
@@ -3166,7 +3241,7 @@ module exu (
                             far_ind_beat2_issued_r <= 1'b0;
                             far_ind_beat2_arm_r    <= 1'b0;
                         end else begin
-                            mem_hold_addr_r        <= far_ret_real ? far_ret_selector_address : far_ind_addr_r + 32'd4;
+                            mem_hold_addr_r        <= far_ret_next_addr;
                             mem_hold_valid_r       <= 1'b1;
                             mem_hold_we_r          <= 1'b0;
                             mem_hold_io_r          <= 1'b0;
@@ -3264,11 +3339,7 @@ module exu (
         (stack_mem_source && load_pending_r && !stack_mem_store_r) |
         (pop_mem_inst && load_pending_r && !pop_mem_store_r) |
         (far_call_pending_r && far_call_step_r == 2'd0) |
-        (load_pending_r & (uop_opcode == `UOP_MISC) &
-        (((misc_subcode_r == `MISC_SUB_LGDT) | (misc_subcode_r == `MISC_SUB_LIDT)) ?
-         ~(far_ind_beat2_ok & i_mem_done) :
-         (((misc_subcode_r == `MISC_SUB_FAR_JMP) | (misc_subcode_r == `MISC_SUB_FAR_CALL) | far_ret_real) &
-          ~far_ptr16 & (far_ind_step_r == 2'd0))));
+        far_ind_second_beat_wait;
 
     // Allow ready on the mem_done beat even while load_pending is still set,
     // otherwise IN/OUT never handshake and re-issue forever after each done pulse.
@@ -3744,9 +3815,9 @@ module exu (
                                 ((enter_step_r == 6'd0) ? mem_hold_addr_r :
                                                          enter_frame_r) :
                                 tmp_result;
-    assign o_wrb_gpr_data_SP  = far_ret_commit ?
-                                (i_gpr_esp[15: 0] + far_ret_slot_bytes + far_ret_slot_bytes +
-                                 (has_disp ? displacement[15: 0] : 16'd0)) : o_wrb_gpr_data_ESP[15: 0];
+    assign far_ret_sp16 = i_gpr_esp[15: 0] + far_ret_slot_bytes + far_ret_slot_bytes +
+                          (has_disp ? displacement[15: 0] : 16'd0);
+    assign o_wrb_gpr_data_SP  = far_ret_commit ? far_ret_sp16 : o_wrb_gpr_data_ESP[15: 0];
     assign o_wrb_gpr_data_BP  = o_wrb_gpr_data_EBP[15: 0];
     assign o_wrb_gpr_data_ESI = movs_finish_r ? movs_si_r : tmp_result;
     assign o_wrb_gpr_data_SI  = movs_finish_r ? movs_si_r[15: 0] : tmp_result[15: 0];
@@ -3772,49 +3843,50 @@ module exu (
     };
 
     // Start SLU once; hold off while pending/complete so ready→idle does not re-pulse.
+    assign uop_issue_ok = i_uop_valid & ~load_pending_r & ~far_call_pending_r;
+    assign seg_load_reg_issue = uop_issue_ok & ~seg_load_pending_r;
+    assign seg_load_mem_done = load_pending_r & i_mem_done;
+    assign seg_load_far_done = far_call_pending_r & i_mem_done & (far_call_step_r == 2'd1);
     assign o_seg_load_valid       = seg_load_valid & ~seg_load_complete_r &
-                                    ((i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                                      ~seg_load_pending_r) |
-                                     (load_pending_r & i_mem_done) |
-                                     (far_call_pending_r & i_mem_done & (far_call_step_r == 2'd1)));
+                                    (seg_load_reg_issue | seg_load_mem_done | seg_load_far_done);
     assign o_seg_load_op_type      = seg_load_op_type;
     assign o_seg_load_target_index = seg_load_target_index;
     assign o_seg_load_selector     = seg_load_selector;
     assign o_seg_load_far_offset   = seg_load_far_offset;
     assign o_seg_load_far_selector = seg_load_far_selector;
-    assign o_exc_ud_valid          = exc_ud_valid & i_uop_valid & ~load_pending_r & ~far_call_pending_r;
-    assign o_exc_de_valid          = exc_de_valid && !far_call_pending_r &&
-                                     ((i_uop_valid && !load_pending_r) || (load_pending_r && i_mem_done));
-    assign o_far_ret_new_esp_valid = far_ret_new_esp_valid & i_uop_valid & ~load_pending_r & ~far_call_pending_r;
+    assign wrb_data_valid          = (i_uop_valid && ~load_pending_r) |
+                                     (load_pending_r & i_mem_done);
+    assign o_exc_ud_valid          = exc_ud_valid & uop_issue_ok;
+    assign o_exc_de_valid          = exc_de_valid && !far_call_pending_r && wrb_data_valid;
+    assign o_far_ret_new_esp_valid = far_ret_new_esp_valid & uop_issue_ok;
     assign o_far_ret_new_esp       = far_ret_new_esp;
 
-    assign o_wrb_flags_enable = ((i_uop_valid && ~load_pending_r) | (load_pending_r & i_mem_done)) && write_flags;
+    assign o_wrb_flags_enable = wrb_data_valid && write_flags;
     assign o_wrb_flags_data   = flags_data;
 
-    assign o_wrb_ip_enable = ((i_uop_valid && ~load_pending_r) | (load_pending_r & i_mem_done)) && write_ip;
+    assign o_wrb_ip_enable = wrb_data_valid && write_ip;
     assign o_wrb_ip_data   = ip_data;
 
     // While load_pending: non-IO keeps request for LSU→mem_start handshake; IO was a
     // one-cycle pulse (holding it high re-fires lsu_memory_stage forever).
     // Drop valid on mem_done / mem_op_complete so lsu_access_memory cannot re-enter
     // S_WAIT from S_IDLE while EXU still has load_pending set.
-    assign o_mem_valid        = mem_op_complete_eff ? 1'b0 :
-                                load_pending_r ?
-                                // FSM hold 的 IO 请求多周期握手；MISC IN/OUT 的
-                                // 发射拍单脉冲 io 保持原有 mv=0 抑制
-                                ((mem_hold_io_r & ~str_io_hold) ? 1'b0 :
-                                 (mem_hold_valid_r & ~i_mem_done)) :
-                                ((i_uop_valid | far_call_pending_r) && mem_valid);
+    assign mem_valid_hold = (mem_hold_io_r & ~str_io_hold) ? 1'b0 :
+                            (mem_hold_valid_r & ~i_mem_done);
+    assign mem_valid_issue = (i_uop_valid | far_call_pending_r) && mem_valid;
+    assign o_mem_valid     = mem_op_complete_eff ? 1'b0 :
+                             load_pending_r ? mem_valid_hold : mem_valid_issue;
     assign o_mem_write_enable = load_pending_r ? mem_hold_we_r :
                                 (i_uop_valid && mem_write_enable);
-    assign o_mem_size         = wide_active_r ? 2'b10 :
-                                far_call_pending_r ? (far_call_op16 ? 2'b01 : 2'b10) :
-                                (movs_active_r | movs_finish_r) ? movs_size_r :
-                                i_uop.uop_mem_size;
+    assign mem_size_far_call = far_call_op16 ? 2'b01 : 2'b10;
+    assign o_mem_size        = wide_active_r ? 2'b10 :
+                               far_call_pending_r ? mem_size_far_call :
+                               (movs_active_r | movs_finish_r) ? movs_size_r :
+                               i_uop.uop_mem_size;
     assign o_mem_address    = load_pending_r ? mem_hold_addr_r : mem_address;
-    assign o_mem_write_data = load_pending_r ?
-                              (wide_active_r ? wide_wdata_r[wide_beat_r * 32 +: 32] :
-                                               mem_hold_wdata_r) : mem_write_data;
+    assign mem_write_data_hold = wide_active_r ?
+                                 wide_wdata_r[wide_beat_r * 32 +: 32] : mem_hold_wdata_r;
+    assign o_mem_write_data = load_pending_r ? mem_write_data_hold : mem_write_data;
     assign o_data_io_access = load_pending_r ? mem_hold_io_r : data_io_access;
     // STRING 段选择：MOVS/CMPS/LODS/OUTS 的 phase0 load 走 DS；
     // MOVS store、CMPS 第二 load、STOS/SCAS/INS 用 uop 段（ES）。
@@ -3822,16 +3894,18 @@ module exu (
     // FSM hold 相位的 IO 请求（INS 循环 p0 读、OUTS p1 写）：
     // 与 mem 访问同样多周期握手直到 done（MISC IN/OUT 仍是发射拍单脉冲）
     logic str_io_hold;
+    assign str_ins_phase0  = (movs_kind_r == `STRING_KIND_INS) & ~movs_store_phase_r;
+    assign str_outs_phase1 = (movs_kind_r == `STRING_KIND_OUTS) & movs_store_phase_r;
     assign str_io_hold = movs_active_r & mem_hold_io_r &
-                         (((movs_kind_r == `STRING_KIND_INS) & ~movs_store_phase_r) |
-                          ((movs_kind_r == `STRING_KIND_OUTS) & movs_store_phase_r));
+                         (str_ins_phase0 | str_outs_phase1);
     assign str_ds_phase = movs_active_r ?
                           (f_str_kind_uses_ds(movs_kind_r) & ~movs_store_phase_r) :
                           (string_is_str & f_str_kind_uses_ds(string_kind));
     assign stack_segment_override = far_call_pending_r ||
                                     (stack_mem_source && stack_mem_store_r) ||
                                     (pop_mem_inst && !pop_mem_store_r);
-    assign o_lsu_seg_force = stack_segment_override || (str_ds_phase && (load_pending_r || mem_valid));
+    assign str_ds_force = str_ds_phase && (load_pending_r || mem_valid);
+    assign o_lsu_seg_force = stack_segment_override || str_ds_force;
     assign o_lsu_seg_index = stack_segment_override ? `index_reg_seg__SS : `index_reg_seg__DS;
 
     assign o_gdtr_write_enable   = gdtr_we;

@@ -117,6 +117,14 @@ module exu_dispatcher (
     logic [31: 0] imul_hi_r;
     logic [31: 0] div_hi_r;
     logic [31: 0] idiv_hi_r;
+    logic [31: 0] mul_src1_data;
+    logic [31: 0] mul_src2_data;
+    logic         handled_opcode;
+    logic         mov_mem_access;
+    logic         mov_ext_mem_access;
+    logic         branch_mem_access;
+    logic         movbe_mem_access;
+    logic         cmov_mem_access;
 
     exu_dispatch_out_t entries [0: LP_NUM_ENTRIES - 1];
     exu_dispatch_out_t mux_out;
@@ -442,9 +450,11 @@ module exu_dispatcher (
         .o_result    (pop_r)
     );
 
+    assign mul_src1_data = (i_mem_size == 2'b01) ? {16'h0, i_src1_data[15: 0]} : i_src1_data;
+    assign mul_src2_data = (i_mem_size == 2'b01) ? {16'h0, i_src2_data[15: 0]} : i_src2_data;
     exu_alu_mul u_mul (
-        .i_src1_data   ((i_mem_size == 2'b01) ? {16'h0, i_src1_data[15: 0]} : i_src1_data),
-        .i_src2_data   ((i_mem_size == 2'b01) ? {16'h0, i_src2_data[15: 0]} : i_src2_data),
+        .i_src1_data   (mul_src1_data),
+        .i_src2_data   (mul_src2_data),
         .o_result      (mul_r),
         .o_result_high (mul_hi_r)
     );
@@ -833,17 +843,20 @@ module exu_dispatcher (
         endcase
     end
 
-    assign o_handled = i_valid & (
-        exu_opcode_dispatched(i_uop_opcode) |
-        misc_simple |
-        (i_uop_opcode == `UOP_XCHG) |
-        (i_uop_opcode == `UOP_NOR) |
-        (i_uop_opcode == `UOP_CMOV) |
-        (i_uop_opcode == `UOP_MOVBE)
-    ) & ~((i_uop_opcode == `UOP_MOV) & i_mem_access)
-      & ~(((i_uop_opcode == `UOP_MOVZX) | (i_uop_opcode == `UOP_MOVSX)) & i_mem_access)
-      & ~((i_uop_opcode == `UOP_BRANCH) & i_mem_access)
-      & ~((i_uop_opcode == `UOP_MOVBE) & i_mem_access)
-      & ~((i_uop_opcode == `UOP_CMOV) & i_mem_access);
+    assign handled_opcode = exu_opcode_dispatched(i_uop_opcode) |
+                            misc_simple |
+                            (i_uop_opcode == `UOP_XCHG) |
+                            (i_uop_opcode == `UOP_NOR) |
+                            (i_uop_opcode == `UOP_CMOV) |
+                            (i_uop_opcode == `UOP_MOVBE);
+    assign mov_mem_access     = (i_uop_opcode == `UOP_MOV) & i_mem_access;
+    assign mov_ext_mem_access = ((i_uop_opcode == `UOP_MOVZX) |
+                                 (i_uop_opcode == `UOP_MOVSX)) & i_mem_access;
+    assign branch_mem_access  = (i_uop_opcode == `UOP_BRANCH) & i_mem_access;
+    assign movbe_mem_access   = (i_uop_opcode == `UOP_MOVBE) & i_mem_access;
+    assign cmov_mem_access    = (i_uop_opcode == `UOP_CMOV) & i_mem_access;
+    assign o_handled = i_valid & handled_opcode &
+                       ~(mov_mem_access | mov_ext_mem_access | branch_mem_access |
+                         movbe_mem_access | cmov_mem_access);
 
 endmodule

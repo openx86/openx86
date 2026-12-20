@@ -249,6 +249,13 @@ module cpu_pipeline (
     logic                reg_stage_ready;
     logic                reg_stage_valid;
     logic                exu_stage_ready;
+    logic                stack_addr_32;
+    logic                slu_seg_write_es;
+    logic                slu_seg_write_cs;
+    logic                slu_seg_write_ss;
+    logic                slu_seg_write_ds;
+    logic                slu_seg_write_fs;
+    logic                slu_seg_write_gs;
 
     micro_op_t           reg_uop;
     logic [31: 0]        reg_src1;
@@ -828,7 +835,7 @@ module cpu_pipeline (
         .i_gpr_ebx               (i_gpr_ebx),
         .i_gpr_edx               (i_gpr_edx),
         .i_gpr_esp               (i_gpr_esp),
-        .i_stack_addr_32         (i_protected_mode && !i_vm && i_segment_descriptor[`index_reg_seg__SS][22]),
+        .i_stack_addr_32         (stack_addr_32),
         .i_gpr_ebp               (i_gpr_ebp),
         .i_gpr_ecx               (i_gpr_ecx),
         .i_gpr_esi               (i_gpr_esi),
@@ -1073,24 +1080,27 @@ module cpu_pipeline (
     assign o_wrb_cr2_write_enable    = page_fault_event | (exu_cr_we & (exu_cr_index == 3'd2));
     assign o_wrb_cr3_write_enable    = exu_cr_we & (exu_cr_index == 3'd3);
     assign o_wrb_cr_write_data       = page_fault_event ? pf_cr2_addr : wbu_cr_write_data;
-    assign o_wrb_seg_es_write_enable = (exu_seg_es & ~i_protected_mode) |
-                                        (slu_seg_write_enable & (slu_seg_write_index == 3'd0));
+    assign stack_addr_32 = i_protected_mode && !i_vm &&
+                           i_segment_descriptor[`index_reg_seg__SS][22];
+    assign slu_seg_write_es = slu_seg_write_enable & (slu_seg_write_index == 3'd0);
+    assign slu_seg_write_cs = slu_seg_write_enable & (slu_seg_write_index == 3'd1);
+    assign slu_seg_write_ss = slu_seg_write_enable & (slu_seg_write_index == 3'd2);
+    assign slu_seg_write_ds = slu_seg_write_enable & (slu_seg_write_index == 3'd3);
+    assign slu_seg_write_fs = slu_seg_write_enable & (slu_seg_write_index == 3'd4);
+    assign slu_seg_write_gs = slu_seg_write_enable & (slu_seg_write_index == 3'd5);
+    assign o_wrb_seg_es_write_enable = (exu_seg_es & ~i_protected_mode) | slu_seg_write_es;
     assign o_wrb_gpr_write_enable_ESP = exu_gpr_esp_we | eiu_esp_we | slu_far_ret_esp_we;
     assign o_wrb_gpr_write_data_ESP   = slu_far_ret_esp_we ? slu_far_ret_new_esp_r :
                                           eiu_esp_we ? eiu_esp_data : exu_gpr_esp_data;
     assign o_wrb_seg_cs_write_enable  = (exu_seg_cs & ~i_protected_mode) |
                                          (eiu_cs_valid & ~i_protected_mode) |
-                                         (slu_seg_write_enable & (slu_seg_write_index == 3'd1));
+                                         slu_seg_write_cs;
     assign o_wrb_seg_write_selector   = (eiu_cs_valid & ~i_protected_mode) ?
                                          eiu_cs_selector : wbu_seg_selector;
-    assign o_wrb_seg_ss_write_enable = (exu_seg_ss & ~i_protected_mode) |
-                                        (slu_seg_write_enable & (slu_seg_write_index == 3'd2));
-    assign o_wrb_seg_ds_write_enable = (exu_seg_ds & ~i_protected_mode) |
-                                        (slu_seg_write_enable & (slu_seg_write_index == 3'd3));
-    assign o_wrb_seg_fs_write_enable = (exu_seg_fs & ~i_protected_mode) |
-                                        (slu_seg_write_enable & (slu_seg_write_index == 3'd4));
-    assign o_wrb_seg_gs_write_enable = (exu_seg_gs & ~i_protected_mode) |
-                                        (slu_seg_write_enable & (slu_seg_write_index == 3'd5));
+    assign o_wrb_seg_ss_write_enable = (exu_seg_ss & ~i_protected_mode) | slu_seg_write_ss;
+    assign o_wrb_seg_ds_write_enable = (exu_seg_ds & ~i_protected_mode) | slu_seg_write_ds;
+    assign o_wrb_seg_fs_write_enable = (exu_seg_fs & ~i_protected_mode) | slu_seg_write_fs;
+    assign o_wrb_seg_gs_write_enable = (exu_seg_gs & ~i_protected_mode) | slu_seg_write_gs;
     assign branch_taken = wbu_ip_enable & ~eiu_ip_valid;
     assign pipe_hlt     = (reg_uop.uop_opcode == `UOP_MISC) &
                               (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_HLT) &

@@ -122,40 +122,52 @@ logic         error_repeat_group_1;
 logic         error_repeat_group_2;
 logic         error_repeat_group_3;
 logic         error_repeat_group_4;
+logic         error_repeat_low;
+logic         error_repeat_high;
 logic         error_repeat;
+logic         prefix_present_1;
+logic         prefix_present_2;
+logic         prefix_present_3;
+logic         prefix_present_4;
 
 // Count only leading consecutive prefix bytes — ModRM/opcode bytes that
 // alias prefix encodings (e.g. 3Eh in 2E 66 83 3E ...) must not count.
+assign prefix_present_1 = is_present[0];
+assign prefix_present_2 = prefix_present_1 & is_present[1];
+assign prefix_present_3 = prefix_present_2 & is_present[2];
+assign prefix_present_4 = prefix_present_3 & is_present[3];
 assign sum_group_1 =
-    ({2'b0, group_1_is_present[0] & is_present[0]} +
-     {2'b0, group_1_is_present[1] & is_present[0] & is_present[1]} +
-     {2'b0, group_1_is_present[2] & is_present[0] & is_present[1] & is_present[2]} +
-     {2'b0, group_1_is_present[3] & is_present[0] & is_present[1] & is_present[2] & is_present[3]});
+    ({2'b0, group_1_is_present[0] & prefix_present_1} +
+     {2'b0, group_1_is_present[1] & prefix_present_2} +
+     {2'b0, group_1_is_present[2] & prefix_present_3} +
+     {2'b0, group_1_is_present[3] & prefix_present_4});
 assign sum_group_2 =
-    ({2'b0, group_2_is_present[0] & is_present[0]} +
-     {2'b0, group_2_is_present[1] & is_present[0] & is_present[1]} +
-     {2'b0, group_2_is_present[2] & is_present[0] & is_present[1] & is_present[2]} +
-     {2'b0, group_2_is_present[3] & is_present[0] & is_present[1] & is_present[2] & is_present[3]});
+    ({2'b0, group_2_is_present[0] & prefix_present_1} +
+     {2'b0, group_2_is_present[1] & prefix_present_2} +
+     {2'b0, group_2_is_present[2] & prefix_present_3} +
+     {2'b0, group_2_is_present[3] & prefix_present_4});
 assign sum_group_3 =
-    ({2'b0, group_3_is_present[0] & is_present[0]} +
-     {2'b0, group_3_is_present[1] & is_present[0] & is_present[1]} +
-     {2'b0, group_3_is_present[2] & is_present[0] & is_present[1] & is_present[2]} +
-     {2'b0, group_3_is_present[3] & is_present[0] & is_present[1] & is_present[2] & is_present[3]});
+    ({2'b0, group_3_is_present[0] & prefix_present_1} +
+     {2'b0, group_3_is_present[1] & prefix_present_2} +
+     {2'b0, group_3_is_present[2] & prefix_present_3} +
+     {2'b0, group_3_is_present[3] & prefix_present_4});
 assign sum_group_4 =
-    ({2'b0, group_4_is_present[0] & is_present[0]} +
-     {2'b0, group_4_is_present[1] & is_present[0] & is_present[1]} +
-     {2'b0, group_4_is_present[2] & is_present[0] & is_present[1] & is_present[2]} +
-     {2'b0, group_4_is_present[3] & is_present[0] & is_present[1] & is_present[2] & is_present[3]});
-assign error_repeat_group_1 = (sum_group_1 > 1) ? 1'b1 : 1'b0;
-assign error_repeat_group_2 = (sum_group_2 > 1) ? 1'b1 : 1'b0;
-assign error_repeat_group_3 = (sum_group_3 > 1) ? 1'b1 : 1'b0;
-assign error_repeat_group_4 = (sum_group_4 > 1) ? 1'b1 : 1'b0;
-assign error_repeat = error_repeat_group_1 | error_repeat_group_2 | error_repeat_group_3 | error_repeat_group_4;
+    ({2'b0, group_4_is_present[0] & prefix_present_1} +
+     {2'b0, group_4_is_present[1] & prefix_present_2} +
+     {2'b0, group_4_is_present[2] & prefix_present_3} +
+     {2'b0, group_4_is_present[3] & prefix_present_4});
+assign error_repeat_group_1 = (sum_group_1 > 3'd1);
+assign error_repeat_group_2 = (sum_group_2 > 3'd1);
+assign error_repeat_group_3 = (sum_group_3 > 3'd1);
+assign error_repeat_group_4 = (sum_group_4 > 3'd1);
+assign error_repeat_low  = error_repeat_group_1 | error_repeat_group_2;
+assign error_repeat_high = error_repeat_group_3 | error_repeat_group_4;
+assign error_repeat      = error_repeat_low | error_repeat_high;
 
-assign o_consume_bytes_prefix_1 = (is_present[0] == 1 & is_present[1] == 0);
-assign o_consume_bytes_prefix_2 = (is_present[0] == 1 & is_present[1] == 1 & is_present[2] == 0);
-assign o_consume_bytes_prefix_3 = (is_present[0] == 1 & is_present[1] == 1 & is_present[2] == 1 & is_present[3] == 0);
-assign o_consume_bytes_prefix_4 = (is_present[0] == 1 & is_present[1] == 1 & is_present[2] == 1 & is_present[3] == 1);
+assign o_consume_bytes_prefix_1 = prefix_present_1 & ~is_present[1];
+assign o_consume_bytes_prefix_2 = prefix_present_2 & ~is_present[2];
+assign o_consume_bytes_prefix_3 = prefix_present_3 & ~is_present[3];
+assign o_consume_bytes_prefix_4 = prefix_present_4;
 assign o_error                         = error_repeat;
 
 // 按已消费前缀数量折叠 1~4 级前缀属性（OR 聚合标志，段索引按位或简化处理）

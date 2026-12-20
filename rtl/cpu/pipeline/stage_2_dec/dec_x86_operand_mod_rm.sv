@@ -176,8 +176,10 @@ assign DS_16_bit = mod_00_DS_16_bit | mod_01_DS_16_bit | mod_10_DS_16_bit;
 assign SS_16_bit = mod_00_SS_16_bit | mod_01_SS_16_bit | mod_10_SS_16_bit;
 assign DS_32_bit = mod_00_DS_32_bit | mod_01_DS_32_bit | mod_10_DS_32_bit;
 assign SS_32_bit = mod_00_SS_32_bit | mod_01_SS_32_bit | mod_10_SS_32_bit;
-assign segment_reg_index_DS = (default_operation_size_16 & DS_16_bit) | (default_operation_size_32 & DS_32_bit);
-assign segment_reg_index_SS = (default_operation_size_16 & SS_16_bit) | (default_operation_size_32 & SS_32_bit);
+assign segment_reg_index_DS = (default_operation_size_16 & DS_16_bit) |
+                              (default_operation_size_32 & DS_32_bit);
+assign segment_reg_index_SS = (default_operation_size_16 & SS_16_bit) |
+                              (default_operation_size_32 & SS_32_bit);
 
 // 默认段：多数寻址用 DS；BP 基址栈帧用 SS
 always_comb begin
@@ -214,7 +216,8 @@ assign base_mod_00_BP = mod_00 & (rm_010 | rm_011);
 assign base_mod_01_BP = mod_01 & (rm_010 | rm_011 | rm_110);
 assign base_mod_10_BP = mod_10 & (rm_010 | rm_011 | rm_110);
 assign base_16_BX = default_operation_size_16 & base_mod_xx_BX;
-assign base_16_BP = default_operation_size_16 & (base_mod_00_BP | base_mod_01_BP | base_mod_10_BP);
+assign base_16_BP = default_operation_size_16 &
+                    (base_mod_00_BP | base_mod_01_BP | base_mod_10_BP);
 
 // 32-bit non-SIB: r/m is the base (rm=100 → SIB; mod=00 rm=101 → disp32 only)
 assign base_32_EAX = default_operation_size_32 & ~mod_11 & rm_000;

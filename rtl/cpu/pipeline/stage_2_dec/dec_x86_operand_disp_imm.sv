@@ -55,6 +55,20 @@ module dec_x86_operand_disp_imm (
 );
 
 logic [ 7: 0] instruction_for_immediate [ 0: 3]; // 立即数字节相对位移后的切片
+logic [31: 0] disp8_sign_ext;
+logic [15: 0] disp16_value;
+logic [31: 0] disp32_value;
+logic [15: 0] imm16_value;
+logic [31: 0] imm32_value;
+
+assign disp8_sign_ext = {{24{i_instruction_bytes[0][7]}}, i_instruction_bytes[0][7: 0]};
+assign disp16_value   = {i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+assign disp32_value   = {i_instruction_bytes[3][7: 0], i_instruction_bytes[2][7: 0],
+                         i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+assign imm16_value    = {instruction_for_immediate[1][7: 0],
+                         instruction_for_immediate[0][7: 0]};
+assign imm32_value    = {instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0],
+                         instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
 
 // 先根据位移宽度截取位移并调整立即数字节起点
 always_comb begin
@@ -66,21 +80,21 @@ always_comb begin
             instruction_for_immediate[3] = i_instruction_bytes[4];
             // ModRM/SIB disp8 is sign-extended (FreeDOS MOV [BP-40h],imm used
             // C0 as unsigned and corrupted LES at BP+C0).
-            o_disp_value               = {{24{i_instruction_bytes[0][7]}}, i_instruction_bytes[0][7: 0]};
+            o_disp_value               = disp8_sign_ext;
         end
         i_disp_size_2b: begin
             instruction_for_immediate[0] = i_instruction_bytes[2];
             instruction_for_immediate[1] = i_instruction_bytes[3];
             instruction_for_immediate[2] = i_instruction_bytes[4];
             instruction_for_immediate[3] = i_instruction_bytes[5];
-            o_disp_value               = {16'b0, i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+            o_disp_value               = {16'b0, disp16_value};
         end
         i_disp_size_4b: begin
             instruction_for_immediate[0] = i_instruction_bytes[4];
             instruction_for_immediate[1] = i_instruction_bytes[5];
             instruction_for_immediate[2] = i_instruction_bytes[6];
             instruction_for_immediate[3] = i_instruction_bytes[7];
-            o_disp_value               = {i_instruction_bytes[3][7: 0], i_instruction_bytes[2][7: 0], i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+            o_disp_value               = disp32_value;
         end
         default: begin
             instruction_for_immediate[0] = i_instruction_bytes[0];
@@ -95,10 +109,10 @@ end
 // 立即数：1/2/4 字节零扩或拼 32b（full 模式同 4B）
 always_comb begin
     case (1'b1)
-        i_imm_size_1b:  o_imm_value = {24'b0, instruction_for_immediate[0][7: 0]};
-        i_imm_size_2b:  o_imm_value = {16'b0, instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
-        i_imm_size_4b:  o_imm_value = {       instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0], instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
-        i_imm_size_full: o_imm_value = {       instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0], instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
+        i_imm_size_1b:   o_imm_value = {24'b0, instruction_for_immediate[0][7: 0]};
+        i_imm_size_2b:   o_imm_value = {16'b0, imm16_value};
+        i_imm_size_4b:   o_imm_value = imm32_value;
+        i_imm_size_full: o_imm_value = imm32_value;
         default:         o_imm_value = 32'b0;
     endcase
 end

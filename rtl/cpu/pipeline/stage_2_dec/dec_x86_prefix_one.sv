@@ -58,6 +58,11 @@ logic segment_override_ES;
 logic segment_override_FS;
 logic segment_override_GS;
 logic segment_override_SS;
+logic group_1_lock_repeat;
+logic group_1_repeat_bound;
+logic group_2_segment_hint;
+logic present_groups_12;
+logic present_groups_34;
 
 // Intel SDM Vol.2: 2E=CS, 36=SS, 3E=DS, 26=ES, 64=FS, 65=GS
 assign segment_override_CS = i_instruction[7: 0] == 8'h2E;
@@ -83,12 +88,17 @@ assign o_group_2_hint_branch_taken    = i_instruction[7: 0] == 8'h3E;
 assign o_group_3_operand_size         = i_instruction[7: 0] == 8'h66;
 assign o_group_4_address_size         = i_instruction[7: 0] == 8'h67;
 
-assign o_group_1_is_present = o_group_1_lock_bus | o_group_1_repeat_not_equal | o_group_1_repeat_equal | o_group_1_bound;
-assign o_group_2_is_present = o_group_2_segment_override | o_group_2_hint_branch_not_taken | o_group_2_hint_branch_taken;
+assign group_1_lock_repeat   = o_group_1_lock_bus | o_group_1_repeat_not_equal;
+assign group_1_repeat_bound  = o_group_1_repeat_equal | o_group_1_bound;
+assign o_group_1_is_present  = group_1_lock_repeat | group_1_repeat_bound;
+assign group_2_segment_hint  = o_group_2_segment_override | o_group_2_hint_branch_not_taken;
+assign o_group_2_is_present  = group_2_segment_hint | o_group_2_hint_branch_taken;
 assign o_group_3_is_present = o_group_3_operand_size;
 assign o_group_4_is_present = o_group_4_address_size;
 
-assign o_is_present = o_group_1_is_present | o_group_2_is_present | o_group_3_is_present | o_group_4_is_present;
+assign present_groups_12 = o_group_1_is_present | o_group_2_is_present;
+assign present_groups_34 = o_group_3_is_present | o_group_4_is_present;
+assign o_is_present      = present_groups_12 | present_groups_34;
 
 // 段覆盖前缀命中多种编码时，按 unique case 固定优先级映射到段寄存器索引
 always_comb begin

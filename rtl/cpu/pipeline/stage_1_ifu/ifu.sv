@@ -145,6 +145,8 @@ module ifu (
     logic [15: 0] fetch_eip_next_16;
     logic [ 5: 0] fifo_free_count;
     logic [ 4: 0] fetch_push_bytes;
+    logic [ 4: 0] fetch_empty_push_bytes;
+    logic [ 4: 0] fetch_append_push_bytes;
     assign eip_wrap16 = ~(i_protected_mode &
                           i_segment_descriptor[`index_reg_seg__CS][22]);
     assign fetch_eip_next_16 = eip_r[15: 0] + {10'h0, fifo_count};
@@ -158,9 +160,12 @@ module ifu (
     assign fetch_last_word    = (|fetch_skip_r) ? 3'd5 : 3'd3;
     assign fifo_free_count    = 6'd32 - fifo_count;
     // Empty fill: take all useful bytes from the burst. Append fill: up to 16B.
-    assign fetch_push_bytes   = fifo_empty ?
-                                ((|eip_r[ 1: 0]) ? (5'd24 - {3'b0, eip_r[ 1: 0]}) : 5'd16) :
-                                ((fifo_free_count < 6'd16) ? fifo_free_count[ 4: 0] : 5'd16);
+    assign fetch_empty_push_bytes = (|eip_r[ 1: 0]) ?
+                                    (5'd24 - {3'b0, eip_r[ 1: 0]}) : 5'd16;
+    assign fetch_append_push_bytes = (fifo_free_count < 6'd16) ?
+                                     fifo_free_count[ 4: 0] : 5'd16;
+    assign fetch_push_bytes = fifo_empty ? fetch_empty_push_bytes :
+                                           fetch_append_push_bytes;
 
     always_comb begin
         for (int unsigned i = 0; i < 32; i++) begin
