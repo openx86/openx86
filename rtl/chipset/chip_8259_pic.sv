@@ -49,6 +49,7 @@ module chip_8259_pic (
     // =========================
     input  logic [ 7: 0] i_ir,
     output logic         o_intr,
+    output logic [ 7: 0] o_inta_vector,
 
     // =========================
     // clock and reset
@@ -103,6 +104,7 @@ module chip_8259_pic (
     logic [ 7: 0]        imr, imr_n;
     logic [ 7: 0]        irr, irr_n;
     logic [ 7: 0]        isr, isr_n;
+    logic [ 7: 0]        inta_vector, inta_vector_n;
     logic [ 7: 0]        ir_prev, ir_prev_n;
 
     // ============================================================
@@ -134,6 +136,7 @@ module chip_8259_pic (
     end
 
     assign o_intr = irq_eligible_n;
+    assign o_inta_vector = inta_vector;
 
     // 次态与写副作用：ICW/OCW 译码、IRR 采样、内部 INTA 近似。
     always_comb begin
@@ -145,6 +148,7 @@ module chip_8259_pic (
         read_isr_n   = read_isr;
         icw1_n       = icw1;
         icw2_vec_n   = icw2_vec;
+        inta_vector_n = inta_vector;
         icw3_n       = icw3;
         icw4_n       = icw4;
         imr_n        = imr;
@@ -238,6 +242,8 @@ module chip_8259_pic (
             if (!aeoi_n) begin
                 isr_n[pending_idx_n] = 1'b1;
             end
+            // INTA 向量锁存：ICW2 基址 + 当前服务 IRQ，EOI 前保持稳定
+            inta_vector_n = icw2_vec + {5'h0, pending_idx_n};
         end
     end
 
@@ -258,6 +264,7 @@ module chip_8259_pic (
             irr        <= '0;
             isr        <= '0;
             ir_prev    <= '0;
+            inta_vector <= 8'hFF;
         end else begin
             state      <= state_n;
             need_icw3  <= need_icw3_n;
@@ -273,6 +280,7 @@ module chip_8259_pic (
             irr        <= irr_n;
             isr        <= isr_n;
             ir_prev    <= ir_prev_n;
+            inta_vector <= inta_vector_n;
         end
     end
 

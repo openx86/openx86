@@ -161,6 +161,8 @@ module openx86_soc_top #(
     logic        cpu_hlda;
     logic        cpu_ferr_n;
 
+    logic [ 7: 0] pic_inta_vector;
+
     cpu_top u_cpu (
         .o_ads_n    (cpu_ads_n),
         .o_address  (cpu_address),
@@ -176,6 +178,7 @@ module openx86_soc_top #(
         .i_hold     (cpu_hold),
         .o_hlda     (cpu_hlda),
         .i_intr     (pic_intr),
+        .i_inta_vector (pic_inta_vector),
         .i_nmi      (nmi_cpu),
         .o_ferr_n   (cpu_ferr_n),
         .clk        (clk),
@@ -304,6 +307,7 @@ module openx86_soc_top #(
         .o_nmi              (nmi_cpu),
         .o_speaker          (pc_speaker),
         .o_fast_reset       (fast_reset),
+        .o_pic_inta_vector  (pic_inta_vector),
         .clk                (clk),
         .rst_n              (rst_n)
     );

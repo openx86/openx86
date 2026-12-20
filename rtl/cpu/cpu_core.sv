@@ -61,6 +61,7 @@ module cpu_core (
     // =========================
     input  logic         i_intr,
     input  logic         i_nmi,
+    input  logic [ 7: 0] i_inta_vector,
     output logic         o_ferr_n,
 
     // =========================
@@ -1086,7 +1087,7 @@ module cpu_core (
         .o_wrb_seg_write_descriptor(wrb_seg_write_descriptor),
         .i_intr                    (i_intr),
         .i_nmi                     (i_nmi),
-        .i_inta_vector             (8'h00),
+        .i_inta_vector             (i_inta_vector),
         .o_inta                    (),
         .o_ferr_n                  (o_ferr_n),
         .o_wrb_gdtr_write_enable   (pipe_gdtr_write_enable),

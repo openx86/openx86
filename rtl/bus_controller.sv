@@ -128,6 +128,7 @@ module bus_controller #(
     output logic o_nmi,
     output logic o_speaker,
     output logic o_fast_reset,
+    output logic [ 7: 0] o_pic_inta_vector,
 
     // =========================
     // Clock and reset
@@ -573,9 +574,13 @@ end
 logic pit_out0;   // PIT 通道 0 OUT → IRQ0
 logic pit_out2;   // PIT 通道 2 OUT → 扬声器（系统端口 0x61）
 logic       intr_m, intr_s;  // 主/从 PIC INTR
+logic [ 7: 0] inta_vector_m;
+logic [ 7: 0] inta_vector_s;
 
 logic [ 7: 0] ir_m;            // 主片 IRR 输入向量
 logic       rtc_irq;           // RTC 闹钟/周期等聚合
+// INTA 向量：从片 IRQ（级联 IR2）取从片向量，其余取主片向量
+assign o_pic_inta_vector = intr_s ? inta_vector_s : inta_vector_m;
 logic       rtc_nmi_mask;      // 0x70 bit7（0=NMI 允许）
 logic       ps2_kbd_irq;       // 8042 键盘 OBF
 logic       ps2_aux_irq;       // 8042 AUX OBF
@@ -616,7 +621,8 @@ chip_8259_pic u_chip_pic_m (
     .i_d    (i_bus_data_write[ 7: 0]),
     .o_d    (r_pic_m),
     .i_ir   (ir_m),
-    .o_intr (intr_m)
+    .o_intr (intr_m),
+    .o_inta_vector (inta_vector_m)
 );
 
 chip_8259_pic u_chip_pic_s (
@@ -629,7 +635,8 @@ chip_8259_pic u_chip_pic_s (
     .i_d    (i_bus_data_write[ 7: 0]),
     .o_d    (r_pic_s),
     .i_ir   (pic_slave_ir_merged),
-    .o_intr (intr_s)
+    .o_intr (intr_s),
+    .o_inta_vector (inta_vector_s)
 );
 
 logic pit_out1_unused;
