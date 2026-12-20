@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : fpu_x87_alu.sv
+//  File        : exu_x87_alu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 floating-point ALU (80-bit extended precision path)
 // ----------------------------------------------------------------------------
@@ -22,7 +22,7 @@
 //  subtract, multiply, divide, compare and transcendental helper operations.
 // ============================================================================
 
-module fpu_x87_alu (
+module exu_x87_alu (
     input  logic         i_op_add,
     input  logic         i_op_sub,
     input  logic         i_op_mul,

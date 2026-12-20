@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : fpu_x87_core.sv
+//  File        : exu_x87_core.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 FPU control: decode EXE_X87 sub-ops, drive ST0-ST7
 // ----------------------------------------------------------------------------
@@ -24,7 +24,7 @@
 
 `include "openx86_defs.h.sv"
 
-module fpu_x87_core (
+module exu_x87_core (
     input  logic         i_valid,
     input  logic [ 5: 0] i_x87_subop,
     input  logic [ 2: 0] i_sti_index,
@@ -128,7 +128,7 @@ module fpu_x87_core (
     assign op_fstsw   = i_x87_subop == `EXE_X87_FSTSW;
     assign op_finit   = i_x87_subop == `EXE_X87_FINIT;
 
-    fpu_x87_alu u_alu (
+    exu_x87_alu u_alu (
         .i_op_add         (op_add),
         .i_op_sub         (op_sub),
         .i_op_mul         (op_mul),
@@ -140,7 +140,7 @@ module fpu_x87_core (
         .o_invalid_op     ()
     );
 
-    fpu_x87_load_store u_ls (
+    exu_x87_load_store u_ls (
         .i_load             (op_load),
         .i_store            (op_store),
         .i_real64           (1'b0),

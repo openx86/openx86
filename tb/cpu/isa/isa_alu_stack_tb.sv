@@ -230,8 +230,6 @@ module isa_alu_stack_tb;
         .i_intr              (1'b0),
         .i_nmi               (1'b0),
         .o_ferr_n            (ferr_n),
-        .o_invalidate_cache  (),
-        .o_wbinvd            (),
         .clk                 (clk),
         .rst_n               (rst_n)
     );

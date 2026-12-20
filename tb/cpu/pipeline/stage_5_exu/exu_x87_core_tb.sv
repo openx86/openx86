@@ -13,19 +13,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : x87_smoke_tb.sv
+//  File        : exu_x87_core_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : fpu_x87_core reg-stack FADD/FXCH smoke test
+//  Description : exu_x87_core reg-stack FADD/FXCH smoke test
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Testbench: fpu_x87_core reg-stack FADD/FXCH smoke test.
+//  Testbench: exu_x87_core reg-stack FADD/FXCH smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns
 
 `include "openx86_defs.h.sv"
 
-module x87_smoke_tb;
+module exu_x87_core_tb;
 
     logic         clk;
     logic         rst_n;
@@ -59,7 +59,7 @@ module x87_smoke_tb;
 
     always #1 clk = ~clk;
 
-    fpu_x87_core dut (
+    exu_x87_core dut (
         .i_valid             (valid),
         .i_x87_subop         (subop),
         .i_sti_index         (sti),
@@ -173,7 +173,7 @@ module x87_smoke_tb;
         @(posedge clk);
         valid = 1'b0;
 
-        $display("PASS x87_smoke_tb");
+        $display("PASS exu_x87_core_tb");
         $finish;
     end
 

@@ -41,7 +41,6 @@ module segmentation_unit #(
     // segmentation outputs (linear address or fault)
     // =========================
     output logic [31: 0]        o_linear_address,
-    output logic                 o_segment_privilege_error,
     output logic                 o_segment_not_present,
     output logic                 o_stack_segment_fault,
     output logic                 o_segment_fault,
@@ -115,8 +114,11 @@ module segmentation_unit #(
     logic is_granularity_byte;
     logic is_granularity_page;
 
-    // 越界检查：字节/页粒度下 offset 与 limit 关系
+    // 越界检查：字节/页粒度下 offset 与 limit 关系（含 expand-down 数据段）
     logic exception_limit;
+    logic [31: 0] limit_page_scaled;
+    logic [31: 0] expand_down_max;
+    logic         expand_down_fault;
 
     // 特权检查：CPL/RPL 与 DPL
     logic exception_rpl_cpl;
@@ -144,12 +146,21 @@ module segmentation_unit #(
     assign is_granularity_byte    = ~data_or_code_granularity;
     assign is_granularity_page    = data_or_code_granularity;
     logic [31: 0] limit_ext;
-    logic [31: 0] limit_page_scaled;
     assign limit_ext              = {12'h0, limit};
     // G=1: limit is in 4KB units; scale and fill low 12 bits (Intel SDM)
     assign limit_page_scaled      = {limit, 12'hFFF};
-    assign exception_limit        = (is_granularity_byte & (i_effective_address > limit_ext)) |
-                                    (is_granularity_page & (i_effective_address > limit_page_scaled));
+    // Expand-down data segments: valid offsets are limit+1 .. 64K-1/4G-1.
+    assign expand_down_max        = is_data_segment & data_expansion_direction &
+                                    data_or_code_default_operation_size ?
+                                    32'hFFFF_FFFF : 32'h0000_FFFF;
+    assign expand_down_fault      = is_data_segment & data_expansion_direction &
+                                    ((i_effective_address <= (is_granularity_page ?
+                                                               limit_page_scaled : limit_ext)) |
+                                     (i_effective_address > expand_down_max));
+    assign exception_limit        = expand_down_fault |
+                                    (~(is_data_segment & data_expansion_direction) &
+                                     ((is_granularity_byte & (i_effective_address > limit_ext)) |
+                                      (is_granularity_page & (i_effective_address > limit_page_scaled))));
     assign exception_not_present    = i_protected_mode & ~data_or_code_present;
     assign exception_ss_privilege   = i_protected_mode & is_index_SS &
                                       (i_current_privilege_level != data_or_code_privilege_level);
@@ -159,7 +170,10 @@ module segmentation_unit #(
                                       (is_data_segment &
                                        (effective_privilege > data_or_code_privilege_level))
                                       );
-    assign exception_read           = is_read & ~read_from_fetch & ~code_readable;
+    // Only code segments require the readable bit for data reads; data segments
+    // are always readable (R/W bit only controls write access).
+    assign exception_read           = is_read & ~read_from_fetch &
+                                      data_or_code_executable & ~code_readable;
     assign exception_write          = (is_write & is_index_CS) |
                                       (is_write & is_data_segment & ~data_writable);
 
@@ -173,9 +187,6 @@ module segmentation_unit #(
     assign o_segment_not_present    = exception_not_present;
     assign o_stack_segment_fault    = fault_limit_ss | fault_access_ss;
     assign o_segment_fault          = fault_limit_gp | fault_access_gp;
-    assign o_segment_privilege_error = o_segment_not_present |
-                                       o_stack_segment_fault |
-                                       o_segment_fault;
 
     // Linear address = segment base + offset.
     // 实模式/V86：base = selector << 4。PE 实模式本身用隐藏描述符 base——

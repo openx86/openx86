@@ -49,6 +49,8 @@ module mmu_core #(
     input  logic [31: 0]        i_tlb_invlpg_linear,
     output logic [31: 0]        o_physical_address,
     output logic                o_segment_fault,
+    output logic                o_segment_not_present,
+    output logic                o_stack_segment_fault,
     output logic                o_page_fault,
     output logic                o_fault_present,
     output logic [31: 0]        o_fault_linear_address,
@@ -75,10 +77,10 @@ module mmu_core #(
 
     logic         paging_valid;
     logic         paging_ready;
-    logic         seg_priv_err;
-    logic         seg_not_present;
+    logic         seg_np_fault;
     logic         seg_ss_fault;
     logic         seg_gp_fault;
+    logic         seg_any_fault;
     logic         pg_fault;
     logic         pg_fault_present;
     logic [31: 0] pg_fault_linear;
@@ -95,13 +97,14 @@ module mmu_core #(
         .i_effective_address       (i_effective_address),
         .i_write_enable            (i_write_enable),
         .o_linear_address          (linear_address),
-        .o_segment_privilege_error (seg_priv_err),
-        .o_segment_not_present     (seg_not_present),
+        .o_segment_not_present     (seg_np_fault),
         .o_stack_segment_fault     (seg_ss_fault),
         .o_segment_fault           (seg_gp_fault),
         .clk                       (clk),
         .rst_n                     (rst_n)
     );
+
+    assign seg_any_fault = seg_np_fault | seg_ss_fault | seg_gp_fault;
 
     paging_unit paging_unit (
         .i_valid                (paging_valid),
@@ -136,11 +139,15 @@ module mmu_core #(
     mmu_state_e state;
 
     logic         page_fault_r;
-    logic         seg_fault_r;
+    logic         seg_gp_fault_r;
+    logic         seg_np_fault_r;
+    logic         seg_ss_fault_r;
     logic         fault_present_r;
     logic [31: 0] fault_linear_r;
 
-    assign o_segment_fault        = seg_fault_r;
+    assign o_segment_fault        = seg_gp_fault_r;
+    assign o_segment_not_present  = seg_np_fault_r;
+    assign o_stack_segment_fault  = seg_ss_fault_r;
     assign o_page_fault           = page_fault_r;
     assign o_fault_present        = fault_present_r;
     assign o_fault_linear_address = fault_linear_r;
@@ -152,7 +159,9 @@ module mmu_core #(
             paging_valid       <= 1'b0;
             o_physical_address <= 32'h0;
             page_fault_r       <= 1'b0;
-            seg_fault_r        <= 1'b0;
+            seg_gp_fault_r     <= 1'b0;
+            seg_np_fault_r     <= 1'b0;
+            seg_ss_fault_r     <= 1'b0;
             fault_present_r    <= 1'b0;
             fault_linear_r     <= 32'h0;
         end else begin
@@ -162,13 +171,19 @@ module mmu_core #(
             unique case (state)
                 STATE_IDLE: begin
                     if (i_valid) begin
-                        page_fault_r   <= 1'b0;
-                        seg_fault_r    <= 1'b0;
-                        fault_linear_r <= linear_address;
-                        if (seg_priv_err) begin
-                            state       <= STATE_DONE;
-                            o_ready     <= 1'b1;
-                            seg_fault_r <= 1'b1;
+                        page_fault_r    <= 1'b0;
+                        seg_gp_fault_r  <= 1'b0;
+                        seg_np_fault_r  <= 1'b0;
+                        seg_ss_fault_r  <= 1'b0;
+                        fault_linear_r  <= linear_address;
+                        if (seg_any_fault) begin
+                            state           <= STATE_DONE;
+                            o_ready         <= 1'b1;
+                            seg_np_fault_r  <= seg_np_fault;
+                            seg_ss_fault_r  <= ~seg_np_fault & seg_ss_fault;
+                            seg_gp_fault_r  <= ~seg_np_fault & ~seg_ss_fault &
+                                               seg_gp_fault;
+                            fault_linear_r  <= i_effective_address;
                         end else if (i_paging_enable) begin
                             state        <= STATE_WAIT_PAGING;
                             paging_valid <= 1'b1;

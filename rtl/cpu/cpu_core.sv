@@ -62,8 +62,6 @@ module cpu_core (
     input  logic         i_intr,
     input  logic         i_nmi,
     output logic         o_ferr_n,
-    output logic         o_invalidate_cache,
-    output logic         o_wbinvd,
 
     // =========================
     // clock and reset
@@ -266,8 +264,6 @@ module cpu_core (
     logic PE, MP, EM, TS, R, PG;
     logic [19: 0] page_directory_base;
     logic [ 1: 0] cpl;
-    logic         invalidate_cache;
-    logic         wbinvd_cmd;
     logic         cr3_flush_pulse;
 
     // Internal descriptor layout (segment_descriptor_encode): DPL is [14:13]
@@ -821,6 +817,8 @@ module cpu_core (
     logic [79: 0] pipe_fpu_st7_wdata;
     logic         pipe_fpu_fsw_we;
     logic [15: 0] pipe_fpu_fsw_wdata;
+    logic         pipe_fpu_fcw_we;
+    logic [15: 0] pipe_fpu_fcw_wdata;
     logic         pipe_fpu_exception;
 
     // ============================================================
@@ -831,6 +829,8 @@ module cpu_core (
     logic         ifu_mmu_ready;
     logic [31: 0] ifu_mmu_physical_address;
     logic         ifu_mmu_segment_fault;
+    logic         ifu_mmu_segment_not_present;
+    logic         ifu_mmu_stack_segment_fault;
     logic         ifu_mmu_page_fault;
     logic         ifu_mmu_fault_present;
     logic [31: 0] ifu_mmu_fault_linear_address;
@@ -845,6 +845,8 @@ module cpu_core (
     logic         lsu_mmu_busy;
     logic [31: 0] lsu_mmu_physical_address;
     logic         lsu_mmu_segment_fault;
+    logic         lsu_mmu_segment_not_present;
+    logic         lsu_mmu_stack_segment_fault;
     logic         lsu_mmu_page_fault;
     logic         lsu_mmu_fault_present;
     logic [31: 0] lsu_mmu_fault_linear_address;
@@ -853,9 +855,7 @@ module cpu_core (
     logic [31: 0] lsu_mmu_bus_addr;
     logic         tlb_invlpg_cmd;
     logic [31: 0] tlb_invlpg_linear;
-
-    assign o_invalidate_cache = invalidate_cache | cr3_flush_pulse;
-    assign o_wbinvd           = wbinvd_cmd;
+    logic         tlb_flush_all;
 
     // ============================================================
     // x86 core MMU: IFU/LSU translation plus page-walk arbiter
@@ -875,11 +875,13 @@ module cpu_core (
         .i_write_enable            (1'b0),
         .i_paging_enable           (PG),
         .i_page_directory_base     ({12'h0, page_directory_base}),
-        .i_tlb_invall              (1'b0),
+        .i_tlb_invall              (tlb_flush_all),
         .i_tlb_invlpg              (tlb_invlpg_cmd),
         .i_tlb_invlpg_linear       (tlb_invlpg_linear),
         .o_physical_address        (ifu_mmu_physical_address),
         .o_segment_fault           (ifu_mmu_segment_fault),
+        .o_segment_not_present     (ifu_mmu_segment_not_present),
+        .o_stack_segment_fault     (ifu_mmu_stack_segment_fault),
         .o_page_fault              (ifu_mmu_page_fault),
         .o_fault_present           (ifu_mmu_fault_present),
         .o_fault_linear_address    (ifu_mmu_fault_linear_address),
@@ -905,13 +907,15 @@ module cpu_core (
         .i_cpl                  (cpl),
         .i_paging_enable        (PG),
         .i_page_directory_base  ({12'h0, page_directory_base}),
-        .i_tlb_invall           (1'b0),
+        .i_tlb_invall           (tlb_flush_all),
         .i_tlb_invlpg           (tlb_invlpg_cmd),
         .i_tlb_invlpg_linear    (tlb_invlpg_linear),
         .o_done                 (lsu_mmu_done),
         .o_busy                 (lsu_mmu_busy),
         .o_physical_address     (lsu_mmu_physical_address),
         .o_segment_fault        (lsu_mmu_segment_fault),
+        .o_segment_not_present  (lsu_mmu_segment_not_present),
+        .o_stack_segment_fault  (lsu_mmu_stack_segment_fault),
         .o_page_fault           (lsu_mmu_page_fault),
         .o_fault_present        (lsu_mmu_fault_present),
         .o_fault_linear_address (lsu_mmu_fault_linear_address),
@@ -945,12 +949,18 @@ module cpu_core (
         end
     end
 
+    // MOV CR3 reload or any CR0 write invalidates all TLB entries.
+    assign tlb_flush_all = wrb_cr3_write_enable | cr3_flush_pulse |
+                           wrb_cr0_write_enable | wrb_cr2_write_enable & 1'b0;
+
     cpu_pipeline u_pipeline (
         .o_ifu_mmu_valid                (ifu_mmu_valid),
         .o_ifu_mmu_effective_address    (ifu_mmu_effective_address),
         .i_ifu_mmu_ready                (ifu_mmu_ready),
         .i_ifu_mmu_physical_address     (ifu_mmu_physical_address),
         .i_ifu_mmu_segment_fault        (ifu_mmu_segment_fault),
+        .i_ifu_mmu_segment_not_present  (ifu_mmu_segment_not_present),
+        .i_ifu_mmu_stack_segment_fault  (ifu_mmu_stack_segment_fault),
         .i_ifu_mmu_page_fault           (ifu_mmu_page_fault),
         .i_ifu_mmu_fault_present        (ifu_mmu_fault_present),
         .i_ifu_mmu_fault_linear_address (ifu_mmu_fault_linear_address),
@@ -962,6 +972,8 @@ module cpu_core (
         .i_lsu_mmu_busy                 (lsu_mmu_busy),
         .i_lsu_mmu_physical_address     (lsu_mmu_physical_address),
         .i_lsu_mmu_segment_fault        (lsu_mmu_segment_fault),
+        .i_lsu_mmu_segment_not_present  (lsu_mmu_segment_not_present),
+        .i_lsu_mmu_stack_segment_fault  (lsu_mmu_stack_segment_fault),
         .i_lsu_mmu_page_fault           (lsu_mmu_page_fault),
         .i_lsu_mmu_fault_present        (lsu_mmu_fault_present),
         .i_lsu_mmu_fault_linear_address (lsu_mmu_fault_linear_address),
@@ -1077,8 +1089,6 @@ module cpu_core (
         .i_inta_vector             (8'h00),
         .o_inta                    (),
         .o_ferr_n                  (o_ferr_n),
-        .o_invalidate_cache        (invalidate_cache),
-        .o_wbinvd                  (wbinvd_cmd),
         .o_wrb_gdtr_write_enable   (pipe_gdtr_write_enable),
         .o_wrb_gdtr_write_limit    (pipe_gdtr_write_limit),
         .o_wrb_gdtr_write_base     (pipe_gdtr_write_base),
@@ -1113,6 +1123,8 @@ module cpu_core (
         .o_fpu_st7_wdata           (pipe_fpu_st7_wdata),
         .o_fpu_fsw_we              (pipe_fpu_fsw_we),
         .o_fpu_fsw_wdata           (pipe_fpu_fsw_wdata),
+        .o_fpu_fcw_we              (pipe_fpu_fcw_we),
+        .o_fpu_fcw_wdata           (pipe_fpu_fcw_wdata),
         .o_fpu_exception           (pipe_fpu_exception),
         .clk                       (clk),
         .rst_n                     (rst_n)
@@ -1183,8 +1195,8 @@ module cpu_core (
     );
 
     rf_x87_fpu_fcw u_rf_fpu_fcw (
-        .i_write_enable (1'b0),
-        .i_write_data   (16'h037F),
+        .i_write_enable (pipe_fpu_fcw_we),
+        .i_write_data   (pipe_fpu_fcw_wdata),
         .o_data         (fpu_fcw),
         .clk            (clk),
         .rst_n          (rst_n)

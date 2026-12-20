@@ -93,11 +93,6 @@ module wbu_tb;
     logic [15: 0] o_idtr_write_limit;
     logic [31: 0] o_idtr_write_base;
 
-    logic        i_invalidate_cache;
-    logic        i_wbinvd;
-    logic        o_invalidate_cache;
-    logic        o_wbinvd;
-
     logic        i_mem_valid;
     logic        i_mem_write_enable;
     logic [31: 0] i_mem_address;
@@ -167,10 +162,6 @@ module wbu_tb;
         .o_idtr_write_enable    (o_idtr_write_enable),
         .o_idtr_write_limit     (o_idtr_write_limit),
         .o_idtr_write_base      (o_idtr_write_base),
-        .i_invalidate_cache     (i_invalidate_cache),
-        .i_wbinvd               (i_wbinvd),
-        .o_invalidate_cache     (o_invalidate_cache),
-        .o_wbinvd               (o_wbinvd),
         .i_mem_valid            (i_mem_valid),
         .i_mem_write_enable     (i_mem_write_enable),
         .i_mem_address          (i_mem_address),
@@ -221,8 +212,6 @@ module wbu_tb;
         i_idtr_write_enable = 1'b0;
         i_idtr_write_limit = 16'h0;
         i_idtr_write_base = 32'h0;
-        i_invalidate_cache = 1'b0;
-        i_wbinvd = 1'b0;
         i_mem_valid = 1'b0;
         i_mem_write_enable = 1'b0;
         i_mem_address = 32'h0;
@@ -263,8 +252,6 @@ module wbu_tb;
         i_idtr_write_enable = 1'b1;
         i_idtr_write_limit = 16'h03FF;
         i_idtr_write_base = 32'h0002_0000;
-        i_invalidate_cache = 1'b1;
-        i_wbinvd = 1'b1;
         i_mem_valid = 1'b1;
         i_mem_write_enable = 1'b1;
         i_mem_address = 32'h8000_1000;
@@ -290,7 +277,6 @@ module wbu_tb;
                    (o_gdtr_write_base == 32'h0001_0000), "gdtr forward failed");
         check_cond(o_idtr_write_enable && (o_idtr_write_limit == 16'h03FF) &&
                    (o_idtr_write_base == 32'h0002_0000), "idtr forward failed");
-        check_cond(o_invalidate_cache && o_wbinvd, "cache control forward failed");
         check_cond(o_mem_valid && o_mem_write_enable &&
                    (o_mem_address == 32'h8000_1000) &&
                    (o_mem_write_data == 32'h55AA_33CC), "mem forward failed");
@@ -300,13 +286,11 @@ module wbu_tb;
         i_stage5_ready = 1'b0;
         i_gpr_write_enable = 1'b0;
         i_mem_valid = 1'b0;
-        i_invalidate_cache = 1'b0;
         #1;
         check_cond(o_stage_valid == 1'b0, "stage_valid did not follow stage4_valid");
         check_cond(o_stage4_ready == 1'b0, "stage4_ready did not follow stage5_ready");
         check_cond(o_gpr_write_enable == 1'b0, "gpr write enable did not clear");
         check_cond(o_mem_valid == 1'b0, "mem valid did not clear");
-        check_cond(o_invalidate_cache == 1'b0, "invalidate_cache did not clear");
 
         $display("wbu_tb PASS");
         $finish;

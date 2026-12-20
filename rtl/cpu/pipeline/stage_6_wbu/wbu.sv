@@ -92,11 +92,6 @@ module wbu (
     output logic [15: 0]  o_idtr_write_limit,
     output logic [31: 0]  o_idtr_write_base,
 
-    input  logic          i_invalidate_cache,
-    input  logic          i_wbinvd,
-    output logic          o_invalidate_cache,
-    output logic          o_wbinvd,
-
     input  logic          i_mem_valid,
     input  logic          i_mem_write_enable,
     input  logic [31: 0]  i_mem_address,
@@ -138,8 +133,6 @@ module wbu (
     assign o_idtr_write_enable    = i_idtr_write_enable;
     assign o_idtr_write_limit     = i_idtr_write_limit;
     assign o_idtr_write_base      = i_idtr_write_base;
-    assign o_invalidate_cache     = i_invalidate_cache;
-    assign o_wbinvd               = i_wbinvd;
     assign o_mem_valid            = i_mem_valid;
     assign o_mem_write_enable     = i_mem_write_enable;
     assign o_mem_address          = i_mem_address;

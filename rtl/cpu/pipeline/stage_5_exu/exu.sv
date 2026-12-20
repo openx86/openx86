@@ -167,8 +167,6 @@ module exu (
     output logic         o_cr_write_enable,
     output logic [ 2: 0] o_cr_write_index,
     output logic [31: 0] o_cr_write_data,
-    output logic         o_invalidate_cache,
-    output logic         o_wbinvd,
     output logic         o_invlpg_cmd,
     output logic [31: 0] o_invlpg_linear,
     output logic         o_data_io_access,
@@ -210,6 +208,8 @@ module exu (
     output logic [79: 0] o_fpu_st7_wdata,
     output logic         o_fpu_fsw_we,
     output logic [15: 0] o_fpu_fsw_wdata,
+    output logic         o_fpu_fcw_we,
+    output logic [15: 0] o_fpu_fcw_wdata,
     output logic         o_fpu_exception,
 
     output logic         o_software_int_valid,
@@ -645,8 +645,6 @@ module exu (
     logic         cr_we;
     logic [ 2: 0] cr_index;
     logic [31: 0] cr_data;
-    logic         inv_cache;
-    logic         wbinvd_cmd;
     logic         invlpg_cmd;
     logic [31: 0] invlpg_linear;
     logic         data_io_access;
@@ -674,6 +672,8 @@ module exu (
     logic         x87_st7_we;
     logic [15: 0] x87_fsw_out;
     logic         x87_fsw_we;
+    logic [15: 0] x87_fcw_out;
+    logic         x87_fcw_we;
 
     logic [31: 0] cpuid_eax;
     logic [31: 0] cpuid_ebx;
@@ -1262,6 +1262,8 @@ module exu (
         .o_st7_we        (x87_st7_we),
         .o_fsw           (x87_fsw_out),
         .o_fsw_we        (x87_fsw_we),
+        .o_fcw           (x87_fcw_out),
+        .o_fcw_we        (x87_fcw_we),
         .o_fpu_exception (o_fpu_exception),
         .o_result        (),
         .clk             (clk),
@@ -1305,6 +1307,7 @@ module exu (
             o_fpu_st6_we    <= 1'b0;
             o_fpu_st7_we    <= 1'b0;
             o_fpu_fsw_we    <= 1'b0;
+            o_fpu_fcw_we    <= 1'b0;
             o_fpu_st0_wdata <= 80'h0;
             o_fpu_st1_wdata <= 80'h0;
             o_fpu_st2_wdata <= 80'h0;
@@ -1314,6 +1317,7 @@ module exu (
             o_fpu_st6_wdata <= 80'h0;
             o_fpu_st7_wdata <= 80'h0;
             o_fpu_fsw_wdata <= 16'h0;
+            o_fpu_fcw_wdata <= 16'h0;
         end else begin
             o_fpu_st0_we    <= fpu_st_we_comb[0];
             o_fpu_st1_we    <= fpu_st_we_comb[1];
@@ -1324,6 +1328,7 @@ module exu (
             o_fpu_st6_we    <= fpu_st_we_comb[6];
             o_fpu_st7_we    <= fpu_st_we_comb[7];
             o_fpu_fsw_we    <= x87_fsw_we;
+            o_fpu_fcw_we    <= x87_fcw_we;
             o_fpu_st0_wdata <= fpu_st_wdata_comb[0];
             o_fpu_st1_wdata <= fpu_st_wdata_comb[1];
             o_fpu_st2_wdata <= fpu_st_wdata_comb[2];
@@ -1333,6 +1338,7 @@ module exu (
             o_fpu_st6_wdata <= fpu_st_wdata_comb[6];
             o_fpu_st7_wdata <= fpu_st_wdata_comb[7];
             o_fpu_fsw_wdata <= x87_fsw_out;
+            o_fpu_fcw_wdata <= x87_fcw_out;
         end
     end
 
@@ -1362,8 +1368,6 @@ module exu (
         cr_we                 = 1'b0;
         cr_index              = 3'd0;
         cr_data               = 32'd0;
-        inv_cache             = 1'b0;
-        wbinvd_cmd            = 1'b0;
         invlpg_cmd            = 1'b0;
         invlpg_linear         = 32'h0;
         data_io_access        = 1'b0;
@@ -1585,10 +1589,10 @@ module exu (
                 `UOP_MISC: begin
                     unique case (immediate[ 7: 0])
                         `MISC_SUB_INVD: begin
-                            inv_cache = 1'b1;
+                            // No on-chip cache: INVD is an architectural no-op.
                         end
                         `MISC_SUB_WBINVD: begin
-                            wbinvd_cmd = 1'b1;
+                            // No on-chip cache: WBINVD is an architectural no-op.
                         end
                         `MISC_SUB_INVLPG: begin
                             // 0F 01 /7 (mod!=11): invalidate the TLB entry for
@@ -3992,8 +3996,6 @@ module exu (
     assign o_cr_write_enable     = cr_we;
     assign o_cr_write_index      = cr_index;
     assign o_cr_write_data       = cr_data;
-    assign o_invalidate_cache    = inv_cache;
-    assign o_wbinvd              = wbinvd_cmd;
     assign o_invlpg_cmd          = invlpg_cmd & i_uop_valid;
     assign o_invlpg_linear       = invlpg_linear;
     assign o_software_int_valid  = software_int_valid & i_uop_valid & ~load_pending_r;

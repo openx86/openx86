@@ -15,10 +15,10 @@
 // ----------------------------------------------------------------------------
 //  File        : exu_x87.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : X87 execution unit — delegates to fpu_x87_core
+//  Description : X87 execution unit — delegates to exu_x87_core
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  X87 execution unit delegating floating-point micro-ops to the fpu_x87_core
+//  X87 execution unit delegating floating-point micro-ops to the exu_x87_core
 //  controller.
 // ============================================================================
 
@@ -58,6 +58,8 @@ module exu_x87 (
     output logic         o_st7_we,
     output logic [15: 0] o_fsw,
     output logic         o_fsw_we,
+    output logic [15: 0] o_fcw,
+    output logic         o_fcw_we,
     output logic         o_fpu_exception,
     output exu_result_t  o_result,
     input  logic         clk,
@@ -68,7 +70,7 @@ module exu_x87 (
     logic         mem_we;
     logic [31: 0] mem_wdata;
 
-    fpu_x87_core u_fpu (
+    exu_x87_core u_fpu (
         .i_valid             (i_valid),
         .i_x87_subop         (i_x87_subop),
         .i_sti_index         (i_sti_index),
@@ -101,8 +103,8 @@ module exu_x87 (
         .o_st7_we            (o_st7_we),
         .o_fsw               (o_fsw),
         .o_fsw_we            (o_fsw_we),
-        .o_fcw               (),
-        .o_fcw_we            (),
+        .o_fcw               (o_fcw),
+        .o_fcw_we            (o_fcw_we),
         .o_stack_push        (),
         .o_stack_pop         (),
         .o_mem_valid         (mem_valid),

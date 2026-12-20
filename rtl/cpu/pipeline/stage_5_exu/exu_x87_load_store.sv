@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : fpu_x87_load_store.sv
+//  File        : exu_x87_load_store.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 memory load/store helpers (80-bit extended)
 // ----------------------------------------------------------------------------
@@ -22,7 +22,7 @@
 //  internal 80-bit extended-precision register values.
 // ============================================================================
 
-module fpu_x87_load_store (
+module exu_x87_load_store (
     input  logic         i_load,
     input  logic         i_store,
     input  logic         i_real64,

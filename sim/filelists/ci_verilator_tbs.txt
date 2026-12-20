@@ -1,11 +1,10 @@
 # CI Verilator TB paths (relative to repo root, one per line).
 # Full regression locally: ./scripts/test_cpu.sh
-tb/common/edge_detect_tb.sv
 tb/common/fifo_tb.sv
 tb/openx86_soc_top_tb.sv
 tb/cpu/biu/biu_bus_interface_unit_tb.sv
+tb/cpu/biu/biu_uncached_adapter_tb.sv
 tb/cpu/biu/biu_burst_controller_tb.sv
-tb/cpu/cache/cache_unit_tb.sv
 tb/cpu/soc_bus_bridge_tb.sv
 tb/memory/sdram_controller_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_tb.sv
@@ -41,7 +40,7 @@ tb/cpu/pipeline/stage_2_dec/dec_x86_prefix_one_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_opcode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_operand_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_encode_tb.sv
-tb/cpu/fpu/x87_smoke_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_x87_core_tb.sv
 tb/cpu/pipeline/common/x87_cr0_gate_tb.sv
 tb/cpu/isa/instruction_footprint_tb.sv
 tb/cpu/isa/isa_alu_stack_tb.sv
@@ -70,12 +69,8 @@ tb/device/ide_controller_tb.sv
 tb/device/ps2/ps2_host_phy_tb.sv
 tb/device/vga/vga_graphics_adapter_tb.sv
 tb/chipset/chip_8237_dma_tb.sv
-tb/chipset/chip_at24lc32_eeprom_tb.sv
 tb/chipset/chip_centronics_lpt_tb.sv
 tb/chipset/chip_i8042_ps2_tb.sv
-tb/common/dual_port_rom_tb.sv
-tb/common/simple_dual_port_ram_tb.sv
-tb/common/single_port_ram_tb.sv
 tb/common/single_port_rom_tb.sv
 tb/common/true_dual_port_ram_tb.sv
 tb/device/vga/vga_font_rom_tb.sv

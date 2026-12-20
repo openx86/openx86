@@ -34,6 +34,8 @@ module cpu_pipeline (
     input  logic         i_ifu_mmu_ready,
     input  logic [31: 0] i_ifu_mmu_physical_address,
     input  logic         i_ifu_mmu_segment_fault,
+    input  logic         i_ifu_mmu_segment_not_present,
+    input  logic         i_ifu_mmu_stack_segment_fault,
     input  logic         i_ifu_mmu_page_fault,
     input  logic         i_ifu_mmu_fault_present,
     input  logic [31: 0] i_ifu_mmu_fault_linear_address,
@@ -46,6 +48,8 @@ module cpu_pipeline (
     input  logic         i_lsu_mmu_busy,
     input  logic [31: 0] i_lsu_mmu_physical_address,
     input  logic         i_lsu_mmu_segment_fault,
+    input  logic         i_lsu_mmu_segment_not_present,
+    input  logic         i_lsu_mmu_stack_segment_fault,
     input  logic         i_lsu_mmu_page_fault,
     input  logic         i_lsu_mmu_fault_present,
     input  logic [31: 0] i_lsu_mmu_fault_linear_address,
@@ -189,8 +193,6 @@ module cpu_pipeline (
     input  logic [ 7: 0] i_inta_vector,
     output logic         o_inta,
     output logic         o_ferr_n,
-    output logic         o_invalidate_cache,
-    output logic         o_wbinvd,
     output logic         o_wrb_gdtr_write_enable,
     output logic [15: 0] o_wrb_gdtr_write_limit,
     output logic [31: 0] o_wrb_gdtr_write_base,
@@ -226,6 +228,8 @@ module cpu_pipeline (
     output logic [79: 0] o_fpu_st7_wdata,
     output logic         o_fpu_fsw_we,
     output logic [15: 0] o_fpu_fsw_wdata,
+    output logic         o_fpu_fcw_we,
+    output logic [15: 0] o_fpu_fcw_wdata,
     output logic         o_fpu_exception,
 
     input  logic clk,
@@ -417,8 +421,6 @@ module cpu_pipeline (
     logic                exu_cr_we;
     logic [ 2: 0]        exu_cr_index;
     logic [31: 0]        exu_cr_data;
-    logic                exu_inv_cache;
-    logic                exu_wbinvd;
     logic                exu_invlpg_cmd;
     logic [31: 0]        exu_invlpg_linear;
 
@@ -439,6 +441,12 @@ module cpu_pipeline (
     logic [31: 0]        mem_phys_addr;
     logic                page_fault_event;
     logic                seg_fault_event;
+    logic                seg_np_event;
+    logic                seg_ss_fault_event;
+    logic                seg_gp_fault_event;
+    logic                pf_from_ifu;
+    logic                pf_write;
+    logic                pf_present;
     logic [31: 0]        pf_cr2_addr;
     logic [31: 0]        pf_error_code;
     logic [31: 0]        wbu_cr_write_data;
@@ -492,19 +500,26 @@ module cpu_pipeline (
                            lsu_seg_req;
     assign o_lsu_mmu_segment_index = lsu_seg_index;
 
-    assign page_fault_event = ifu_page_fault | i_lsu_mmu_page_fault;
-    assign seg_fault_event  = ifu_segment_fault | i_lsu_mmu_segment_fault;
-
-    assign pf_cr2_addr = ifu_page_fault ? ifu_fault_linear :
-                                        i_lsu_mmu_fault_linear_address;
-
-    assign pf_error_code = {29'h0,
-                            i_cpl[0],
-                            i_lsu_mmu_page_fault ? exu_mem_we : 1'b0,
-                            i_lsu_mmu_page_fault ? i_lsu_mmu_fault_present : 1'b0};
+    assign seg_np_event       = i_ifu_mmu_segment_not_present |
+                                i_lsu_mmu_segment_not_present |
+                                slu_seg_np_fault;
+    assign seg_ss_fault_event = i_ifu_mmu_stack_segment_fault |
+                                i_lsu_mmu_stack_segment_fault |
+                                slu_seg_ss_fault;
+    assign seg_gp_fault_event = i_ifu_mmu_segment_fault |
+                                i_lsu_mmu_segment_fault |
+                                slu_seg_gp_fault;
+    assign seg_fault_event    = seg_np_event | seg_ss_fault_event | seg_gp_fault_event;
+    assign page_fault_event   = ifu_page_fault | i_lsu_mmu_page_fault;
+    assign pf_from_ifu        = ifu_page_fault;
+    assign pf_cr2_addr        = pf_from_ifu ? ifu_fault_linear :
+                                              i_lsu_mmu_fault_linear_address;
+    assign pf_present         = pf_from_ifu ? i_ifu_mmu_fault_present :
+                                              i_lsu_mmu_fault_present;
+    assign pf_write           = ~pf_from_ifu & i_lsu_mmu_page_fault & exu_mem_we;
+    assign pf_error_code      = {29'h0, i_cpl[0], pf_write, pf_present};
 
     assign exc_valid      = seg_fault_event | page_fault_event |
-                            slu_seg_np_fault | slu_seg_ss_fault | slu_seg_gp_fault |
                             exu_exc_ud_valid | exu_exc_de_valid |
                             ifu_dec_error | (fpu_exception_r & exu_valid) |
                             v86_trap_gp | x87_nm;
@@ -513,12 +528,13 @@ module cpu_pipeline (
                             exu_exc_ud_valid ? 8'd6 :
                             ifu_dec_error ? 8'd6 :
                             (fpu_exception_r & exu_valid) ? 8'd16 :
-                            slu_seg_np_fault ? 8'd11 :
-                            slu_seg_ss_fault ? 8'd12 :
-                            (slu_seg_gp_fault | seg_fault_event | v86_trap_gp) ? 8'd13 :
+                            seg_np_event ? 8'd11 :
+                            seg_ss_fault_event ? 8'd12 :
+                            (seg_gp_fault_event | v86_trap_gp) ? 8'd13 :
                             page_fault_event ? 8'd14 : 8'd13;
-    assign exc_has_ec     = page_fault_event;
-    assign exc_error_code = pf_error_code;
+    assign exc_has_ec     = page_fault_event |
+                            (i_protected_mode & seg_fault_event);
+    assign exc_error_code = page_fault_event ? pf_error_code : 32'h0;
 
     assign pipe_flush = pipe_flush_ctrl | eiu_flush;
     assign mem_stall  = mem_busy | multicycle_stall | (i_lsu_mmu_busy & ~exu_data_io) |
@@ -937,8 +953,6 @@ module cpu_pipeline (
         .o_cr_write_enable       (exu_cr_we),
         .o_cr_write_index        (exu_cr_index),
         .o_cr_write_data         (exu_cr_data),
-        .o_invalidate_cache      (exu_inv_cache),
-        .o_wbinvd                (exu_wbinvd),
         .o_invlpg_cmd            (exu_invlpg_cmd),
         .o_invlpg_linear         (exu_invlpg_linear),
         .o_data_io_access        (exu_data_io),
@@ -977,6 +991,8 @@ module cpu_pipeline (
         .o_fpu_st7_wdata         (o_fpu_st7_wdata),
         .o_fpu_fsw_we            (o_fpu_fsw_we),
         .o_fpu_fsw_wdata         (o_fpu_fsw_wdata),
+        .o_fpu_fcw_we            (o_fpu_fcw_we),
+        .o_fpu_fcw_wdata         (o_fpu_fcw_wdata),
         .o_fpu_exception         (fpu_exception_r),
         .o_software_int_valid    (exu_software_int_valid),
         .o_software_int_vector   (exu_software_int_vector),
@@ -1068,10 +1084,6 @@ module cpu_pipeline (
         .o_idtr_write_enable (o_wrb_idtr_write_enable),
         .o_idtr_write_limit  (o_wrb_idtr_write_limit),
         .o_idtr_write_base   (o_wrb_idtr_write_base),
-        .i_invalidate_cache  (exu_inv_cache),
-        .i_wbinvd            (exu_wbinvd),
-        .o_invalidate_cache  (o_invalidate_cache),
-        .o_wbinvd            (o_wbinvd),
         .i_mem_valid         (exu_mem_valid),
         .i_mem_write_enable  (exu_mem_we),
         .i_mem_address       (exu_mem_addr),

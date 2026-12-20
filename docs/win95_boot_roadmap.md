@@ -70,7 +70,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 ### M5 — x87 (486DX)
 
 - [x] `x87_cr0_gate` (#NM when CR0.EM|TS)
-- [x] FLDCW / FSTCW / FSTSW / FINIT subops in `fpu_x87_core`
+- [x] FLDCW / FSTCW / FSTSW / FINIT subops in `exu_x87_core`
 - [x] Wire `x87_cr0_gate` into EXU/#NM delivery (vector 7)
 - [ ] FLDENV/FSTENV/full compare/transcendentals (ongoing)
 - [ ] Wait/#MF precise delivery (ongoing)
