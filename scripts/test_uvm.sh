@@ -40,7 +40,7 @@ for suite; do
         --output-split 3000 --output-split-cfuncs 1500 -CFLAGS -O0 \
         -Wno-fatal -DUVM_NO_DPI -j "${VERILATOR_UVM_JOBS:-1}" --top-module "$top" \
         -I"$uvm_src" -I"$common" -I"$area" -Iinclude -Irtl/cpu -Irtl/cpu/include \
-        -Irtl/cpu/pipeline/stage_5_exu/include --Mdir "$run_dir/obj" \
+        -Irtl/cpu/pipeline/stage_5_exu --Mdir "$run_dir/obj" \
         "$uvm_src/uvm_pkg.sv" "${interfaces[@]}" "$common/uvm_chipset_pkg.sv" \
         "${packages[@]}" "${modules[@]}" "$area/uvm_${suite}_pkg.sv" "$area/$top.sv" \
         >"$run_dir/build.log" 2>&1; then

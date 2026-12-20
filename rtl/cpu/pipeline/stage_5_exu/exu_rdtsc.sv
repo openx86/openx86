@@ -1,0 +1,40 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_rdtsc.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Time-stamp counter with RDTSC readout
+// ============================================================================
+
+module exu_rdtsc (
+    input  logic         i_enable,
+    output logic [63: 0] o_tsc,
+    input  logic         clk,
+    input  logic         rst_n
+);
+
+    logic [63: 0] tsc_r;
+
+    always_ff @(posedge clk or negedge rst_n) begin : ff_tsc
+        if (~rst_n) begin
+            tsc_r <= 64'd0;
+        end else if (i_enable) begin
+            tsc_r <= tsc_r + 64'd1;
+        end
+    end
+
+    assign o_tsc = tsc_r;
+
+endmodule

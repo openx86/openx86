@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : lsu_memory_stage.sv
+//  File        : exu_lsu_memory_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : lsu_memory_stage module
+//  Description : LSU memory stage — memory transaction wrapper with busy/done handshake
 // ============================================================================
 
-module lsu_memory_stage (
+module exu_lsu_memory_stage (
     // =========================
     // pipeline stage interface
     // =========================
@@ -57,7 +57,7 @@ module lsu_memory_stage (
     // ============================================================
     // delegate LSU timing and downstream memory interface details
     // ============================================================
-    lsu_access_memory u_am_access_memory (
+    exu_lsu_access_memory u_am_access_memory (
         .clk         (clk),
         .rst_n       (rst_n),
         .i_start     (i_start),

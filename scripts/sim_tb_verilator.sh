@@ -73,7 +73,7 @@ find rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort >>"$RTL_LIST"
 
 CMDFILE="${OBJDIR}/verilator_tb.vf"
 {
-  printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/pipeline/stage_5_exu/include"
+  printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/pipeline/stage_5_exu"
   cat "$RTL_LIST"
   printf '%s\n' "$TB"
 } >"$CMDFILE"

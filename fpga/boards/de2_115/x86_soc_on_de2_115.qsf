@@ -1228,8 +1228,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/true_dual_por
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/cpu_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/cpu_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/biu/biu_bus_interface_unit.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/load_store/lsu_access_memory.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/load_store/lsu_memory_stage.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_lsu_access_memory.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_lsu_memory_stage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/mmu/mmu_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/mmu/paging/paging_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/mmu/segmentation/segmentation_unit.sv
@@ -1262,7 +1262,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_4_reg/reg_stage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_stage.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/cpuid/exu_cpuid.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_cpuid.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_6_wbu/wbu_stage.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr0.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr1.sv

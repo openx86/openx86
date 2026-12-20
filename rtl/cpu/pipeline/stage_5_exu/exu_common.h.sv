@@ -325,7 +325,7 @@ function automatic logic compute_of_inc (input logic [31: 0] src1);
     src1_sign   = src1[31];
     result      = src1 + 32'd1;
     result_sign = result[31];
-    return src1_sign & ~result_sign;
+    return ~src1_sign & result_sign;
 endfunction
 
 // Overflow flag for decrement
@@ -336,7 +336,7 @@ function automatic logic compute_of_dec (input logic [31: 0] src1);
     src1_sign   = src1[31];
     result      = src1 - 32'd1;
     result_sign = result[31];
-    return ~src1_sign & result_sign;
+    return src1_sign & ~result_sign;
 endfunction
 
 // ============================================================
@@ -348,5 +348,332 @@ endfunction
 
 // Segment register index mapping
 // 0: ES, 1: CS, 2: SS, 3: DS, 4: FS, 5: GS
+
+// ============================================================
+// IEEE-754 single-precision helpers for SSE execution
+// ============================================================
+function automatic logic f_fp32_is_nan(input logic [31:0] x);
+    return (x[30: 23] == 8'hFF) && (x[22: 0] != 23'h0);
+endfunction
+
+function automatic logic f_fp32_is_inf(input logic [31:0] x);
+    return (x[30: 23] == 8'hFF) && (x[22: 0] == 23'h0);
+endfunction
+
+function automatic logic f_fp32_is_zero(input logic [31:0] x);
+    return (x[30: 23] == 8'h00);
+endfunction
+
+function automatic logic f_fp32_eq(input logic [31:0] a, input logic [31:0] b);
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return 1'b0;
+    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
+        return 1'b1;
+    return (a == b);
+endfunction
+
+function automatic logic f_fp32_lt(input logic [31:0] a, input logic [31:0] b);
+    logic [30: 0] ma;
+    logic [30: 0] mb;
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return 1'b0;
+    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
+        return 1'b0;
+    if (a[31] != b[31])
+        return a[31];
+    ma = a[30: 0];
+    mb = b[30: 0];
+    if (a[31])
+        return (ma > mb);
+    return (ma < mb);
+endfunction
+
+function automatic logic [31:0] f_fp32_add(input logic [31:0] a,
+                                           input logic [31:0] b,
+                                           input logic         sub_b);
+    logic         sa;
+    logic         sb;
+    logic [ 7: 0] ea;
+    logic [ 7: 0] eb;
+    logic [31: 0] ma;
+    logic [31: 0] mb;
+    logic [ 7: 0] diff;
+    logic signed [10: 0] er;
+    logic [32: 0] sum;
+    logic [31: 0] mr;
+    logic         sr;
+    logic [ 5: 0] lz;
+
+    sa = a[31];
+    sb = b[31] ^ sub_b;
+    ea = a[30: 23];
+    eb = b[30: 23];
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return 32'h7FC0_0000;
+    if (f_fp32_is_inf(a) && f_fp32_is_inf(b)) begin
+        if (sa != sb)
+            return 32'h7FC0_0000;
+        return {sa, 8'hFF, 23'h0};
+    end
+    if (f_fp32_is_inf(a))
+        return {sa, 8'hFF, 23'h0};
+    if (f_fp32_is_inf(b))
+        return {sb, 8'hFF, 23'h0};
+    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
+        return {sa & sb, 31'h0};
+    if (f_fp32_is_zero(a))
+        return {sb, b[30: 0]};
+    if (f_fp32_is_zero(b))
+        return {sa, a[30: 0]};
+    ma = {1'b1, a[22: 0], 8'h0};
+    mb = {1'b1, b[22: 0], 8'h0};
+    if (ea >= eb) begin
+        diff = ea - eb;
+        er   = $signed({3'b0, ea});
+        if (diff >= 8'd32)
+            mb = 32'h0;
+        else
+            mb = mb >> diff;
+    end else begin
+        diff = eb - ea;
+        er   = $signed({3'b0, eb});
+        if (diff >= 8'd32)
+            ma = 32'h0;
+        else
+            ma = ma >> diff;
+    end
+    if (sa == sb) begin
+        sum = {1'b0, ma} + {1'b0, mb};
+        if (sum[32]) begin
+            mr = sum[32: 1];
+            er = er + 11'sd1;
+        end else begin
+            mr = sum[31: 0];
+        end
+        sr = sa;
+    end else begin
+        if (ma >= mb) begin
+            mr = ma - mb;
+            sr = sa;
+        end else begin
+            mr = mb - ma;
+            sr = sb;
+        end
+    end
+    if (mr == 32'h0)
+        return 32'h0000_0000;
+    lz = 6'd0;
+    for (int i = 0; i < 32; i++) begin
+        if (mr[31] == 1'b0) begin
+            mr = mr << 1;
+            lz = lz + 6'd1;
+        end
+    end
+    er = er - $signed({5'b0, lz});
+    if (er >= 11'sd255)
+        return {sr, 8'hFF, 23'h0};
+    if (er <= 11'sd0)
+        return {sr, 31'h0};
+    return {sr, er[7: 0], mr[30: 8]};
+endfunction
+
+function automatic logic [31:0] f_fp32_mul(input logic [31:0] a, input logic [31:0] b);
+    logic         sr;
+    logic signed [10: 0] er;
+    logic [47: 0] prod;
+    logic [23: 0] ma;
+    logic [23: 0] mb;
+
+    sr = a[31] ^ b[31];
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return 32'h7FC0_0000;
+    if ((f_fp32_is_inf(a) && f_fp32_is_zero(b)) ||
+        (f_fp32_is_zero(a) && f_fp32_is_inf(b)))
+        return 32'h7FC0_0000;
+    if (f_fp32_is_inf(a) || f_fp32_is_inf(b))
+        return {sr, 8'hFF, 23'h0};
+    if (f_fp32_is_zero(a) || f_fp32_is_zero(b))
+        return {sr, 31'h0};
+    ma   = {1'b1, a[22: 0]};
+    mb   = {1'b1, b[22: 0]};
+    prod = ma * mb;
+    er   = $signed({3'b0, a[30: 23]}) + $signed({3'b0, b[30: 23]}) - 11'sd127;
+    if (prod[47]) begin
+        er   = er + 11'sd1;
+        prod = prod >> 1;
+    end
+    if (er >= 11'sd255)
+        return {sr, 8'hFF, 23'h0};
+    if (er <= 11'sd0)
+        return {sr, 31'h0};
+    return {sr, er[7: 0], prod[45: 23]};
+endfunction
+
+function automatic logic [31:0] f_fp32_div(input logic [31:0] a, input logic [31:0] b);
+    logic         sr;
+    logic signed [10: 0] er;
+    logic [47: 0] dividend;
+    logic [47: 0] quot;
+    logic [23: 0] ma;
+    logic [23: 0] mb;
+
+    sr = a[31] ^ b[31];
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return 32'h7FC0_0000;
+    if ((f_fp32_is_zero(a) && f_fp32_is_zero(b)) ||
+        (f_fp32_is_inf(a) && f_fp32_is_inf(b)))
+        return 32'h7FC0_0000;
+    if (f_fp32_is_zero(b))
+        return {sr, 8'hFF, 23'h0};
+    if (f_fp32_is_inf(a))
+        return {sr, 8'hFF, 23'h0};
+    if (f_fp32_is_zero(a) || f_fp32_is_inf(b))
+        return {sr, 31'h0};
+    ma       = {1'b1, a[22: 0]};
+    mb       = {1'b1, b[22: 0]};
+    dividend = {ma, 24'h0};
+    quot     = dividend / {24'h0, mb};
+    er       = $signed({3'b0, a[30: 23]}) - $signed({3'b0, b[30: 23]}) + 11'sd127;
+    if (quot[24]) begin
+        quot = quot >> 1;
+    end else begin
+        er   = er - 11'sd1;
+    end
+    if (er >= 11'sd255)
+        return {sr, 8'hFF, 23'h0};
+    if (er <= 11'sd0)
+        return {sr, 31'h0};
+    return {sr, er[7: 0], quot[22: 0]};
+endfunction
+
+function automatic logic [23: 0] f_isqrt24(input logic [47: 0] x);
+    logic [63: 0] rem;
+    logic [63: 0] root;
+    logic [63: 0] trial;
+    rem  = 64'h0;
+    root = 64'h0;
+    for (int i = 23; i >= 0; i--) begin
+        rem   = (rem << 2) | {62'h0, x[2*i +: 2]};
+        root  = root << 1;
+        trial = (root << 1) + 64'h1;
+        if (rem >= trial) begin
+            rem  = rem - trial;
+            root = root + 64'h1;
+        end
+    end
+    return root[23: 0];
+endfunction
+
+function automatic logic [31:0] f_fp32_sqrt(input logic [31:0] a);
+    logic signed [10: 0] er;
+    logic signed [10: 0] eunb;
+    logic [47: 0] rad;
+    logic [23: 0] root;
+    logic [23: 0] ma;
+
+    if (f_fp32_is_nan(a))
+        return 32'h7FC0_0000;
+    if (f_fp32_is_zero(a))
+        return a;
+    if (a[31])
+        return 32'h7FC0_0000;
+    if (f_fp32_is_inf(a))
+        return a;
+    ma   = {1'b1, a[22: 0]};
+    eunb = $signed({3'b0, a[30: 23]}) - 11'sd127;
+    if (eunb[0]) begin
+        rad = {ma, 24'h0};
+        er  = ((eunb - 11'sd1) >>> 1) + 11'sd127;
+    end else begin
+        rad = {1'b0, ma, 23'h0};
+        er  = (eunb >>> 1) + 11'sd127;
+    end
+    root = f_isqrt24(rad);
+    if (er <= 11'sd0)
+        return 32'h0000_0000;
+    if (er >= 11'sd255)
+        return 32'h7F80_0000;
+    return {1'b0, er[7: 0], root[22: 0]};
+endfunction
+
+function automatic logic [31:0] f_fp32_rcp(input logic [31:0] a);
+    return f_fp32_div(32'h3F80_0000, a);
+endfunction
+
+function automatic logic [31:0] f_fp32_rsqrt(input logic [31:0] a);
+    return f_fp32_rcp(f_fp32_sqrt(a));
+endfunction
+
+function automatic logic [31:0] f_fp32_min(input logic [31:0] a, input logic [31:0] b);
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return b;
+    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
+        return (a[31] && b[31]) ? 32'h8000_0000 : 32'h0000_0000;
+    if (f_fp32_lt(a, b))
+        return a;
+    return b;
+endfunction
+
+function automatic logic [31:0] f_fp32_max(input logic [31:0] a, input logic [31:0] b);
+    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
+        return b;
+    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
+        return (a[31] || b[31]) ? 32'h0000_0000 : 32'h0000_0000;
+    if (f_fp32_lt(a, b))
+        return b;
+    return a;
+endfunction
+
+function automatic logic [31:0] f_fp32_from_int(input logic [31: 0] v);
+    logic         sign;
+    logic [31: 0] mag;
+    logic [ 5: 0] msb;
+    logic [ 5: 0] sh;
+    logic [31: 0] mant;
+    logic [ 7: 0] exp;
+
+    sign = v[31];
+    mag  = sign ? (~v + 32'd1) : v;
+    if (mag == 32'd0)
+        return 32'h0000_0000;
+    msb = 6'd0;
+    for (int i = 0; i < 32; i++) begin
+        if (mag[i])
+            msb = 6'(i);
+    end
+    sh = 6'd23 - msb;
+    if (sh[5])
+        mant = mag >> (6'd0 - sh);
+    else
+        mant = mag << sh;
+    exp = 8'd127 + {2'b0, msb};
+    return {sign, exp, mant[22: 0]};
+endfunction
+
+function automatic logic [31: 0] f_fp32_to_int(input logic [31: 0] v);
+    logic         sign;
+    logic [ 7: 0] exp;
+    logic [23: 0] mant;
+    logic [ 7: 0] sh;
+    logic [31: 0] mag;
+
+    sign = v[31];
+    exp  = v[30: 23];
+    mant = {1'b1, v[22: 0]};
+    if (f_fp32_is_nan(v) || f_fp32_is_inf(v))
+        return 32'h8000_0000;
+    if (exp < 8'd127)
+        return 32'h0000_0000;
+    if (exp >= 8'd158)
+        return 32'h8000_0000;
+    sh = exp - 8'd127;
+    if (sh >= 8'd23)
+        mag = {8'h0, mant} << (sh - 8'd23);
+    else
+        mag = {8'h0, mant} >> (8'd23 - sh);
+    if (sign)
+        return ~mag + 32'd1;
+    return mag;
+endfunction
 
 `endif

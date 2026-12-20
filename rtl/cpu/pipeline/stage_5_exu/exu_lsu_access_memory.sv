@@ -13,14 +13,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : lsu_access_memory.sv
+//  File        : exu_lsu_access_memory.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : lsu_access_memory module
+//  Description : Load/store access helper — single-beat memory transaction bridge
 // ============================================================================
 
 // MEM 子模块薄封装：将 stage_4 接口转发到 EXE 阶段 LSU，复用既有 load/store 时序
 
-module lsu_access_memory (
+module exu_lsu_access_memory (
     // =========================
     // access interface
     // =========================
