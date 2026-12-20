@@ -51,7 +51,7 @@ startBoot(void)
     }
 
     /* Report the geometry of the FAT12 floppy assembled by the disk image. */
-    if (bpb[36] == 0 && boot[13] == 2) {
+    if ((bpb[36] == 0 || bpb[36] == 0x80) && boot[13] == 2) {
         if (bpb[21] == 0xf9 && boot[12] == 15 && bpb[19] == 0x60 && bpb[20] == 0x09)
             floppy_type = 2;  /* 1.2 MiB, 5.25-inch */
         else if (bpb[21] == 0xf0 && boot[12] == 18 && bpb[19] == 0x40 && bpb[20] == 0x0b)
@@ -92,8 +92,17 @@ def main():
     post_path = src_dir / "post.c"
     source = post_path.read_text()
     if START_BOOT not in source:
+        legacy_boot = (
+            "// Load the primary ATA drive's boot sector and enter it in real mode.\n"
+            "void VISIBLE32FLAT\nstartBoot(void)\n{"
+        )
         marker = "// Begin the boot process by invoking an int0x19 in 16bit mode.\n"
-        start = source.index(marker + "void VISIBLE32FLAT\nstartBoot(void)\n{")
+        if marker + "void VISIBLE32FLAT\nstartBoot(void)\n{" in source:
+            start = source.index(marker + "void VISIBLE32FLAT\nstartBoot(void)\n{")
+        elif legacy_boot in source:
+            start = source.index(legacy_boot)
+        else:
+            raise SystemExit("error: SeaBIOS startBoot pattern not found")
         end = source.index("\n}\n", start) + len("\n}\n")
         source = source[:start] + START_BOOT + source[end:]
         ebda_relocation = (
@@ -101,9 +110,8 @@ def main():
             "        ebda_seg = FLATPTR_TO_SEG(ALIGN_DOWN(SYMBOL(final_varlow_start), 1024)\n"
             "                                  - EBDA_SIZE_START*1024);\n"
         )
-        if ebda_relocation not in source:
-            raise SystemExit("error: SeaBIOS EBDA relocation pattern not found")
-        source = source.replace(ebda_relocation, "", 1)
+        if ebda_relocation in source:
+            source = source.replace(ebda_relocation, "", 1)
         post_path.write_text(source)
 
     layout_path = src_dir / "romlayout.S"
