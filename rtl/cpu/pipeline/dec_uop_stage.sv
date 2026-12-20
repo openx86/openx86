@@ -274,6 +274,16 @@ module dec_uop_stage (
     logic              w_opcode_mmx_any;
     logic              w_opcode_mmx_emms;
     logic              w_opcode_sse_any;
+    logic [ 5: 0]      w_mmx_subop;
+    logic [ 7: 0]      w_sse_subop;
+    logic              w_mmx_mem_store;
+    logic              w_sse_mem_store;
+    logic              w_opcode_x86_CMOVcc;
+    logic              w_opcode_x86_CMPXCHG8B;
+    logic              w_opcode_x86_SYSENTER;
+    logic              w_opcode_x86_SYSEXIT;
+    logic              w_opcode_x86_FXSAVE;
+    logic              w_opcode_x86_FXRSTOR;
     logic              w_opcode_xadd;
     logic              w_opcode_xchg_acc;
     logic              w_opcode_xchg_reg_mem;
@@ -547,6 +557,10 @@ module dec_uop_stage (
         .o_opcode_mmx_any             (w_opcode_mmx_any),
         .o_opcode_mmx_emms            (w_opcode_mmx_emms),
         .o_opcode_sse_any             (w_opcode_sse_any),
+        .o_mmx_subop                  (w_mmx_subop),
+        .o_sse_subop                  (w_sse_subop),
+        .o_mmx_mem_store              (w_mmx_mem_store),
+        .o_sse_mem_store              (w_sse_mem_store),
         .o_opcode_mmx_MOVQ_move_64_bit              (),
         .o_opcode_mmx_MOVD_move_32_bit              (),
         .o_opcode_mmx_PADDB_add_packed_8_bit        (),
@@ -669,12 +683,12 @@ module dec_uop_stage (
         .o_opcode_sse_PREFETCHT0                    (),
         .o_opcode_sse_PREFETCHT1                    (),
         .o_opcode_sse_PREFETCHT2                    (),
-        .o_opcode_x86_CMOVcc_conditional_move       (),
-        .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (),
-        .o_opcode_x86_SYSENTER_fast_system_call     (),
-        .o_opcode_x86_SYSEXIT_fast_system_return    (),
-        .o_opcode_x86_FXSAVE_save_FPU_SSE_state     (),
-        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state (),
+        .o_opcode_x86_CMOVcc_conditional_move       (w_opcode_x86_CMOVcc),
+        .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (w_opcode_x86_CMPXCHG8B),
+        .o_opcode_x86_SYSENTER_fast_system_call     (w_opcode_x86_SYSENTER),
+        .o_opcode_x86_SYSEXIT_fast_system_return    (w_opcode_x86_SYSEXIT),
+        .o_opcode_x86_FXSAVE_save_FPU_SSE_state     (w_opcode_x86_FXSAVE),
+        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state (w_opcode_x86_FXRSTOR),
         .o_opcode_xadd                (w_opcode_xadd),
         .o_opcode_xchg_acc            (w_opcode_xchg_acc),
         .o_opcode_xchg_reg_mem        (w_opcode_xchg_reg_mem),
@@ -924,6 +938,16 @@ module dec_uop_stage (
         .i_opcode_mmx_any             (w_opcode_mmx_any),
         .i_opcode_mmx_emms            (w_opcode_mmx_emms),
         .i_opcode_sse_any             (w_opcode_sse_any),
+        .i_mmx_subop                  (w_mmx_subop),
+        .i_sse_subop                  (w_sse_subop),
+        .i_mmx_mem_store              (w_mmx_mem_store),
+        .i_sse_mem_store              (w_sse_mem_store),
+        .i_opcode_x86_CMOVcc_conditional_move       (w_opcode_x86_CMOVcc),
+        .i_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (w_opcode_x86_CMPXCHG8B),
+        .i_opcode_x86_SYSENTER_fast_system_call     (w_opcode_x86_SYSENTER),
+        .i_opcode_x86_SYSEXIT_fast_system_return    (w_opcode_x86_SYSEXIT),
+        .i_opcode_x86_FXSAVE_save_FPU_SSE_state     (w_opcode_x86_FXSAVE),
+        .i_opcode_x86_FXRSTOR_restore_FPU_SSE_state (w_opcode_x86_FXRSTOR),
         .i_opcode_xadd                (w_opcode_xadd),
         .i_opcode_xchg_acc            (w_opcode_xchg_acc),
         .i_opcode_xchg_reg_mem        (w_opcode_xchg_reg_mem),

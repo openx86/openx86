@@ -404,6 +404,10 @@ module dec_stage (
     output logic         o_opcode_x86_SYSEXIT_fast_system_return,
     output logic         o_opcode_x86_FXSAVE_save_FPU_SSE_state,
     output logic         o_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
+    output logic [ 5: 0] o_mmx_subop,
+    output logic [ 7: 0] o_sse_subop,
+    output logic         o_mmx_mem_store,
+    output logic         o_sse_mem_store,
     output logic [ 3: 0] o_tttn,
     output logic [ 2: 0] o_eee,
 
@@ -810,7 +814,6 @@ module dec_stage (
     logic                     opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16;
     logic                     opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
     logic                     opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
-    logic                     opcode_mmx_EMMS_empty_MMX_state;
     logic                     opcode_sse_MOVAPS;
     logic                     opcode_sse_MOVUPS;
     logic                     opcode_sse_MOVSS;
@@ -1401,7 +1404,7 @@ module dec_stage (
     assign o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16 = opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16;
     assign o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32 = opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
     assign o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64 = opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
-    assign o_opcode_mmx_EMMS_empty_MMX_state        = opcode_mmx_EMMS_empty_MMX_state;
+    assign o_opcode_mmx_EMMS_empty_MMX_state        = opcode_mmx_emms;
     assign o_opcode_sse_MOVAPS                      = opcode_sse_MOVAPS;
     assign o_opcode_sse_MOVUPS                      = opcode_sse_MOVUPS;
     assign o_opcode_sse_MOVSS                       = opcode_sse_MOVSS;
@@ -2297,5 +2300,152 @@ module dec_stage (
     );
     /* verilator lint_on PINCONNECTEMPTY */
     /* verilator lint_on PINMISSING */
+
+
+    // ============================================================
+    // MMX / SSE sub-opcode encoders and store-direction detection
+    // ============================================================
+    logic [ 7: 0] opcode_byte1;
+    logic         opcode_modrm_reg3;
+    assign opcode_byte1      = opcode_instruction_bytes[1];
+    assign opcode_modrm_reg3 = (opcode_instruction_bytes[2][5: 3] == 3'b011);
+
+    always_comb begin
+        o_mmx_subop = 6'd0;
+        if (opcode_mmx_MOVQ_move_64_bit) o_mmx_subop = 6'd0;
+        else if (opcode_mmx_MOVD_move_32_bit) o_mmx_subop = 6'd1;
+        else if (opcode_mmx_PADDB_add_packed_8_bit) o_mmx_subop = 6'd2;
+        else if (opcode_mmx_PADDW_add_packed_16_bit) o_mmx_subop = 6'd3;
+        else if (opcode_mmx_PADDD_add_packed_32_bit) o_mmx_subop = 6'd4;
+        else if (opcode_mmx_PADDQ_add_packed_64_bit) o_mmx_subop = 6'd5;
+        else if (opcode_mmx_PSUBB_subtract_packed_8_bit) o_mmx_subop = 6'd6;
+        else if (opcode_mmx_PSUBW_subtract_packed_16_bit) o_mmx_subop = 6'd7;
+        else if (opcode_mmx_PSUBD_subtract_packed_32_bit) o_mmx_subop = 6'd8;
+        else if (opcode_mmx_PSUBQ_subtract_packed_64_bit) o_mmx_subop = 6'd9;
+        else if (opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation) o_mmx_subop = 6'd10;
+        else if (opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation) o_mmx_subop = 6'd11;
+        else if (opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation) o_mmx_subop = 6'd12;
+        else if (opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation) o_mmx_subop = 6'd13;
+        else if (opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation) o_mmx_subop = 6'd14;
+        else if (opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation) o_mmx_subop = 6'd15;
+        else if (opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation) o_mmx_subop = 6'd16;
+        else if (opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation) o_mmx_subop = 6'd17;
+        else if (opcode_mmx_PMULLW_multiply_packed_16_bit_low) o_mmx_subop = 6'd18;
+        else if (opcode_mmx_PMULHW_multiply_packed_16_bit_high) o_mmx_subop = 6'd19;
+        else if (opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit) o_mmx_subop = 6'd20;
+        else if (opcode_mmx_PCMPEQB_compare_packed_8_bit_equal) o_mmx_subop = 6'd21;
+        else if (opcode_mmx_PCMPEQW_compare_packed_16_bit_equal) o_mmx_subop = 6'd22;
+        else if (opcode_mmx_PCMPEQD_compare_packed_32_bit_equal) o_mmx_subop = 6'd23;
+        else if (opcode_mmx_PCMPGTB_compare_packed_8_bit_greater) o_mmx_subop = 6'd24;
+        else if (opcode_mmx_PCMPGTW_compare_packed_16_bit_greater) o_mmx_subop = 6'd25;
+        else if (opcode_mmx_PCMPGTD_compare_packed_32_bit_greater) o_mmx_subop = 6'd26;
+        else if (opcode_mmx_PAND_bitwise_and) o_mmx_subop = 6'd27;
+        else if (opcode_mmx_PANDN_bitwise_and_not) o_mmx_subop = 6'd28;
+        else if (opcode_mmx_POR_bitwise_or) o_mmx_subop = 6'd29;
+        else if (opcode_mmx_PXOR_bitwise_xor) o_mmx_subop = 6'd30;
+        else if (opcode_mmx_PSLLW_shift_left_logical_packed_16_bit) o_mmx_subop = 6'd31;
+        else if (opcode_mmx_PSLLD_shift_left_logical_packed_32_bit) o_mmx_subop = 6'd32;
+        else if (opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit) o_mmx_subop = 6'd33;
+        else if (opcode_mmx_PSRLW_shift_right_logical_packed_16_bit) o_mmx_subop = 6'd34;
+        else if (opcode_mmx_PSRLD_shift_right_logical_packed_32_bit) o_mmx_subop = 6'd35;
+        else if (opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit) o_mmx_subop = 6'd36;
+        else if (opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit) o_mmx_subop = 6'd37;
+        else if (opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit) o_mmx_subop = 6'd38;
+        else if (opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm) o_mmx_subop = 6'd39;
+        else if (opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm) o_mmx_subop = 6'd40;
+        else if (opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm) o_mmx_subop = 6'd41;
+        else if (opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm) o_mmx_subop = 6'd42;
+        else if (opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm) o_mmx_subop = 6'd43;
+        else if (opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm) o_mmx_subop = 6'd44;
+        else if (opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm) o_mmx_subop = 6'd45;
+        else if (opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm) o_mmx_subop = 6'd46;
+        else if (opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8) o_mmx_subop = 6'd47;
+        else if (opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16) o_mmx_subop = 6'd48;
+        else if (opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8) o_mmx_subop = 6'd49;
+        else if (opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16) o_mmx_subop = 6'd50;
+        else if (opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32) o_mmx_subop = 6'd51;
+        else if (opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64) o_mmx_subop = 6'd52;
+        else if (opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16) o_mmx_subop = 6'd53;
+        else if (opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32) o_mmx_subop = 6'd54;
+        else if (opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64) o_mmx_subop = 6'd55;
+        else if (opcode_mmx_emms) o_mmx_subop = 6'd56;
+    end
+
+    assign o_mmx_mem_store = (opcode_byte1 == 8'h7F) | (opcode_byte1 == 8'h7E);
+
+    always_comb begin
+        o_sse_subop = 8'd0;
+        if (opcode_sse_MOVAPS) o_sse_subop = 8'd0;
+        else if (opcode_sse_MOVUPS) o_sse_subop = 8'd1;
+        else if (opcode_sse_MOVSS) o_sse_subop = 8'd2;
+        else if (opcode_sse_MOVLPS) o_sse_subop = 8'd3;
+        else if (opcode_sse_MOVHPS) o_sse_subop = 8'd4;
+        else if (opcode_sse_MOVHLPS) o_sse_subop = 8'd5;
+        else if (opcode_sse_MOVLHPS) o_sse_subop = 8'd6;
+        else if (opcode_sse_MOVNTPS) o_sse_subop = 8'd7;
+        else if (opcode_sse_MOVMSKPS) o_sse_subop = 8'd8;
+        else if (opcode_sse_ADDPS) o_sse_subop = 8'd9;
+        else if (opcode_sse_ADDSS) o_sse_subop = 8'd10;
+        else if (opcode_sse_SUBPS) o_sse_subop = 8'd11;
+        else if (opcode_sse_SUBSS) o_sse_subop = 8'd12;
+        else if (opcode_sse_MULPS) o_sse_subop = 8'd13;
+        else if (opcode_sse_MULSS) o_sse_subop = 8'd14;
+        else if (opcode_sse_DIVPS) o_sse_subop = 8'd15;
+        else if (opcode_sse_DIVSS) o_sse_subop = 8'd16;
+        else if (opcode_sse_SQRTPS) o_sse_subop = 8'd17;
+        else if (opcode_sse_SQRTSS) o_sse_subop = 8'd18;
+        else if (opcode_sse_RCPPS) o_sse_subop = 8'd19;
+        else if (opcode_sse_RCPSS) o_sse_subop = 8'd20;
+        else if (opcode_sse_RSQRTPS) o_sse_subop = 8'd21;
+        else if (opcode_sse_RSQRTSS) o_sse_subop = 8'd22;
+        else if (opcode_sse_MAXPS) o_sse_subop = 8'd23;
+        else if (opcode_sse_MAXSS) o_sse_subop = 8'd24;
+        else if (opcode_sse_MINPS) o_sse_subop = 8'd25;
+        else if (opcode_sse_MINSS) o_sse_subop = 8'd26;
+        else if (opcode_sse_CMPPS) o_sse_subop = 8'd27;
+        else if (opcode_sse_CMPSS) o_sse_subop = 8'd28;
+        else if (opcode_sse_COMISS) o_sse_subop = 8'd29;
+        else if (opcode_sse_UCOMISS) o_sse_subop = 8'd30;
+        else if (opcode_sse_ANDPS) o_sse_subop = 8'd31;
+        else if (opcode_sse_ANDNPS) o_sse_subop = 8'd32;
+        else if (opcode_sse_ORPS) o_sse_subop = 8'd33;
+        else if (opcode_sse_XORPS) o_sse_subop = 8'd34;
+        else if (opcode_sse_UNPCKLPS) o_sse_subop = 8'd35;
+        else if (opcode_sse_UNPCKHPS) o_sse_subop = 8'd36;
+        else if (opcode_sse_SHUFPS) o_sse_subop = 8'd37;
+        else if (opcode_sse_CVTPI2PS) o_sse_subop = 8'd38;
+        else if (opcode_sse_CVTSI2SS) o_sse_subop = 8'd39;
+        else if (opcode_sse_CVTTPS2PI) o_sse_subop = 8'd40;
+        else if (opcode_sse_CVTTSS2SI) o_sse_subop = 8'd41;
+        else if (opcode_sse_CVTPS2PI) o_sse_subop = 8'd42;
+        else if (opcode_sse_CVTSS2SI) o_sse_subop = 8'd43;
+        else if (opcode_sse_PAVGB) o_sse_subop = 8'd44;
+        else if (opcode_sse_PAVGW) o_sse_subop = 8'd45;
+        else if (opcode_sse_PEXTRW) o_sse_subop = 8'd46;
+        else if (opcode_sse_PINSRW) o_sse_subop = 8'd47;
+        else if (opcode_sse_PMINUB) o_sse_subop = 8'd48;
+        else if (opcode_sse_PMINSW) o_sse_subop = 8'd49;
+        else if (opcode_sse_PMAXUB) o_sse_subop = 8'd50;
+        else if (opcode_sse_PMAXSW) o_sse_subop = 8'd51;
+        else if (opcode_sse_PMOVMSKB) o_sse_subop = 8'd52;
+        else if (opcode_sse_PMULHUW) o_sse_subop = 8'd53;
+        else if (opcode_sse_PSADBW) o_sse_subop = 8'd54;
+        else if (opcode_sse_MASKMOVQ) o_sse_subop = 8'd55;
+        else if (opcode_sse_PSHUFW) o_sse_subop = 8'd56;
+        else if (opcode_sse_MOVNTQ) o_sse_subop = 8'd57;
+        else if (opcode_sse_SFENCE) o_sse_subop = 8'd58;
+        else if (opcode_sse_LDMXCSR) o_sse_subop = 8'd59;
+        else if (opcode_sse_STMXCSR) o_sse_subop = 8'd60;
+        else if (opcode_sse_PREFETCHNTA) o_sse_subop = 8'd61;
+        else if (opcode_sse_PREFETCHT0) o_sse_subop = 8'd62;
+        else if (opcode_sse_PREFETCHT1) o_sse_subop = 8'd63;
+        else if (opcode_sse_PREFETCHT2) o_sse_subop = 8'd64;
+    end
+
+    assign o_sse_mem_store = (opcode_byte1 == 8'h29) | (opcode_byte1 == 8'h11) |
+                             (opcode_byte1 == 8'h13) | (opcode_byte1 == 8'h17) |
+                             (opcode_byte1 == 8'h2B) | (opcode_byte1 == 8'hE7) |
+                             (opcode_byte1 == 8'hF7) |
+                             ((opcode_byte1 == 8'hAE) & opcode_modrm_reg3);
 
 endmodule

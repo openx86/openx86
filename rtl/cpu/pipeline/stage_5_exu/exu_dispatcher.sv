@@ -55,7 +55,7 @@ module exu_dispatcher (
     output logic         o_divide_error
 );
 
-    localparam int LP_NUM_ENTRIES = 48;
+    localparam int LP_NUM_ENTRIES = 51;
 
     exu_result_t add_r;
     exu_result_t sub_r;
@@ -105,6 +105,9 @@ module exu_dispatcher (
     exu_result_t string_r;
     exu_result_t flag_ctrl_r;
     exu_result_t misc_r;
+    exu_result_t nor_r;
+    exu_result_t cmov_r;
+    exu_result_t movbe_r;
 
     logic [31: 0] mul_hi_r;
     logic [31: 0] imul_hi_r;
@@ -598,6 +601,32 @@ module exu_dispatcher (
         .o_result    (misc_r)
     );
 
+    exu_nor u_nor (
+        .i_src1_data (i_src1_data),
+        .i_src2_data (i_src2_data),
+        .i_immediate (i_immediate),
+        .i_has_imm   (i_has_imm),
+        .o_result    (nor_r)
+    );
+
+    exu_cmov u_cmov (
+        .i_src1_data (i_src1_data),
+        .i_src2_data (i_src2_data),
+        .i_tttn      (i_tttn),
+        .i_cf        (i_cf),
+        .i_pf        (i_pf),
+        .i_zf        (i_zf),
+        .i_sf        (i_sf),
+        .i_of        (i_of),
+        .o_result    (cmov_r)
+    );
+
+    exu_movbe u_movbe (
+        .i_src1_data (i_src1_data),
+        .i_mem_size  (i_mem_size),
+        .o_result    (movbe_r)
+    );
+
     function automatic exu_dispatch_out_t pack_carry_rotate(input exu_result_t data);
         logic [ 4: 0] masked_count;
         logic [ 4: 0] rotate_count;
@@ -671,6 +700,9 @@ module exu_dispatcher (
     assign entries[45] = pack_mem_gpr(string_r);
     assign entries[46] = pack_flags_only(flag_ctrl_r);
     assign entries[47] = pack_gpr_only(misc_r);
+    assign entries[48] = pack_gpr_flags(nor_r);
+    assign entries[49] = pack_gpr_only(cmov_r);
+    assign entries[50] = pack_gpr_only(movbe_r);
 
     assign branch_entry.data.result           = branch_target;
     assign branch_entry.data.cf               = 1'b0;
@@ -759,6 +791,9 @@ module exu_dispatcher (
                 if (i_immediate[ 7: 0] == `MISC_SUB_BSWAP) select_idx = 6'd35;
                 else select_idx = 6'd47;
             end
+            `UOP_NOR:     select_idx = 6'd48;
+            `UOP_CMOV:    select_idx = 6'd49;
+            `UOP_MOVBE:   select_idx = 6'd50;
             `UOP_XCHG:    select_idx = 6'd63;
             default:      select_idx = 6'd63;
         endcase
@@ -797,9 +832,14 @@ module exu_dispatcher (
     assign o_handled = i_valid & (
         exu_opcode_dispatched(i_uop_opcode) |
         misc_simple |
-        (i_uop_opcode == `UOP_XCHG)
+        (i_uop_opcode == `UOP_XCHG) |
+        (i_uop_opcode == `UOP_NOR) |
+        (i_uop_opcode == `UOP_CMOV) |
+        (i_uop_opcode == `UOP_MOVBE)
     ) & ~((i_uop_opcode == `UOP_MOV) & i_mem_access)
       & ~(((i_uop_opcode == `UOP_MOVZX) | (i_uop_opcode == `UOP_MOVSX)) & i_mem_access)
-      & ~((i_uop_opcode == `UOP_BRANCH) & i_mem_access);
+      & ~((i_uop_opcode == `UOP_BRANCH) & i_mem_access)
+      & ~((i_uop_opcode == `UOP_MOVBE) & i_mem_access)
+      & ~((i_uop_opcode == `UOP_CMOV) & i_mem_access);
 
 endmodule
