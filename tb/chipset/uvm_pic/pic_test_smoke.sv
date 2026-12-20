@@ -29,15 +29,14 @@ class pic_smoke_test extends pic_test_base;
 
         phase.raise_objection(this);
         env.reset();
-        @(negedge vif.rst_n);
-        @(posedge vif.rst_n);
+        wait (vif.rst_n === 1'b1);
         repeat (10) @(posedge vif.clk);
 
         // T1: ICW1 (command port) -> ICW2 -> ICW4 -> READY
         `uvm_info("TEST", "T1: ICW init sequence (single, ICW4)", UVM_LOW)
         wseq = write_byte_seq::type_id::create("wseq");
         wseq.waddr = 16'h0000;  // command port
-        wseq.wdata = 8'b00010001;  // ICW1: ICW4=1, SNGL=1, edge
+        wseq.wdata = 8'b00010011;  // ICW1: ICW4=1, SNGL=1, edge
         wseq.start(env.agt.sqr);
 
         wseq.waddr = 16'h0001;  // data port (now ICW2)
@@ -45,7 +44,7 @@ class pic_smoke_test extends pic_test_base;
         wseq.start(env.agt.sqr);
 
         wseq.waddr = 16'h0001;  // data port (now ICW4)
-        wseq.wdata = 8'b00000011;  // 8086 mode, AEOI=0
+        wseq.wdata = 8'b00000001;  // 8086 mode, AEOI=0
         wseq.start(env.agt.sqr);
 
         // Now in ST_READY

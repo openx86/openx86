@@ -100,12 +100,12 @@ function automatic logic exu_opcode_dispatched(input logic [ 5: 0] opcode);
 endfunction
 
 function automatic logic compute_condition (
-    input logic [ 3: 0] tttn_val,
-    input logic         of_val,
-    input logic         cf_val,
-    input logic         zf_val,
-    input logic         sf_val,
-    input logic         pf_val
+    input  logic [ 3: 0] tttn_val,
+    input  logic         of_val,
+    input  logic         cf_val,
+    input  logic         zf_val,
+    input  logic         sf_val,
+    input  logic         pf_val
 );
     case (tttn_val)
         4'h0: compute_condition = of_val;
@@ -135,37 +135,69 @@ endfunction
 // Pack arith/logic status flags into architected EFLAGS bit positions.
 // Preserves TF/IF/DF/IOPL/NT/RF/VM from base (ALU ops must not clear IF).
 function automatic logic [31: 0] pack_eflags_status (
-    input logic [31: 0] base,
-    input logic         cf_val,
-    input logic         pf_val,
-    input logic         af_val,
-    input logic         zf_val,
-    input logic         sf_val,
-    input logic         of_val
+    input  logic [31: 0] base,
+    input  logic         cf_val,
+    input  logic         pf_val,
+    input  logic         af_val,
+    input  logic         zf_val,
+    input  logic         sf_val,
+    input  logic         of_val
 );
     logic [31: 0] r;
-    r        = base;
-    r[0]     = cf_val;
-    r[1]     = 1'b1; // reserved, always 1
-    r[2]     = pf_val;
-    r[4]     = af_val;
-    r[6]     = zf_val;
-    r[7]     = sf_val;
-    r[11]    = of_val;
+    r     = base;
+    r[0]  = cf_val;
+    r[1]  = 1'b1; // reserved, always 1
+    r[2]  = pf_val;
+    r[4]  = af_val;
+    r[6]  = zf_val;
+    r[7]  = sf_val;
+    r[11] = of_val;
     return r;
+endfunction
+
+// The five-bit x86 count is reduced modulo the carry-inclusive width.
+function automatic logic [ 4: 0] carry_rotate_count (
+    input  logic [ 4: 0] count,
+    input  logic [ 1: 0] size
+);
+    unique case (size)
+        2'b00:   return count % 5'd9;
+        2'b01:   return count % 5'd17;
+        default: return count;
+    endcase
+endfunction
+
+function automatic exu_result_t rotate_through_carry (
+    input  logic [31: 0] operand,
+    input  logic [ 4: 0] count,
+    input  logic [ 1: 0] size,
+    input  logic         carry_in,
+    input  logic         rotate_right
+);
+    logic [ 5: 0] operand_width;
+    logic [ 5: 0] wrap_count;
+    logic [31: 0] operand_mask;
+    logic [32: 0] carry_ring;
+    logic [32: 0] rotated_ring;
+    exu_result_t  result;
+
+    operand_width = (size == 2'b00) ? 6'd8 : (size == 2'b01) ? 6'd16 : 6'd32;
+    operand_mask  = (size == 2'b00) ? 32'h0000_00FF : (size == 2'b01) ? 32'h0000_FFFF : 32'hFFFF_FFFF;
+    wrap_count    = operand_width + 6'd1 - {1'b0, count};
+    carry_ring    = {1'b0, operand & operand_mask} | ({32'h0, carry_in} << operand_width);
+    rotated_ring  = rotate_right ? (carry_ring >> count) | (carry_ring << wrap_count) :
+                                   (carry_ring << count) | (carry_ring >> wrap_count);
+    result        = '0;
+    result.result = (operand & ~operand_mask) | (rotated_ring[31: 0] & operand_mask);
+    result.cf     = rotated_ring[operand_width];
+    result.of     = rotated_ring[operand_width - 6'd1] ^
+                    (rotate_right ? rotated_ring[operand_width - 6'd2] : result.cf);
+    return result;
 endfunction
 
 // Parity flag: even parity of low 8 bits
 function automatic logic compute_pf (input logic [31: 0] data);
-    logic [ 7: 0] byte_val;
-    logic [ 3: 0] nibble0;
-    logic [ 3: 0] nibble1;
-    logic         parity;
-    byte_val = data[ 7: 0];
-    nibble0 = ^byte_val[ 3: 0];
-    nibble1 = ^byte_val[ 7: 4];
-    parity = ~(nibble0 ^ nibble1);
-    return parity;
+    return ~^data[ 7: 0];
 endfunction
 
 // Zero flag
@@ -180,8 +212,8 @@ endfunction
 
 // Auxiliary carry flag (for BCD arithmetic)
 function automatic logic compute_af (input logic [31: 0] src1,
-                                     input logic [31: 0] src2,
-                                     input logic         is_sub);
+                                     input  logic [31: 0] src2,
+                                     input  logic         is_sub);
     logic [ 3: 0] low_src1;
     logic [ 3: 0] low_src2;
     logic [ 4: 0] low_result;
@@ -216,9 +248,9 @@ function automatic logic compute_of_add (input logic [31: 0] src1,
     logic         src2_sign;
     logic [31: 0] result;
     logic         result_sign;
-    src1_sign = src1[31];
-    src2_sign = src2[31];
-    result = src1 + src2;
+    src1_sign   = src1[31];
+    src2_sign   = src2[31];
+    result      = src1 + src2;
     result_sign = result[31];
     return (~src1_sign & ~src2_sign & result_sign) | (src1_sign & src2_sign & ~result_sign);
 endfunction
@@ -230,57 +262,57 @@ function automatic logic compute_of_sub (input logic [31: 0] src1,
     logic         src2_sign;
     logic [31: 0] result;
     logic         result_sign;
-    src1_sign = src1[31];
-    src2_sign = src2[31];
-    result = src1 - src2;
+    src1_sign   = src1[31];
+    src2_sign   = src2[31];
+    result      = src1 - src2;
     result_sign = result[31];
     return (~src1_sign & src2_sign & result_sign) | (src1_sign & ~src2_sign & ~result_sign);
 endfunction
 
 // Carry flag for addition with carry
 function automatic logic compute_cf_adc (input logic [31: 0] src1,
-                                         input logic [31: 0] src2,
-                                         input logic         cf_in);
+                                         input  logic [31: 0] src2,
+                                         input  logic         cf_in);
     logic [32: 0] result;
-    result = src1 + src2 + cf_in;
+    result = src1 + src2 + {32'h0, cf_in};
     return result[32];
 endfunction
 
 // Overflow flag for addition with carry
 function automatic logic compute_of_adc (input logic [31: 0] src1,
-                                         input logic [31: 0] src2,
-                                         input logic         cf_in);
+                                         input  logic [31: 0] src2,
+                                         input  logic         cf_in);
     logic         src1_sign;
     logic         src2_sign;
     logic [31: 0] result;
     logic         result_sign;
-    src1_sign = src1[31];
-    src2_sign = src2[31];
-    result = src1 + src2 + cf_in;
+    src1_sign   = src1[31];
+    src2_sign   = src2[31];
+    result      = src1 + src2 + {31'h0, cf_in};
     result_sign = result[31];
     return (~src1_sign & ~src2_sign & result_sign) | (src1_sign & src2_sign & ~result_sign);
 endfunction
 
 // Carry flag for subtraction with borrow
 function automatic logic compute_cf_sbb (input logic [31: 0] src1,
-                                         input logic [31: 0] src2,
-                                         input logic         cf_in);
+                                         input  logic [31: 0] src2,
+                                         input  logic         cf_in);
     logic [32: 0] result;
-    result = src1 - src2 - cf_in;
+    result = src1 - src2 - {32'h0, cf_in};
     return result[32];
 endfunction
 
 // Overflow flag for subtraction with borrow
 function automatic logic compute_of_sbb (input logic [31: 0] src1,
-                                         input logic [31: 0] src2,
-                                         input logic         cf_in);
+                                         input  logic [31: 0] src2,
+                                         input  logic         cf_in);
     logic         src1_sign;
     logic         src2_sign;
     logic [31: 0] result;
     logic         result_sign;
-    src1_sign = src1[31];
-    src2_sign = src2[31];
-    result = src1 - src2 - cf_in;
+    src1_sign   = src1[31];
+    src2_sign   = src2[31];
+    result      = src1 - src2 - {31'h0, cf_in};
     result_sign = result[31];
     return (~src1_sign & src2_sign & result_sign) | (src1_sign & ~src2_sign & ~result_sign);
 endfunction
@@ -290,8 +322,8 @@ function automatic logic compute_of_inc (input logic [31: 0] src1);
     logic         src1_sign;
     logic [31: 0] result;
     logic         result_sign;
-    src1_sign = src1[31];
-    result = src1 + 32'd1;
+    src1_sign   = src1[31];
+    result      = src1 + 32'd1;
     result_sign = result[31];
     return src1_sign & ~result_sign;
 endfunction
@@ -301,8 +333,8 @@ function automatic logic compute_of_dec (input logic [31: 0] src1);
     logic         src1_sign;
     logic [31: 0] result;
     logic         result_sign;
-    src1_sign = src1[31];
-    result = src1 - 32'd1;
+    src1_sign   = src1[31];
+    result      = src1 - 32'd1;
     result_sign = result[31];
     return ~src1_sign & result_sign;
 endfunction

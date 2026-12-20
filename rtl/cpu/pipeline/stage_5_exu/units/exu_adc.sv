@@ -35,10 +35,10 @@ module exu_adc (
     logic [31: 0] result;
     logic [32: 0] add_result;
 
-    assign operand1 = i_src1_data;
-    assign operand2 = i_has_imm ? i_immediate : i_src2_data;
-    assign add_result = operand1 + operand2 + i_cf;
-    assign result = add_result[31: 0];
+    assign operand1   = i_src1_data;
+    assign operand2   = i_has_imm ? i_immediate : i_src2_data;
+    assign add_result = operand1 + operand2 + {32'h0, i_cf};
+    assign result     = add_result[31: 0];
 
     assign o_result.result           = result;
     assign o_result.cf               = add_result[32];

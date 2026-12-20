@@ -83,3 +83,5 @@ artifacts/
 !rtl/**/*.img
 bios.bin
 
+# Python bytecode
+__pycache__/

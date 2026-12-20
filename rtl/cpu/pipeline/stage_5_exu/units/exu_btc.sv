@@ -29,17 +29,12 @@ module exu_btc (
     output exu_result_t   o_result
 );
 
-    logic [31: 0] operand;
-    logic [31: 0] result;
     logic [ 4: 0] bit_index;
 
-    assign operand = i_src1_data;
-    assign bit_index = i_has_imm ? i_immediate[4: 0] : i_src2_data[4: 0];
-    assign result = operand;
-    assign result[bit_index] = ~operand[bit_index];
+    assign bit_index = i_has_imm ? i_immediate[ 4: 0] : i_src2_data[ 4: 0];
 
-    assign o_result.result           = result;
-    assign o_result.cf               = operand[bit_index];
+    assign o_result.result           = i_src1_data ^ (32'b1 << bit_index);
+    assign o_result.cf               = i_src1_data[bit_index];
     assign o_result.pf               = 1'b0;
     assign o_result.af               = 1'b0;
     assign o_result.zf               = 1'b0;

@@ -47,8 +47,8 @@ module ide_controller #(
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     // ============================================================
@@ -70,6 +70,7 @@ module ide_controller #(
     logic [ 7: 0] lba_lo, lba_mid, lba_hi;
     logic [ 7: 0] drv_head;
     logic [ 7: 0] status_r;
+    logic [ 7: 0] error_r;
     logic         identify_active;
     logic [ 8: 0] identify_words;
 
@@ -86,7 +87,7 @@ module ide_controller #(
     logic         wr_data_d;
     logic         rd_data_d;
     logic [ 4: 0] rd_advance_cool_r;
-    logic [ 7: 0] sectors_left;
+    logic [ 8: 0] sectors_left;
 
     // ============================================================
     // disk backend interface
@@ -103,23 +104,31 @@ module ide_controller #(
     localparam logic [ 7: 0] LP_ST_RDY = 8'h40;
     localparam logic [ 7: 0] LP_ST_DRQ  = 8'h08;
     localparam logic [ 7: 0] LP_ST_BSY  = 8'h80;
+    localparam logic [ 7: 0] LP_ST_ERR  = 8'h01;
+    localparam logic [ 7: 0] LP_ERR_IDNF = 8'h10;
 
     localparam int LP_DISK_BYTES = P_SECTOR_BYTES * P_SECTOR_COUNT;
 
     logic         async_on;
     logic [31: 0] mem_bytes;
     logic [31: 0] byte_addr;
+    logic [27: 0] command_lba;
+    logic [ 8: 0] command_count;
+    logic         command_in_range;
 
-    assign async_on = P_USE_SDIO_DISK;
-    assign mem_bytes = P_SECTOR_BYTES * P_SECTOR_COUNT;
-    assign byte_addr = mem_off * 32'(P_SECTOR_BYTES) + { 23'h0, buf_ptr };
-    assign disk_raddr = byte_addr;
-    assign disk_waddr = byte_addr;
-    assign disk_we    = wr && (i_addr == 16'h01F0) && (state == ST_WRITE_DRQ);
-    assign disk_we_hi = disk_we;
-    assign disk_wdata = i_wdata[7: 0];
-    assign disk_wdata_hi = i_wdata[15: 8];
-    assign disk_sector_req = async_on && (state == ST_WAIT_SECTOR);
+    assign async_on         = P_USE_SDIO_DISK;
+    assign mem_bytes        = P_SECTOR_BYTES * P_SECTOR_COUNT;
+    assign byte_addr        = mem_off * 32'(P_SECTOR_BYTES) + { 23'h0, buf_ptr };
+    assign disk_raddr       = byte_addr;
+    assign disk_waddr       = byte_addr;
+    assign disk_we          = wr && (i_addr == 16'h01F0) && (state == ST_WRITE_DRQ);
+    assign disk_we_hi       = disk_we;
+    assign disk_wdata       = i_wdata[ 7: 0];
+    assign disk_wdata_hi    = i_wdata[15: 8];
+    assign disk_sector_req  = async_on && (state == ST_WAIT_SECTOR);
+    assign command_lba      = {drv_head[ 3: 0], lba_hi, lba_mid, lba_lo};
+    assign command_count    = sector_cnt == 8'd0 ? 9'd256 : {1'b0, sector_cnt};
+    assign command_in_range = ({1'b0, command_lba} + 29'(command_count)) <= 29'(P_SECTOR_COUNT);
 
     logic wr;
     logic rd;
@@ -131,48 +140,49 @@ module ide_controller #(
     // disk backend: BRAM image or SDIO sector buffer
     // ============================================================
     sdcard_controller #(
-        .P_BYTE_DEPTH    ( LP_DISK_BYTES ),
-        .P_USE_SDIO_DISK ( P_USE_SDIO_DISK )
+        .P_BYTE_DEPTH    (LP_DISK_BYTES),
+        .P_USE_SDIO_DISK (P_USE_SDIO_DISK)
     ) u_disk (
-        .i_disk_raddr         ( disk_raddr ),
-        .o_disk_rdata         ( disk_rdata ),
-        .o_disk_rdata_next    ( disk_rdata_next ),
-        .i_disk_waddr         ( disk_waddr ),
-        .i_disk_wdata         ( disk_wdata ),
-        .i_disk_wdata_hi      ( disk_wdata_hi ),
-        .i_disk_we            ( disk_we ),
-        .i_disk_we_hi         ( disk_we_hi ),
-        .i_disk_sector_req    ( disk_sector_req ),
-        .o_disk_sector_ready  ( disk_sector_ready ),
-        .o_sdcard_controller_phy_clk     ( o_sdio_clk ),
-        .o_sdcard_controller_phy_cmd_out   ( o_sdio_cmd_out ),
-        .o_sdcard_controller_phy_cmd_oe    ( o_sdio_cmd_oe ),
-        .i_sdcard_controller_phy_cmd_in    ( i_sdio_cmd_in ),
-        .o_sdcard_controller_phy_dat_out   ( o_sdio_dat_out ),
-        .o_sdcard_controller_phy_dat_oe    ( o_sdio_dat_oe ),
-        .i_sdcard_controller_phy_dat_in    ( i_sdio_dat_in ),
-        .clk                ( clk ),
-        .rst_n              ( rst_n )
+        .i_disk_raddr                    (disk_raddr),
+        .o_disk_rdata                    (disk_rdata),
+        .o_disk_rdata_next               (disk_rdata_next),
+        .i_disk_waddr                    (disk_waddr),
+        .i_disk_wdata                    (disk_wdata),
+        .i_disk_wdata_hi                 (disk_wdata_hi),
+        .i_disk_we                       (disk_we),
+        .i_disk_we_hi                    (disk_we_hi),
+        .i_disk_sector_req               (disk_sector_req),
+        .o_disk_sector_ready             (disk_sector_ready),
+        .o_sdcard_controller_phy_clk     (o_sdio_clk),
+        .o_sdcard_controller_phy_cmd_out (o_sdio_cmd_out),
+        .o_sdcard_controller_phy_cmd_oe  (o_sdio_cmd_oe),
+        .i_sdcard_controller_phy_cmd_in  (i_sdio_cmd_in),
+        .o_sdcard_controller_phy_dat_out (o_sdio_dat_out),
+        .o_sdcard_controller_phy_dat_oe  (o_sdio_dat_oe),
+        .i_sdcard_controller_phy_dat_in  (i_sdio_dat_in),
+        .clk                             (clk),
+        .rst_n                           (rst_n)
     );
 
     // 寄存器与 ATA 状态：写口更新 LBA/命令；读数据口时推进缓冲指针；SDIO 等待扇区就绪
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state      <= ST_IDLE;
-            sector_cnt <= 8'h01;
-            lba_lo     <= '0;
-            lba_mid    <= '0;
-            lba_hi     <= '0;
-            drv_head   <= 8'hE0;
-            status_r   <= LP_ST_RDY;
-            buf_ptr    <= '0;
-            mem_off    <= '0;
-            rd_data_d  <= 1'b0;
+            state             <= ST_IDLE;
+            sector_cnt        <= 8'h01;
+            lba_lo            <= '0;
+            lba_mid           <= '0;
+            lba_hi            <= '0;
+            drv_head          <= 8'hE0;
+            status_r          <= LP_ST_RDY;
+            error_r           <= 8'h00;
+            buf_ptr           <= '0;
+            mem_off           <= '0;
+            rd_data_d         <= 1'b0;
             rd_advance_cool_r <= 5'd0;
-            wr_data_d  <= 1'b0;
-            sectors_left <= 8'h0;
-            identify_active <= 1'b0;
-            identify_words  <= '0;
+            wr_data_d         <= 1'b0;
+            sectors_left      <= 9'd0;
+            identify_active   <= 1'b0;
+            identify_words    <= '0;
         end else begin
             if (async_on && (state == ST_WAIT_SECTOR) && disk_sector_ready) begin
                 state    <= ST_DRQ;
@@ -180,39 +190,44 @@ module ide_controller #(
                 status_r <= LP_ST_DRQ | LP_ST_RDY;
             end else if (wr) begin
                 unique case (i_addr)
-                    16'h01F2: sector_cnt <= i_wdata[7: 0];
-                    16'h01F3: lba_lo  <= i_wdata[7: 0];
-                    16'h01F4: lba_mid <= i_wdata[7: 0];
-                    16'h01F5: lba_hi  <= i_wdata[7: 0];
-                    16'h01F6: drv_head <= i_wdata[7: 0];
+                    16'h01F2: sector_cnt <= i_wdata[ 7: 0];
+                    16'h01F3: lba_lo  <= i_wdata[ 7: 0];
+                    16'h01F4: lba_mid <= i_wdata[ 7: 0];
+                    16'h01F5: lba_hi  <= i_wdata[ 7: 0];
+                    16'h01F6: drv_head <= i_wdata[ 7: 0];
                     16'h01F7: begin
-                        if (i_wdata[7: 0] == 8'h20) begin
-                            mem_off      <= {8'b0, lba_hi, lba_mid, lba_lo};
-                            buf_ptr      <= '0;
-                            sectors_left <= sector_cnt;
+                        if (i_wdata[ 7: 0] == 8'h20 || i_wdata[ 7: 0] == 8'h30) begin
+                            buf_ptr         <= '0;
                             identify_active <= 1'b0;
-                            if (async_on) begin
-                                state    <= ST_WAIT_SECTOR;
-                                status_r <= LP_ST_BSY;
+                            if (!command_in_range) begin
+                                state        <= ST_IDLE;
+                                status_r     <= LP_ST_RDY | LP_ST_ERR;
+                                error_r      <= LP_ERR_IDNF;
+                                sectors_left <= 9'd0;
                             end else begin
-                                state    <= ST_DRQ;
-                                status_r <= LP_ST_DRQ | LP_ST_RDY;
+                                mem_off      <= {4'b0, command_lba};
+                                sectors_left <= command_count;
+                                error_r      <= 8'h00;
+                                if (i_wdata[ 7: 0] == 8'h30) begin
+                                    state    <= ST_WRITE_DRQ;
+                                    status_r <= LP_ST_DRQ | LP_ST_RDY;
+                                end else if (async_on) begin
+                                    state    <= ST_WAIT_SECTOR;
+                                    status_r <= LP_ST_BSY;
+                                end else begin
+                                    state    <= ST_DRQ;
+                                    status_r <= LP_ST_DRQ | LP_ST_RDY;
+                                end
                             end
-                        end else if (i_wdata[7: 0] == 8'h30) begin
-                            mem_off      <= {8'b0, lba_hi, lba_mid, lba_lo};
-                            buf_ptr      <= '0;
-                            sectors_left <= sector_cnt;
-                            identify_active <= 1'b0;
-                            state        <= ST_WRITE_DRQ;
-                            status_r     <= LP_ST_DRQ | LP_ST_RDY;
-                        end else if (i_wdata[7: 0] == 8'hEC) begin
+                        end else if (i_wdata[ 7: 0] == 8'hEC) begin
                             // IDENTIFY DEVICE — 256 words of canned geometry
                             buf_ptr         <= '0;
                             identify_words  <= '0;
                             identify_active <= 1'b1;
-                            sectors_left    <= 8'h01;
+                            sectors_left    <= 9'd1;
                             state           <= ST_DRQ;
                             status_r        <= LP_ST_DRQ | LP_ST_RDY;
+                            error_r         <= 8'h00;
                         end
                     end
                     16'h03F6: ;
@@ -238,12 +253,12 @@ module ide_controller #(
                     end else
                         identify_words <= identify_words + 9'd1;
                 end else if (buf_ptr >= (9'(P_SECTOR_BYTES) - 9'd2)) begin
-                    if (sectors_left <= 8'd1) begin
+                    if (sectors_left <= 9'd1) begin
                         state    <= ST_IDLE;
                         status_r <= LP_ST_RDY;
                         buf_ptr  <= '0;
                     end else begin
-                        sectors_left <= sectors_left - 8'd1;
+                        sectors_left <= sectors_left - 9'd1;
                         mem_off      <= mem_off + 32'd1;
                         buf_ptr      <= '0;
                         if (async_on) begin
@@ -260,12 +275,12 @@ module ide_controller #(
 
             if (wr_data_d && !(wr && (i_addr == 16'h01F0) && (state == ST_WRITE_DRQ))) begin
                 if (buf_ptr >= (9'(P_SECTOR_BYTES) - 9'd2)) begin
-                    if (sectors_left <= 8'd1) begin
+                    if (sectors_left <= 9'd1) begin
                         state    <= ST_IDLE;
                         status_r <= LP_ST_RDY;
                         buf_ptr  <= '0;
                     end else begin
-                        sectors_left <= sectors_left - 8'd1;
+                        sectors_left <= sectors_left - 9'd1;
                         mem_off      <= mem_off + 32'd1;
                         buf_ptr      <= '0;
                         state        <= ST_WRITE_DRQ;
@@ -314,7 +329,7 @@ module ide_controller #(
                     end else
                         o_rdata = 16'h0000;
                 end
-                16'h01F1: o_rdata = {8'hFF, 8'h00}; // 错误（当前模型恒 0）
+                16'h01F1: o_rdata = {8'hFF, error_r};
                 16'h01F2: o_rdata = {8'hFF, sector_cnt};
                 16'h01F3: o_rdata = {8'hFF, lba_lo};
                 16'h01F4: o_rdata = {8'hFF, lba_mid};

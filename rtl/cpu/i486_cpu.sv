@@ -39,8 +39,8 @@ module i486_cpu (
     input  logic         i_nmi,
     output logic         o_ferr_n,
 
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     logic        mmu_valid;
@@ -87,7 +87,6 @@ module i486_cpu (
     logic [ 1: 0] cache_mem_size;
 
     logic        biu_bus_valid;
-    logic        biu_bus_ready;
     logic        biu_bus_write_enable;
     logic        biu_bus_io_access;
     logic [ 1: 0] biu_bus_size;
@@ -111,29 +110,29 @@ module i486_cpu (
     logic        wbinvd_cmd;
 
     i486_cpu_core cpu_core_0 (
-        .o_mmu_valid        (mmu_valid),
-        .i_mmu_ready        (mmu_ready),
-        .o_mmu_address      (mmu_address),
-        .i_mmu_data_read    (mmu_data_read),
-        .o_code_valid       (cache_code_valid),
-        .i_code_ready       (cache_code_ready),
-        .o_code_address     (cache_code_address),
-        .i_code_data_read   (cache_code_data),
-        .o_data_valid       (cache_data_valid),
-        .i_data_ready       (cache_data_ready),
-        .o_data_write_enable(cache_data_write_enable),
-        .o_data_io_access   (cache_data_io_access),
-        .o_data_size        (cache_data_size),
-        .o_data_address     (cache_data_address),
-        .i_data_data_read   (cache_data_rdata),
-        .o_data_data_write  (cache_data_wdata),
-        .i_intr             (i_intr),
-        .i_nmi              (i_nmi),
-        .o_ferr_n           (o_ferr_n),
-        .o_invalidate_cache (invalidate_cache),
-        .o_wbinvd           (wbinvd_cmd),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .o_mmu_valid         (mmu_valid),
+        .i_mmu_ready         (mmu_ready),
+        .o_mmu_address       (mmu_address),
+        .i_mmu_data_read     (mmu_data_read),
+        .o_code_valid        (cache_code_valid),
+        .i_code_ready        (cache_code_ready),
+        .o_code_address      (cache_code_address),
+        .i_code_data_read    (cache_code_data),
+        .o_data_valid        (cache_data_valid),
+        .i_data_ready        (cache_data_ready),
+        .o_data_write_enable (cache_data_write_enable),
+        .o_data_io_access    (cache_data_io_access),
+        .o_data_size         (cache_data_size),
+        .o_data_address      (cache_data_address),
+        .i_data_data_read    (cache_data_rdata),
+        .o_data_data_write   (cache_data_wdata),
+        .i_intr              (i_intr),
+        .i_nmi               (i_nmi),
+        .o_ferr_n            (o_ferr_n),
+        .o_invalidate_cache  (invalidate_cache),
+        .o_wbinvd            (wbinvd_cmd),
+        .clk                 (clk),
+        .rst_n               (rst_n)
     );
 
     i486_cache_unit u_cache (
@@ -179,37 +178,37 @@ module i486_cpu (
     assign burst_ready_for_biu = burst_req_ready &
                                  (burst_req_write |
                                   (burst_beat_addr == burst_req_address));
-    assign cache_mem_ready     = cache_mem_code ? code_ready : data_ready;
-    assign cache_mem_rdata     = cache_mem_code ? code_data_read : data_data_read;
+    assign cache_mem_ready = cache_mem_code ? code_ready : data_ready;
+    assign cache_mem_rdata = cache_mem_code ? code_data_read : data_data_read;
 
     bus_interface_unit biu_0 (
-        .i_mmu_valid        (mmu_valid),
-        .o_mmu_ready        (mmu_ready),
-        .i_mmu_address      (mmu_address),
-        .o_mmu_data_read    (mmu_data_read),
-        .i_code_valid       (code_valid),
-        .o_code_ready       (code_ready),
-        .i_code_address     (code_address),
-        .o_code_data_read   (code_data_read),
-        .i_data_valid       (data_valid),
-        .o_data_ready       (data_ready),
-        .i_data_write_enable(data_write_enable),
-        .i_data_io_access   (data_io_access),
-        .i_data_size        (data_mem_size),
-        .i_data_address     (data_address),
-        .o_data_data_read   (data_data_read),
-        .i_data_data_write  (data_data_write),
-        .o_bus_valid        (biu_bus_valid),
-        .i_bus_ready        (burst_ready_for_biu),
-        .i_bus_busy         (1'b0),
-        .o_bus_write_enable (biu_bus_write_enable),
-        .o_bus_io_access    (biu_bus_io_access),
-        .o_bus_size         (biu_bus_size),
-        .o_bus_address      (biu_bus_address),
-        .i_bus_data_read    (biu_bus_read_data),
-        .o_bus_data_write   (biu_bus_write_data),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .i_mmu_valid         (mmu_valid),
+        .o_mmu_ready         (mmu_ready),
+        .i_mmu_address       (mmu_address),
+        .o_mmu_data_read     (mmu_data_read),
+        .i_code_valid        (code_valid),
+        .o_code_ready        (code_ready),
+        .i_code_address      (code_address),
+        .o_code_data_read    (code_data_read),
+        .i_data_valid        (data_valid),
+        .o_data_ready        (data_ready),
+        .i_data_write_enable (data_write_enable),
+        .i_data_io_access    (data_io_access),
+        .i_data_size         (data_mem_size),
+        .i_data_address      (data_address),
+        .o_data_data_read    (data_data_read),
+        .i_data_data_write   (data_data_write),
+        .o_bus_valid         (biu_bus_valid),
+        .i_bus_ready         (burst_ready_for_biu),
+        .i_bus_busy          (1'b0),
+        .o_bus_write_enable  (biu_bus_write_enable),
+        .o_bus_io_access     (biu_bus_io_access),
+        .o_bus_size          (biu_bus_size),
+        .o_bus_address       (biu_bus_address),
+        .i_bus_data_read     (biu_bus_read_data),
+        .o_bus_data_write    (biu_bus_write_data),
+        .clk                 (clk),
+        .rst_n               (rst_n)
     );
 
     assign burst_req_valid   = biu_bus_valid;
@@ -222,31 +221,31 @@ module i486_cpu (
     assign burst_req_code    = code_valid;
 
     i486_burst_controller u_burst (
-        .i_req_valid   (burst_req_valid),
-        .o_req_ready   (burst_req_ready),
-        .i_req_write   (burst_req_write),
-        .i_req_io      (burst_req_io),
-        .i_req_code    (burst_req_code),
-        .i_req_size    (burst_req_size),
-        .i_req_address (burst_req_address),
-        .i_req_wdata   (burst_req_wdata),
-        .o_req_rdata      (burst_req_rdata),
-        .o_req_beat_addr  (burst_beat_addr),
-        .o_ads_n          (o_ads_n),
-        .o_address     (o_address),
-        .o_data_out    (o_data_out),
-        .o_data_oe     (o_data_oe),
-        .i_data_in     (i_data_in),
-        .o_be_n        (o_be_n),
-        .o_wr_n        (o_wr_n),
-        .o_dc_n        (o_dc_n),
-        .o_mio_n       (o_mio_n),
-        .o_blast_n     (o_blast_n),
-        .i_bready_n    (i_bready_n),
-        .i_hold        (i_hold),
-        .o_hlda        (o_hlda),
-        .clk           (clk),
-        .rst_n         (rst_n)
+        .i_req_valid     (burst_req_valid),
+        .o_req_ready     (burst_req_ready),
+        .i_req_write     (burst_req_write),
+        .i_req_io        (burst_req_io),
+        .i_req_code      (burst_req_code),
+        .i_req_size      (burst_req_size),
+        .i_req_address   (burst_req_address),
+        .i_req_wdata     (burst_req_wdata),
+        .o_req_rdata     (burst_req_rdata),
+        .o_req_beat_addr (burst_beat_addr),
+        .o_ads_n         (o_ads_n),
+        .o_address       (o_address),
+        .o_data_out      (o_data_out),
+        .o_data_oe       (o_data_oe),
+        .i_data_in       (i_data_in),
+        .o_be_n          (o_be_n),
+        .o_wr_n          (o_wr_n),
+        .o_dc_n          (o_dc_n),
+        .o_mio_n         (o_mio_n),
+        .o_blast_n       (o_blast_n),
+        .i_bready_n      (i_bready_n),
+        .i_hold          (i_hold),
+        .o_hlda          (o_hlda),
+        .clk             (clk),
+        .rst_n           (rst_n)
     );
 
 endmodule

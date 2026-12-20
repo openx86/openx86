@@ -464,11 +464,14 @@ typedef struct packed {
     logic        uop_has_disp;       // Has displacement operand
     logic        uop_agu_base;       // src1 is AGU base (else no base term)
     logic        uop_agu_index;      // src2 is AGU index (scaled by uop_sib_scale)
+    logic        uop_addr_32;        // Effective address size, independent of operand size
     logic        uop_mem_access;     // Memory access operation
     logic        uop_is_store;       // Store operation (1) vs load (0)
     logic [ 1: 0] uop_mem_size;      // 0=byte, 1=halfword, 2=dword
     logic        uop_rep;            // REP/REPE prefix present
     logic        uop_repne;          // REPNE prefix present
+    logic [15: 0] uop_seq;           // Instruction EIP low 16 (sticky fp tag, fix2 form)
+    logic [31: 0] uop_next_eip;      // Return address for control transfers
     logic        uop_valid;          // Micro-op valid flag
 } micro_op_t;
 
@@ -528,11 +531,14 @@ typedef struct packed {
 `define UOP_MMX        6'd52
 `define UOP_SSE        6'd53
 `define UOP_EMMS       6'd54
-// STRING kind in uop_immediate[3: 2] (mem_size in [1: 0])
-`define STRING_KIND_STOS 2'd0
-`define STRING_KIND_LODS 2'd1
-`define STRING_KIND_MOVS 2'd2
-`define STRING_KIND_CMPS 2'd3
+// STRING kind in uop_immediate[4: 2] (mem_size in [1: 0])
+`define STRING_KIND_STOS 3'd0
+`define STRING_KIND_LODS 3'd1
+`define STRING_KIND_MOVS 3'd2
+`define STRING_KIND_CMPS 3'd3
+`define STRING_KIND_SCAS 3'd4
+`define STRING_KIND_INS  3'd5
+`define STRING_KIND_OUTS 3'd6
 
 // MISC micro-op subcodes (carried in uop_immediate[7: 0])
 `define MISC_SUB_BSWAP    8'h01
@@ -587,6 +593,13 @@ typedef struct packed {
 `define MISC_SUB_LGS      8'h6B
 `define MISC_SUB_LSS      8'h6C
 `define MISC_SUB_STORE_SEG 8'h6D
+// Count and unconditional branch selectors in uop_immediate[2:0].
+`define UOP_BRANCH_ALWAYS 3'd1
+`define UOP_BRANCH_CXZ    3'd2
+`define UOP_BRANCH_LOOP   3'd3
+`define UOP_BRANCH_LOOPE  3'd4
+`define UOP_BRANCH_LOOPNE 3'd5
+
 // Stack / flag tags carried in uop_immediate[7:0] for PUSH/POP variants
 `define UOP_TAG_PUSHF     8'hFA
 `define UOP_TAG_POPF      8'hFB

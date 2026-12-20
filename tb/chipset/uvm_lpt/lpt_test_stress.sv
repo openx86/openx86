@@ -30,8 +30,7 @@ class lpt_stress_test extends lpt_test_base;
 
         phase.raise_objection(this);
         env.reset();
-        @(negedge vif.rst_n);
-        @(posedge vif.rst_n);
+        wait (vif.rst_n === 1'b1);
         repeat (10) @(posedge vif.clk);
 
         // 200 random bus cycles

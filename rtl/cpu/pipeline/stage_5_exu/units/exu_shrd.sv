@@ -37,15 +37,15 @@ module exu_shrd (
     logic [63: 0] shifted;
     logic [31: 0] result;
 
-    assign dest = i_src1_data;
-    assign src = i_src2_data;
-    assign shift_count = i_has_imm ? i_immediate[4: 0] : i_ecx[4: 0];
-    assign combined = {dest, src};
-    assign shifted = combined >> shift_count;
-    assign result = shifted[31: 0];
+    assign dest        = i_src1_data;
+    assign src         = i_src2_data;
+    assign shift_count = i_has_imm ? i_immediate[ 4: 0] : i_ecx[ 4: 0];
+    assign combined    = {dest, src};
+    assign shifted     = combined >> shift_count;
+    assign result      = shifted[31: 0];
 
     assign o_result.result           = result;
-    assign o_result.cf               = (shift_count != 5'd0) ? (combined[shift_count - 1'b1]) : 1'b0;
+    assign o_result.cf               = (shift_count != 5'd0) ? (combined[{1'b0, shift_count} - 6'd1]) : 1'b0;
     assign o_result.pf               = (shift_count != 5'd0) ? compute_pf(result) : 1'b0;
     assign o_result.af               = 1'b0;
     assign o_result.zf               = (shift_count != 5'd0) ? compute_zf(result) : 1'b0;

@@ -52,12 +52,15 @@ jobs:
       - name: Verify Verilator
         run: verilator --version
 
-      - name: Fetch SeaBIOS + FreeDOS artifacts
+      - name: Build firmware and prepare FreeDOS disk
         run: |
-          chmod +x scripts/fetch_build_seabios.sh scripts/fetch_freedos_img.sh scripts/build_openx86_dos_bios.py
+          apt-get update
+          apt-get install -y --no-install-recommends mtools
+          chmod +x scripts/fetch_build_seabios.sh scripts/fetch_freedos_img.sh scripts/prepare_freedos_shell.sh
           ./scripts/fetch_build_seabios.sh
-          python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin
+          SEABIOS_BOOT_PROFILE=pc ./scripts/fetch_build_seabios.sh
           ./scripts/fetch_freedos_img.sh
+          ./scripts/prepare_freedos_shell.sh
 
       - name: Lint all rtl/*.sv (verilator --lint-only)
         run: |

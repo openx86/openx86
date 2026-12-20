@@ -25,31 +25,46 @@
 
 module exu_idiv (
     input  logic [31: 0] i_src1_data,
-    input  logic [31: 0] i_src2_data,
-    input  logic signed [63: 0] i_dividend,
+    input  logic [63: 0] i_dividend,
+    input  logic [ 1: 0] i_mem_size,
     output exu_result_t   o_result,
-    output logic [31: 0] o_result_high
+    output logic [31: 0] o_result_high,
+    output logic         o_divide_error
 );
 
-    logic signed [31: 0] divisor;
-    logic signed [31: 0] quotient;
-    logic signed [31: 0] remainder;
+    logic signed [64: 0] dividend;
+    logic signed [64: 0] divisor;
+    logic signed [64: 0] quotient;
+    logic signed [64: 0] remainder;
+    logic                quotient_fits;
+    logic [31: 0]         quotient_result;
 
-    assign divisor = $signed(i_src1_data);
-    assign quotient  = (divisor != 32'sd0) ? (i_dividend / divisor) : 32'sd0;
-    assign remainder = (divisor != 32'sd0) ? (i_dividend % divisor) : 32'sd0;
+    always_comb begin
+        unique case (i_mem_size)
+            2'b00: begin
+                dividend = {{49{i_dividend[15]}}, i_dividend[15: 0]};
+                divisor  = {{57{i_src1_data[7]}}, i_src1_data[7: 0]};
+            end
+            2'b01: begin
+                dividend = {{33{i_dividend[31]}}, i_dividend[31: 0]};
+                divisor  = {{49{i_src1_data[15]}}, i_src1_data[15: 0]};
+            end
+            default: begin
+                dividend = {i_dividend[63], i_dividend};
+                divisor  = {{33{i_src1_data[31]}}, i_src1_data};
+            end
+        endcase
+    end
 
-    assign o_result.result           = quotient;
-    assign o_result_high              = remainder;
-    assign o_result.cf               = 1'b0;
-    assign o_result.pf               = 1'b0;
-    assign o_result.af               = 1'b0;
-    assign o_result.zf               = 1'b0;
-    assign o_result.sf               = 1'b0;
-    assign o_result.of               = 1'b0;
-    assign o_result.mem_valid        = 1'b0;
-    assign o_result.mem_write_enable = 1'b0;
-    assign o_result.mem_address      = 32'd0;
-    assign o_result.mem_write_data   = 32'd0;
+    assign quotient        = (divisor != 65'sd0) ? dividend / divisor : 65'sd0;
+    assign remainder       = (divisor != 65'sd0) ? dividend % divisor : 65'sd0;
+    assign quotient_fits   = (i_mem_size == 2'b00) ? (quotient[64: 8] == {57{quotient[7]}}) :
+                             (i_mem_size == 2'b01) ? (quotient[64: 16] == {49{quotient[15]}}) :
+                                                      (quotient[64: 32] == {33{quotient[31]}});
+    assign o_divide_error  = (divisor == 65'sd0) || !quotient_fits;
+    assign quotient_result = (i_mem_size == 2'b00) ?
+                             {16'h0, remainder[7: 0], quotient[7: 0]} : quotient[31: 0];
+    assign o_result        = '{result: quotient_result, default: '0};
+    assign o_result_high   = remainder[31: 0];
 
 endmodule

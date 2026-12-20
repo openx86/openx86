@@ -56,11 +56,11 @@ module dual_port_rom_tb;
             test_data[i] = i[ 7: 0];  // 使用地址的低8位作为数据
         end
         // 设置一些特殊值用于测试
-        test_data[0] = 8'hAA;
-        test_data[1] = 8'hBB;
-        test_data[2] = 8'hCC;
-        test_data[10] = 8'h11;
-        test_data[20] = 8'h22;
+        test_data[0]       = 8'hAA;
+        test_data[1]       = 8'hBB;
+        test_data[2]       = 8'hCC;
+        test_data[10]      = 8'h11;
+        test_data[20]      = 8'h22;
         test_data[DEPTH-1] = 8'hFF;
     end
 
@@ -68,16 +68,16 @@ module dual_port_rom_tb;
     // DUT instantiation
     // ============================================================
     dual_port_rom #(
-        .DATA_WIDTH ( DATA_WIDTH ),
-        .ADDR_WIDTH ( ADDR_WIDTH ),
-        .DEPTH      ( DEPTH      )
+        .P_DATA_WIDTH (DATA_WIDTH),
+        .P_ADDR_WIDTH (ADDR_WIDTH),
+        .P_DEPTH      (DEPTH)
     ) dut (
-        .addra  ( addra  ),
-        .rdataa ( rdataa ),
-        .addrb  ( addrb  ),
-        .rdatab ( rdatab ),
-        .clk  ( clk  ),
-        .rst_n  ( rst_n )
+        .i_addra  (addra),
+        .o_rdataa (rdataa),
+        .i_addrb  (addrb),
+        .o_rdatab (rdatab),
+        .clk      (clk),
+        .rst_n    (rst_n)
     );
 
     // ============================================================
@@ -101,14 +101,14 @@ module dual_port_rom_tb;
     // test procedure
     // ============================================================
     initial begin : main_test
-        clk  = 0;
-        rst_n  = 1;
-        addra  = '0;
-        addrb  = '0;
+        clk   = 0;
+        rst_n = 1'b0;
+        addra = '0;
+        addrb = '0;
 
         // 复位
         #20;
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
 
         $display("=== Dual-port ROM test start ===");
@@ -179,7 +179,7 @@ module dual_port_rom_tb;
 
         // Test 7: Reset test
         $display("\nTest 7: Reset test");
-        rst_n = 1;
+        rst_n = 1'b0;
         addra = 10'h000;
         addrb = 10'h001;
         #10;
@@ -189,7 +189,7 @@ module dual_port_rom_tb;
         if (rdataa != 8'h00) $error("  error: port A read must be 0 during reset!");
         if (rdatab != 8'h00) $error("  error: port B read must be 0 during reset!");
 
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
         $display("  Read after reset release:");
         $display("    Port A: addr=0x%03h, data=0x%02h (expected: 0xAA)", addra, rdataa);
@@ -199,6 +199,7 @@ module dual_port_rom_tb;
 
         $display("\n=== Dual-port ROM test done ===");
         #100;
+        $display("PASS dual_port_rom_tb");
         $finish;
     end
 

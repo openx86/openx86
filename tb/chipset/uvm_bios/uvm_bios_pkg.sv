@@ -20,7 +20,6 @@ package uvm_bios_pkg;
     import uvm_pkg::*;
     `include "uvm_macros.svh"
 
-    `include "bios_if.sv"
     `include "bios_scoreboard.sv"
     `include "bios_env.sv"
     `include "bios_test_base.sv"

@@ -276,11 +276,26 @@ patch_rel8(jnz_kl, L_kload)
 emit(0xB0, 0x47)                      # 'G' — go KERNEL
 emit(0xBA), code.extend(le16(0x03F8))
 emit(0xEE)
-# Guest REP MOVS hangs on EXEPACK (SI==DI across far DS/ES). Do reloc+unpack
-# with plain MOV AL,[SI] / MOV ES:[SI],AL, then IRET past the REP.
-# Reloc: slide image down 2 paragraphs (0060 → 005E) via LODSB/STOSB.
+# Signature check FIRST: 0060:0000 holds the raw 91-sector load here. The
+# EXEPACK reloc below slides 0xB600 bytes down 0x20 (0060→005E), which
+# rewrites [0x60:0] to kernel[0x20] — checking after the reloc read shifted
+# data and misfired 'F' on the raw FD13 kernel (launched a smeared image).
 emit(0xB8), code.extend(le16(0x0060))
 emit(0x8E, 0xD8)                      # ds = 0060
+emit(0xA0), code.extend(le16(0x0000))  # mov al, [0000]
+emit(0x3C, 0xEB)
+emit(0x74, 0x00); je_raw = len(code) - 1
+emit(0x3C, 0xB9)
+emit(0x74, 0x00); je_ok = len(code) - 1
+emit(0xB0, 0x46)                      # 'F' — unknown kernel signature
+emit(0xBA), code.extend(le16(0x03F8))
+emit(0xEE)
+emit(0xEB, 0x00); jmp_f_raw = len(code) - 1   # jmp L_raw (raw launch)
+# EXEPACK (B9) path only — the raw FD13 kernel must stay pristine at
+# 0060:0000, so the slide+unpack runs only behind the B9 branch.
+# Guest REP MOVS hangs on EXEPACK (SI==DI across far DS/ES): do the
+# reloc+unpack with plain MOV AL,[SI] / MOV ES:[DI],AL.
+# Reloc: slide image down 2 paragraphs (0060 → 005E) via LODSB/STOSB.
 emit(0xB8), code.extend(le16(0x005E))
 emit(0x8E, 0xC0)                      # es = 005E
 emit(0x31, 0xF6)                      # si = 0
@@ -307,17 +322,39 @@ emit(0xAA)
 emit(0x49)
 emit(0x75, 0x00); jnz_unpack = len(code) - 1
 patch_rel8(jnz_unpack, L_unpack)
-# Verify reloc: 0060:0000 must be unpacker B9 (was EB before slide).
+emit(0xEB, 0x00); jmp_u_ok = len(code) - 1    # jmp L_ok
+# raw kernel (EB / unknown signature): IRET straight into 0060:0000.
+L_raw = len(code)
+patch_rel8(je_raw, L_raw)
+patch_rel8(jmp_f_raw, L_raw)
+emit(0xFA)                            # cli
 emit(0xB8), code.extend(le16(0x0060))
-emit(0x8E, 0xD8)
-emit(0xA0), code.extend(le16(0x0000))  # mov al, [0000]
-emit(0x3C, 0xB9)
-emit(0x74, 0x08)                      # je ok
-emit(0xB0, 0x46)                      # 'F' reloc failed
-emit(0xBA), code.extend(le16(0x03F8))
-emit(0xEE)
-emit(0xEB, 0x06)                      # jmp uart_u
+emit(0x8E, 0xD0)                      # ss = 0060
+emit(0xBC), code.extend(le16(0xFFFE)) # sp
+emit(0x31, 0xC0)
+emit(0x8E, 0xC0)                      # es = 0000 for the IVT replant
+# Re-plant INT10 teletype (kernel banner) before entering the kernel.
+# INT10 stub lives at PA 0xF8500 — past the 673-byte INT13 blob (ends
+# 0xF84A1); the old 0xF8480 overlapped this blob's 'K'-path pops.
+emit(0x26, 0xC7, 0x06), code.extend(le16(0x0040)), code.extend(le16(0x8500))
+emit(0x26, 0xC7, 0x06), code.extend(le16(0x0042)), code.extend(le16(0xF000))
+# FD kernel entry contract (mirrors the proven B9 'ok' path): DS=0065,
+# ES=0788 — clobbers the es=0000 above, so it must come after the replant.
+emit(0xB8), code.extend(le16(0x0065))
+emit(0x8E, 0xD8)                      # ds = 0065
+emit(0xB8), code.extend(le16(0x0788))
+emit(0x8E, 0xC0)                      # es = 0788
+emit(0x31, 0xC0)                      # FLAGS=0 (IF=0; kernel re-enables)
+emit(0x50)
+emit(0xB8), code.extend(le16(0x0060))
+emit(0x50)                            # CS = 0060
+emit(0x31, 0xC0)
+emit(0x50)                            # IP = 0
+emit(0xCF)                            # iret → 0060:0000
 # ok:
+L_ok = len(code)
+patch_rel8(je_ok, L_ok)
+patch_rel8(jmp_u_ok, L_ok)
 emit(0xB0, 0x55)                      # 'U' — unpacked + reloc ok
 emit(0xBA), code.extend(le16(0x03F8))
 emit(0xEE)

@@ -1,2 +1,4 @@
 # Shell scripts must use LF (avoid $'\r' / invalid set options on Linux).
 *.sh text eol=lf
+*.sv text eol=lf
+*.svh text eol=lf

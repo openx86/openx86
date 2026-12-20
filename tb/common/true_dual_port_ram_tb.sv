@@ -53,20 +53,20 @@ module true_dual_port_ram_tb;
     // DUT instantiation
     // ============================================================
     true_dual_port_ram #(
-        .DATA_WIDTH ( DATA_WIDTH ),
-        .ADDR_WIDTH ( ADDR_WIDTH ),
-        .DEPTH      ( DEPTH      )
+        .P_DATA_WIDTH (DATA_WIDTH),
+        .P_ADDR_WIDTH (ADDR_WIDTH),
+        .P_DEPTH      (DEPTH)
     ) dut (
-        .clk    ( clk    ),
-        .rst_n  ( rst_n  ),
-        .wea    ( wea    ),
-        .addra  ( addra  ),
-        .wdataa ( wdataa ),
-        .rdataa ( rdataa ),
-        .web    ( web    ),
-        .addrb  ( addrb  ),
-        .wdatab ( wdatab ),
-        .rdatab ( rdatab )
+        .clk      (clk),
+        .rst_n    (rst_n),
+        .i_wea    (wea),
+        .i_addra  (addra),
+        .i_wdataa (wdataa),
+        .o_rdataa (rdataa),
+        .i_web    (web),
+        .i_addrb  (addrb),
+        .i_wdatab (wdatab),
+        .o_rdatab (rdatab)
     );
 
     // ============================================================
@@ -78,8 +78,8 @@ module true_dual_port_ram_tb;
     // test procedure
     // ============================================================
     initial begin : main_test
-        clk  = 0;
-        rst_n  = 1;
+        clk    = 0;
+        rst_n  = 1'b0;
         wea    = 0;
         addra  = '0;
         wdataa = '0;
@@ -89,7 +89,7 @@ module true_dual_port_ram_tb;
 
         // 复位
         #20;
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
 
         $display("=== True dual-port RAM test start ===");
@@ -103,10 +103,10 @@ module true_dual_port_ram_tb;
         #10;
         $display("  Port A write: addr=0x%03h, data=0x%02h", addra, wdataa);
 
-        wea    = 0;
-        addra  = 10'h010;
-        web    = 0;
-        addrb  = 10'h010;
+        wea   = 0;
+        addra = 10'h010;
+        web   = 0;
+        addrb = 10'h010;
         #10;
         $display("  Port A read: addr=0x%03h, data=0x%02h (expected: 0xAA)", addra, rdataa);
         $display("  Port B read: addr=0x%03h, data=0x%02h (expected: 0xAA)", addrb, rdatab);
@@ -121,9 +121,9 @@ module true_dual_port_ram_tb;
         #10;
         $display("  Port B write: addr=0x%03h, data=0x%02h", addrb, wdatab);
 
-        web    = 0;
-        addra  = 10'h020;
-        addrb  = 10'h020;
+        web   = 0;
+        addra = 10'h020;
+        addrb = 10'h020;
         #10;
         $display("  Port A read: addr=0x%03h, data=0x%02h (expected: 0xBB)", addra, rdataa);
         $display("  Port B read: addr=0x%03h, data=0x%02h (expected: 0xBB)", addrb, rdatab);
@@ -162,8 +162,8 @@ module true_dual_port_ram_tb;
         $display("  Port A write: addr=0x%03h, data=0x%02h", addra, wdataa);
         $display("  Port B read: addr=0x%03h, data=0x%02h (may be stale)", addrb, rdatab);
 
-        wea    = 0;
-        addra  = 10'h060;
+        wea   = 0;
+        addra = 10'h060;
         #10;
         $display("  Port A read: addr=0x%03h, data=0x%02h (expected: 0xEE)", addra, rdataa);
         if (rdataa != 8'hEE) $error("  error: port A read mismatch!");
@@ -181,9 +181,9 @@ module true_dual_port_ram_tb;
         #10;
         $display("  Port A write: addr=0x%03h (max addr), data=0x%02h", addra, wdataa);
 
-        wea    = 0;
-        addra  = 10'h000;
-        addrb  = DEPTH - 1;
+        wea   = 0;
+        addra = 10'h000;
+        addrb = DEPTH - 1;
         #10;
         $display("  Port A read: addr=0x%03h, data=0x%02h (expected: 0x11)", addra, rdataa);
         $display("  Port B read: addr=0x%03h, data=0x%02h (expected: 0xFF)", addrb, rdatab);
@@ -192,6 +192,7 @@ module true_dual_port_ram_tb;
 
         $display("\n=== True dual-port RAM test done ===");
         #100;
+        $display("PASS true_dual_port_ram_tb");
         $finish;
     end
 

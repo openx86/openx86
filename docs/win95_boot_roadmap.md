@@ -59,7 +59,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 
 ### M4 — Virtual 8086
 
-- [x] `rtl/cpu/v86/v86_sensitive_check.sv` (CLI/STI/PUSHF/POPF/INT/IRET/IN/OUT vs IOPL)
+- [x] `rtl/cpu/pipeline/common/v86_sensitive_check.sv` (CLI/STI/PUSHF/POPF/INT/IRET/IN/OUT vs IOPL)
 - [x] Instantiate checker in `i486_cpu_pipeline` (CLI/STI/PUSHF/POPF/INT/IRET/IN/OUT from uop)
 - [ ] Full V86 monitor exception restart (ongoing)
 - [ ] I/O permission bitmap walk (ongoing)
@@ -158,6 +158,37 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
   romvar 合法写——需要 **PAM/ROM-shadow 模型**（写落 RAM shadow、读按使能），EEPROM 已临时
   写保护（chip_pc_bios_eeprom LP_WRITABLE=0），写保护后不再跑飞（F000 段有界循环等 romvar）。
 
+### FreeDOS ladder status (2026-11-04 串指令家族大修)
+
+**本日定性**：历史上「FPUSH byte0 清零 / +3 偏移 / 幻影 CF-IRET」三类症状全是
+**取指内存内容本身错误**（SeaBIOS 合法变量写、TB stub 索引 0x19000=PA 0xF9000 与
+INT13 桩同址碰撞、TB 字面量手误），IFU/cache/burst/SDRAM 读路径全部无辜。
+
+**已修复（RTL）**：
+- 串指令家族七种 kind 全实装（`dec_to_uop` kind 编码扩 imm[4:2]；`stage_5_exu` MOVS 式
+  FSM 推广到 STOS/LODS/CMPS/SCAS/INS/OUTS；REP/REPNE 内部循环；SCAS/CMPS 按宽度标志；
+  INS/OUTS 走 IO 通路；hold 相位 IO 多周期握手 `str_io_hold`）。此前非 MOVS 串全部残废
+  （kind 全映射 STOS、REP 永不循环、指针推进错地址、REPNE 不循环、IO 死锁）。
+- REP 计数改走 src3（REG 站读 ECX）——`i_gpr_ecx` 旁路读有 RAW 冒险。
+- 串宽按 W 位贯通（`o_opcode_str_w`：186→opcode wrapper→stage_2_dec→dec_uop_stage→
+  dec_to_uop；串指令无 ModRM，`i_gpr_bit_width` 不可靠）。
+- **A0-A3 moffs 三修**：has_disp 恒 1（stale modrm_mod 曾丢位移）、mem_size 按 W 位
+  （无 ModRM 宽度不可靠）、A2/A3 store 发射覆盖（dispatcher MOV 表项 mem_valid=0
+  曾使 store 永不发射——SeaBIOS PM IVT 初始化 `66 a3` 踩中，写飞 0xFE82E）。
+- 新 TB `tb/cpu/isa/isa_string_io_tb.sv`（REP STOSB/LODSB/INSW/OUTSB/CMPSW/SCASB +
+  66 前缀 imm32 + A3 store + E9 rel16 + 66 68 push32；IO 端口模型）已注册回归，全绿。
+
+**stub 布局（`_embed_int13_stub_rom.py` 固化）**：INT13@PA 0xF8200、INT10@PA 0xF8480
+（SeaBIOS 128K 镜像 file 0x18200 起 2560B 零洞）；startBoot IVT 立即数二进制补丁
+v13→F000:8200 / v10→F000:8480（file 0x17C4C/0x17C56）。TB 不再 shadow 种桩
+（旧 0x19000 索引 = PA 0xF9000 碰撞是幻影 IRET 根源）。
+
+**当前阻塞**：boot sector INT13 读已进入 SeaBIOS 自带 ATA handler，`dos_boot_tb
+REQUIRE_DOS=1` 仍卡 CP3/CP4（5M cycles）；下一轮用 ITRACE/EXC 探针定位（dos_boot_tb
+的 FISS/FPUSH/CAPT/FCH 已改挂 +ITRACE_BUS，EXC 探针含 ROM/shadow dump）。
+SeaBIOS 本地重构建因 gcc stdarg.h 路径变更失败（out/*.d 过期依赖），需 clean 重建或
+docker；二进制补丁路径当前有效。
+
 ### FreeDOS ladder status (2026-07-21)
 
 | CP | `REQUIRE_DOS=1` | Notes |
@@ -223,16 +254,24 @@ scripts/fetch_freedos_img.sh            # → artifacts/freedos/disk.img
 scripts/sim_tb_verilator.sh --tb tb/seabios_post_tb.sv -- \
   +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=1 +MAX_CYCLES=200000
 
-# FreeDOS ladder to prompt + DIR (forced; real SeaBIOS, no TB VGA/IVT assist)
-scripts/sim_tb_verilator.sh --tb tb/dos_boot_tb.sv -- \
-  +SEABIOS_BIN=artifacts/seabios/bios.bin \
-  +DISK_IMG=artifacts/freedos/disk.img \
-  +REQUIRE_DOS=1 +MAX_CYCLES=5000000
+# FreeDOS 1.3 to its FreeCOM prompt and a PS/2 DIR command
+# The shell image uses mcopy from mtools.
+SEABIOS_BOOT_PROFILE=pc ./scripts/fetch_build_seabios.sh
+./scripts/prepare_freedos_shell.sh
+./scripts/sim_tb_verilator.sh --tb tb/dos_boot_tb.sv -- \
+  +SEABIOS_BIN=artifacts/seabios-pc/bios.bin \
+  +DISK_IMG=artifacts/freedos/shell.img \
+  +REQUIRE_DOS=1 +MAX_CYCLES=80000000
 
-# Optional local MS-DOS (not in CI): same plusargs with +DISK_IMG=/path/to/msdos.img
-
-# Win95 ladder (legal local image)
-scripts/sim_tb_verilator.sh --tb tb/win95_boot_tb.sv -- \
-  +SEABIOS_BIN=/path/to/bios.bin +DISK_IMG=/path/to/win95.img \
-  +MAX_CYCLES=200000000
+# Full testbench regression, including the strict FreeDOS boot step
+./scripts/test_cpu.sh
 ```
+
+The `pc` firmware profile reads the first ATA sector, checks its `55 AA`
+signature, and transfers control to `0000:7C00` with `DL=80h`. It serves
+subsequent disk reads through INT 13h, relays BIOS teletype output to
+COM1, and accepts PS/2 keyboard input through INT 16h. This firmware builds separately from the earlier FreeDOS bring-up ROM.
+The shell image retains the FreeDOS kernel and FreeCOM binaries and uses a
+short startup configuration that proceeds directly to the command prompt.
+The regression accepts alternate inputs via `FREEDOS_BIOS_BIN` and
+`FREEDOS_DISK_IMG`, and a different cycle budget via `FREEDOS_MAX_CYCLES`.

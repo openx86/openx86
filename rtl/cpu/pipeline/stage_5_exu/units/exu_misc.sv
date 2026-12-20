@@ -26,6 +26,7 @@ module exu_misc (
     input  logic [31: 0] i_src2_data,
     input  logic [31: 0] i_immediate,
     input  logic         i_has_imm,
+    input  logic [ 1: 0] i_mem_size,
     input  logic [31: 0] i_cpuid_eax,
     output exu_result_t  o_result
 );
@@ -44,7 +45,7 @@ module exu_misc (
     assign unused_misc = |i_src2_data | i_has_imm;
     // verilator lint_on UNUSEDSIGNAL
 
-    assign subcode = i_immediate[7: 0];
+    assign subcode = i_immediate[ 7: 0];
     assign al_in   = i_src1_data[ 7: 0];
     assign ah_in   = i_src1_data[15: 8];
     assign ax_in   = i_src1_data[15: 0];
@@ -68,7 +69,7 @@ module exu_misc (
         unique case (subcode)
             `MISC_SUB_BSWAP: begin
                 o_result.result = {i_src1_data[ 7: 0], i_src1_data[15: 8],
-                                   i_src1_data[23:16], i_src1_data[31:24]};
+                                   i_src1_data[23: 16], i_src1_data[31: 24]};
             end
             `MISC_SUB_CPUID: begin
                 o_result.result = i_cpuid_eax;
@@ -82,31 +83,31 @@ module exu_misc (
                 o_result.result = {{16{ax_in[15]}}, ax_in};
             end
             `MISC_SUB_CDQ: begin
-                // EDX:EAX sign-extend — result is high half for EDX write path
-                o_result.result = {32{i_src1_data[31]}};
+                // CWD extends AX into DX. CDQ extends EAX into EDX.
+                o_result.result = (i_mem_size == 2'b01) ? {32{i_src1_data[15]}} : {32{i_src1_data[31]}};
             end
             `MISC_SUB_AAA: begin
-                if ((al_in[3: 0] > 4'h9) | af_in) begin
-                    al_adj = al_in + 8'h06;
-                    o_result.result = {16'h0, ah_in + 8'h01, {4'h0, al_adj[3: 0]}};
-                    o_result.af = 1'b1;
-                    o_result.cf = 1'b1;
+                if ((al_in[ 3: 0] > 4'h9) | af_in) begin
+                    al_adj          = al_in + 8'h06;
+                    o_result.result = {16'h0, ah_in + 8'h01, {4'h0, al_adj[ 3: 0]}};
+                    o_result.af     = 1'b1;
+                    o_result.cf     = 1'b1;
                 end else begin
-                    o_result.result = {16'h0, ah_in, {4'h0, al_in[3: 0]}};
+                    o_result.result = {16'h0, ah_in, {4'h0, al_in[ 3: 0]}};
                 end
             end
             `MISC_SUB_AAS: begin
-                if ((al_in[3: 0] > 4'h9) | af_in) begin
-                    al_adj = al_in - 8'h06;
-                    o_result.result = {16'h0, ah_in - 8'h01, {4'h0, al_adj[3: 0]}};
-                    o_result.af = 1'b1;
-                    o_result.cf = 1'b1;
+                if ((al_in[ 3: 0] > 4'h9) | af_in) begin
+                    al_adj          = al_in - 8'h06;
+                    o_result.result = {16'h0, ah_in - 8'h01, {4'h0, al_adj[ 3: 0]}};
+                    o_result.af     = 1'b1;
+                    o_result.cf     = 1'b1;
                 end else begin
-                    o_result.result = {16'h0, ah_in, {4'h0, al_in[3: 0]}};
+                    o_result.result = {16'h0, ah_in, {4'h0, al_in[ 3: 0]}};
                 end
             end
             `MISC_SUB_DAA: begin
-                if ((al_in[3: 0] > 4'h9) | af_in) begin
+                if ((al_in[ 3: 0] > 4'h9) | af_in) begin
                     al_adj      = al_in + 8'h06;
                     o_result.af = 1'b1;
                 end
@@ -119,7 +120,7 @@ module exu_misc (
                 o_result.sf     = al_adj[7];
             end
             `MISC_SUB_DAS: begin
-                if ((al_in[3: 0] > 4'h9) | af_in) begin
+                if ((al_in[ 3: 0] > 4'h9) | af_in) begin
                     al_adj      = al_in - 8'h06;
                     o_result.af = 1'b1;
                 end
@@ -135,11 +136,11 @@ module exu_misc (
                 // AH := AL / 10; AL := AL % 10 (imm default 0x0A)
                 o_result.result = {16'h0, al_in / 8'd10, al_in % 8'd10};
                 o_result.zf     = ((al_in % 8'd10) == 8'h00);
-                o_result.sf     = (al_in % 8'd10) >> 7;
+                o_result.sf     = 1'b0;
             end
             `MISC_SUB_AAD: begin
                 // AL := AH*10 + AL; AH := 0
-                al_adj = (ah_in * 8'd10) + al_in;
+                al_adj          = (ah_in * 8'd10) + al_in;
                 o_result.result = {24'h0, al_adj};
                 o_result.zf     = (al_adj == 8'h00);
                 o_result.sf     = al_adj[7];

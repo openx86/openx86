@@ -21,7 +21,9 @@
 // System/option BIOS: physical 128KiB covering E0000–FFFFF (SeaBIOS ROM_SIZE=128).
 // Extended ROM window C0000–DFFFF aliases into the same array (low 17 bits).
 
-module chip_pc_bios_eeprom (
+module chip_pc_bios_eeprom #(
+    parameter string P_ROM_INIT_FILE = ""
+) (
     // =========================
     // system BIOS window interface (E0000–FFFFF, 17-bit offset)
     // =========================
@@ -37,17 +39,17 @@ module chip_pc_bios_eeprom (
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
-    localparam int unsigned EEPROM_BYTES = 131072;
+    localparam int unsigned LP_EEPROM_BYTES = 131072;
 
-    logic [ 7: 0] mem [0:EEPROM_BYTES-1];
+    logic [ 7: 0] mem [0:LP_EEPROM_BYTES - 1] /* verilator public_flat_rw */;
     // PAM/shadow：romvar 写落影子 RAM，读按字节 valid 位选择——真机 E0000-FFFFF
     // 在 PAM 使能下可写（ROM shadow），写不落 EEPROM 本体、代码流不被污染。
-    logic [ 7: 0] shadow_mem [0:EEPROM_BYTES-1];
-    logic [EEPROM_BYTES-1:0] shadow_valid;
+    logic [ 7: 0] shadow_mem [0:LP_EEPROM_BYTES-1];
+    logic [LP_EEPROM_BYTES - 1: 0] shadow_valid;
     logic [16: 0] ext_a0;
     logic [16: 0] ext_a1;
     logic [16: 0] ext_a2;
@@ -58,32 +60,42 @@ module chip_pc_bios_eeprom (
     logic [16: 0] sys_a3;
 
     always_comb begin : comb_address_mapping
-        ext_a0 = i_ext_bios_byte_off;
-        ext_a1 = i_ext_bios_byte_off + 17'd1;
-        ext_a2 = i_ext_bios_byte_off + 17'd2;
-        ext_a3 = i_ext_bios_byte_off + 17'd3;
-        sys_a0 = i_sys_bios_byte_off;
-        sys_a1 = i_sys_bios_byte_off + 17'd1;
-        sys_a2 = i_sys_bios_byte_off + 17'd2;
-        sys_a3 = i_sys_bios_byte_off + 17'd3;
+        ext_a0           = i_ext_bios_byte_off;
+        ext_a1           = i_ext_bios_byte_off + 17'd1;
+        ext_a2           = i_ext_bios_byte_off + 17'd2;
+        ext_a3           = i_ext_bios_byte_off + 17'd3;
+        sys_a0           = i_sys_bios_byte_off;
+        sys_a1           = i_sys_bios_byte_off + 17'd1;
+        sys_a2           = i_sys_bios_byte_off + 17'd2;
+        sys_a3           = i_sys_bios_byte_off + 17'd3;
         o_ext_bios_rdata = {f_rom_byte(ext_a3), f_rom_byte(ext_a2),
                             f_rom_byte(ext_a1), f_rom_byte(ext_a0)};
         o_sys_bios_rdata = {f_rom_byte(sys_a3), f_rom_byte(sys_a2),
                             f_rom_byte(sys_a1), f_rom_byte(sys_a0)};
     end
 
-    function automatic logic [7: 0] f_rom_byte (input logic [16: 0] a);
+    function automatic logic [ 7: 0] f_rom_byte (input logic [16: 0] a);
         f_rom_byte = shadow_valid[a] ? shadow_mem[a] : mem[a];
     endfunction
 
-    // ROM contents are loaded by the testbench / bitstream. Do not use an
-    // initial mem[] fill here — it races with TB $fread and can wipe SeaBIOS.
-    always_ff @(posedge clk) begin
-        if (rst_n && i_sys_bios_we) begin
-            shadow_mem[sys_a0] <= i_sys_bios_wdata[ 7: 0];
-            shadow_mem[sys_a1] <= i_sys_bios_wdata[15: 8];
-            shadow_mem[sys_a2] <= i_sys_bios_wdata[23:16];
-            shadow_mem[sys_a3] <= i_sys_bios_wdata[31:24];
+    // FPGA builds can preload the ROM. System testbenches load a binary image
+    // directly into mem when P_ROM_INIT_FILE is empty.
+    initial begin : initialize_rom
+        if (P_ROM_INIT_FILE != "")
+            $readmemh(P_ROM_INIT_FILE, mem);
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            // One validity bit per shadow byte keeps unwritten bytes mapped to ROM.
+            /* verilator lint_off WIDTHCONCAT */
+            shadow_valid <= '0;
+            /* verilator lint_on WIDTHCONCAT */
+        end else if (i_sys_bios_we) begin
+            shadow_mem[sys_a0]   <= i_sys_bios_wdata[ 7: 0];
+            shadow_mem[sys_a1]   <= i_sys_bios_wdata[15: 8];
+            shadow_mem[sys_a2]   <= i_sys_bios_wdata[23: 16];
+            shadow_mem[sys_a3]   <= i_sys_bios_wdata[31: 24];
             shadow_valid[sys_a0] <= 1'b1;
             shadow_valid[sys_a1] <= 1'b1;
             shadow_valid[sys_a2] <= 1'b1;

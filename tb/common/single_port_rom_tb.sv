@@ -48,9 +48,9 @@ module single_port_rom_tb;
             test_data[i] = i[ 7: 0];  // 使用地址的低8位作为数据
         end
         // 设置一些特殊值用于测试
-        test_data[0] = 8'hAA;
-        test_data[1] = 8'hBB;
-        test_data[2] = 8'hCC;
+        test_data[0]       = 8'hAA;
+        test_data[1]       = 8'hBB;
+        test_data[2]       = 8'hCC;
         test_data[DEPTH-1] = 8'hFF;
     end
 
@@ -58,14 +58,14 @@ module single_port_rom_tb;
     // DUT instantiation
     // ============================================================
     single_port_rom #(
-        .DATA_WIDTH ( DATA_WIDTH ),
-        .ADDR_WIDTH ( ADDR_WIDTH ),
-        .DEPTH      ( DEPTH      )
+        .P_DATA_WIDTH (DATA_WIDTH),
+        .P_ADDR_WIDTH (ADDR_WIDTH),
+        .P_DEPTH      (DEPTH)
     ) dut (
-        .addr   ( addr   ),
-        .rdata  ( rdata  ),
-        .clk  ( clk  ),
-        .rst_n  ( rst_n  )
+        .i_addr  (addr),
+        .o_rdata (rdata),
+        .clk     (clk),
+        .rst_n   (rst_n)
     );
 
     // ============================================================
@@ -89,13 +89,13 @@ module single_port_rom_tb;
     // test procedure
     // ============================================================
     initial begin : main_test
-        clk = 0;
-        rst_n = 1;
+        clk   = 0;
+        rst_n = 1'b0;
         addr  = '0;
 
         // 复位
         #20;
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
 
         $display("=== Single-port ROM test start ===");
@@ -148,19 +148,20 @@ module single_port_rom_tb;
 
         // Test 5: Reset test
         $display("\nTest 5: Reset test");
-        rst_n = 1;
-        addr = 10'h000;
+        rst_n = 1'b0;
+        addr  = 10'h000;
         #10;
         $display("  Read during reset: addr=0x%03h, data=0x%02h (expected: 0x00)", addr, rdata);
         if (rdata != 8'h00) $error("  error: read data must be 0 during reset!");
 
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
         $display("  Read after reset release: addr=0x%03h, data=0x%02h (expected: 0xAA)", addr, rdata);
         if (rdata != 8'hAA) $error("  error: read mismatch after reset!");
 
         $display("\n=== Single-port ROM test done ===");
         #100;
+        $display("PASS single_port_rom_tb");
         $finish;
     end
 

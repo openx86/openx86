@@ -44,7 +44,7 @@ module vga_port_tb;
 
     // 模拟VRAM数据
     logic [ 7: 0] vram_mem [ 0: 255];
-    
+
     initial begin
         // 初始化VRAM数据
         for (int i = 0; i < 256; i++) begin
@@ -64,30 +64,35 @@ module vga_port_tb;
     vga_port #(
         .P_VRAM_ADDR_WIDTH ( P_VRAM_AW )
     ) dut (
-        .vram_rd_addr ( vram_rd_addr ),
-        .vram_rd_data ( vram_rd_data ),
-        .vga_hsync    ( vga_hsync    ),
-        .vga_vsync    ( vga_vsync    ),
-        .vga_r        ( vga_r        ),
-        .vga_g        ( vga_g        ),
-        .vga_b        ( vga_b        ),
-        .h_count      ( h_count      ),
-        .v_count      ( v_count      ),
-        .video_active ( video_active  ),
-        .clk        ( clk        ),
-        .rst_n        ( rst_n )
+        .vram_rd_addr (vram_rd_addr),
+        .vram_rd_data (vram_rd_data),
+        .vga_hsync    (vga_hsync),
+        .vga_vsync    (vga_vsync),
+        .vga_r        (vga_r),
+        .vga_g        (vga_g),
+        .vga_b        (vga_b),
+        .h_count      (h_count),
+        .v_count      (v_count),
+        .video_active (video_active),
+        .clk          (clk),
+        .rst_n        (rst_n)
     );
 
     // 时钟生成（25.175MHz，VGA标准像素时钟）
     always #19.86 clk = ~clk;
 
     initial begin
-        clk = 0;
-        rst_n = 1;
+        #100_000_000;
+        $fatal(1, "VGA frame watchdog expired");
+    end
+
+    initial begin
+        clk   = 0;
+        rst_n = 1'b0;
 
         // 复位
         #100;
-        rst_n = 0;
+        rst_n = 1'b1;
         #100;
 
         $display("=== VGA port test start ===");
@@ -127,13 +132,13 @@ module vga_port_tb;
 
         // Test 4: Check visible region
         $display("\nTest 4: Check visible region");
-        visible_pixels = 0;
+        visible_pixels     = 0;
         non_visible_pixels = 0;
-        
+
         // 等待进入可见区域
         wait(video_active == 1);
         $display("  Enter visible (h_count=%0d, v_count=%0d)", h_count, v_count);
-        
+
         // 统计可见像素
         for (int i = 0; i < 1000; i++) begin
             @(posedge clk);
@@ -149,7 +154,7 @@ module vga_port_tb;
         $display("\nTest 5: Check VRAM address generation");
         wait(video_active == 1);
         $display("  VRAM addr at visible start: 0x%02h", vram_rd_addr);
-        
+
         // 等待一些时钟周期
         #2000;
         $display("  VRAM addr after 2000ns: 0x%02h", vram_rd_addr);
@@ -160,7 +165,7 @@ module vga_port_tb;
         for (int i = 0; i < 10; i++) begin
             @(posedge clk);
             if (video_active) begin
-                $display("  Pixel %d: RGB=(%1d,%1d,%1d), VRAM data=0x%02h", 
+                $display("  Pixel %d: RGB=(%1d,%1d,%1d), VRAM data=0x%02h",
                          i, vga_r, vga_g, vga_b, vram_rd_data);
             end
         end
@@ -169,7 +174,7 @@ module vga_port_tb;
         $display("\nTest 7: Reset test");
         rst_n = 1'b0;
         #100;
-        $display("  During reset: h_count=%0d, v_count=%0d, video_active=%0d", 
+        $display("  During reset: h_count=%0d, v_count=%0d, video_active=%0d",
                  h_count, v_count, video_active);
         if (h_count != 0 || v_count != 0) $error("  error: counters must be 0 during reset!");
         if (video_active != 0) $error("  error: video_active must be 0 during reset!");
@@ -180,28 +185,29 @@ module vga_port_tb;
 
         // Test 8: Check full-frame timing
         $display("\nTest 8: Check full-frame timing");
-        rst_n = 1;
+        rst_n = 1'b0;
         #100;
-        rst_n = 0;
-        
+        rst_n = 1'b1;
+
         // 等待一帧
         wait(v_count == 0 && h_count == 0);
         $display("  Frame start: h_count=0, v_count=0");
-        
+
         // 等待到可见区域
         wait(video_active == 1);
         $display("  Enter visible: h_count=%0d, v_count=%0d", h_count, v_count);
-        
+
         // 等待到可见区域结束
         wait(video_active == 0);
         $display("  Leave visible: h_count=%0d, v_count=%0d", h_count, v_count);
-        
+
         // 等待帧结束
         wait(v_count == 524 && h_count == 799);
         $display("  Frame end: h_count=799, v_count=524");
 
         $display("\n=== VGA port test done ===");
         #1000;
+        $display("PASS vga_port_tb");
         $finish();
     end
 

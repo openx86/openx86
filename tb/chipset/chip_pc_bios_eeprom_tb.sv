@@ -46,14 +46,14 @@ module chip_pc_bios_eeprom_tb;
     // DUT instantiation
     // ============================================================
     chip_pc_bios_eeprom dut (
-        .clk                 ( clk ),
-        .rst_n               ( rst_n ),
-        .i_sys_bios_byte_off ( sys_off ),
-        .o_sys_bios_rdata    ( sys_rdata ),
-        .i_sys_bios_we       ( sys_we ),
-        .i_sys_bios_wdata    ( sys_wdata ),
-        .i_ext_bios_byte_off ( ext_off ),
-        .o_ext_bios_rdata    ( ext_rdata )
+        .clk                 (clk),
+        .rst_n               (rst_n),
+        .i_sys_bios_byte_off (sys_off),
+        .o_sys_bios_rdata    (sys_rdata),
+        .i_sys_bios_we       (sys_we),
+        .i_sys_bios_wdata    (sys_wdata),
+        .i_ext_bios_byte_off (ext_off),
+        .o_ext_bios_rdata    (ext_rdata)
     );
 
     // ============================================================
@@ -67,9 +67,9 @@ module chip_pc_bios_eeprom_tb;
     task automatic wr_sys(input logic [16: 0] off, input logic [31: 0] d);
         // 激励在 negedge 驱动、negedge 撤销，避免与 DUT 采样沿竞争
         @(negedge clk);
-        sys_off    = off;
-        sys_wdata  = d;
-        sys_we     = 1;
+        sys_off   = off;
+        sys_wdata = d;
+        sys_we    = 1;
         @(posedge clk);
         @(negedge clk);
         sys_we     = 0;
@@ -140,7 +140,9 @@ module chip_pc_bios_eeprom_tb;
         @(negedge clk);
         check_eq(sys_rdata, 32'h99AA_BBCC, "burst word 2 @0x208");
 
-        // 复位期间写被忽略（写使能受 rst_n 门控）
+        // Reset discards the shadow and exposes the original ROM bytes.
+        {dut.mem[17'h00033], dut.mem[17'h00032],
+         dut.mem[17'h00031], dut.mem[17'h00030]} = 32'h4433_2211;
         wr_sys(17'h00030, 32'h1111_1111);
         rst_n = 0;
         wr_sys(17'h00030, 32'h2222_2222);
@@ -148,7 +150,7 @@ module chip_pc_bios_eeprom_tb;
         repeat (2) @(posedge clk);
         sys_off = 17'h00030;
         @(negedge clk);
-        check_eq(sys_rdata, 32'h1111_1111, "write during reset ignored");
+        check_eq(sys_rdata, 32'h4433_2211, "reset restores ROM and ignores writes");
 
         if (fail_cnt != 0)
             $fatal(1, "chip_pc_bios_eeprom_tb FAIL: %0d checks failed", fail_cnt);

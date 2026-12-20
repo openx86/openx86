@@ -46,34 +46,39 @@ module ps2_host_phy_tb;
     logic host_clk_oe, host_clk_out;
     logic host_dat_oe, host_dat_out;
     logic dev_pull_clk, dev_pull_dat;
-    logic  bus_clk = !((host_clk_oe & ~host_clk_out) | dev_pull_clk);
-    logic  bus_dat = !((host_dat_oe & ~host_dat_out) | dev_pull_dat);
+    logic bus_clk;
+    logic bus_dat;
 
     logic use_logic_model;
     logic manual_clk = 1'b1;
     logic manual_dat = 1'b1;
-    logic  pin_clk_in = use_logic_model ? bus_clk : manual_clk;
-    logic  pin_dat_in = use_logic_model ? bus_dat : manual_dat;
+    logic pin_clk_in;
+    logic pin_dat_in;
+
+    assign bus_clk    = !((host_clk_oe & ~host_clk_out) | dev_pull_clk);
+    assign bus_dat    = !((host_dat_oe & ~host_dat_out) | dev_pull_dat);
+    assign pin_clk_in = use_logic_model ? bus_clk : manual_clk;
+    assign pin_dat_in = use_logic_model ? bus_dat : manual_dat;
 
     ps2_host_phy #(
         .CLK_HZ ( CLK_HZ )
     ) dut (
-        .clk       ( clk ),
-        .rst_n     ( rst_n ),
-        .i_ps2_clk_in  ( pin_clk_in ),
-        .i_ps2_dat_in  ( pin_dat_in ),
-        .o_ps2_clk_out ( host_clk_out ),
-        .o_ps2_clk_oe  ( host_clk_oe ),
-        .o_ps2_dat_out ( host_dat_out ),
-        .o_ps2_dat_oe  ( host_dat_oe ),
-        .i_tx_req      ( tx_req ),
-        .i_tx_byte     ( tx_byte ),
-        .o_tx_busy     ( tx_busy ),
-        .o_tx_done     ( tx_done ),
-        .o_tx_err      ( tx_err ),
-        .o_rx_strobe   ( rx_strobe ),
-        .o_rx_byte     ( rx_byte ),
-        .o_rx_err      ( rx_err )
+        .clk           (clk),
+        .rst_n         (rst_n),
+        .i_ps2_clk_in  (pin_clk_in),
+        .i_ps2_dat_in  (pin_dat_in),
+        .o_ps2_clk_out (host_clk_out),
+        .o_ps2_clk_oe  (host_clk_oe),
+        .o_ps2_dat_out (host_dat_out),
+        .o_ps2_dat_oe  (host_dat_oe),
+        .i_tx_req      (tx_req),
+        .i_tx_byte     (tx_byte),
+        .o_tx_busy     (tx_busy),
+        .o_tx_done     (tx_done),
+        .o_tx_err      (tx_err),
+        .o_rx_strobe   (rx_strobe),
+        .o_rx_byte     (rx_byte),
+        .o_rx_err      (rx_err)
     );
 
     // 单周期脉冲捕获（便于在任务结束后检查）
@@ -85,11 +90,11 @@ module ps2_host_phy_tb;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            cap_rx_stb   <= 1'b0;
-            cap_rx_data  <= '0;
-            cap_tx_done  <= 1'b0;
-            cap_tx_err   <= 1'b0;
-            cap_rx_err   <= 1'b0;
+            cap_rx_stb  <= 1'b0;
+            cap_rx_data <= '0;
+            cap_tx_done <= 1'b0;
+            cap_tx_err  <= 1'b0;
+            cap_rx_err  <= 1'b0;
         end else begin
             if (rx_strobe) begin
                 cap_rx_stb  <= 1'b1;
@@ -104,6 +109,11 @@ module ps2_host_phy_tb;
         end
     end
 
+    initial begin
+        repeat (50000) @(posedge clk);
+        $fatal(1, "FAIL PS/2 PHY test timed out");
+    end
+
     initial clk = 1'b0;
     always #(CLK_HALF_NS) clk = ~clk;
 
@@ -112,8 +122,8 @@ module ps2_host_phy_tb;
         automatic logic [10: 0] frame = { 1'b1, odd_par, payload, 1'b0 };
         int                     n;
         use_logic_model = 1'b0;
-        manual_clk     = 1'b1;
-        manual_dat     = 1'b1;
+        manual_clk      = 1'b1;
+        manual_dat      = 1'b1;
         repeat (4) @(posedge clk);
 
         manual_dat = 1'b0;
@@ -161,14 +171,14 @@ module ps2_host_phy_tb;
     endtask
 
     initial begin
-        rst_n          = 1'b0;
-        tx_req         = 1'b0;
-        tx_byte        = 8'h00;
+        rst_n           = 1'b0;
+        tx_req          = 1'b0;
+        tx_byte         = 8'h00;
         use_logic_model = 1'b0;
-        dev_pull_clk   = 1'b0;
-        dev_pull_dat   = 1'b0;
-        manual_clk     = 1'b1;
-        manual_dat     = 1'b1;
+        dev_pull_clk    = 1'b0;
+        dev_pull_dat    = 1'b0;
+        manual_clk      = 1'b1;
+        manual_dat      = 1'b1;
         repeat (8) @(posedge clk);
         rst_n = 1'b1;
         @(posedge clk);
@@ -193,8 +203,8 @@ module ps2_host_phy_tb;
             automatic logic [10: 0] fr  = { 1'b0, op, p, 1'b0 };
             int                    k;
             use_logic_model = 1'b0;
-            manual_clk     = 1'b1;
-            manual_dat     = 1'b1;
+            manual_clk      = 1'b1;
+            manual_dat      = 1'b1;
             repeat (20) @(posedge clk);
             manual_dat = 1'b0;
             repeat (PS2_HALF_CYCLES) @(posedge clk);
@@ -219,13 +229,13 @@ module ps2_host_phy_tb;
         // --- TB3：主机 → 设备（复位 DUT 以清状态）---
         rst_n = 1'b0;
         repeat (4) @(posedge clk);
-        rst_n = 1'b1;
-        cap_tx_done = 1'b0;
-        cap_tx_err  = 1'b0;
+        rst_n           = 1'b1;
+        cap_tx_done     = 1'b0;
+        cap_tx_err      = 1'b0;
         use_logic_model = 1'b1;
-        dev_pull_clk   = 1'b0;
-        dev_pull_dat   = 1'b0;
-        tx_byte        = 8'hEE;
+        dev_pull_clk    = 1'b0;
+        dev_pull_dat    = 1'b0;
+        tx_byte         = 8'hEE;
         repeat (4) @(posedge clk);
 
         fork

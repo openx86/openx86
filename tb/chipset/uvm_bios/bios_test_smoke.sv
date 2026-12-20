@@ -24,73 +24,60 @@ class bios_smoke_test extends bios_test_base;
     endfunction
 
     task run_phase(uvm_phase phase);
+        logic [31: 0] observed_data;
+
         phase.raise_objection(this);
         env.reset();
 
-        // Preload reference model and DUT via backdoor
+        // Match the ROM test pattern initialized by tb_bios_top.
         env.sb.preload(0, 8'h11);
         env.sb.preload(1, 8'h22);
         env.sb.preload(2, 8'h33);
         env.sb.preload(3, 8'h44);
-        env.sb.preload(4092, 8'hAA);
-        env.sb.preload(4093, 8'hBB);
-        env.sb.preload(4094, 8'hCC);
-        env.sb.preload(4095, 8'hDD);
+        env.sb.preload(131068, 8'hAA);
+        env.sb.preload(131069, 8'hBB);
+        env.sb.preload(131070, 8'hCC);
+        env.sb.preload(131071, 8'hDD);
 
-        // Backdoor write to DUT memory
-        tb_bios_top.u_dut.mem[0] = 8'h11;
-        tb_bios_top.u_dut.mem[1] = 8'h22;
-        tb_bios_top.u_dut.mem[2] = 8'h33;
-        tb_bios_top.u_dut.mem[3] = 8'h44;
-        tb_bios_top.u_dut.mem[4092] = 8'hAA;
-        tb_bios_top.u_dut.mem[4093] = 8'hBB;
-        tb_bios_top.u_dut.mem[4094] = 8'hCC;
-        tb_bios_top.u_dut.mem[4095] = 8'hDD;
-
-        #1;
+        wait (vif.rst_n);
 
         // T1: sys window read @0
         `uvm_info("TEST", "T1: sys window @0", UVM_LOW)
-        vif.sys_bios_off = 16'h0000;
-        #1;
-        if (vif.sys_bios_data !== 32'h44332211)
-            `uvm_error("SMOKE", $sformatf("sys @0 exp=44332211 got=%08h", vif.sys_bios_data))
+        vif.read_window(1'b0, 17'h00000, observed_data);
+        if (observed_data !== env.sb.expected_read(17'h00000))
+            `uvm_error("SMOKE", $sformatf("sys @0 exp=44332211 got=%08h", observed_data))
         else
             `uvm_info("SMOKE", "sys @0: PASS", UVM_LOW)
 
-        // T2: sys window @4092 (near wrap)
-        `uvm_info("TEST", "T2: sys window @4092", UVM_LOW)
-        vif.sys_bios_off = 16'h0FFC;
-        #1;
-        if (vif.sys_bios_data !== 32'hDDCCBBAA)
-            `uvm_error("SMOKE", $sformatf("sys @4092 exp=DDCCBBAA got=%08h", vif.sys_bios_data))
+        // T2: sys window @131068 (near wrap)
+        `uvm_info("TEST", "T2: sys window @131068", UVM_LOW)
+        vif.read_window(1'b0, 17'h1FFFC, observed_data);
+        if (observed_data !== env.sb.expected_read(17'h1FFFC))
+            `uvm_error("SMOKE", $sformatf("sys @131068 exp=DDCCBBAA got=%08h", observed_data))
         else
-            `uvm_info("SMOKE", "sys @4092: PASS", UVM_LOW)
+            `uvm_info("SMOKE", "sys @131068: PASS", UVM_LOW)
 
         // T3: ext window @0
         `uvm_info("TEST", "T3: ext window @0", UVM_LOW)
-        vif.ext_bios_off = 17'h00000;
-        #1;
-        if (vif.ext_bios_data !== 32'h44332211)
-            `uvm_error("SMOKE", $sformatf("ext @0 exp=44332211 got=%08h", vif.ext_bios_data))
+        vif.read_window(1'b1, 17'h00000, observed_data);
+        if (observed_data !== env.sb.expected_read(17'h00000))
+            `uvm_error("SMOKE", $sformatf("ext @0 exp=44332211 got=%08h", observed_data))
         else
             `uvm_info("SMOKE", "ext @0: PASS", UVM_LOW)
 
-        // T4: ext window @4092 (near wrap)
-        `uvm_info("TEST", "T4: ext window @4092", UVM_LOW)
-        vif.ext_bios_off = 17'h00FFC;
-        #1;
-        if (vif.ext_bios_data !== 32'hDDCCBBAA)
-            `uvm_error("SMOKE", $sformatf("ext @4092 exp=DDCCBBAA got=%08h", vif.ext_bios_data))
+        // T4: ext window @131068 (near wrap)
+        `uvm_info("TEST", "T4: ext window @131068", UVM_LOW)
+        vif.read_window(1'b1, 17'h1FFFC, observed_data);
+        if (observed_data !== env.sb.expected_read(17'h1FFFC))
+            `uvm_error("SMOKE", $sformatf("ext @131068 exp=DDCCBBAA got=%08h", observed_data))
         else
-            `uvm_info("SMOKE", "ext @4092: PASS", UVM_LOW)
+            `uvm_info("SMOKE", "ext @131068: PASS", UVM_LOW)
 
-        // T5: sys window wrap test (address > 4095 wraps)
+        // T5: a dword at the end of the ROM wraps byte-by-byte.
         `uvm_info("TEST", "T5: sys window wrapping", UVM_LOW)
-        vif.sys_bios_off = 16'h1000;  // same as @0 due to 4KiB wrap
-        #1;
-        if (vif.sys_bios_data !== 32'h44332211)
-            `uvm_error("SMOKE", $sformatf("sys @wrap exp=44332211 got=%08h", vif.sys_bios_data))
+        vif.read_window(1'b0, 17'h1FFFE, observed_data);
+        if (observed_data !== env.sb.expected_read(17'h1FFFE))
+            `uvm_error("SMOKE", $sformatf("sys @wrap exp=2211DDCC got=%08h", observed_data))
         else
             `uvm_info("SMOKE", "sys @wrap: PASS", UVM_LOW)
 

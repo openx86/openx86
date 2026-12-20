@@ -47,6 +47,7 @@ module i486_cpuid (
 
     // Standard leaf-1 EAX: {ExtFamily, ExtModel, Type, Family, Model, Stepping}
     assign version_eax = {
+        4'b0,
         `cpuid_extended_family_id,
         `cpuid_extended_model_id,
         2'b00,

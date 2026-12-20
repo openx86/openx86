@@ -29,19 +29,52 @@ interface isa_if (
     logic [15: 0] addr;
     logic [ 7: 0] d_in;
     logic [ 7: 0] d_out;
-
-    clocking drv_cb @(posedge clk);
-        default input #1step output #1;
-        output cs_n, rd_n, wr_n, addr, d_in;
-        input  d_out;
-    endclocking
+    logic         request_valid;
+    logic         request_read;
+    logic [15: 0] request_address;
+    logic [ 7: 0] request_wdata;
 
     clocking mon_cb @(posedge clk);
         default input #1step;
         input cs_n, rd_n, wr_n, addr, d_in, d_out;
     endclocking
 
-    modport drv_mp (clocking drv_cb, input clk, rst_n);
-    modport mon_mp (clocking mon_cb, input clk, rst_n);
+    initial begin
+        request_valid   = 1'b0;
+        request_read    = 1'b0;
+        request_address = 16'd0;
+        request_wdata   = 8'd0;
+    end
+
+    always_ff @(negedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            cs_n <= 1'b1;
+            rd_n <= 1'b1;
+            wr_n <= 1'b1;
+            addr <= 16'd0;
+            d_in <= 8'd0;
+        end else begin
+            cs_n <= !request_valid;
+            rd_n <= !(request_valid && request_read);
+            wr_n <= !(request_valid && !request_read);
+            addr <= request_address;
+            d_in <= request_wdata;
+        end
+    end
+
+    task automatic transfer(input logic [15: 0] address,
+                            input logic read_cycle,
+                            input logic [ 7: 0] write_data,
+                            output logic [ 7: 0] read_data);
+        @(posedge clk);
+        request_address = address;
+        request_wdata   = write_data;
+        request_read    = read_cycle;
+        request_valid   = 1'b1;
+        @(negedge clk);
+        @(posedge clk);
+        read_data     = d_out;
+        request_valid = 1'b0;
+    endtask
 
 endinterface

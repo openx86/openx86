@@ -41,12 +41,12 @@ module sdram_controller #(
     // Refresh period cycles (typical: 7.8us -> 390 cycles @ 50MHz)
     parameter int REFRESH_CYCLES = 390
 ) (
-    input  logic          clk, // 控制器与 SDRAM 同频系统时钟
-    input  logic          rst_n, // 异步低有效复位：初始化 FSM 与输出
+    input  logic clk, // 控制器与 SDRAM 同频系统时钟
+    input  logic rst_n, // 异步低有效复位：初始化 FSM 与输出
 
     // Host (SoC 中仅由 bus_controller 的 o_sdram_* 驱动；CPU 经 bus_controller 访问)
-    input  logic          i_en, // 主机请求：与握手配合发起一次 32b 访问
-    input  logic          i_we, // 1=写，0=读（在 i_en 有效时锁存）
+    input  logic         i_en, // 主机请求：与握手配合发起一次 32b 访问
+    input  logic         i_we, // 1=写，0=读（在 i_en 有效时锁存）
     input  logic [23: 0] i_addr_off, // 字节窗口内偏移（映射见文件头；半字地址由高位推导）
     input  logic [31: 0] i_wdata, // 写数据（32b，分两拍 16b 下发到 DQ）
     input  logic [ 3: 0] i_be_n, // active-low byte enables (0 = write that byte)
@@ -143,10 +143,10 @@ module sdram_controller #(
     logic [ 1: 0] bank;  // Bank 号
     logic [ 8: 0] col;   // 列地址起点（BL=2 突发首列）
 
-    assign halfword_addr = i_addr_off[23:  1];
-    assign row = halfword_addr[22: 10];
-    assign bank = halfword_addr[ 9:  8];
-    assign col = {1'b0, halfword_addr[ 7: 0]};
+    assign halfword_addr = i_addr_off[23: 1];
+    assign row           = halfword_addr[22: 10];
+    assign bank          = halfword_addr[ 9: 8];
+    assign col           = {1'b0, halfword_addr[ 7: 0]};
 
     // ------------------------------------------------------------------------
     // Mode register value: BL=2, burst sequential, CAS=CAS, write burst=programmed
@@ -162,12 +162,12 @@ module sdram_controller #(
             mr[3]   = 1'b0;
             // CAS
             unique case (cas_lat)
-                2: mr[ 6:  4] = 3'b010; // CAS latency = 2
-                3: mr[ 6:  4] = 3'b011; // CAS latency = 3
-                default: mr[ 6:  4] = 3'b010; // 非法值回退到 2
+                2: mr[ 6: 4] = 3'b010; // CAS latency = 2
+                3: mr[ 6: 4] = 3'b011; // CAS latency = 3
+                default: mr[ 6: 4] = 3'b010; // 非法值回退到 2
             endcase
             // WB=0 (programmed burst length)
-            mr[9] = 1'b0;
+            mr[9]          = 1'b0;
             mode_reg_value = mr;
         end
     endfunction
@@ -210,15 +210,21 @@ module sdram_controller #(
     logic [23: 0] lat_addr_off; // 锁存的主机字节偏移（behavioral mem 用）
     logic [ 3: 0] lat_be_n;   // 锁存的字节使能（低有效）
     // PHY DQM: active-high mask from active-low BE (low / high halfword)
-    assign o_sdram_dqm = {&lat_be_n[3: 2], &lat_be_n[1: 0]};
+    assign o_sdram_dqm = {&lat_be_n[ 3: 2], &lat_be_n[ 1: 0]};
     logic [31: 0] be_byte_mask;
     assign be_byte_mask = {{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}},
                            {8{~lat_be_n[1]}}, {8{~lat_be_n[0]}}};
 
     // Optional on-chip backing store for host data (Verilator / no PHY DRAM).
-    logic [31: 0] behav_mem [0: P_BEHAVIORAL_WORDS - 1];
-    logic [17: 0] behav_word_idx;
-    assign behav_word_idx = lat_addr_off[19: 2];
+    localparam int LP_BEHAVIORAL_DEPTH = P_BEHAVIORAL_MEM ? P_BEHAVIORAL_WORDS : 1;
+    localparam int LP_BEHAVIORAL_INDEX_WIDTH = LP_BEHAVIORAL_DEPTH > 1 ? $clog2(LP_BEHAVIORAL_DEPTH) : 1;
+    logic [31: 0]                          behav_mem [0: LP_BEHAVIORAL_DEPTH - 1];
+    logic [LP_BEHAVIORAL_INDEX_WIDTH - 1: 0] behav_word_idx;
+    logic                                  behav_addr_valid;
+    logic [31: 0]                          behav_rdata;
+    assign behav_word_idx   = LP_BEHAVIORAL_INDEX_WIDTH'(lat_addr_off[23: 2]);
+    assign behav_addr_valid = {10'd0, lat_addr_off[23: 2]} < 32'(LP_BEHAVIORAL_DEPTH);
+    assign behav_rdata      = behav_addr_valid ? behav_mem[behav_word_idx] : 32'h0;
 
     logic refresh_due;        // 刷新计数到期，应在空闲时插入刷新
     int unsigned refresh_ctr; // 空闲周期累计的刷新节拍计数
@@ -255,7 +261,7 @@ module sdram_controller #(
             end
             CMD_READ_AP,
             CMD_WRITE_AP: begin
-                o_sdram_ba = bank;
+                o_sdram_ba       = bank;
                 o_sdram_a[ 8: 0] = col;
                 // A10=1：本读写结束后自动预充关闭行
                 o_sdram_a[10] = 1'b1;
@@ -281,17 +287,17 @@ module sdram_controller #(
     // 主 FSM：上电初始化、周期刷新、主机读写突发（BL=2）与握手
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            st       <= ST_INIT_WAIT;
-            ctr      <= 0;
-            cmd      <= CMD_NOP;
-            o_ready  <= 1'b0;
-            o_rdata  <= 32'h0;
-            lat_we   <= 1'b0;
-            lat_wdata<= 32'h0;
-            lat_be_n <= 4'h0;
+            st           <= ST_INIT_WAIT;
+            ctr          <= 0;
+            cmd          <= CMD_NOP;
+            o_ready      <= 1'b0;
+            o_rdata      <= 32'h0;
+            lat_we       <= 1'b0;
+            lat_wdata    <= 32'h0;
+            lat_be_n     <= 4'h0;
             lat_addr_off <= 24'h0;
-            dq_out_r <= 16'h0;
-            dq_oe_r  <= 1'b0;
+            dq_out_r     <= 16'h0;
+            dq_oe_r      <= 1'b0;
         end else begin
             o_ready <= 1'b0;
             dq_oe_r <= 1'b0;
@@ -422,7 +428,7 @@ module sdram_controller #(
                 ST_READ_BEAT0: begin
                     // Lower 16 bits
                     if (P_BEHAVIORAL_MEM)
-                        o_rdata[15: 0] <= behav_mem[behav_word_idx][15: 0];
+                        o_rdata[15: 0] <= behav_rdata[15: 0];
                     else
                         o_rdata[15: 0] <= i_sdram_dq_in;
                     st <= ST_READ_BEAT1;
@@ -430,7 +436,7 @@ module sdram_controller #(
                 ST_READ_BEAT1: begin
                     // Upper 16 bits
                     if (P_BEHAVIORAL_MEM)
-                        o_rdata[31: 16] <= behav_mem[behav_word_idx][31: 16];
+                        o_rdata[31: 16] <= behav_rdata[31: 16];
                     else
                         o_rdata[31: 16] <= i_sdram_dq_in;
                     st <= ST_DONE;
@@ -441,7 +447,7 @@ module sdram_controller #(
                     dq_out_r <= lat_wdata[15: 0];
                     dq_oe_r  <= 1'b1;
                     // Low halfword lanes [1:0]; high lanes applied in BEAT1.
-                    if (P_BEHAVIORAL_MEM)
+                    if (P_BEHAVIORAL_MEM && behav_addr_valid)
                         behav_mem[behav_word_idx] <=
                             (behav_mem[behav_word_idx] &
                              ~{{16{1'b0}}, {8{~lat_be_n[1]}}, {8{~lat_be_n[0]}}}) |
@@ -452,14 +458,14 @@ module sdram_controller #(
                 ST_WRITE_BEAT1: begin
                     dq_out_r <= lat_wdata[31: 16];
                     dq_oe_r  <= 1'b1;
-                    if (P_BEHAVIORAL_MEM)
+                    if (P_BEHAVIORAL_MEM && behav_addr_valid)
                         behav_mem[behav_word_idx] <=
                             (behav_mem[behav_word_idx] &
                              ~{{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}}, {16{1'b0}}}) |
                             (lat_wdata &
                              {{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}}, {16{1'b0}}});
-                    ctr      <= 0;
-                    st       <= ST_TWR;
+                    ctr <= 0;
+                    st  <= ST_TWR;
                 end
                 ST_TWR: begin
                     if (ctr >= T_WR-1) begin

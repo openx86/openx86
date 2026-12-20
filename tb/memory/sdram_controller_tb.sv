@@ -1,21 +1,21 @@
 // ============================================================================
-// Copyright (c) 2026 Chang Wei
+//  Copyright (c) 2026 Chang Wei
 //
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, subject to the following conditions:
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
 //
-// The above copyright notice and this permission notice shall be included in
-// all copies or substantial portions of the Software.
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
 //
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-// File : sdram_controller_tb.sv
-// Author : Chang Wei <changwei1006@gmail.com>
-// Description : Byte-enable RMW and aligned dword write for sdram_controller
+//  File        : sdram_controller_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Byte-enable RMW and aligned dword write for sdram_controller
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -45,11 +45,11 @@ module sdram_controller_tb;
     always #1 clk = ~clk;
 
     sdram_controller #(
-        .CLK_HZ            (50_000_000),
-        .INIT_WAIT_CYCLES  (4),
-        .P_BEHAVIORAL_MEM  (1'b1),
-        .P_BEHAVIORAL_WORDS(1024),
-        .REFRESH_CYCLES    (10000)
+        .CLK_HZ             (50_000_000),
+        .INIT_WAIT_CYCLES   (4),
+        .P_BEHAVIORAL_MEM   (1'b1),
+        .P_BEHAVIORAL_WORDS (16 * 1024 * 1024 / 4),
+        .REFRESH_CYCLES     (10000)
     ) dut (
         .clk            (clk),
         .rst_n          (rst_n),
@@ -92,9 +92,9 @@ module sdram_controller_tb;
     endtask
 
     task automatic do_write (
-        input logic [23: 0] a,
-        input logic [31: 0] d,
-        input logic [ 3: 0] ben
+        input  logic [23: 0] a,
+        input  logic [31: 0] d,
+        input  logic [ 3: 0] ben
     );
         begin
             @(posedge clk);
@@ -127,13 +127,13 @@ module sdram_controller_tb;
     logic [31: 0] got;
 
     initial begin
-        clk      = 1'b0;
-        rst_n    = 1'b0;
-        en       = 1'b0;
-        we       = 1'b0;
-        addr_off = 24'h0;
-        wdata    = 32'h0;
-        be_n     = 4'h0;
+        clk       = 1'b0;
+        rst_n     = 1'b0;
+        en        = 1'b0;
+        we        = 1'b0;
+        addr_off  = 24'h0;
+        wdata     = 32'h0;
+        be_n      = 4'h0;
         phy_dq_in = 16'h0;
         #20 rst_n = 1'b1;
 
@@ -177,6 +177,19 @@ module sdram_controller_tb;
             $display("FAIL neighbor clobber: got %08h", got);
             $fatal(1);
         end
+
+        // Addresses above 1 MiB must retain their high address bits.
+        do_write(24'h10_0100, 32'h0123_4567, 4'b0000);
+        do_write(24'hFF_FFFC, 32'h89AB_CDEF, 4'b0000);
+        do_read(24'h10_0100, got);
+        if (got !== 32'h0123_4567)
+            $fatal(1, "FAIL extended RAM readback: got %08h", got);
+        do_read(24'hFF_FFFC, got);
+        if (got !== 32'h89AB_CDEF)
+            $fatal(1, "FAIL last RAM word: got %08h", got);
+        do_read(24'h00_0100, got);
+        if (got !== 32'h2233_CC11)
+            $fatal(1, "FAIL extended RAM aliased low RAM: got %08h", got);
 
         $display("PASS sdram_controller_tb");
         $finish;

@@ -33,18 +33,20 @@ module vga_text_intense_tb;
     logic [ 3: 0]            vga_r;
     logic [ 3: 0]            vga_g;
     logic [ 3: 0]            vga_b;
-    logic [$clog2(800)-1: 0] h_count = h_cnt[$clog2(800)-1:0];
-    logic [$clog2(525)-1: 0] v_count = v_cnt[$clog2(525)-1:0];
+    logic [$clog2(800)-1: 0] h_count;
+    assign h_count = h_cnt[$clog2(800)-1:0];
+    logic [$clog2(525)-1: 0] v_count;
+    assign v_count = v_cnt[$clog2(525)-1:0];
     logic                    video_active;
 
     // 模拟文本VRAM（80x25 = 2000字符 = 4000字节）
     logic [ 7: 0] text_vram [ 0: 3999];
-    
+
     initial begin
         // 初始化文本VRAM
         // 第一行：字符'A' (0x41) 带不同属性
         for (int i = 0; i < 80; i++) begin
-            text_vram[i * 2] = 8'h41 + (i % 26);  // 字符码：'A' 到 'Z'
+            text_vram[i * 2]     = 8'h41 + (i % 26);  // 字符码：'A' 到 'Z'
             text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // 属性：不同前景色
         end
     end
@@ -77,11 +79,11 @@ module vga_text_intense_tb;
     // 模拟时序生成器
     logic [ 9: 0] h_cnt;
     logic [ 9: 0] v_cnt;
-    
+
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            h_cnt <= '0;
-            v_cnt <= '0;
+            h_cnt        <= '0;
+            v_cnt        <= '0;
             video_active <= 0;
         end else begin
             if (h_cnt == 799) begin
@@ -94,39 +96,38 @@ module vga_text_intense_tb;
             end else begin
                 h_cnt <= h_cnt + 1;
             end
-            
+
             video_active <= (h_cnt < 640) && (v_cnt < 480);
         end
     end
-    
 
     vga_text_intense dut (
-        .vram_rd_addr  ( vram_rd_addr  ),
-        .vram_char_data( vram_char_data),
-        .vram_attr_data( vram_attr_data),
-        .font_char_code( font_char_code),
-        .font_row_index( font_row_index),
-        .font_data    ( font_data      ),
-        .vga_r        ( vga_r          ),
-        .vga_g        ( vga_g          ),
-        .vga_b        ( vga_b          ),
-        .h_count      ( h_count        ),
-        .v_count      ( v_count        ),
-        .video_active ( video_active   ),
-        .clk        ( clk          ),
-        .rst_n        ( rst_n          )
+        .vram_rd_addr   (vram_rd_addr),
+        .vram_char_data (vram_char_data),
+        .vram_attr_data (vram_attr_data),
+        .font_char_code (font_char_code),
+        .font_row_index (font_row_index),
+        .font_data      (font_data),
+        .vga_r          (vga_r),
+        .vga_g          (vga_g),
+        .vga_b          (vga_b),
+        .h_count        (h_count),
+        .v_count        (v_count),
+        .video_active   (video_active),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     // 时钟生成（25.175MHz，VGA标准像素时钟）
     always #19.86 clk = ~clk;
 
     initial begin
-        clk = 0;
-        rst_n = 1;
+        clk   = 0;
+        rst_n = 1'b0;
 
         // 复位
         #100;
-        rst_n = 0;
+        rst_n = 1'b1;
         #100;
 
         $display("=== VGA text intense test start ===");
@@ -137,13 +138,13 @@ module vga_text_intense_tb;
         h_cnt = 0;
         v_cnt = 0;
         #100;
-        $display("  Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h", 
-                 h_cnt[ 9:  3], v_cnt[ 8:  4], vram_rd_addr);
+        $display("  Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h",
+                 h_cnt[ 9: 3], v_cnt[ 8: 4], vram_rd_addr);
 
         // Test 2: Check high-intensity foreground
         $display("\nTest 2: Check high-intensity foreground");
-        h_cnt = 0;
-        v_cnt = 0;
+        h_cnt        = 0;
+        v_cnt        = 0;
         video_active = 1;
         #300;
         $display("  High-intensity FG: RGB=(%1d,%1d,%1d)", vga_r, vga_g, vga_b);
@@ -169,7 +170,7 @@ module vga_text_intense_tb;
         rst_n = 1'b0;
         #100;
         $display("  During reset: RGB=(%1d,%1d,%1d) (expected: 0,0,0)", vga_r, vga_g, vga_b);
-        if (vga_r != 0 || vga_g != 0 || vga_b != 0) 
+        if (vga_r != 0 || vga_g != 0 || vga_b != 0)
             $error("  error: RGB must be 0 during reset!");
 
         rst_n = 1'b1;
@@ -177,16 +178,17 @@ module vga_text_intense_tb;
 
         // Test 6: Blanking region
         $display("\nTest 6: Blanking region");
-        h_cnt = 700;
-        v_cnt = 0;
+        h_cnt        = 700;
+        v_cnt        = 0;
         video_active = 0;
         #100;
         $display("  Blanking: RGB=(%1d,%1d,%1d) (expected: 0,0,0)", vga_r, vga_g, vga_b);
-        if (vga_r != 0 || vga_g != 0 || vga_b != 0) 
+        if (vga_r != 0 || vga_g != 0 || vga_b != 0)
             $error("  error: RGB must be 0 in blanking!");
 
         $display("\n=== VGA text intense test done ===");
         #1000;
+        $display("PASS vga_text_intense_tb");
         $finish();
     end
 

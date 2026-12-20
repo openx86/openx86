@@ -19,41 +19,26 @@ class bios_scoreboard extends uvm_scoreboard;
 
     `uvm_component_utils(bios_scoreboard)
 
-    bit [ 7:0] ref_mem[0:4095];
+    localparam int LP_ROM_BYTES = 131072;
+    logic [ 7: 0] ref_mem [0:LP_ROM_BYTES - 1];
 
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
     function void reset();
-        for (int i = 0; i < 4096; i++)
+        for (int i = 0; i < LP_ROM_BYTES; i++)
             ref_mem[i] = 8'hFF;
     endfunction
 
     function void preload(int addr, bit [7:0] data);
-        if (addr >= 0 && addr < 4096)
+        if (addr >= 0 && addr < LP_ROM_BYTES)
             ref_mem[addr] = data;
     endfunction
 
-    function void preload_range(int base, bit [7:0] data[]);
-        for (int i = 0; i < data.size() && (base + i) < 4096; i++)
-            ref_mem[base + i] = data[i];
-    endfunction
-
-    function bit [31:0] expected_sys_read(bit [15:0] off);
-        bit [11:0] a0 = off[11:0];
-        bit [11:0] a1 = off[11:0] + 1;
-        bit [11:0] a2 = off[11:0] + 2;
-        bit [11:0] a3 = off[11:0] + 3;
-        return {ref_mem[a3], ref_mem[a2], ref_mem[a1], ref_mem[a0]};
-    endfunction
-
-    function bit [31:0] expected_ext_read(bit [16:0] off);
-        bit [11:0] a0 = off[11:0];
-        bit [11:0] a1 = off[11:0] + 1;
-        bit [11:0] a2 = off[11:0] + 2;
-        bit [11:0] a3 = off[11:0] + 3;
-        return {ref_mem[a3], ref_mem[a2], ref_mem[a1], ref_mem[a0]};
+    function logic [31: 0] expected_read(input logic [16: 0] offset);
+        return {ref_mem[17'(offset + 17'd3)], ref_mem[17'(offset + 17'd2)],
+                ref_mem[17'(offset + 17'd1)], ref_mem[offset]};
     endfunction
 
 endclass

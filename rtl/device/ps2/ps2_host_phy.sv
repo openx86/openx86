@@ -34,17 +34,17 @@ module ps2_host_phy #(
     // =========================
     // PS/2 PHY interface (open-drain model)
     // =========================
-    input  logic          i_ps2_clk_in,
-    input  logic          i_ps2_dat_in,
-    output logic         o_ps2_clk_out,
-    output logic         o_ps2_clk_oe,
-    output logic         o_ps2_dat_out,
-    output logic         o_ps2_dat_oe,
+    input  logic i_ps2_clk_in,
+    input  logic i_ps2_dat_in,
+    output logic o_ps2_clk_out,
+    output logic o_ps2_clk_oe,
+    output logic o_ps2_dat_out,
+    output logic o_ps2_dat_oe,
 
     // =========================
     // host to device transmit interface
     // =========================
-    input  logic          i_tx_req,
+    input  logic         i_tx_req,
     input  logic [ 7: 0] i_tx_byte,
     output logic         o_tx_busy,
     output logic         o_tx_done,
@@ -60,8 +60,8 @@ module ps2_host_phy #(
     // =========================
     // clock and reset
     // =========================
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     // ============================================================
@@ -164,10 +164,10 @@ module ps2_host_phy #(
             unique case (state)
                 // 空闲：可发起发送，或检测设备起始位（CLK↓ 且 DATA=0）
                 S_IDLE: begin
-                    o_ps2_clk_oe  <= 1'b0;
-                    o_ps2_clk_out <= 1'b1;
-                    o_ps2_dat_oe  <= 1'b0;
-                    o_ps2_dat_out <= 1'b1;
+                    o_ps2_clk_oe    <= 1'b0;
+                    o_ps2_clk_out   <= 1'b1;
+                    o_ps2_dat_oe    <= 1'b0;
+                    o_ps2_dat_out   <= 1'b1;
                     cnt_inhibit     <= '0;
                     bit_index       <= '0;
                     cnt_ack_timeout <= CYCLES_ACK_TIMEOUT_MS2[31: 0];
@@ -178,7 +178,7 @@ module ps2_host_phy #(
                         shift_tx <= { 1'b1, ~(^i_tx_byte), i_tx_byte, 1'b0 };
                     end else if (ps2_clk_falling && !dat_s2) begin
                         state     <= S_RX_SAMPLE;
-                        bit_index <= '0;
+                        bit_index <= 4'd1;
                     end
                 end
 
@@ -200,7 +200,7 @@ module ps2_host_phy #(
                     o_ps2_clk_out <= 1'b1;
                     o_ps2_dat_oe  <= 1'b1;
                     o_ps2_dat_out <= 1'b0;
-                    bit_index <= '0;
+                    bit_index     <= '0;
                     if (clk_s2)
                         state <= S_TX_SHIFT;
                 end
@@ -213,8 +213,8 @@ module ps2_host_phy #(
                         if (bit_index < 4'd10)
                             bit_index <= bit_index + 4'd1;
                         else begin
-                            o_ps2_dat_oe <= 1'b0;
-                            state        <= S_TX_WAIT_ACK;
+                            o_ps2_dat_oe    <= 1'b0;
+                            state           <= S_TX_WAIT_ACK;
                             cnt_ack_timeout <= CYCLES_ACK_TIMEOUT_MS2[31: 0];
                         end
                     end
@@ -240,7 +240,7 @@ module ps2_host_phy #(
                         state <= S_IDLE;
                 end
 
-                // 接收：前 10 拍存 shift_rx[ 0:  9]，第 11 拍采样停止位并校验
+                // The start edge was consumed in S_IDLE. Sample data bits 1 through 8 next.
                 S_RX_SAMPLE: begin
                     if (ps2_clk_falling) begin
                         if (bit_index < 4'd10) begin
@@ -248,8 +248,8 @@ module ps2_host_phy #(
                             bit_index           <= bit_index + 4'd1;
                         end else if (bit_index == 4'd10) begin
                             if (shift_rx[0] == 1'b0 && dat_s2 == 1'b1
-                                && (^{ shift_rx[ 9:  1] })) begin
-                                o_rx_byte   <= shift_rx[ 8:  1];
+                                && (^{ shift_rx[ 9: 1] })) begin
+                                o_rx_byte   <= shift_rx[ 8: 1];
                                 o_rx_strobe <= 1'b1;
                             end else
                                 o_rx_err <= 1'b1;

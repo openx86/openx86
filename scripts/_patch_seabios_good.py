@@ -415,6 +415,13 @@ insert_e820(int i, u64 start, u64 size, u32 type)
 
 patch(
     "src/disk.c",
+    '#include "hw/pic.h" // pic_eoi2\n',
+    '#include "hw/pic.h" // pic_eoi2\n#include "hw/serialio.h" // openx86: disk serialio include\n',
+    "openx86: disk serialio include",
+)
+
+patch(
+    "src/disk.c",
     """// INT 13h Fixed Disk Services Entry Point
 void VISIBLE16
 handle_13(struct bregs *regs)
@@ -897,7 +904,7 @@ startBoot(void)
         static volatile u8 rmidt[8] = {
             0xff, 0x03, 0x00, 0x00, 0x00, 0x00, 0x55, 0xaa
         };
-        u32 v13 = 0xF0009000, v10 = 0x00009200, v16 = 0xF000E82E;
+        u32 v13 = 0xF0008200, v10 = 0xF0008500, v16 = 0xF000E82E;
         asm volatile("movl %0, 0x4c" : : "r"(v13) : "memory");
         asm volatile("movl %0, 0x40" : : "r"(v10) : "memory");
         asm volatile("movl %0, 0x58" : : "r"(v16) : "memory");

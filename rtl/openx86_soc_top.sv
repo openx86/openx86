@@ -23,7 +23,11 @@
 // ============================================================================
 
 module openx86_soc_top #(
-    parameter bit P_USE_SDIO_DISK = 1'b0
+    parameter bit P_USE_SDIO_DISK     = 1'b0,
+    parameter bit P_USE_PS2_PHY       = 1'b1,
+    parameter bit P_BEHAVIORAL_MEM    = 1'b1,
+    parameter int P_DISK_SECTOR_COUNT = 2880,
+    parameter string P_BIOS_INIT_FILE = ""
 ) (
     // =========================
     // VGA: RGB444 + sync
@@ -37,18 +41,18 @@ module openx86_soc_top #(
     // =========================
     // PS/2: open-drain; each line has (output data, output enable, bus readback)
     // =========================
-    output logic         o_ps2_kbd_clk_out,
-    output logic         o_ps2_kbd_clk_oe,
-    input  logic          i_ps2_kbd_clk_in,
-    output logic         o_ps2_kbd_dat_out,
-    output logic         o_ps2_kbd_dat_oe,
-    input  logic          i_ps2_kbd_dat_in,
-    output logic         o_ps2_aux_clk_out,
-    output logic         o_ps2_aux_clk_oe,
-    input  logic          i_ps2_aux_clk_in,
-    output logic         o_ps2_aux_dat_out,
-    output logic         o_ps2_aux_dat_oe,
-    input  logic          i_ps2_aux_dat_in,
+    output logic o_ps2_kbd_clk_out,
+    output logic o_ps2_kbd_clk_oe,
+    input  logic i_ps2_kbd_clk_in,
+    output logic o_ps2_kbd_dat_out,
+    output logic o_ps2_kbd_dat_oe,
+    input  logic i_ps2_kbd_dat_in,
+    output logic o_ps2_aux_clk_out,
+    output logic o_ps2_aux_clk_oe,
+    input  logic i_ps2_aux_clk_in,
+    output logic o_ps2_aux_dat_out,
+    output logic o_ps2_aux_dat_oe,
+    input  logic i_ps2_aux_dat_in,
 
     // =========================
     // SDIO / SD 4-bit (IDE channel; PHY on-chip)
@@ -74,8 +78,8 @@ module openx86_soc_top #(
     // =========================
     // board-level clock and reset
     // =========================
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     // ============================================================
@@ -235,7 +239,9 @@ module openx86_soc_top #(
     assign sdio_dat_in = io_sdio_dat;
 
     bus_controller #(
-        .USE_SDIO_DISK (P_USE_SDIO_DISK)
+        .USE_SDIO_DISK       (P_USE_SDIO_DISK),
+        .USE_REAL_PS2        (P_USE_PS2_PHY),
+        .P_DISK_SECTOR_COUNT (P_DISK_SECTOR_COUNT)
     ) u_bus_controller (
         .i_bus_valid        (bus_valid),
         .o_bus_ready        (bus_ready),
@@ -270,25 +276,25 @@ module openx86_soc_top #(
         .i_sdram_rdata      (i_sdram_rdata),
         .i_sdram_ready      (i_sdram_ready),
         .i_sdram_busy       (i_sdram_busy),
-        .o_ps2_kbd_clk_out (o_ps2_kbd_clk_out),
-        .o_ps2_kbd_clk_oe  (o_ps2_kbd_clk_oe),
-        .i_ps2_kbd_clk_in  (i_ps2_kbd_clk_in),
-        .o_ps2_kbd_dat_out (o_ps2_kbd_dat_out),
-        .o_ps2_kbd_dat_oe  (o_ps2_kbd_dat_oe),
-        .i_ps2_kbd_dat_in  (i_ps2_kbd_dat_in),
-        .o_ps2_aux_clk_out (o_ps2_aux_clk_out),
-        .o_ps2_aux_clk_oe  (o_ps2_aux_clk_oe),
-        .i_ps2_aux_clk_in  (i_ps2_aux_clk_in),
-        .o_ps2_aux_dat_out (o_ps2_aux_dat_out),
-        .o_ps2_aux_dat_oe  (o_ps2_aux_dat_oe),
-        .i_ps2_aux_dat_in  (i_ps2_aux_dat_in),
+        .o_ps2_kbd_clk_out  (o_ps2_kbd_clk_out),
+        .o_ps2_kbd_clk_oe   (o_ps2_kbd_clk_oe),
+        .i_ps2_kbd_clk_in   (i_ps2_kbd_clk_in),
+        .o_ps2_kbd_dat_out  (o_ps2_kbd_dat_out),
+        .o_ps2_kbd_dat_oe   (o_ps2_kbd_dat_oe),
+        .i_ps2_kbd_dat_in   (i_ps2_kbd_dat_in),
+        .o_ps2_aux_clk_out  (o_ps2_aux_clk_out),
+        .o_ps2_aux_clk_oe   (o_ps2_aux_clk_oe),
+        .i_ps2_aux_clk_in   (i_ps2_aux_clk_in),
+        .o_ps2_aux_dat_out  (o_ps2_aux_dat_out),
+        .o_ps2_aux_dat_oe   (o_ps2_aux_dat_oe),
+        .i_ps2_aux_dat_in   (i_ps2_aux_dat_in),
         .o_sdio_clk         (b_sd_nat_clk),
-        .o_sdio_cmd_o      (b_sd_cmd_o),
-        .o_sdio_cmd_oe     (b_sd_cmd_oe),
-        .i_sdio_cmd_i      (b_nat_cmd_i),
-        .o_sdio_dat_o      (b_sd_dat_o),
-        .o_sdio_dat_oe     (b_sd_dat_oe),
-        .i_sdio_dat_i      (b_nat_dat_i),
+        .o_sdio_cmd_o       (b_sd_cmd_o),
+        .o_sdio_cmd_oe      (b_sd_cmd_oe),
+        .i_sdio_cmd_i       (b_nat_cmd_i),
+        .o_sdio_dat_o       (b_sd_dat_o),
+        .o_sdio_dat_oe      (b_sd_dat_oe),
+        .i_sdio_dat_i       (b_nat_dat_i),
         .o_pic_intr         (pic_intr),
         .i_nmi_ext          (1'b0),
         .o_nmi              (nmi_cpu),
@@ -316,14 +322,16 @@ module openx86_soc_top #(
     );
 
     sdram_controller #(
-        .CLK_HZ         (50_000_000),
-        .T_RP           (2),
-        .T_RCD          (2),
-        .T_RFC          (7),
-        .T_MRD          (2),
-        .T_WR           (2),
-        .CAS            (2),
-        .REFRESH_CYCLES (390)
+        .CLK_HZ             (50_000_000),
+        .T_RP               (2),
+        .T_RCD              (2),
+        .T_RFC              (7),
+        .T_MRD              (2),
+        .T_WR               (2),
+        .CAS                (2),
+        .REFRESH_CYCLES     (390),
+        .P_BEHAVIORAL_MEM   (P_BEHAVIORAL_MEM),
+        .P_BEHAVIORAL_WORDS (16 * 1024 * 1024 / 4)
     ) u_sdram (
         .clk            (clk),
         .rst_n          (rst_n),
@@ -351,27 +359,29 @@ module openx86_soc_top #(
 
     // VGA Graphics Adapter: bus VRAM writes + VGA I/O decode (see rtl/bus_controller.sv)
     vga_graphics_adapter u_vga (
-        .io_en_w      (vga_io_en_w),
-        .io_en_r      (vga_io_en_r),
-        .io_addr      (vga_io_addr),
-        .io_data_w    (vga_io_data_w),
-        .io_data_r    (vga_io_data_r),
-        .mem_en_w     (vga_mem_en_w),
-        .mem_en_r     (vga_mem_en_r),
-        .mem_addr     (vga_mem_addr),
-        .mem_data_w   (vga_mem_data_w),
-        .mem_data_r   (vga_mem_data_r),
-        .vga_hsync    (o_vga_hsync),
-        .vga_vsync    (o_vga_vsync),
-        .vga_r        (o_vga_r),
-        .vga_g        (o_vga_g),
-        .vga_b        (o_vga_b),
-        .clk          (clk),
-        .rst_n        (rst_n)
+        .io_en_w    (vga_io_en_w),
+        .io_en_r    (vga_io_en_r),
+        .io_addr    (vga_io_addr),
+        .io_data_w  (vga_io_data_w),
+        .io_data_r  (vga_io_data_r),
+        .mem_en_w   (vga_mem_en_w),
+        .mem_en_r   (vga_mem_en_r),
+        .mem_addr   (vga_mem_addr),
+        .mem_data_w (vga_mem_data_w),
+        .mem_data_r (vga_mem_data_r),
+        .vga_hsync  (o_vga_hsync),
+        .vga_vsync  (o_vga_vsync),
+        .vga_r      (o_vga_r),
+        .vga_g      (o_vga_g),
+        .vga_b      (o_vga_b),
+        .clk        (clk),
+        .rst_n      (rst_n)
     );
 
     // 系统 BIOS 0xE0000–0xFFFFF → 128KiB 线性 ROM（复位向量在偏移 0x1FFF0）
-    chip_pc_bios_eeprom u_bios_24lc32 (
+    chip_pc_bios_eeprom #(
+        .P_ROM_INIT_FILE (P_BIOS_INIT_FILE)
+    ) u_bios_24lc32 (
         .clk                 (clk),
         .rst_n               (rst_n),
         .i_sys_bios_byte_off (bios_addr),

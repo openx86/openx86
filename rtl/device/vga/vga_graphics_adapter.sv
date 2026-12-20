@@ -23,8 +23,8 @@ module vga_graphics_adapter (
     // =========================
     // CPU I/O port access
     // =========================
-    input  logic          io_en_w,
-    input  logic          io_en_r,
+    input  logic         io_en_w,
+    input  logic         io_en_r,
     input  logic [15: 0] io_addr,
     input  logic [ 7: 0] io_data_w,
     output logic [ 7: 0] io_data_r,
@@ -32,11 +32,11 @@ module vga_graphics_adapter (
     // =========================
     // CPU memory access (VRAM window)
     // =========================
-    input  logic          mem_en_w,
-    input  logic          mem_en_r,
-    input  logic [19: 0]  mem_addr,
-    input  logic [ 7: 0]  mem_data_w,
-    output logic [ 7: 0]  mem_data_r,
+    input  logic         mem_en_w,
+    input  logic         mem_en_r,
+    input  logic [19: 0] mem_addr,
+    input  logic [ 7: 0] mem_data_w,
+    output logic [ 7: 0] mem_data_r,
 
     // =========================
     // VGA physical signals
@@ -50,8 +50,8 @@ module vga_graphics_adapter (
     // =========================
     // clock and reset
     // =========================
-    input  logic          rst_n,
-    input  logic          clk
+    input  logic rst_n,
+    input  logic clk
 );
 
     // ============================================================
@@ -100,57 +100,57 @@ module vga_graphics_adapter (
     assign mem_data_r    = vram_cpu_rdata;
 
     true_dual_port_ram #(
-        .P_DATA_WIDTH ( 8               ),
-        .P_ADDR_WIDTH ( VRAM_ADDR_WIDTH ),
-        .P_DEPTH      ( VRAM_DEPTH      )
+        .P_DATA_WIDTH (8),
+        .P_ADDR_WIDTH (VRAM_ADDR_WIDTH),
+        .P_DEPTH      (VRAM_DEPTH)
     ) vram_inst (
-        .i_wea    ( mem_en_w        ),
-        .i_addra  ( vram_cpu_addr   ),
-        .i_wdataa ( mem_data_w      ),
-        .o_rdataa ( vram_cpu_rdata  ),
-        .i_web    ( 1'b0            ),
-        .i_addrb  ( vram_scan_addr  ),
-        .i_wdatab ( 8'h0            ),
-        .o_rdatab ( vram_rd_data    ),
-        .clk      ( clk             ),
-        .rst_n    ( rst_n           )
+        .i_wea    (mem_en_w),
+        .i_addra  (vram_cpu_addr),
+        .i_wdataa (mem_data_w),
+        .o_rdataa (vram_cpu_rdata),
+        .i_web    (1'b0),
+        .i_addrb  (vram_scan_addr),
+        .i_wdatab (8'h0),
+        .o_rdatab (vram_rd_data),
+        .clk      (clk),
+        .rst_n    (rst_n)
     );
 
     // ------------------------------------------------------------------------
     // VGA 时序生成（共享）
     // ------------------------------------------------------------------------
-    
+
     // 时序计数与可视窗口标志（由 vga_port 驱动）
     logic [$clog2(800)-1: 0] h_count;
     logic [$clog2(525)-1: 0] v_count;
     logic video_active;
-    
+
     logic [VRAM_ADDR_WIDTH-1: 0] vram_scan_addr;
     logic [ 3: 0] vga_r_mode13;
     logic [ 3: 0] vga_g_mode13;
     logic [ 3: 0] vga_b_mode13;
-    logic [ 8: 0] mode13_vram_addr;
+    logic [15: 0] mode13_vram_addr;
     logic         mode13_active;
+    logic         mode13_read_active;
 
     assign mode13_active    = (vga_mode == MODE_13H) && video_active &&
                               (h_count < 10'd320) && (v_count < 10'd200);
-    assign mode13_vram_addr = 9'(v_count[7: 0]) * 9'd320 + 9'(h_count[8: 0]);
+    assign mode13_vram_addr = 16'(v_count) * 16'd320 + 16'(h_count);
     assign vram_scan_addr   = (vga_mode == MODE_13H) ?
                               VRAM_ADDR_WIDTH'(mode13_vram_addr) : vram_rd_addr;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            vga_r_mode13 <= 4'h0;
-            vga_g_mode13 <= 4'h0;
-            vga_b_mode13 <= 4'h0;
-        end else if (mode13_active) begin
-            vga_r_mode13 <= {vram_rd_data[ 7: 5], 1'b0};
-            vga_g_mode13 <= {vram_rd_data[ 4: 2], 1'b0};
-            vga_b_mode13 <= {vram_rd_data[ 1: 0], vram_rd_data[ 1: 0]};
+            mode13_read_active <= 1'b0;
+            vga_r_mode13       <= 4'h0;
+            vga_g_mode13       <= 4'h0;
+            vga_b_mode13       <= 4'h0;
         end else begin
-            vga_r_mode13 <= 4'h0;
-            vga_g_mode13 <= 4'h0;
-            vga_b_mode13 <= 4'h0;
+            // Port B of VRAM registers the addressed pixel before RGB encoding.
+            mode13_read_active <= mode13_active;
+            vga_r_mode13       <= mode13_read_active ? {vram_rd_data[ 7: 5], 1'b0} : 4'h0;
+            vga_g_mode13       <= mode13_read_active ? {vram_rd_data[ 4: 2], 1'b0} : 4'h0;
+            vga_b_mode13       <= mode13_read_active ? {vram_rd_data[ 1: 0], vram_rd_data[ 1: 0]} : 4'h0;
         end
     end
 
@@ -158,12 +158,9 @@ module vga_graphics_adapter (
     logic [ 3: 0] vga_r_graphics;
     logic [ 3: 0] vga_g_graphics;
     logic [ 3: 0] vga_b_graphics;
-    
+
     // 文本 RGB 中间声明（当前未参与最终 mux，保留不删以免大范围改动）
-    logic [ 3: 0] vga_r_text;
-    logic [ 3: 0] vga_g_text;
-    logic [ 3: 0] vga_b_text;
-    
+
     // 文本子模块给出的 VRAM 字地址与回读数据（彩色/高亮两路分别计算，再按模式 mux，避免多驱动）
     logic [12: 0] text_vram_addr_color;
     logic [12: 0] text_vram_addr_intense;
@@ -184,16 +181,16 @@ module vga_graphics_adapter (
             default:            text_vram_addr = '0;
         endcase
     end
-    
+
     // 文本模式 VRAM 地址映射（文本模式使用 VRAM 的前 4000 字节）
     logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_char;  // 字符码字节在 VRAM 中的索引
     logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_attr;  // 属性字节索引（+1 相对字符）
 
-    assign text_vram_rd_addr_char = VRAM_ADDR_WIDTH'(text_vram_addr[12:  1]);
-    assign text_vram_rd_addr_attr = VRAM_ADDR_WIDTH'(text_vram_addr[12:  1]) + VRAM_ADDR_WIDTH'(1'b1);
-    
+    assign text_vram_rd_addr_char = VRAM_ADDR_WIDTH'(text_vram_addr[12: 1]);
+    assign text_vram_rd_addr_attr = VRAM_ADDR_WIDTH'(text_vram_addr[12: 1]) + VRAM_ADDR_WIDTH'(1'b1);
+
     // 文本模式 VRAM 读取地址选择
-    
+
     // 文本模式：将两次 VRAM 读流水对齐到字符/属性（与 vram_rd_data 对齐）
     always_ff @(posedge clk) begin
         if (vga_mode != MODE_GRAPHICS) begin
@@ -207,8 +204,7 @@ module vga_graphics_adapter (
             end
         end
     end
-    
-    
+
     // 字符生成器接口（文本子模块分别驱动，再按模式 mux）
     logic [ 7: 0] font_char_code_color;
     logic [ 7: 0] font_char_code_intense;
@@ -222,47 +218,47 @@ module vga_graphics_adapter (
     always_comb begin
         unique case (vga_mode)
             MODE_TEXT_COLOR: begin
-                font_char_code   = font_char_code_color;
-                font_row_index   = font_row_index_color;
+                font_char_code = font_char_code_color;
+                font_row_index = font_row_index_color;
             end
             MODE_TEXT_INTENSE: begin
-                font_char_code   = font_char_code_intense;
-                font_row_index   = font_row_index_intense;
+                font_char_code = font_char_code_intense;
+                font_row_index = font_row_index_intense;
             end
             default: begin
-                font_char_code   = '0;
-                font_row_index   = '0;
+                font_char_code = '0;
+                font_row_index = '0;
             end
         endcase
     end
-    
+
     // VGA 端口（图形模式）
     vga_port #(
         .P_VRAM_ADDR_WIDTH ( VRAM_ADDR_WIDTH )
     ) vga_port_inst (
-        .vram_rd_addr ( vram_rd_addr ),
-        .vram_rd_data ( vram_rd_data ),
-        .vga_hsync    ( vga_hsync    ),
-        .vga_vsync    ( vga_vsync    ),
-        .vga_r        ( vga_r_graphics ),
-        .vga_g        ( vga_g_graphics ),
-        .vga_b        ( vga_b_graphics ),
-        .h_count      ( h_count       ),
-        .v_count      ( v_count       ),
-        .video_active ( video_active  ),
-        .clk        ( clk         ),
-        .rst_n        ( rst_n       )
+        .vram_rd_addr (vram_rd_addr),
+        .vram_rd_data (vram_rd_data),
+        .vga_hsync    (vga_hsync),
+        .vga_vsync    (vga_vsync),
+        .vga_r        (vga_r_graphics),
+        .vga_g        (vga_g_graphics),
+        .vga_b        (vga_b_graphics),
+        .h_count      (h_count),
+        .v_count      (v_count),
+        .video_active (video_active),
+        .clk          (clk),
+        .rst_n        (rst_n)
     );
-    
+
     // 字符生成器
     vga_font_rom font_rom_inst (
-        .char_code  ( font_char_code ),
-        .row_index  ( font_row_index ),
-        .font_data  ( font_data       ),
-        .clk      ( clk           ),
-        .rst_n      ( rst_n         )
+        .char_code (font_char_code),
+        .row_index (font_row_index),
+        .font_data (font_data),
+        .clk       (clk),
+        .rst_n     (rst_n)
     );
-    
+
     // 文本模式模块（根据模式选择）
     logic [ 3: 0] vga_r_text_color;
     logic [ 3: 0] vga_g_text_color;
@@ -270,43 +266,43 @@ module vga_graphics_adapter (
     logic [ 3: 0] vga_r_text_intense; // 高亮文本模式 RGB
     logic [ 3: 0] vga_g_text_intense;
     logic [ 3: 0] vga_b_text_intense;
-    
+
     // 彩色文本模式
     vga_text_color text_color_inst (
-        .vram_rd_addr  ( text_vram_addr_color ),
-        .vram_char_data( text_vram_char_data ),
-        .vram_attr_data( text_vram_attr_data ),
-        .font_char_code( font_char_code_color ),
-        .font_row_index( font_row_index_color ),
-        .font_data    ( font_data            ),
-        .vga_r        ( vga_r_text_color     ),
-        .vga_g        ( vga_g_text_color     ),
-        .vga_b        ( vga_b_text_color     ),
-        .h_count      ( h_count              ),
-        .v_count      ( v_count              ),
-        .video_active ( video_active         ),
-        .clk        ( clk                ),
-        .rst_n        ( rst_n              )
+        .vram_rd_addr   (text_vram_addr_color),
+        .vram_char_data (text_vram_char_data),
+        .vram_attr_data (text_vram_attr_data),
+        .font_char_code (font_char_code_color),
+        .font_row_index (font_row_index_color),
+        .font_data      (font_data),
+        .vga_r          (vga_r_text_color),
+        .vga_g          (vga_g_text_color),
+        .vga_b          (vga_b_text_color),
+        .h_count        (h_count),
+        .v_count        (v_count),
+        .video_active   (video_active),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
-    
+
     // 淡色文本模式
     vga_text_intense text_intense_inst (
-        .vram_rd_addr  ( text_vram_addr_intense ),
-        .vram_char_data( text_vram_char_data ),
-        .vram_attr_data( text_vram_attr_data ),
-        .font_char_code( font_char_code_intense ),
-        .font_row_index( font_row_index_intense ),
-        .font_data    ( font_data            ),
-        .vga_r        ( vga_r_text_intense   ),
-        .vga_g        ( vga_g_text_intense   ),
-        .vga_b        ( vga_b_text_intense   ),
-        .h_count      ( h_count              ),
-        .v_count      ( v_count              ),
-        .video_active ( video_active         ),
-        .clk        ( clk                ),
-        .rst_n        ( rst_n              )
+        .vram_rd_addr   (text_vram_addr_intense),
+        .vram_char_data (text_vram_char_data),
+        .vram_attr_data (text_vram_attr_data),
+        .font_char_code (font_char_code_intense),
+        .font_row_index (font_row_index_intense),
+        .font_data      (font_data),
+        .vga_r          (vga_r_text_intense),
+        .vga_g          (vga_g_text_intense),
+        .vga_b          (vga_b_text_intense),
+        .h_count        (h_count),
+        .v_count        (v_count),
+        .video_active   (video_active),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
-    
+
     // 按 vga_mode 在图形与两种文本流水线输出间切换
     always_comb begin
         unique case (vga_mode)
@@ -346,7 +342,7 @@ module vga_graphics_adapter (
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             misc_out_reg <= 8'h01; // 默认启用显示、选择合适极性等（具体含义参考 VGA 标准）
-            vga_mode <= MODE_GRAPHICS; // 默认图形模式
+            vga_mode     <= MODE_GRAPHICS; // 默认图形模式
         end else begin
             if (io_en_w) begin
                 unique case (io_addr)

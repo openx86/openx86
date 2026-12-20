@@ -37,33 +37,17 @@ class isa_monitor extends uvm_monitor;
     endfunction
 
     task run_phase(uvm_phase phase);
+        isa_transaction tr;
         forever begin
             @(vif.mon_cb);
-            if (!vif.mon_cb.cs_n && !vif.mon_cb.wr_n)
-                capture_write();
-            if (!vif.mon_cb.cs_n && !vif.mon_cb.rd_n)
-                capture_read();
+            if (vif.rst_n && !vif.mon_cb.cs_n && (!vif.mon_cb.rd_n || !vif.mon_cb.wr_n)) begin
+                tr      = isa_transaction::type_id::create("tr");
+                tr.addr = vif.mon_cb.addr;
+                tr.read = !vif.mon_cb.rd_n;
+                tr.data = tr.read ? vif.mon_cb.d_out : vif.mon_cb.d_in;
+                mon_ap.write(tr);
+            end
         end
-    endtask
-
-    task capture_write();
-        isa_transaction tr;
-        tr = isa_transaction::type_id::create("tr_write");
-        tr.addr = vif.mon_cb.addr;
-        tr.data = vif.mon_cb.d_in;
-        tr.read = 1'b0;
-        @(vif.mon_cb);
-        mon_ap.write(tr);
-    endtask
-
-    task capture_read();
-        isa_transaction tr;
-        tr = isa_transaction::type_id::create("tr_read");
-        tr.addr = vif.mon_cb.addr;
-        tr.read = 1'b1;
-        @(vif.mon_cb);
-        tr.data = vif.mon_cb.d_out;
-        mon_ap.write(tr);
     endtask
 
 endclass

@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : soc_top_tb.sv
+//  File        : openx86_soc_top_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : soc_top_tb module
 // ============================================================================

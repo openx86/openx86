@@ -52,11 +52,11 @@ module i486_burst_controller (
     // =========================
     // HOLD acknowledge
     // =========================
-    input  logic         i_hold,
-    output logic         o_hlda,
+    input  logic i_hold,
+    output logic o_hlda,
 
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     typedef enum logic [ 1: 0] {
@@ -93,7 +93,7 @@ module i486_burst_controller (
         end else begin
             unique case (i_req_size)
                 2'b00: begin
-                    unique case (i_req_address[1: 0])
+                    unique case (i_req_address[ 1: 0])
                         2'b00:   be_n_calc = 4'b1110;
                         2'b01:   be_n_calc = 4'b1101;
                         2'b10:   be_n_calc = 4'b1011;
@@ -101,7 +101,7 @@ module i486_burst_controller (
                     endcase
                 end
                 2'b01: begin
-                    unique case (i_req_address[1: 0])
+                    unique case (i_req_address[ 1: 0])
                         2'b00:   be_n_calc = 4'b1100;
                         2'b01:   be_n_calc = 4'b1001;
                         2'b10:   be_n_calc = 4'b0011;
@@ -116,14 +116,14 @@ module i486_burst_controller (
     always_comb begin
         if (i_req_io) begin
             unique case (i_req_size)
-                2'b00:   wdata_lanes = {24'h0, i_req_wdata[7: 0]};
+                2'b00:   wdata_lanes = {24'h0, i_req_wdata[ 7: 0]};
                 2'b01:   wdata_lanes = {16'h0, i_req_wdata[15: 0]};
                 default: wdata_lanes = i_req_wdata;
             endcase
         end else begin
             unique case (i_req_size)
-                2'b00:   wdata_lanes = {24'h0, i_req_wdata[7: 0]} << (i_req_address[1: 0] * 8);
-                2'b01:   wdata_lanes = {16'h0, i_req_wdata[15: 0]} << (i_req_address[1: 0] * 8);
+                2'b00:   wdata_lanes = {24'h0, i_req_wdata[ 7: 0]} << (i_req_address[ 1: 0] * 8);
+                2'b01:   wdata_lanes = {16'h0, i_req_wdata[15: 0]} << (i_req_address[ 1: 0] * 8);
                 default: wdata_lanes = i_req_wdata;
             endcase
         end
@@ -157,11 +157,12 @@ module i486_burst_controller (
 
             unique case (state)
                 S_IDLE: begin
-                    o_ads_n   <= 1'b1;
-                    o_data_oe <= 1'b0;
-                    o_blast_n <= 1'b1;
+                    o_ads_n    <= 1'b1;
+                    o_data_oe  <= 1'b0;
+                    o_blast_n  <= 1'b1;
                     brdy_armed <= 1'b0;
-                    if (i_req_valid & ~i_hold) begin
+                    // The requester releases valid on the ready edge.
+                    if (i_req_valid & ~i_hold & ~o_req_ready) begin
                         latched_addr  <= i_req_address;
                         latched_write <= i_req_write;
                         latched_io    <= i_req_io;
@@ -172,10 +173,10 @@ module i486_burst_controller (
                         // 读方向 BE 全使能：总线读返回完整 dword，宽度由请求方
                         // lane 提取；若把写方向的 BE 用于读，SDRAM/ROM 会把未使能
                         // 字节读成 0（INT10 桩/IVT 首字节曾读成 0x00 → 解码错位）。
-                        o_be_n        <= i_req_write ? be_n_calc : 4'h0;
-                        o_wr_n        <= ~i_req_write;
-                        o_dc_n        <= i_req_code ? 1'b1 : 1'b0;
-                        o_mio_n       <= i_req_io ? 1'b1 : 1'b0;
+                        o_be_n  <= i_req_write ? be_n_calc : 4'h0;
+                        o_wr_n  <= ~i_req_write;
+                        o_dc_n  <= i_req_code ? 1'b1 : 1'b0;
+                        o_mio_n <= i_req_io ? 1'b1 : 1'b0;
                         // Drive write data with the first ADS# beat. The SoC
                         // bridge samples i_data_out on the first observed ADS#
                         // edge (one cycle after we assert it); if data only
@@ -189,8 +190,8 @@ module i486_burst_controller (
                         end
                         // Hold ADS# low for two cycles so the SoC bridge (which
                         // samples one edge later) cannot miss a 1-cycle pulse.
-                        o_ads_n       <= 1'b0;
-                        state         <= S_ADDR;
+                        o_ads_n <= 1'b0;
+                        state   <= S_ADDR;
                     end
                 end
                 S_ADDR: begin
@@ -223,19 +224,19 @@ module i486_burst_controller (
                             end else begin
                                 unique case (latched_size)
                                     2'b00: begin
-                                        unique case (latched_addr[1: 0])
+                                        unique case (latched_addr[ 1: 0])
                                             2'b00:   o_req_rdata <= {24'h0, i_data_in[ 7: 0]};
                                             2'b01:   o_req_rdata <= {24'h0, i_data_in[15: 8]};
-                                            2'b10:   o_req_rdata <= {24'h0, i_data_in[23:16]};
-                                            default: o_req_rdata <= {24'h0, i_data_in[31:24]};
+                                            2'b10:   o_req_rdata <= {24'h0, i_data_in[23: 16]};
+                                            default: o_req_rdata <= {24'h0, i_data_in[31: 24]};
                                         endcase
                                     end
                                     2'b01: begin
-                                        unique case (latched_addr[1: 0])
+                                        unique case (latched_addr[ 1: 0])
                                             2'b00:   o_req_rdata <= {16'h0, i_data_in[15: 0]};
                                             2'b01:   o_req_rdata <= {16'h0, i_data_in[23: 8]};
-                                            2'b10:   o_req_rdata <= {16'h0, i_data_in[31:16]};
-                                            default: o_req_rdata <= {24'h0, i_data_in[31:24]};
+                                            2'b10:   o_req_rdata <= {16'h0, i_data_in[31: 16]};
+                                            default: o_req_rdata <= {24'h0, i_data_in[31: 24]};
                                         endcase
                                     end
                                     default: o_req_rdata <= i_data_in;

@@ -119,7 +119,7 @@ module segment_descriptor_cache (
         o_stack_size           = dec_default_operation_size;
         o_conforming_privilege = dec_code_conforming;
     end else begin
-        o_base                 = {16'b0, i_segment_selector, 4'b0};
+        o_base                 = {12'b0, i_segment_selector, 4'b0};
         o_limit                = 32'h0000_ffff;
         o_present              = 2'b01;
         o_privilege_level      = 1'b0;

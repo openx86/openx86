@@ -35,69 +35,50 @@ class i2c_monitor extends uvm_monitor;
 
     task run_phase(uvm_phase phase);
         i2c_transaction tr;
-        bit [ 7:0] byte_val;
-        bit        rw;
-        int        bit_cnt;
+        logic [ 7: 0] value;
+        logic         scl_previous;
+        logic         sda_previous;
+        int unsigned  bit_index;
+        int unsigned  byte_index;
 
+        scl_previous = 1'b1;
+        sda_previous = 1'b1;
+        wait (vif.rst_n);
         forever begin
-            @(posedge vif.scl);
-
-            // START detection
-            if (vif.scl && !vif.sda_in) begin
-                tr = i2c_transaction::type_id::create("tr");
-                // receive device addr + RW
-                byte_val = 0;
-                repeat (8) begin
-                    @(posedge vif.scl);
-                    byte_val = {byte_val[6:0], vif.sda_in};
-                end
-                tr.dev_addr = byte_val[7:1];
-                rw = byte_val[0];
-                // ACK
-                @(negedge vif.scl);
-                @(posedge vif.scl);
-
-                if (rw == 0) begin
-                    // write: word addr high, word addr low, then data
-                    repeat (2) begin
-                        byte_val = 0;
-                        repeat (8) begin
-                            @(posedge vif.scl);
-                            byte_val = {byte_val[6:0], vif.sda_in};
-                        end
-                        if (tr.word_addr == 16'h0000)
-                            tr.word_addr = {tr.word_addr[7:0], byte_val};
-                        else
-                            tr.word_addr = {tr.word_addr[15:8], byte_val};
-                        @(negedge vif.scl);
-                        @(posedge vif.scl);
-                    end
-                    tr.rw = i2c_transaction::I2C_WRITE;
-                    // data bytes until STOP
-                    while (1) begin
-                        byte_val = 0;
-                        repeat (8) begin
-                            @(posedge vif.scl);
-                            byte_val = {byte_val[6:0], vif.sda_in};
-                        end
-                        tr.data_q.push_back(byte_val);
-                        @(negedge vif.scl);
-                        @(posedge vif.scl);
-                        // check for STOP condition
-                        fork
-                            begin
-                                @(posedge vif.scl);
-                                if (vif.scl && vif.sda_in) break;
-                            end
-                            begin
-                                @(negedge vif.scl);
-                            end
-                        join_any;
-                        disable fork;
-                    end
+            @(posedge vif.clk);
+            if (vif.scl && scl_previous && vif.sda_in != sda_previous) begin
+                if (tr != null && tr.rw == i2c_transaction::I2C_WRITE && tr.data_q.size() != 0)
                     mon_ap.write(tr);
+                tr = null;
+                if (!vif.sda_in) begin
+                    tr         = i2c_transaction::type_id::create("tr");
+                    bit_index  = 0;
+                    byte_index = 0;
+                    value      = 8'd0;
+                end
+            end else if (tr != null && vif.scl && !scl_previous) begin
+                if (bit_index == 8) begin
+                    bit_index = 0;
+                    byte_index++;
+                end else begin
+                    value = {value[ 6: 0], vif.sda_in};
+                    bit_index++;
+                    if (bit_index == 8) begin
+                        if (byte_index == 0) begin
+                            tr.dev_addr = value[ 7: 1];
+                            tr.rw       = value[0] ? i2c_transaction::I2C_READ : i2c_transaction::I2C_WRITE;
+                        end else if (tr.rw == i2c_transaction::I2C_WRITE) begin
+                            case (byte_index)
+                                1:       tr.word_addr[15: 8] = value;
+                                2:       tr.word_addr[ 7: 0] = value;
+                                default: tr.data_q.push_back(value);
+                            endcase
+                        end
+                    end
                 end
             end
+            scl_previous = vif.scl;
+            sda_previous = vif.sda_in;
         end
     endtask
 

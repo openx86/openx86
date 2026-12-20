@@ -15,11 +15,39 @@
 //  Description : Interface for chip_pc_bios_eeprom read ports
 // ============================================================================
 
-interface bios_if ();
+interface bios_if (
+    input logic clk,
+    input logic rst_n
+);
 
-    logic [15: 0] sys_bios_off;
+    logic [16: 0] sys_bios_off;
     logic [31: 0] sys_bios_data;
     logic [16: 0] ext_bios_off;
     logic [31: 0] ext_bios_data;
+    logic [16: 0] sys_read_address;
+    logic [16: 0] ext_read_address;
+
+    always_ff @(negedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            sys_bios_off <= 17'd0;
+            ext_bios_off <= 17'd0;
+        end else begin
+            sys_bios_off <= sys_read_address;
+            ext_bios_off <= ext_read_address;
+        end
+    end
+
+    task automatic read_window(input logic ext_window,
+                               input logic [16: 0] address,
+                               output logic [31: 0] data);
+        @(posedge clk);
+        if (ext_window)
+            ext_read_address = address;
+        else
+            sys_read_address = address;
+        @(negedge clk);
+        @(posedge clk);
+        data = ext_window ? ext_bios_data : sys_bios_data;
+    endtask
 
 endinterface

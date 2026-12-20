@@ -49,11 +49,13 @@ echo "Running: verilator --lint-only -f $CMDFILE"
 # 英文提示便于 CI/日志工具稳定抓取，中文信息保留在注释里帮助本地维护。
 echo "Info: temporary lint objdir = $LINT_OBJDIR"
 
+# Unused outputs are intentionally left open at explicit named connections.
 # shellcheck disable=SC2086
 # -Wno-fatal：整库 -Wall 时警告量很大，默认达到上限会以非零退出；lint 脚本以“打印问题”为主，不因警告终止。
 verilator \
   --lint-only \
   -Wall \
+  -Wno-PINCONNECTEMPTY \
   -Wno-DECLFILENAME \
   -Wno-UNUSEDSIGNAL \
   -Wno-UNUSEDPARAM \

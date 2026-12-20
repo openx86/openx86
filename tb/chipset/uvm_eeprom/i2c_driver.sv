@@ -18,7 +18,7 @@
 class i2c_driver extends uvm_driver #(i2c_transaction);
 
     virtual i2c_if vif;
-    int clk_period = 40;  // ns, I2C SCL half-period
+    int clk_period = 80;  // ns, I2C SCL half-period
 
     `uvm_component_utils(i2c_driver)
 
@@ -32,13 +32,8 @@ class i2c_driver extends uvm_driver #(i2c_transaction);
             `uvm_fatal("NOVIF", "i2c_if not set")
     endfunction
 
-    task reset_signals();
-        vif.scl = 1'b1;
-        vif.sda_master_drv = 1'b1;
-    endtask
-
     task run_phase(uvm_phase phase);
-        reset_signals();
+        wait (vif.rst_n);
         forever begin
             seq_item_port.get_next_item(req);
             drive_transaction(req);
@@ -48,7 +43,7 @@ class i2c_driver extends uvm_driver #(i2c_transaction);
 
     task drive_transaction(i2c_transaction tr);
         i2c_start();
-        i2c_write_byte({tr.dev_addr, ~tr.rw});  // addr + R/W
+        i2c_write_byte({tr.dev_addr, 1'b0});  // Write the address pointer before reading or writing data.
         i2c_write_byte(tr.word_addr[15:8]);      // word addr high
         i2c_write_byte(tr.word_addr[7:0]);       // word addr low
 
@@ -70,63 +65,63 @@ class i2c_driver extends uvm_driver #(i2c_transaction);
     endtask
 
     task i2c_start();
-        vif.sda_master_drv = 1'b1;
+        vif.sda_request = 1'b1;
         #(clk_period);
-        vif.scl = 1'b1;
+        vif.scl_request = 1'b1;
         #(clk_period);
-        vif.sda_master_drv = 1'b0;
+        vif.sda_request = 1'b0;
         #(clk_period);
-        vif.scl = 1'b0;
+        vif.scl_request = 1'b0;
         #(clk_period);
     endtask
 
     task i2c_stop();
-        vif.sda_master_drv = 1'b0;
-        vif.scl = 1'b1;
+        vif.sda_request = 1'b0;
+        vif.scl_request = 1'b1;
         #(clk_period);
-        vif.sda_master_drv = 1'b1;
+        vif.sda_request = 1'b1;
         #(clk_period);
     endtask
 
     task i2c_write_byte(bit [7:0] data);
         for (int i = 7; i >= 0; i--) begin
-            vif.sda_master_drv = data[i];
+            vif.sda_request = data[i];
             #(clk_period);
-            vif.scl = 1'b1;
+            vif.scl_request = 1'b1;
             #(clk_period);
-            vif.scl = 1'b0;
+            vif.scl_request = 1'b0;
             #(clk_period);
         end
         // ACK
-        vif.sda_master_drv = 1'b1;
+        vif.sda_request = 1'b1;
         #(clk_period);
-        vif.scl = 1'b1;
+        vif.scl_request = 1'b1;
         #(clk_period);
         if (vif.sda_in !== 1'b0)
             `uvm_warning("I2C_NACK", "Slave did not ACK")
-        vif.scl = 1'b0;
+        vif.scl_request = 1'b0;
         #(clk_period);
     endtask
 
     task i2c_read_byte(output bit [7:0] data, bit send_nack);
-        vif.sda_master_drv = 1'b1;
+        vif.sda_request = 1'b1;
         data = 8'h00;
         for (int i = 7; i >= 0; i--) begin
             #(clk_period);
-            vif.scl = 1'b1;
+            vif.scl_request = 1'b1;
             #(clk_period);
             data[i] = vif.sda_in;
-            vif.scl = 1'b0;
+            vif.scl_request = 1'b0;
             #(clk_period);
         end
         // ACK/NACK
-        vif.sda_master_drv = send_nack ? 1'b1 : 1'b0;
+        vif.sda_request = send_nack ? 1'b1 : 1'b0;
         #(clk_period);
-        vif.scl = 1'b1;
+        vif.scl_request = 1'b1;
         #(clk_period);
-        vif.scl = 1'b0;
+        vif.scl_request = 1'b0;
         #(clk_period);
-        vif.sda_master_drv = 1'b1;
+        vif.sda_request = 1'b1;
     endtask
 
 endclass

@@ -65,14 +65,27 @@ module chip_at24lc32_eeprom #(
     // ============================================================
     // I2C input synchronization registers
     // ============================================================
-    logic scl_q, sda_q;
-    always_ff @(posedge clk) begin : ff_i2c_sync
+    logic scl_meta;
+    logic scl_sync;
+    logic scl_q;
+    logic sda_meta;
+    logic sda_sync;
+    logic sda_q;
+    always_ff @(posedge clk or negedge rst_n) begin : ff_i2c_sync
         if (~rst_n) begin
-            scl_q <= 1'b1;
-            sda_q <= 1'b1;
+            scl_meta <= 1'b1;
+            scl_sync <= 1'b1;
+            scl_q    <= 1'b1;
+            sda_meta <= 1'b1;
+            sda_sync <= 1'b1;
+            sda_q    <= 1'b1;
         end else begin
-            scl_q <= i_scl;
-            sda_q <= i_sda;
+            scl_meta <= i_scl;
+            scl_sync <= scl_meta;
+            scl_q    <= scl_sync;
+            sda_meta <= i_sda;
+            sda_sync <= sda_meta;
+            sda_q    <= sda_sync;
         end
     end
 
@@ -86,10 +99,10 @@ module chip_at24lc32_eeprom #(
     // edge and start/stop condition detection
     // ============================================================
     always_comb begin : comb_edge_detection
-        scl_rise   = (scl_q == 1'b0) && (i_scl == 1'b1);
-        scl_fall   = (scl_q == 1'b1) && (i_scl == 1'b0);
-        start_cond = (sda_q == 1'b1) && (i_sda == 1'b0) && (i_scl == 1'b1);
-        stop_cond  = (sda_q == 1'b0) && (i_sda == 1'b1) && (i_scl == 1'b1);
+        scl_rise   = (scl_q == 1'b0) && (scl_sync == 1'b1);
+        scl_fall   = (scl_q == 1'b1) && (scl_sync == 1'b0);
+        start_cond = (sda_q == 1'b1) && (sda_sync == 1'b0) && (scl_sync == 1'b1);
+        stop_cond  = (sda_q == 1'b0) && (sda_sync == 1'b1) && (scl_sync == 1'b1);
     end
 
     // ============================================================
@@ -120,65 +133,69 @@ module chip_at24lc32_eeprom #(
     logic [15: 0] write_base; // 页写基址（页回绕）
 
     logic [ 7: 0]  tx_byte; // 读事务待移出字节
+    logic          slave_ack_active;
+    logic          tx_last_bit_active;
     logic [ 2: 0]  tx_bit;  // 读位移位索引
 
     function automatic logic is_ctrl_match(input logic [ 7: 0] ctrl);
         logic [ 6: 0] a7;
         begin
-            a7 = ctrl[ 7:  1];
-            is_ctrl_match = (a7[ 6:  3] == DEV_TYPE) && (a7[ 2: 0] == P_A_PINS);
+            a7            = ctrl[ 7: 1];
+            is_ctrl_match = (a7[ 6: 3] == DEV_TYPE) && (a7[ 2: 0] == P_A_PINS);
         end
     endfunction
 
     // 5.032：unpacked memory[] 在 NBA 中勿用函数返回值作下标；索引用 word_addr[AW-1:0]。
 
     // I2C 位/字节状态机：起停、ACK、读写与开漏 SDA 驱动。
-    always_ff @(posedge clk) begin
+    always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            o_sda_oe    <= 1'b0;
-            state       <= ST_IDLE;
-            shreg       <= 8'h00;
-            bitcnt      <= 3'd0;
-            rw          <= 1'b0;
-            addr_match  <= 1'b0;
-            word_addr   <= 16'h0000;
-            write_base  <= 16'h0000;
-            tx_byte     <= 8'hFF;
-            tx_bit      <= 3'd7;
+            o_sda_oe           <= 1'b0;
+            state              <= ST_IDLE;
+            shreg              <= 8'h00;
+            bitcnt             <= 3'd0;
+            rw                 <= 1'b0;
+            addr_match         <= 1'b0;
+            word_addr          <= 16'h0000;
+            write_base         <= 16'h0000;
+            tx_byte            <= 8'hFF;
+            tx_bit             <= 3'd7;
+            slave_ack_active   <= 1'b0;
+            tx_last_bit_active <= 1'b0;
         end else begin
             if (start_cond) begin
-                state      <= ST_RECV_CTRL;
-                bitcnt     <= 3'd7;
-                o_sda_oe   <= 1'b0;
-            end
-
-            if (stop_cond) begin
-                state     <= ST_IDLE;
-                o_sda_oe  <= 1'b0;
-            end
-
-            if (scl_rise) begin
+                state              <= ST_RECV_CTRL;
+                bitcnt             <= 3'd7;
+                o_sda_oe           <= 1'b0;
+                slave_ack_active   <= 1'b0;
+                tx_last_bit_active <= 1'b0;
+            end else if (stop_cond) begin
+                state              <= ST_IDLE;
+                o_sda_oe           <= 1'b0;
+                slave_ack_active   <= 1'b0;
+                tx_last_bit_active <= 1'b0;
+            end else if (scl_rise && !slave_ack_active && !tx_last_bit_active) begin
                 unique case (state)
                     ST_RECV_CTRL,
                     ST_RECV_AH,
                     ST_RECV_AL,
                     ST_RECV_DATA: begin
-                        shreg[bitcnt] <= i_sda;
+                        shreg[bitcnt] <= sda_sync;
                         if (bitcnt == 0) begin
                             if (state == ST_RECV_CTRL) begin
-                                addr_match <= is_ctrl_match({shreg[ 7:  1], i_sda});
-                                rw         <= i_sda;
+                                addr_match <= is_ctrl_match({shreg[ 7: 1], sda_sync});
+                                rw         <= sda_sync;
                                 state      <= ST_ACK_CTRL;
                             end else if (state == ST_RECV_AH) begin
-                                word_addr[15:  8] <= {shreg[ 7:  1], i_sda};
-                                state           <= ST_ACK_AH;
+                                word_addr[15: 8] <= {shreg[ 7: 1], sda_sync};
+                                state            <= ST_ACK_AH;
                             end else if (state == ST_RECV_AL) begin
-                                word_addr[ 7: 0] <= {shreg[ 7:  1], i_sda};
-                                write_base <= {word_addr[15:  8], {shreg[ 7:  1], i_sda}} & ~(P_PAGE_BYTES-1);
-                                state      <= ST_ACK_AL;
+                                word_addr[ 7: 0] <= {shreg[ 7: 1], sda_sync};
+                                write_base       <= {word_addr[15: 8], {shreg[ 7: 1], sda_sync}} & ~(P_PAGE_BYTES-1);
+                                state            <= ST_ACK_AL;
                             end else begin
                                 if (addr_match) begin
-                                    mem[word_addr[AW-1:0]] <= {shreg[ 7:  1], i_sda};
+                                    mem[word_addr[AW-1:0]] <= {shreg[ 7: 1], sda_sync};
                                     if (((word_addr + 1) & (P_PAGE_BYTES-1)) == 0)
                                         word_addr <= write_base;
                                     else
@@ -195,7 +212,7 @@ module chip_at24lc32_eeprom #(
                     ST_RECV_MACK: begin
                         if (!addr_match) begin
                             state <= ST_IDLE;
-                        end else if (i_sda == 1'b0) begin
+                        end else if (sda_sync == 1'b0) begin
                             tx_byte   <= mem[word_addr[AW-1:0]];
                             word_addr <= word_addr + 1;
                             tx_bit    <= 3'd7;
@@ -208,12 +225,13 @@ module chip_at24lc32_eeprom #(
                     default: begin
                     end
                 endcase
-            end
-
-            if (scl_fall) begin
+            end else if (scl_fall) begin
+                slave_ack_active   <= 1'b0;
+                tx_last_bit_active <= 1'b0;
                 unique case (state)
                     ST_ACK_CTRL: begin
-                        o_sda_oe <= addr_match ? 1'b1 : 1'b0;
+                        slave_ack_active <= 1'b1;
+                        o_sda_oe         <= addr_match ? 1'b1 : 1'b0;
                         if (addr_match) begin
                             if (rw) begin
                                 tx_byte   <= mem[word_addr[AW-1:0]];
@@ -229,18 +247,21 @@ module chip_at24lc32_eeprom #(
                     end
 
                     ST_ACK_AH: begin
-                        o_sda_oe <= addr_match ? 1'b1 : 1'b0;
-                        state    <= ST_RECV_AL;
+                        slave_ack_active <= 1'b1;
+                        o_sda_oe         <= addr_match ? 1'b1 : 1'b0;
+                        state            <= ST_RECV_AL;
                     end
 
                     ST_ACK_AL: begin
-                        o_sda_oe <= addr_match ? 1'b1 : 1'b0;
-                        state    <= ST_RECV_DATA;
+                        slave_ack_active <= 1'b1;
+                        o_sda_oe         <= addr_match ? 1'b1 : 1'b0;
+                        state            <= ST_RECV_DATA;
                     end
 
                     ST_ACK_DATA: begin
-                        o_sda_oe <= addr_match ? 1'b1 : 1'b0;
-                        state    <= ST_RECV_DATA;
+                        slave_ack_active <= 1'b1;
+                        o_sda_oe         <= addr_match ? 1'b1 : 1'b0;
+                        state            <= ST_RECV_DATA;
                     end
 
                     ST_SEND_DATA: begin
@@ -249,8 +270,9 @@ module chip_at24lc32_eeprom #(
                             state    <= ST_IDLE;
                         end else begin
                             o_sda_oe <= (tx_byte[tx_bit] == 1'b0);
-                            if (tx_bit == 0) begin
-                                state  <= ST_RECV_MACK;
+                            if (tx_bit == 3'd0) begin
+                                state              <= ST_RECV_MACK;
+                                tx_last_bit_active <= 1'b1;
                             end else begin
                                 tx_bit <= tx_bit - 1;
                             end

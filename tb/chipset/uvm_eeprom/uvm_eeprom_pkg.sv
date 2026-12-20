@@ -20,7 +20,6 @@ package uvm_eeprom_pkg;
     import uvm_pkg::*;
     `include "uvm_macros.svh"
 
-    `include "i2c_if.sv"
     `include "i2c_transaction.sv"
     `include "i2c_driver.sv"
     `include "i2c_monitor.sv"

@@ -20,30 +20,32 @@
 
 module fifo #(
     parameter int P_DEPTH      = 16,
-    parameter int P_DATA_WIDTH = 8
+    parameter int P_DATA_WIDTH = 8,
+    parameter int P_WINDOW     = P_DEPTH,
+    parameter int P_PUSH_MAX   = P_DEPTH
 ) (
     // =========================
     // push interface
     // =========================
-    input  logic                                  i_push_valid,
-    input  logic [P_DEPTH - 1: 0][P_DATA_WIDTH - 1: 0] i_push_data,
-    input  logic [$clog2(P_DEPTH + 1) - 1: 0]     i_push_bytes,
-    output logic                                  o_push_ready,
+    input  logic                                          i_push_valid,
+    input  logic [P_PUSH_MAX - 1: 0][P_DATA_WIDTH - 1: 0] i_push_data,
+    input  logic [$clog2(P_DEPTH + 1) - 1: 0]             i_push_bytes,
+    output logic                                          o_push_ready,
 
     // =========================
     // pop interface
     // =========================
-    input  logic                                  i_pop_valid,
-    input  logic [$clog2(P_DEPTH + 1) - 1: 0]     i_pop_bytes,
-    output logic                                  o_pop_ready,
+    input  logic                              i_pop_valid,
+    input  logic [$clog2(P_DEPTH + 1) - 1: 0] i_pop_bytes,
+    output logic                              o_pop_ready,
 
     // =========================
     // status interface
     // =========================
-    output logic [P_DEPTH - 1: 0][P_DATA_WIDTH - 1: 0] o_window_data,
-    output logic [$clog2(P_DEPTH + 1) - 1: 0]     o_count,
-    output logic                                  o_full,
-    output logic                                  o_empty,
+    output logic [P_WINDOW - 1: 0][P_DATA_WIDTH - 1: 0] o_window_data,
+    output logic [$clog2(P_DEPTH + 1) - 1: 0]           o_count,
+    output logic                                        o_full,
+    output logic                                        o_empty,
 
     // =========================
     // clear (synchronous; empties queue without touching mem contents)
@@ -53,8 +55,8 @@ module fifo #(
     // =========================
     // clock and reset
     // =========================
-    input  logic                                  clk,
-    input  logic                                  rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     localparam int LP_ADDR_WIDTH  = $clog2(P_DEPTH);
@@ -66,6 +68,7 @@ module fifo #(
     // FIFO storage and pointers
     // ============================================================
     logic [P_DATA_WIDTH - 1: 0] fifo_mem [0: P_DEPTH - 1];
+    logic [LP_ADDR_WIDTH - 1: 0] push_index [0: P_PUSH_MAX - 1];
     logic [LP_ADDR_WIDTH - 1: 0] head_ptr;
     logic [LP_ADDR_WIDTH - 1: 0] tail_ptr;
     logic [LP_COUNT_WIDTH - 1: 0] count;
@@ -78,8 +81,8 @@ module fifo #(
     logic                         do_pop;
 
     function automatic logic [LP_ADDR_WIDTH - 1: 0] f_wrap_index (
-        input logic [LP_ADDR_WIDTH - 1: 0] i_base,
-        input logic [LP_COUNT_WIDTH - 1: 0] i_offset
+        input  logic [LP_ADDR_WIDTH - 1: 0]  i_base,
+        input  logic [LP_COUNT_WIDTH - 1: 0] i_offset
     );
         logic [LP_COUNT_WIDTH: 0] sum;
         logic [LP_COUNT_WIDTH: 0] sum_sub;
@@ -95,21 +98,25 @@ module fifo #(
     endfunction
 
     assign free_count   = LP_DEPTH_W - count;
-    assign o_push_ready = (i_push_bytes <= free_count);
+    assign o_push_ready = (i_push_bytes <= free_count) & (i_push_bytes <= LP_COUNT_WIDTH'(P_PUSH_MAX));
     assign o_pop_ready  = (i_pop_bytes != LP_COUNT_WIDTH'(0)) & (i_pop_bytes <= count);
 
-    assign do_push      = i_push_valid & o_push_ready & (i_push_bytes != LP_COUNT_WIDTH'(0)) & ~i_clear;
-    assign do_pop       = i_pop_valid & o_pop_ready & ~i_clear;
+    assign do_push = i_push_valid & o_push_ready & (i_push_bytes != LP_COUNT_WIDTH'(0)) & ~i_clear;
+    assign do_pop  = i_pop_valid & o_pop_ready & ~i_clear;
 
-    assign o_count      = count;
-    assign o_empty      = (count == LP_COUNT_WIDTH'(0));
-    assign o_full       = (count == LP_DEPTH_W);
+    assign o_count = count;
+    assign o_empty = (count == LP_COUNT_WIDTH'(0));
+    assign o_full  = (count == LP_DEPTH_W);
+
+    for (genvar i = 0; i < P_PUSH_MAX; i++) begin : g_push_index
+        assign push_index[i] = f_wrap_index(tail_ptr, LP_COUNT_WIDTH'(i));
+    end
 
     // ============================================================
     // window data generation
     // ============================================================
     always_comb begin : comb_window_data
-        for (int i = 0; i < P_DEPTH; i++) begin
+        for (int i = 0; i < P_WINDOW; i++) begin
             if (LP_COUNT_WIDTH'(i) < count) begin
                 o_window_data[i] = fifo_mem[f_wrap_index(head_ptr, LP_COUNT_WIDTH'(i))];
             end else begin
@@ -132,9 +139,9 @@ module fifo #(
             count    <= '0;
         end else begin
             if (do_push) begin
-                for (int i = 0; i < P_DEPTH; i++) begin
+                for (int i = 0; i < P_PUSH_MAX; i++) begin
                     if (LP_COUNT_WIDTH'(i) < i_push_bytes) begin
-                        fifo_mem[f_wrap_index(tail_ptr, LP_COUNT_WIDTH'(i))] <= i_push_data[i];
+                        fifo_mem[push_index[i]] <= i_push_data[i];
                     end
                 end
                 tail_ptr <= f_wrap_index(tail_ptr, i_push_bytes);

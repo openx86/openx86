@@ -51,9 +51,9 @@ module segment_load_unit (
     // =========================
     // fault outputs
     // =========================
-    output logic         o_segment_not_present,
-    output logic         o_stack_segment_fault,
-    output logic         o_segment_fault,
+    output logic o_segment_not_present,
+    output logic o_stack_segment_fault,
+    output logic o_segment_fault,
 
     // =========================
     // memory bus for descriptor reads
@@ -68,8 +68,8 @@ module segment_load_unit (
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00;
@@ -168,7 +168,7 @@ module segment_load_unit (
 
     assign selector_index = latched_selector[15: 3];
     assign selector_ti    = latched_selector[2];
-    assign selector_rpl   = latched_selector[1: 0];
+    assign selector_rpl   = latched_selector[ 1: 0];
 
     segment_descriptor_decode u_ldtr_descriptor_decode (
         .o_base                                (ldtr_base),
@@ -188,27 +188,27 @@ module segment_load_unit (
         .i_descriptor                          (latched_ldtr_descriptor)
     );
 
-    assign table_base  = selector_ti ? ldtr_base : latched_gdtr_base;
-    assign table_limit = selector_ti ? ldtr_limit[15: 0] : latched_gdtr_limit;
+    assign table_base      = selector_ti ? ldtr_base : latched_gdtr_base;
+    assign table_limit     = selector_ti ? ldtr_limit[15: 0] : latched_gdtr_limit;
     assign descriptor_addr = table_base + (32'(selector_index) << 3);
 
     assign assembled_descriptor = {
         desc_lo_r[31: 16],
-        desc_lo_r[15:  0],
+        desc_lo_r[15: 0],
         desc_hi_r[31: 24],
         desc_hi_r[23: 16],
-        desc_hi_r[15:  8],
-        desc_hi_r[ 7:  0]
+        desc_hi_r[15: 8],
+        desc_hi_r[ 7: 0]
     };
 
-    assign desc_hi_next = i_bus_data_read;
+    assign desc_hi_next              = i_bus_data_read;
     assign assembled_descriptor_next = {
         desc_lo_r[31: 16],
-        desc_lo_r[15:  0],
+        desc_lo_r[15: 0],
         desc_hi_next[31: 24],
         desc_hi_next[23: 16],
-        desc_hi_next[15:  8],
-        desc_hi_next[ 7:  0]
+        desc_hi_next[15: 8],
+        desc_hi_next[ 7: 0]
     };
 
     assign is_target_cs   = (latched_target_seg_index == `sreg_index_CS);
@@ -239,25 +239,25 @@ module segment_load_unit (
     );
 
     segment_descriptor_cache u_segment_descriptor_cache (
-        .i_protect_enable      (i_protected_mode),
-        .i_segment_selector    (latched_selector),
-        .i_segment_descriptor  (assembled_descriptor_next),
-        .i_is_code_segment     (load_cs),
-        .i_write_data          (16'h0),
-        .i_write_enable        (1'b0),
-        .o_read_data           (cache_unused[0]),
-        .o_base                (cache_base_unused),
-        .o_limit               (cache_limit_unused),
-        .o_present             (cache_present_unused),
-        .o_privilege_level     (cache_unused[1]),
-        .o_accessed            (cache_unused[2]),
-        .o_granularity         (cache_unused[3]),
-        .o_expansion_direction (cache_unused[4]),
-        .o_readable            (cache_unused[5]),
-        .o_writeable           (cache_unused[6]),
-        .o_executable          (cache_unused[7]),
-        .o_stack_size          (cache_unused[8]),
-        .o_conforming_privilege(cache_unused[9])
+        .i_protect_enable       (i_protected_mode),
+        .i_segment_selector     (latched_selector),
+        .i_segment_descriptor   (assembled_descriptor_next),
+        .i_is_code_segment      (load_cs),
+        .i_write_data           (16'h0),
+        .i_write_enable         (1'b0),
+        .o_read_data            (cache_unused[0]),
+        .o_base                 (cache_base_unused),
+        .o_limit                (cache_limit_unused),
+        .o_present              (cache_present_unused),
+        .o_privilege_level      (cache_unused[1]),
+        .o_accessed             (cache_unused[2]),
+        .o_granularity          (cache_unused[3]),
+        .o_expansion_direction  (cache_unused[4]),
+        .o_readable             (cache_unused[5]),
+        .o_writeable            (cache_unused[6]),
+        .o_executable           (cache_unused[7]),
+        .o_stack_size           (cache_unused[8]),
+        .o_conforming_privilege (cache_unused[9])
     );
 
     function automatic void check_selector_faults(
@@ -278,9 +278,9 @@ module segment_load_unit (
             if (~i_protected_mode) begin
                 return;
             end
-            idx            = sel[15: 3];
-            sel_null       = (sel[15: 3] == 13'b0);
-            out_of_bounds  = ({3'b0, idx, 3'b0} > {1'b0, tbl_limit_in});
+            idx           = sel[15: 3];
+            sel_null      = (sel[15: 3] == 13'b0);
+            out_of_bounds = ({idx, 3'b0} > tbl_limit_in);
             if ((op == LP_OP_MOV_SEG) && (target == `sreg_index_CS)) begin
                 gp_fault = 1'b1;
             end else if ((target == `sreg_index_SS) && sel_null) begin
@@ -301,14 +301,14 @@ module segment_load_unit (
     // Real-mode segment loads must fill the hidden descriptor cache so a later
     // PE=1 transition keeps selector<<4 base / 64K limit until a far reload.
     function automatic logic [63: 0] real_mode_descriptor(
-        input logic [15: 0] sel,
-        input logic         is_code
+        input  logic [15: 0] sel,
+        input  logic         is_code
     );
         logic [31: 0] base_v;
         logic [ 7: 0] access_v;
         begin
-            base_v   = {12'h0, sel, 4'h0};
-            access_v = is_code ? 8'h9B : 8'h93;
+            base_v               = {12'h0, sel, 4'h0};
+            access_v             = is_code ? 8'h9B : 8'h93;
             real_mode_descriptor = {
                 base_v[15: 0],
                 16'hFFFF,
@@ -514,9 +514,9 @@ module segment_load_unit (
                                 seg_write_selector_r   <= i_selector;
                                 seg_write_descriptor_r <= real_mode_descriptor(
                                     i_selector, (i_target_seg_index == `sreg_index_CS));
-                                seg_write_index_r      <= i_target_seg_index;
-                                seg_write_enable_r     <= 1'b1;
-                                state                  <= STATE_DONE;
+                                seg_write_index_r  <= i_target_seg_index;
+                                seg_write_enable_r <= 1'b1;
+                                state              <= STATE_DONE;
                             end else if ((i_selector[15: 3] == 13'b0) && (i_target_seg_index != `sreg_index_SS)) begin
                                 seg_write_selector_r   <= 16'h0;
                                 seg_write_descriptor_r <= 64'h0;
@@ -570,8 +570,8 @@ module segment_load_unit (
                         latched_selector         <= i_bus_data_read[15: 0];
                         latched_target_seg_index <= `sreg_index_CS;
                         latched_far_offset       <= ret_offset_r;
-                        ret_tbl_base  = i_bus_data_read[2] ? ldtr_base : latched_gdtr_base;
-                        ret_tbl_limit = i_bus_data_read[2] ? ldtr_limit[15: 0] : latched_gdtr_limit;
+                        ret_tbl_base             = i_bus_data_read[2] ? ldtr_base : latched_gdtr_base;
+                        ret_tbl_limit            = i_bus_data_read[2] ? ldtr_limit[15: 0] : latched_gdtr_limit;
                         check_selector_faults(i_bus_data_read[15: 0], `sreg_index_CS, LP_OP_FAR_RET,
                                               ret_tbl_base, ret_tbl_limit,
                                               ret_ss_fault, ret_gp_fault);

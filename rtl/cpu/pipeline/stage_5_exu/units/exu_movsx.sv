@@ -31,7 +31,8 @@ module exu_movsx (
 
     logic [31: 0] src_data;
 
-    assign src_data = i_has_imm ? i_immediate : i_src2_data;
+    assign src_data = i_immediate[0] ? {{16{i_src2_data[15]}}, i_src2_data[15: 0]} :
+                                       {{24{i_src2_data[ 7]}}, i_src2_data[ 7: 0]};
 
     assign o_result.result           = src_data;
     assign o_result.cf               = 1'b0;

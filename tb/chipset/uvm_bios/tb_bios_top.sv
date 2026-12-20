@@ -30,15 +30,20 @@ module tb_bios_top;
     initial begin
         clk   = 1'b0;
         rst_n = 1'b0;
-        repeat (5) @(posedge clk);
+        repeat (5) @(negedge clk);
         rst_n = 1'b1;
     end
 
-    bios_if u_if ();
+    bios_if u_if (
+        .clk   (clk),
+        .rst_n (rst_n)
+    );
 
     chip_pc_bios_eeprom u_dut (
         .i_sys_bios_byte_off ( u_if.sys_bios_off ),
-        .o_sys_bios_rdata    ( u_if.sys_bios_data ),
+        .o_sys_bios_rdata    (u_if.sys_bios_data),
+        .i_sys_bios_we       (1'b0),
+        .i_sys_bios_wdata    (32'h0),
         .i_ext_bios_byte_off ( u_if.ext_bios_off ),
         .o_ext_bios_rdata    ( u_if.ext_bios_data ),
         .clk                 ( clk ),
@@ -46,6 +51,14 @@ module tb_bios_top;
     );
 
     initial begin
+        u_dut.mem[0]      = 8'h11;
+        u_dut.mem[1]      = 8'h22;
+        u_dut.mem[2]      = 8'h33;
+        u_dut.mem[3]      = 8'h44;
+        u_dut.mem[131068] = 8'hAA;
+        u_dut.mem[131069] = 8'hBB;
+        u_dut.mem[131070] = 8'hCC;
+        u_dut.mem[131071] = 8'hDD;
         uvm_config_db#(virtual bios_if)::set(null, "*", "vif", u_if);
         run_test();
     end

@@ -34,7 +34,10 @@ module tb_eeprom_top;
         rst_n = 1'b1;
     end
 
-    i2c_if u_if ();
+    i2c_if u_if (
+        .clk   (clk),
+        .rst_n (rst_n)
+    );
 
     logic sda_drive;
 

@@ -34,8 +34,11 @@ module chip_at24lc32_eeprom_tb;
     logic scl_drv;
     logic sda_drv;
     logic dut_sda_oe;
-    logic  scl = scl_drv;
-    logic  sda = sda_drv & (dut_sda_oe ? 1'b0 : 1'b1); // open-drain: slave only pulls low
+    logic scl;
+    logic sda;
+
+    assign scl = scl_drv;
+    assign sda = sda_drv & ~dut_sda_oe;
 
     localparam logic [ 6: 0] DEV_ADDR = 7'b1010_000; // A_PINS=000
 
@@ -50,13 +53,13 @@ module chip_at24lc32_eeprom_tb;
     // DUT instantiation
     // ============================================================
     chip_at24lc32_eeprom #(
-        .A_PINS ( 3'b000 )
+        .P_A_PINS ( 3'b000 )
     ) dut (
-        .clk     ( clk ),
-        .rst_n   ( rst_n ),
-        .i_scl   ( scl ),
-        .i_sda   ( sda ),
-        .o_sda_oe( dut_sda_oe )
+        .clk      (clk),
+        .rst_n    (rst_n),
+        .i_scl    (scl),
+        .i_sda    (sda),
+        .o_sda_oe (dut_sda_oe)
     );
 
     // ============================================================
@@ -101,7 +104,7 @@ module chip_at24lc32_eeprom_tb;
     // ============================================================
     task automatic i2c_delay();
         // clk domain is unrelated; just consume some sim time
-        #5;
+        repeat (6) @(negedge clk);
     endtask
 
     task automatic i2c_release();
@@ -144,7 +147,7 @@ module chip_at24lc32_eeprom_tb;
         // ACK bit: release SDA, sample when SCL high
         sda_drv = 1'b1; i2c_delay();
         scl_drv = 1'b1; i2c_delay();
-        ack = (i2c_sample_sda() == 1'b0);
+        ack     = (i2c_sample_sda() == 1'b0);
         scl_drv = 1'b0; i2c_delay();
     endtask
 
@@ -154,7 +157,7 @@ module chip_at24lc32_eeprom_tb;
         for (int i = 7; i >= 0; i--) begin
             i2c_delay();
             scl_drv = 1'b1; i2c_delay();
-            v[i] = i2c_sample_sda();
+            v[i]    = i2c_sample_sda();
             scl_drv = 1'b0; i2c_delay();
         end
         // send ACK/NACK
@@ -171,7 +174,7 @@ module chip_at24lc32_eeprom_tb;
         i2c_start();
         i2c_write_byte({DEV_ADDR, 1'b0}, ok);
         if (!ok) begin $display("no ACK on control(write)"); $finish(1); end
-        i2c_write_byte(wa[15:  8], ok);
+        i2c_write_byte(wa[15: 8], ok);
         if (!ok) begin $display("no ACK on addr high"); $finish(1); end
         i2c_write_byte(wa[ 7: 0], ok);
         if (!ok) begin $display("no ACK on addr low"); $finish(1); end
@@ -183,7 +186,7 @@ module chip_at24lc32_eeprom_tb;
         i2c_start();
         i2c_write_byte({DEV_ADDR, 1'b0}, ok);
         if (!ok) begin $display("no ACK on control(write)"); $finish(1); end
-        i2c_write_byte(wa[15:  8], ok);
+        i2c_write_byte(wa[15: 8], ok);
         if (!ok) begin $display("no ACK on addr high"); $finish(1); end
         i2c_write_byte(wa[ 7: 0], ok);
         if (!ok) begin $display("no ACK on addr low"); $finish(1); end
@@ -201,7 +204,7 @@ module chip_at24lc32_eeprom_tb;
         i2c_start();
         i2c_write_byte({DEV_ADDR, 1'b0}, ok);
         if (!ok) begin $display("no ACK on control(write)"); $finish(1); end
-        i2c_write_byte(wa[15:  8], ok);
+        i2c_write_byte(wa[15: 8], ok);
         if (!ok) begin $display("no ACK on addr high"); $finish(1); end
         i2c_write_byte(wa[ 7: 0], ok);
         if (!ok) begin $display("no ACK on addr low"); $finish(1); end
@@ -221,10 +224,10 @@ module chip_at24lc32_eeprom_tb;
     // ----------------------------------------------------------------------------
     initial begin
         $display("=== at24lc32_tb ===");
-        rst_n = 1'b1;
-        i2c_release();
-        #20;
         rst_n = 1'b0;
+        i2c_release();
+        repeat (3) @(negedge clk);
+        rst_n = 1'b1;
 
         w1 = new[1];
         r1 = new[1];
@@ -269,7 +272,7 @@ module chip_at24lc32_eeprom_tb;
             $finish(1);
         end
 
-        $display("at24lc32_tb PASS");
+        $display("PASS chip_at24lc32_eeprom_tb");
         $finish;
     end
 

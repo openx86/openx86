@@ -27,31 +27,15 @@ module exu_rcl (
     input  logic [31: 0] i_immediate,
     input  logic         i_has_imm,
     input  logic         i_cf,
+    input  logic [ 1: 0] i_mem_size,
     output exu_result_t   o_result
 );
 
-    logic [31: 0] operand;
-    logic [ 4: 0] shift_count;
-    logic [31: 0] result;
-    logic [32: 0] extended;
-    logic [32: 0] shifted;
+    logic [ 4: 0] masked_count;
+    logic [ 4: 0] rotate_count;
 
-    assign operand = i_src1_data;
-    assign shift_count = i_has_imm ? i_immediate[4: 0] : i_src2_data[4: 0];
-    assign extended = {operand, i_cf};
-    assign shifted = extended << shift_count;
-    assign result = shifted[32: 1];
-
-    assign o_result.result           = result;
-    assign o_result.cf               = (shift_count != 5'd0) ? (extended[32 - shift_count]) : 1'b0;
-    assign o_result.pf               = 1'b0;
-    assign o_result.af               = 1'b0;
-    assign o_result.zf               = 1'b0;
-    assign o_result.sf               = 1'b0;
-    assign o_result.of               = (shift_count == 5'd1) ? (result[31] ^ i_cf) : 1'b0;
-    assign o_result.mem_valid        = 1'b0;
-    assign o_result.mem_write_enable = 1'b0;
-    assign o_result.mem_address      = 32'd0;
-    assign o_result.mem_write_data   = 32'd0;
+    assign masked_count = i_has_imm ? i_immediate[ 4: 0] : i_src2_data[ 4: 0];
+    assign rotate_count = carry_rotate_count(masked_count, i_mem_size);
+    assign o_result     = rotate_through_carry(i_src1_data, rotate_count, i_mem_size, i_cf, 1'b0);
 
 endmodule

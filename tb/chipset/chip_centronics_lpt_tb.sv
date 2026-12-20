@@ -28,29 +28,34 @@ module chip_centronics_lpt_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic rst_n;
     logic        io_valid, io_we;
     logic [15: 0] io_addr;
     logic [ 7: 0] io_wdata, io_rdata;
 
-    logic lpt_hit = (io_addr >= 16'h0378) && (io_addr <= 16'h037F);
-    logic cs_n    = !(io_valid && lpt_hit);
-    logic wr_n    = !(io_valid && io_we && lpt_hit);
-    logic rd_n    = !(io_valid && !io_we && lpt_hit);
+    logic        bus_selected;
+    logic        cs_n;
+    logic        wr_n;
+    logic        rd_n;
+
+    assign bus_selected = (io_addr >= 16'h0378) && (io_addr <= 16'h037F);
+    assign cs_n         = !(io_valid && bus_selected);
+    assign wr_n         = !(io_valid && io_we && bus_selected);
+    assign rd_n         = !(io_valid && !io_we && bus_selected);
 
     // ============================================================
     // DUT instantiation
     // ============================================================
     chip_centronics_lpt dut (
-        .clk    ( clk ),
-        .rst_n    ( rst_n ),
-        .i_cs_n     ( cs_n ),
-        .i_rd_n     ( rd_n ),
-        .i_wr_n     ( wr_n ),
-        .i_a        ( io_addr[ 2: 0] ),
-        .i_d        ( io_wdata ),
-        .o_d        ( io_rdata )
+        .clk    (clk),
+        .rst_n  (rst_n),
+        .i_cs_n (cs_n),
+        .i_rd_n (rd_n),
+        .i_wr_n (wr_n),
+        .i_a    (io_addr[ 2: 0]),
+        .i_d    (io_wdata),
+        .o_d    (io_rdata)
     );
 
     // ============================================================
@@ -62,22 +67,22 @@ module chip_centronics_lpt_tb;
     // tasks
     // ============================================================
     task automatic wr(input logic [15: 0] a, input  logic [ 7: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         io_valid = 1;
         io_we    = 1;
         io_addr  = a;
         io_wdata = d;
-        @(posedge clk);
+        @(negedge clk);
         io_valid = 0;
     endtask
 
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         io_valid = 1;
         io_we    = 0;
         io_addr  = a;
-        @(posedge clk);
-        d = io_rdata;
+        @(negedge clk);
+        d        = io_rdata;
         io_valid = 0;
     endtask
 
@@ -86,22 +91,21 @@ module chip_centronics_lpt_tb;
     // ============================================================
     logic [ 7: 0] rb;
     initial begin : main_test
-        rst_n = 1;
-        io_valid = 0;
-        repeat (4) @(posedge clk);
-        rst_n = 0;
-        repeat (2) @(posedge clk);
+        clk      = 1'b0;
+        rst_n    = 1'b0;
+        io_valid = 1'b0;
+        repeat (4) @(negedge clk);
+        rst_n = 1'b1;
+        repeat (2) @(negedge clk);
 
         wr(16'h0378, 8'hA5);
         rd(16'h0378, rb);
         if (rb !== 8'hA5)
-            $display("FAIL lpt data %h", rb);
-        else
-            $display("PASS lpt data readback");
-
+            $fatal(1, "LPT data readback: expected A5, got %02h", rb);
         rd(16'h0379, rb);
-        $display("STATUS=%h", rb);
-        $display("lpt_centronics_tb done");
+        if (rb !== 8'h7B)
+            $fatal(1, "LPT idle status: expected 7B, got %02h", rb);
+        $display("PASS chip_centronics_lpt_tb");
         $finish;
     end
 

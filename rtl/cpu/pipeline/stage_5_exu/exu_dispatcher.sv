@@ -51,7 +51,8 @@ module exu_dispatcher (
     input  logic [31: 0] i_cpuid_eax,
     output logic         o_handled,
     output exu_dispatch_out_t o_dispatch,
-    output logic [31: 0] o_result_high
+    output logic [31: 0] o_result_high,
+    output logic         o_divide_error
 );
 
     localparam int LP_NUM_ENTRIES = 48;
@@ -126,13 +127,12 @@ module exu_dispatcher (
 
     assign reg_mov_only = (i_uop_opcode == `UOP_MOV) & ~i_mem_access;
     assign misc_simple  = (i_uop_opcode == `UOP_MISC) &
-                          exu_opcode_is_misc_simple(i_immediate[7: 0]);
+                          exu_opcode_is_misc_simple(i_immediate[ 7: 0]);
     assign branch_target = i_has_disp ? i_displacement : i_src1_data;
     // Near CALL: disp = direct target; !has_disp → indirect reg target in src1.
     // (Immediate always holds the return EIP from dec_to_uop.)
     assign call_target   = i_has_disp ? i_displacement : i_src1_data;
-    // JMP marks unconditional with has_imm && imm[0]; Jcc leaves has_imm=0.
-    assign condition_met = (i_has_imm & i_immediate[0]) |
+    assign condition_met = (i_has_imm & (i_immediate[ 2: 0] == `UOP_BRANCH_ALWAYS)) |
                            compute_condition(i_tttn, i_of, i_cf, i_zf, i_sf, i_pf);
 
     function automatic exu_dispatch_out_t pack_gpr_flags(
@@ -330,6 +330,7 @@ module exu_dispatcher (
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
         .i_cf        (i_cf),
+        .i_mem_size  (i_mem_size),
         .o_result    (rcl_r)
     );
 
@@ -339,6 +340,7 @@ module exu_dispatcher (
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
         .i_cf        (i_cf),
+        .i_mem_size  (i_mem_size),
         .o_result    (rcr_r)
     );
 
@@ -396,7 +398,6 @@ module exu_dispatcher (
 
     exu_xchg u_xchg (
         .i_src1_data (i_src1_data),
-        .i_src2_data (i_src2_data),
         .o_result    (xchg_r)
     );
 
@@ -413,10 +414,6 @@ module exu_dispatcher (
 
     exu_ret u_ret (
         .i_src1_data (i_src1_data),
-        .i_src2_data (i_src2_data),
-        .i_immediate (i_immediate),
-        .i_has_imm   (i_has_imm),
-        .i_mem_size  (i_mem_size),
         .o_result    (ret_r)
     );
 
@@ -450,25 +447,34 @@ module exu_dispatcher (
         .i_src2_data   (i_src2_data),
         .i_immediate   (i_immediate),
         .i_has_imm     (i_has_imm),
+        .i_mem_size    (i_mem_size),
         .o_result      (imul_r),
         .o_result_high (imul_hi_r)
     );
 
+    logic div_error;
+    logic idiv_error;
+
     exu_div u_div (
-        .i_src1_data ((i_mem_size == 2'b01) ? {16'h0, i_src1_data[15: 0]} : i_src1_data),
-        .i_src2_data (i_src2_data),
-        .i_dividend  (i_dividend),
-        .o_result    (div_r),
-        .o_result_high (div_hi_r)
+        .i_src1_data    (i_src1_data),
+        .i_dividend     (i_dividend),
+        .i_mem_size     (i_mem_size),
+        .o_result       (div_r),
+        .o_result_high  (div_hi_r),
+        .o_divide_error (div_error)
     );
 
     exu_idiv u_idiv (
-        .i_src1_data ((i_mem_size == 2'b01) ? {16'h0, i_src1_data[15: 0]} : i_src1_data),
-        .i_src2_data (i_src2_data),
-        .i_dividend  ($signed(i_dividend)),
-        .o_result    (idiv_r),
-        .o_result_high (idiv_hi_r)
+        .i_src1_data    (i_src1_data),
+        .i_dividend     (i_dividend),
+        .i_mem_size     (i_mem_size),
+        .o_result       (idiv_r),
+        .o_result_high  (idiv_hi_r),
+        .o_divide_error (idiv_error)
     );
+
+    assign o_divide_error = ((i_uop_opcode == `UOP_DIV) && div_error) ||
+                            ((i_uop_opcode == `UOP_IDIV) && idiv_error);
 
     exu_bswap u_bswap (
         .i_src1_data (i_src1_data),
@@ -567,8 +573,8 @@ module exu_dispatcher (
         .i_repne       (i_repne),
         .i_zf          (i_zf),
         .o_result      (string_r),
-        .o_rep_restart ( ),
-        .o_ecx_next    ( )
+        .o_rep_restart (),
+        .o_ecx_next    ()
     );
 
     exu_flag_ctrl u_flag_ctrl (
@@ -587,9 +593,26 @@ module exu_dispatcher (
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
+        .i_mem_size  (i_mem_size),
         .i_cpuid_eax (i_cpuid_eax),
         .o_result    (misc_r)
     );
+
+    function automatic exu_dispatch_out_t pack_carry_rotate(input exu_result_t data);
+        logic [ 4: 0] masked_count;
+        logic [ 4: 0] rotate_count;
+        exu_dispatch_out_t dispatch;
+        masked_count         = i_has_imm ? i_immediate[ 4: 0] : i_src2_data[ 4: 0];
+        rotate_count         = carry_rotate_count(masked_count, i_mem_size);
+        dispatch             = pack_gpr_flags(data);
+        dispatch.write_flags = (rotate_count != 5'd0);
+        dispatch.data.pf     = i_pf;
+        dispatch.data.af     = i_af;
+        dispatch.data.zf     = i_zf;
+        dispatch.data.sf     = i_sf;
+        dispatch.data.of     = (rotate_count == 5'd1) ? data.of : i_of;
+        return dispatch;
+    endfunction
 
     assign entries[ 0] = pack_gpr_flags(add_r);
     assign entries[ 1] = pack_gpr_flags(sub_r);
@@ -609,8 +632,8 @@ module exu_dispatcher (
     assign entries[15] = pack_gpr_flags(sar_r);
     assign entries[16] = pack_gpr_only(rol_r);
     assign entries[17] = pack_gpr_only(ror_r);
-    assign entries[18] = pack_gpr_only(rcl_r);
-    assign entries[19] = pack_gpr_only(rcr_r);
+    assign entries[18] = pack_carry_rotate(rcl_r);
+    assign entries[19] = pack_carry_rotate(rcr_r);
     assign entries[20] = pack_gpr_flags(shld_r);
     assign entries[21] = pack_gpr_flags(shrd_r);
     assign entries[22] = pack_gpr_only(mov_r);
@@ -671,17 +694,17 @@ module exu_dispatcher (
     // redirects before the return address is pushed; write_gpr early lets a
     // re-issue push again with ESP already decremented (clobbering the arg).
     always_comb begin
-        call_entry                = pack_mem_gpr(call_r);
-        call_entry.write_gpr      = 1'b0;
-        call_entry.write_ip       = 1'b0;
-        call_entry.ip_data        = call_target;
+        call_entry           = pack_mem_gpr(call_r);
+        call_entry.write_gpr = 1'b0;
+        call_entry.write_ip  = 1'b0;
+        call_entry.ip_data   = call_target;
     end
 
-    assign xchg_entry.data             = xchg_r;
-    assign xchg_entry.write_gpr        = 1'b1;
-    assign xchg_entry.write_flags      = 1'b0;
-    assign xchg_entry.write_ip         = 1'b0;
-    assign xchg_entry.ip_data          = 32'd0;
+    assign xchg_entry.data        = xchg_r;
+    assign xchg_entry.write_gpr   = 1'b1;
+    assign xchg_entry.write_flags = 1'b0;
+    assign xchg_entry.write_ip    = 1'b0;
+    assign xchg_entry.ip_data     = 32'd0;
 
     always_comb begin
         select_idx = 6'd63;
@@ -733,7 +756,7 @@ module exu_dispatcher (
             `UOP_STRING:  select_idx = 6'd45;
             `UOP_FLAG_CTRL: select_idx = 6'd46;
             `UOP_MISC:    if (misc_simple) begin
-                if (i_immediate[7: 0] == `MISC_SUB_BSWAP) select_idx = 6'd35;
+                if (i_immediate[ 7: 0] == `MISC_SUB_BSWAP) select_idx = 6'd35;
                 else select_idx = 6'd47;
             end
             `UOP_XCHG:    select_idx = 6'd63;

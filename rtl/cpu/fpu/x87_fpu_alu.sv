@@ -43,8 +43,18 @@ module x87_fpu_alu (
     logic [14: 0] res_exp;
     logic [63: 0] res_sig;
     logic         res_sign;
-    logic [127: 0] mul_wide;
-    logic [127: 0] div_wide;
+    logic [63: 0] st0_sig_eff;
+    logic [63: 0] sti_sig_eff;
+    logic [14: 0] larger_exp;
+    logic [14: 0] exponent_difference;
+    logic [63: 0] larger_significand;
+    logic [63: 0] smaller_significand;
+    logic          larger_sign;
+    logic [63: 0] aligned_significand;
+    logic [64: 0] significand_sum;
+    logic          add_magnitudes;
+    logic [127: 0] product_wide;
+    logic [127: 0] quotient_wide;
 
     assign st0_sign = i_st0[79];
     assign sti_sign = i_sti[79];
@@ -52,13 +62,21 @@ module x87_fpu_alu (
     assign sti_exp  = i_sti[78: 64];
     assign st0_sig  = i_st0[63: 0];
     assign sti_sig  = i_sti[63: 0];
-    logic [63: 0] st0_sig_eff;
-    logic [63: 0] sti_sig_eff;
 
     assign st0_zero    = (st0_exp == 15'h0) && (st0_sig == 64'h0);
     assign sti_zero    = (sti_exp == 15'h0) && (sti_sig == 64'h0);
     assign st0_sig_eff = st0_sig[63] ? st0_sig : {1'b1, st0_sig[62: 0]};
     assign sti_sig_eff = sti_sig[63] ? sti_sig : {1'b1, sti_sig[62: 0]};
+
+    assign larger_exp          = (st0_exp >= sti_exp) ? st0_exp     : sti_exp;
+    assign exponent_difference = (st0_exp >= sti_exp) ? st0_exp - sti_exp : sti_exp - st0_exp;
+    assign larger_significand  = (st0_exp >= sti_exp) ? st0_sig_eff : sti_sig_eff;
+    assign smaller_significand = (st0_exp >= sti_exp) ? sti_sig_eff : st0_sig_eff;
+    assign larger_sign         = (st0_exp >= sti_exp) ? st0_sign    : sti_sign;
+    assign aligned_significand = (exponent_difference >= 15'd64) ?
+                                  64'h0 : (smaller_significand >> exponent_difference);
+    assign significand_sum = {1'b0, larger_significand} + {1'b0, aligned_significand};
+    assign add_magnitudes  = (st0_sign == sti_sign) == i_op_add;
 
     always_comb begin
         o_result         = i_st0;
@@ -67,82 +85,32 @@ module x87_fpu_alu (
         res_exp          = st0_exp;
         res_sig          = st0_sig;
         res_sign         = st0_sign;
+        product_wide     = '0;
+        quotient_wide    = '0;
 
         if (i_op_add | i_op_sub) begin
             if (st0_zero) begin
                 o_result = i_sti;
                 if (i_op_sub) begin
-                    o_result[79]    = ~i_sti[79];
-                    o_result[78: 0] = i_sti[78: 0];
+                    o_result[79] = ~i_sti[79];
                 end
             end else if (sti_zero) begin
                 o_result = i_st0;
             end else begin
-                logic [14: 0] big_exp;
-                logic [14: 0] small_exp;
-                logic [63: 0] big_sig;
-                logic [63: 0] small_sig;
-                logic         big_sign;
-                logic [14: 0] exp_diff;
-                logic [63: 0] aligned_small;
-                logic [64: 0] sum_wide;
-                if (st0_exp >= sti_exp) begin
-                    big_exp   = st0_exp;
-                    small_exp = sti_exp;
-                    big_sig   = st0_sig_eff;
-                    small_sig = sti_sig_eff;
-                    big_sign  = st0_sign;
-                    exp_diff  = st0_exp - sti_exp;
+                res_exp = larger_exp;
+                if (add_magnitudes) begin
+                    res_sign = st0_sign;
+                    res_sig  = significand_sum[64] ? significand_sum[64: 1] : significand_sum[63: 0];
+                    if (significand_sum[64])
+                        res_exp = larger_exp + 15'd1;
+                end else if (larger_significand >= aligned_significand) begin
+                    res_sig  = larger_significand - aligned_significand;
+                    res_sign = larger_sign;
                 end else begin
-                    big_exp   = sti_exp;
-                    small_exp = st0_exp;
-                    big_sig   = sti_sig_eff;
-                    small_sig = st0_sig_eff;
-                    big_sign  = sti_sign;
-                    exp_diff  = sti_exp - st0_exp;
+                    res_sig  = aligned_significand - larger_significand;
+                    res_sign = ~larger_sign;
                 end
-                aligned_small = exp_diff >= 15'd64 ? 64'h0 : (small_sig >> exp_diff);
-                if (i_op_add) begin
-                    if (st0_sign == sti_sign) begin
-                        sum_wide  = {1'b0, big_sig} + {1'b0, aligned_small};
-                        res_sign  = st0_sign;
-                        res_exp   = big_exp;
-                        // Carry out of integer bit: right-shift and bump exponent
-                        res_sig   = sum_wide[64] ? sum_wide[64: 1] : sum_wide[63: 0];
-                        if (sum_wide[64])
-                            res_exp = res_exp + 15'd1;
-                    end else begin
-                        if (big_sig >= aligned_small) begin
-                            res_sig  = big_sig - aligned_small;
-                            res_sign = big_sign;
-                            res_exp  = big_exp;
-                        end else begin
-                            res_sig  = aligned_small - big_sig;
-                            res_sign = ~big_sign;
-                            res_exp  = big_exp;
-                        end
-                    end
-                end else begin
-                    if (st0_sign != sti_sign) begin
-                        sum_wide  = {1'b0, big_sig} + {1'b0, aligned_small};
-                        res_sign  = st0_sign;
-                        res_exp   = big_exp;
-                        res_sig   = sum_wide[64] ? sum_wide[64: 1] : sum_wide[63: 0];
-                        if (sum_wide[64])
-                            res_exp = res_exp + 15'd1;
-                    end else begin
-                        if (big_sig >= aligned_small) begin
-                            res_sig  = big_sig - aligned_small;
-                            res_sign = big_sign;
-                            res_exp  = big_exp;
-                        end else begin
-                            res_sig  = aligned_small - big_sig;
-                            res_sign = ~big_sign;
-                            res_exp  = big_exp;
-                        end
-                    end
-                end
-                o_result[79]    = res_sign;
+                o_result[79]     = res_sign;
                 o_result[78: 64] = res_exp;
                 o_result[63: 0]  = res_sig;
             end
@@ -150,16 +118,16 @@ module x87_fpu_alu (
             if (st0_zero | sti_zero) begin
                 o_result = 80'h0;
             end else begin
-                mul_wide         = st0_sig_eff * sti_sig_eff;
-                res_exp          = st0_exp + sti_exp - LP_EXP_BIAS;
-                res_sign         = st0_sign ^ sti_sign;
-                if (mul_wide[127]) begin
-                    res_sig  = mul_wide[127: 64];
-                    res_exp  = res_exp + 15'd1;
+                product_wide = st0_sig_eff * sti_sig_eff;
+                res_exp      = st0_exp + sti_exp - LP_EXP_BIAS;
+                res_sign     = st0_sign ^ sti_sign;
+                if (product_wide[127]) begin
+                    res_sig = product_wide[127: 64];
+                    res_exp = res_exp + 15'd1;
                 end else begin
-                    res_sig  = mul_wide[126: 63];
+                    res_sig  = product_wide[126: 63];
                 end
-                o_result[79]    = res_sign;
+                o_result[79]     = res_sign;
                 o_result[78: 64] = res_exp;
                 o_result[63: 0]  = res_sig;
             end
@@ -170,11 +138,11 @@ module x87_fpu_alu (
             end else if (st0_zero) begin
                 o_result = 80'h0;
             end else begin
-                div_wide         = {st0_sig_eff, 64'h0} / sti_sig_eff;
+                quotient_wide    = {st0_sig_eff, 64'h0} / {64'h0, sti_sig_eff};
                 res_exp          = st0_exp - sti_exp + LP_EXP_BIAS;
                 res_sign         = st0_sign ^ sti_sign;
-                res_sig          = div_wide[127: 64];
-                o_result[79]    = res_sign;
+                res_sig          = quotient_wide[127: 64];
+                o_result[79]     = res_sign;
                 o_result[78: 64] = res_exp;
                 o_result[63: 0]  = res_sig;
             end

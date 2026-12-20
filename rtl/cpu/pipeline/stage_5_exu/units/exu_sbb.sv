@@ -35,10 +35,10 @@ module exu_sbb (
     logic [31: 0] result;
     logic [32: 0] sub_result;
 
-    assign operand1 = i_src1_data;
-    assign operand2 = i_has_imm ? i_immediate : i_src2_data;
-    assign sub_result = operand1 - operand2 - i_cf;
-    assign result = sub_result[31: 0];
+    assign operand1   = i_src1_data;
+    assign operand2   = i_has_imm ? i_immediate : i_src2_data;
+    assign sub_result = operand1 - operand2 - {32'h0, i_cf};
+    assign result     = sub_result[31: 0];
 
     assign o_result.result           = result;
     assign o_result.cf               = sub_result[32];

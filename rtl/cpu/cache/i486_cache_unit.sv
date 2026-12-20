@@ -52,10 +52,10 @@ module i486_cache_unit (
     // =========================
     // Cache maintenance
     // =========================
-    input  logic         i_invalidate_all,
-    input  logic         i_wbinvd,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic i_invalidate_all,
+    input  logic i_wbinvd,
+    input  logic clk,
+    input  logic rst_n
 );
 
     localparam int LP_LINE_BYTES  = 32;
@@ -68,7 +68,7 @@ module i486_cache_unit (
     logic [LP_NUM_SETS - 1: 0][LP_NUM_WAYS - 1: 0][LP_TAG_BITS - 1: 0] tag_mem;
     logic [LP_NUM_SETS - 1: 0][LP_NUM_WAYS - 1: 0]                      valid_mem;
     logic [LP_NUM_SETS - 1: 0][LP_NUM_WAYS - 1: 0][LP_LINE_BYTES * 8 - 1: 0] data_mem;
-    logic [1: 0] lru_ptr [LP_NUM_SETS - 1: 0];
+    logic [ 1: 0] lru_ptr [LP_NUM_SETS - 1: 0];
 
     logic                           code_hit;
     logic [ 1: 0]                   code_hit_way;
@@ -88,7 +88,9 @@ module i486_cache_unit (
         S_FILL_WAIT,
         S_FILL_GAP,
         S_RESP,
-        S_WR_SPAN2
+        S_WR_SPAN2,
+        S_RD_SPAN_FIRST,
+        S_RD_SPAN_GAP
     } cache_state_e;
 
     cache_state_e state;
@@ -105,6 +107,7 @@ module i486_cache_unit (
     logic [31: 0] pending_wdata;
     logic [31: 0] span2_pend_addr;
     logic [31: 0] span2_pend_wdata;
+    logic [ 2: 0] span2_remaining_r;
     logic         code_hit_accept_r;
     logic [ 1: 0] fill_gap_r;
     logic [31: 0] fill_resp_data;
@@ -114,12 +117,24 @@ module i486_cache_unit (
     logic         io_req_accept_r;
     logic         mem_ready_q;
     logic         mem_ready_rise;
+    logic         read_spans_line;
+    logic         split_read_r;
+    logic [31: 0] split_read_first_r;
+    logic [31: 0] split_read_data;
+    // 事务归属寄存器：S_IDLE 服务请求时锁存其地址与写标志，S_RESP 排空完成时
+    // 与当前挂起请求比对——cache 忙碌（排空上一写直达/fill）期间新请求只能
+    // 等待，旧实现的排空完成 ready 脉冲会被 access_memory 误认领为下一事务
+    // 的完成，导致该 store/load 被静默丢弃（实测：warn_fn 返回地址 store 丢失
+    // → ret 弹栈 0 → 重定向 0x0001 → #GP 死循环）。
+    logic [31: 0] served_addr_r;
+    logic         served_we_r;
+    logic         served_data_match;
 
     function automatic logic [31: 0] f_extract_word (
-        input logic [LP_LINE_BYTES * 8 - 1: 0] line_data,
-        input logic [LP_OFFSET_BITS - 1: 0]    byte_off
+        input  logic [LP_LINE_BYTES * 8 - 1: 0] line_data,
+        input  logic [LP_OFFSET_BITS - 1: 0]    byte_off
     );
-        logic [ 4: 0] word_idx;
+        logic [LP_OFFSET_BITS - 3: 0] word_idx;
         word_idx = byte_off[LP_OFFSET_BITS - 1: 2];
         return line_data[word_idx * 32 +: 32];
     endfunction
@@ -127,9 +142,9 @@ module i486_cache_unit (
     // Size-aware extract into low bits (handles odd halfword / unaligned dword
     // within a cache line — e.g. FreeDOS BPB bytes/sector at 7C0B).
     function automatic logic [31: 0] f_extract_sized (
-        input logic [LP_LINE_BYTES * 8 - 1: 0] line_data,
-        input logic [LP_OFFSET_BITS - 1: 0]    byte_off,
-        input logic [ 1: 0]                   size
+        input  logic [LP_LINE_BYTES * 8 - 1: 0] line_data,
+        input  logic [LP_OFFSET_BITS - 1: 0]    byte_off,
+        input  logic [ 1: 0]                    size
     );
         logic [LP_LINE_BYTES * 8 - 1: 0] shifted;
         shifted = line_data >> (byte_off * 8);
@@ -140,93 +155,47 @@ module i486_cache_unit (
         endcase
     endfunction
 
-    function automatic logic [31: 0] f_be_mask (
-        input logic [ 1: 0] size,
-        input logic [ 1: 0] byte_lane
-    );
-        logic [ 3: 0] be_n;
-        unique case (size)
-            2'b00: unique case (byte_lane)
-                2'b00:   be_n = 4'b1110;
-                2'b01:   be_n = 4'b1101;
-                2'b10:   be_n = 4'b1011;
-                default: be_n = 4'b0111;
-            endcase
-            2'b01: unique case (byte_lane)
-                2'b00:   be_n = 4'b1100;
-                2'b01:   be_n = 4'b1001;
-                2'b10:   be_n = 4'b0011;
-                default: be_n = 4'b0111;
-            endcase
-            // Dword: aligned = all bytes; half-aligned (&2) = high half only
-            // (low half of the store lands in the next dword — see span2_*).
-            default: unique case (byte_lane)
-                2'b00:   be_n = 4'b0000;
-                2'b10:   be_n = 4'b0011;
-                default: be_n = 4'b0000;
-            endcase
-        endcase
-        return {{8{~be_n[3]}}, {8{~be_n[2]}}, {8{~be_n[1]}}, {8{~be_n[0]}}};
-    endfunction
+    logic [31: 0] write_mask;
+    logic [63: 0] aligned_write_mask;
+    logic [63: 0] aligned_write_data;
+    logic         write_spans_word;
+    logic [31: 0] next_word_addr;
+    logic [LP_INDEX_BITS - 1: 0] next_word_index;
+    logic [LP_TAG_BITS - 1: 0]   next_word_tag;
+    logic [LP_OFFSET_BITS - 1: 0] next_word_offset;
+    logic [ 2: 0] write_byte_count;
+    logic [ 2: 0] first_write_bytes;
+    logic [ 2: 0] split_beat_bytes;
 
-    function automatic logic [31: 0] f_lane_wdata (
-        input logic [31: 0] data,
-        input logic [ 1: 0] size,
-        input logic [ 1: 0] byte_lane
-    );
-        unique case (size)
-            2'b00:   return {24'h0, data[7: 0]} << (byte_lane * 8);
-            2'b01:   return {16'h0, data[15: 0]} << (byte_lane * 8);
-            // Half-aligned dword: low 16 bits go into lanes [31:16] of this word.
-            default: begin
-                if (byte_lane == 2'b10)
-                    return {data[15: 0], 16'h0};
-                else
-                    return data;
-            end
-        endcase
-    endfunction
-
-    // SeaBIOS irqentry: pushl after a 6-byte INT frame leaves ESP[1:0]==2.
-    // A dword store then spans two aligned words — merge both in-cache and
-    // write-through as two halfword BIU beats (BE already correct for &2 / &0).
-    logic         span2_dword;
-    logic [31: 0] span2_addr;
-    logic [31: 0] span2_mask;
-    logic [31: 0] span2_wdata;
-    logic [31: 0] span2_old_word;
-    logic [ 4: 0] span2_word_idx;
-    assign span2_dword = (i_data_size == 2'b10) && (i_data_address[1: 0] == 2'b10);
-    assign span2_addr  = {i_data_address[31: 2], 2'b00} + 32'd4;
-    assign span2_mask  = 32'h0000_FFFF;
-    assign span2_wdata = {16'h0, i_data_wdata[31: 16]};
-    assign span2_word_idx = span2_addr[LP_OFFSET_BITS - 1: 2];
-    assign span2_old_word = data_hit ?
-                            data_mem[data_index][data_hit_way][span2_word_idx * 32 +: 32] :
-                            32'h0;
-
-    logic [31: 0] hit_write_mask;
-    logic [31: 0] hit_write_data;
-    logic [31: 0] hit_old_word;
-    assign hit_write_mask = f_be_mask(i_data_size, i_data_address[1: 0]);
-    assign hit_write_data = f_lane_wdata(i_data_wdata, i_data_size, i_data_address[1: 0]);
-    assign hit_old_word   = data_hit ?
-                            f_extract_word(data_mem[data_index][data_hit_way], data_offset) :
-                            32'h0;
+    assign write_mask = (i_data_size == 2'b00) ? 32'h0000_00FF :
+                        (i_data_size == 2'b01) ? 32'h0000_FFFF : 32'hFFFF_FFFF;
+    assign write_byte_count = (i_data_size == 2'b00) ? 3'd1 :
+                              (i_data_size == 2'b01) ? 3'd2 : 3'd4;
+    assign aligned_write_mask = {32'd0, write_mask} << {i_data_address[ 1: 0], 3'b000};
+    assign aligned_write_data = {32'd0, i_data_wdata & write_mask} << {i_data_address[ 1: 0], 3'b000};
+    assign write_spans_word   = i_data_write_enable && !i_data_io_access &&
+                              (aligned_write_mask[63: 32] != 32'd0);
+    assign next_word_addr   = {i_data_address[31: 2], 2'b00} + 32'd4;
+    assign next_word_index  = next_word_addr[LP_INDEX_BITS + LP_OFFSET_BITS - 1: LP_OFFSET_BITS];
+    assign next_word_tag    = next_word_addr[31: LP_INDEX_BITS + LP_OFFSET_BITS];
+    assign next_word_offset = next_word_addr[LP_OFFSET_BITS - 1: 0];
+    // Offset two permits two aligned halfwords. Odd dwords use byte beats.
+    assign first_write_bytes = (i_data_address[ 1: 0] == 2'b10) ? 3'd2 : 3'd1;
+    assign split_beat_bytes  = (o_mem_size == 2'b01) ? 3'd2 : 3'd1;
     always_comb begin
-        code_index  = i_code_address[LP_INDEX_BITS + LP_OFFSET_BITS - 1: LP_OFFSET_BITS];
-        code_offset = i_code_address[LP_OFFSET_BITS - 1: 0];
-        code_tag    = i_code_address[31: LP_INDEX_BITS + LP_OFFSET_BITS];
-        data_index  = i_data_address[LP_INDEX_BITS + LP_OFFSET_BITS - 1: LP_OFFSET_BITS];
-        data_offset = i_data_address[LP_OFFSET_BITS - 1: 0];
-        data_tag    = i_data_address[31: LP_INDEX_BITS + LP_OFFSET_BITS];
+        code_index    = i_code_address[LP_INDEX_BITS + LP_OFFSET_BITS - 1: LP_OFFSET_BITS];
+        code_offset   = i_code_address[LP_OFFSET_BITS - 1: 0];
+        code_tag      = i_code_address[31: LP_INDEX_BITS + LP_OFFSET_BITS];
+        data_index    = i_data_address[LP_INDEX_BITS + LP_OFFSET_BITS - 1: LP_OFFSET_BITS];
+        data_offset   = i_data_address[LP_OFFSET_BITS - 1: 0];
+        data_tag      = i_data_address[31: LP_INDEX_BITS + LP_OFFSET_BITS];
         code_hit      = 1'b0;
         code_hit_way  = 2'b00;
         code_hit_data = 32'h0;
         for (int w = 0; w < LP_NUM_WAYS; w++) begin
             if (valid_mem[code_index][w] & (tag_mem[code_index][w] == code_tag)) begin
                 code_hit      = 1'b1;
-                code_hit_way  = w[1: 0];
+                code_hit_way  = w[ 1: 0];
                 code_hit_data = f_extract_word(data_mem[code_index][w], code_offset);
             end
         end
@@ -235,16 +204,16 @@ module i486_cache_unit (
         data_hit_data = 32'h0;
         for (int w = 0; w < LP_NUM_WAYS; w++) begin
             if (valid_mem[data_index][w] & (tag_mem[data_index][w] == data_tag)) begin
-                data_hit      = 1'b1;
-                data_hit_way  = w[1: 0];
+                data_hit     = 1'b1;
+                data_hit_way = w[ 1: 0];
                 // Size-aware extract only when the operand is not dword-aligned
                 // in a way f_extract_word + EXU lane-select cannot recover:
                 //  - halfword with EA[1:0]==11 (spans two dwords)
                 //  - dword with EA[1:0]!=00 (e.g. LES far ptr at BP+0x5A)
                 // Aligned hits keep returning the containing dword for EXU lanes.
                 if (~i_data_write_enable &&
-                    (((i_data_size == 2'b01) && (i_data_address[1: 0] == 2'b11)) ||
-                     ((i_data_size == 2'b10) && (i_data_address[1: 0] != 2'b00))))
+                    (((i_data_size == 2'b01) && (i_data_address[ 1: 0] == 2'b11)) ||
+                     ((i_data_size == 2'b10) && (i_data_address[ 1: 0] != 2'b00))))
                     data_hit_data = f_extract_sized(
                         data_mem[data_index][w], data_offset, i_data_size);
                 else
@@ -258,8 +227,8 @@ module i486_cache_unit (
     assign fill_resp_active = (state == S_RESP) & ~o_mem_valid;
     assign fill_resp_data   =
         ((!pending_code) &&
-         (((pending_size == 2'b01) && (pending_addr[1: 0] == 2'b11)) ||
-          ((pending_size == 2'b10) && (pending_addr[1: 0] != 2'b00)))) ?
+         (((pending_size == 2'b01) && (pending_addr[ 1: 0] == 2'b11)) ||
+          ((pending_size == 2'b10) && (pending_addr[ 1: 0] != 2'b00)))) ?
         f_extract_sized(
             data_mem[fill_index][fill_way],
             pending_addr[LP_OFFSET_BITS - 1: 0],
@@ -275,40 +244,51 @@ module i486_cache_unit (
                           (fill_resp_active & pending_data) ? fill_resp_data : data_hit_data;
     // BIU ready is a 1-cycle pulse; sample on rise so a leftover level from the
     // previous beat cannot corrupt fill beat0.
-    assign mem_ready_rise = i_mem_ready & ~mem_ready_q;
+    assign mem_ready_rise  = i_mem_ready & ~mem_ready_q;
+    assign read_spans_line = !i_data_write_enable && !i_data_io_access &&
+                             ((i_data_size == 2'b01 && data_offset == 5'd31) ||
+                              (i_data_size == 2'b10 && data_offset >= 5'd29));
+    assign split_read_data   = 32'({i_mem_rdata, split_read_first_r} >> {pending_addr[ 1: 0], 3'b000});
+    assign served_data_match = i_data_valid && (served_addr_r == i_data_address) &&
+                               (served_we_r == i_data_write_enable) && (o_mem_io == i_data_io_access);
 
     always_ff @(posedge clk or negedge rst_n) begin : ff_cache_ctrl
         integer s, w;
         if (~rst_n) begin
-            state             <= S_IDLE;
-            o_code_ready      <= 1'b0;
-            o_data_ready      <= 1'b0;
-            o_mem_valid       <= 1'b0;
-            o_mem_write       <= 1'b0;
-            o_mem_io          <= 1'b0;
-            o_mem_code        <= 1'b0;
-            o_mem_address     <= 32'h0;
-            o_mem_wdata       <= 32'h0;
-            o_mem_size        <= 2'b10;
-            fill_beat         <= 5'd0;
-            fill_way          <= 2'b00;
-            fill_base_addr    <= 32'h0;
-            fill_index        <= {LP_INDEX_BITS{1'b0}};
-            fill_tag          <= {LP_TAG_BITS{1'b0}};
-            pending_code      <= 1'b0;
-            pending_data      <= 1'b0;
-            pending_write     <= 1'b0;
-            pending_addr      <= 32'h0;
-            pending_size      <= 2'b10;
-            pending_wdata     <= 32'h0;
-            span2_pend_addr   <= 32'h0;
-            span2_pend_wdata  <= 32'h0;
-            code_hit_accept_r <= 1'b0;
-            fill_gap_r        <= 2'd0;
-            io_rdata_r        <= 32'h0;
-            io_rdata_valid_r  <= 1'b0;
-            io_req_accept_r   <= 1'b0;
-            mem_ready_q       <= 1'b0;
+            state              <= S_IDLE;
+            o_code_ready       <= 1'b0;
+            o_data_ready       <= 1'b0;
+            o_mem_valid        <= 1'b0;
+            o_mem_write        <= 1'b0;
+            o_mem_io           <= 1'b0;
+            o_mem_code         <= 1'b0;
+            o_mem_address      <= 32'h0;
+            o_mem_wdata        <= 32'h0;
+            o_mem_size         <= 2'b10;
+            fill_beat          <= 5'd0;
+            fill_way           <= 2'b00;
+            fill_base_addr     <= 32'h0;
+            fill_index         <= {LP_INDEX_BITS{1'b0}};
+            fill_tag           <= {LP_TAG_BITS{1'b0}};
+            pending_code       <= 1'b0;
+            pending_data       <= 1'b0;
+            pending_write      <= 1'b0;
+            pending_addr       <= 32'h0;
+            pending_size       <= 2'b10;
+            pending_wdata      <= 32'h0;
+            span2_pend_addr    <= 32'h0;
+            span2_pend_wdata   <= 32'h0;
+            span2_remaining_r  <= 3'd0;
+            code_hit_accept_r  <= 1'b0;
+            fill_gap_r         <= 2'd0;
+            io_rdata_r         <= 32'h0;
+            io_rdata_valid_r   <= 1'b0;
+            io_req_accept_r    <= 1'b0;
+            mem_ready_q        <= 1'b0;
+            split_read_r       <= 1'b0;
+            split_read_first_r <= 32'h0;
+            served_addr_r      <= 32'h0;
+            served_we_r        <= 1'b0;
             for (s = 0; s < LP_NUM_SETS; s = s + 1) begin
                 lru_ptr[s] <= 2'b00;
                 for (w = 0; w < LP_NUM_WAYS; w = w + 1) begin
@@ -337,62 +317,100 @@ module i486_cache_unit (
             unique case (state)
                 S_IDLE: begin
                     o_mem_valid <= 1'b0;
+                    // 非 fill 事务（hit 写/write-miss 直达/IO）不携带 fill 归属——
+                    // 默认清除，fill 分支随后覆盖；否则写事务排空完成时残留的
+                    // pending_code 会误触发 code-fill 语义（见 S_RESP ready 门控）。
+                    pending_code <= 1'b0;
+                    pending_data <= 1'b0;
+                    split_read_r <= 1'b0;
                     // Independent code/data hit checks: after code_hit_accept_r,
                     // fall through must NOT reuse code hit_data for a data load.
                     if (i_code_valid & code_hit & ~code_hit_accept_r) begin
                         o_code_ready        <= 1'b1;
                         code_hit_accept_r   <= 1'b1;
                         lru_ptr[code_index] <= code_hit_way;
+                    end else if (i_data_valid && read_spans_line) begin
+                        // Both aligned words are current in backing memory because writes are write-through.
+                        if (!o_data_ready) begin
+                            served_addr_r <= i_data_address;
+                            served_we_r   <= 1'b0;
+                            pending_addr  <= i_data_address;
+                            pending_size  <= i_data_size;
+                            split_read_r  <= 1'b1;
+                            o_mem_valid   <= 1'b1;
+                            o_mem_write   <= 1'b0;
+                            o_mem_io      <= 1'b0;
+                            o_mem_code    <= 1'b0;
+                            o_mem_size    <= 2'b10;
+                            o_mem_address <= {i_data_address[31: 2], 2'b00};
+                            mem_ready_q   <= 1'b1;
+                            state         <= S_RD_SPAN_FIRST;
+                        end
+                    end else if (i_data_valid && write_spans_word) begin
+                        if (!o_data_ready) begin
+                            if (data_hit)
+                                data_mem[data_index][data_hit_way][data_offset[ 4: 2] * 32 +: 32] <=
+                                    (f_extract_word(data_mem[data_index][data_hit_way], data_offset) &
+                                     ~aligned_write_mask[31: 0]) | aligned_write_data[31: 0];
+                            for (int way = 0; way < LP_NUM_WAYS; way++) begin
+                                if (valid_mem[next_word_index][way] && tag_mem[next_word_index][way] == next_word_tag)
+                                    data_mem[next_word_index][way][next_word_offset[ 4: 2] * 32 +: 32] <=
+                                        (f_extract_word(data_mem[next_word_index][way], next_word_offset) &
+                                         ~aligned_write_mask[63: 32]) | aligned_write_data[63: 32];
+                            end
+                            served_addr_r     <= i_data_address;
+                            served_we_r       <= 1'b1;
+                            o_mem_valid       <= 1'b1;
+                            o_mem_write       <= 1'b1;
+                            o_mem_io          <= 1'b0;
+                            o_mem_code        <= 1'b0;
+                            o_mem_size        <= (first_write_bytes == 3'd2) ? 2'b01 : 2'b00;
+                            o_mem_address     <= i_data_address;
+                            o_mem_wdata       <= i_data_wdata;
+                            span2_pend_addr   <= i_data_address + {29'd0, first_write_bytes};
+                            span2_pend_wdata  <= i_data_wdata >> {first_write_bytes, 3'b000};
+                            span2_remaining_r <= write_byte_count - first_write_bytes;
+                            fill_gap_r        <= 2'd0;
+                            mem_ready_q       <= 1'b1;
+                            state             <= S_WR_SPAN2;
+                        end
                     end else if (i_data_valid & ~i_data_io_access & data_hit) begin
                         lru_ptr[data_index] <= data_hit_way;
                         if (i_data_write_enable) begin
-                            // Write-through: merge into cache line and push to memory
-                            data_mem[data_index][data_hit_way][data_offset[4: 2] * 32 +: 32] <=
-                                (hit_old_word & ~hit_write_mask) |
-                                (hit_write_data & hit_write_mask);
-                            if (span2_dword) begin
-                                data_mem[data_index][data_hit_way][span2_word_idx * 32 +: 32] <=
-                                    (span2_old_word & ~span2_mask) |
-                                    (span2_wdata & span2_mask);
-                                // Beat0: low halfword at EA (addr[1:0]==2).
-                                o_mem_valid     <= 1'b1;
-                                o_mem_write     <= 1'b1;
-                                o_mem_io        <= 1'b0;
-                                o_mem_code      <= 1'b0;
-                                o_mem_size      <= 2'b01;
-                                o_mem_address   <= i_data_address;
-                                o_mem_wdata     <= {16'h0, i_data_wdata[15: 0]};
-                                span2_pend_addr <= span2_addr;
-                                span2_pend_wdata<= {16'h0, i_data_wdata[31: 16]};
-                                mem_ready_q     <= 1'b1;
-                                state           <= S_WR_SPAN2;
-                            end else begin
-                                o_mem_valid     <= 1'b1;
-                                o_mem_write     <= 1'b1;
-                                o_mem_io        <= 1'b0;
-                                o_mem_code      <= 1'b0;
-                                o_mem_size      <= i_data_size;
-                                o_mem_address   <= i_data_address;
-                                o_mem_wdata     <= i_data_wdata;
-                                mem_ready_q     <= 1'b1;
-                                state           <= S_RESP;
-                            end
+                            served_addr_r <= i_data_address;
+                            served_we_r   <= 1'b1;
+                            data_mem[data_index][data_hit_way][data_offset[ 4: 2] * 32 +: 32] <=
+                                (f_extract_word(data_mem[data_index][data_hit_way], data_offset) &
+                                 ~aligned_write_mask[31: 0]) | aligned_write_data[31: 0];
+                            o_mem_valid   <= 1'b1;
+                            o_mem_write   <= 1'b1;
+                            o_mem_io      <= 1'b0;
+                            o_mem_code    <= 1'b0;
+                            o_mem_size    <= i_data_size;
+                            o_mem_address <= i_data_address;
+                            o_mem_wdata   <= i_data_wdata;
+                            mem_ready_q   <= 1'b1;
+                            state         <= S_RESP;
                         end else begin
                             o_data_ready <= 1'b1;
                         end
                     end else if (i_data_valid & i_data_io_access & ~io_req_accept_r) begin
-                        o_mem_valid     <= 1'b1;
-                        o_mem_write     <= i_data_write_enable;
-                        o_mem_io        <= 1'b1;
-                        o_mem_code      <= 1'b0;
-                        o_mem_size      <= i_data_size;
-                        o_mem_address   <= i_data_address;
+                        served_addr_r <= i_data_address;
+                        served_we_r   <= i_data_write_enable;
+                        o_mem_valid   <= 1'b1;
+                        o_mem_write   <= i_data_write_enable;
+                        o_mem_io      <= 1'b1;
+                        o_mem_code    <= 1'b0;
+                        o_mem_size    <= i_data_size;
+                        o_mem_address <= i_data_address;
                         // IO devices sample low bytes of wdata; do not lane-shift.
                         o_mem_wdata     <= i_data_wdata;
                         io_req_accept_r <= 1'b1;
                         mem_ready_q     <= 1'b1;
                         state           <= S_RESP;
                     end else if (i_code_valid & ~code_hit) begin
+                        served_addr_r  <= i_code_address;
+                        served_we_r    <= 1'b0;
                         fill_way       <= lru_ptr[code_index];
                         fill_beat      <= 5'd0;
                         fill_base_addr <= {i_code_address[31: LP_OFFSET_BITS], {LP_OFFSET_BITS{1'b0}}};
@@ -411,36 +429,26 @@ module i486_cache_unit (
                         o_mem_size     <= 2'b10;
                         o_mem_address  <= {i_code_address[31: LP_OFFSET_BITS], {LP_OFFSET_BITS{1'b0}}};
                         // Suppress leftover ready-rise from the prior BIU beat.
-                        mem_ready_q    <= 1'b1;
-                        state          <= S_FILL_WAIT;
+                        mem_ready_q <= 1'b1;
+                        state       <= S_FILL_WAIT;
                     end else if (i_data_valid & ~i_data_io_access & i_data_write_enable) begin
+                        served_addr_r <= i_data_address;
+                        served_we_r   <= 1'b1;
                         // Write miss: write-through only (no allocate). Allocating a
                         // single dword and marking the line valid left sibling
                         // dwords stale (e.g. IVT[0x4C] after a store to 0x40).
-                        if (span2_dword) begin
-                            o_mem_valid      <= 1'b1;
-                            o_mem_write      <= 1'b1;
-                            o_mem_io         <= 1'b0;
-                            o_mem_code       <= 1'b0;
-                            o_mem_size       <= 2'b01;
-                            o_mem_address    <= i_data_address;
-                            o_mem_wdata      <= {16'h0, i_data_wdata[15: 0]};
-                            span2_pend_addr  <= span2_addr;
-                            span2_pend_wdata <= {16'h0, i_data_wdata[31: 16]};
-                            mem_ready_q      <= 1'b1;
-                            state            <= S_WR_SPAN2;
-                        end else begin
-                            o_mem_valid   <= 1'b1;
-                            o_mem_write   <= 1'b1;
-                            o_mem_io      <= 1'b0;
-                            o_mem_code    <= 1'b0;
-                            o_mem_size    <= i_data_size;
-                            o_mem_address <= i_data_address;
-                            o_mem_wdata   <= i_data_wdata;
-                            mem_ready_q   <= 1'b1;
-                            state         <= S_RESP;
-                        end
+                        o_mem_valid   <= 1'b1;
+                        o_mem_write   <= 1'b1;
+                        o_mem_io      <= 1'b0;
+                        o_mem_code    <= 1'b0;
+                        o_mem_size    <= i_data_size;
+                        o_mem_address <= i_data_address;
+                        o_mem_wdata   <= i_data_wdata;
+                        mem_ready_q   <= 1'b1;
+                        state         <= S_RESP;
                     end else if (i_data_valid & ~i_data_io_access & ~data_hit) begin
+                        served_addr_r  <= i_data_address;
+                        served_we_r    <= 1'b0;
                         fill_way       <= lru_ptr[data_index];
                         fill_beat      <= 5'd0;
                         fill_base_addr <= {i_data_address[31: LP_OFFSET_BITS], {LP_OFFSET_BITS{1'b0}}};
@@ -468,7 +476,7 @@ module i486_cache_unit (
                     o_mem_valid <= 1'b1;
                     if (mem_ready_rise) begin
                         data_mem[fill_index][fill_way][fill_beat * 32 +: 32] <= i_mem_rdata;
-                        o_mem_valid <= 1'b0;
+                        o_mem_valid                                          <= 1'b0;
                         if (fill_beat == 5'd7) begin
                             valid_mem[fill_index][fill_way] <= 1'b1;
                             tag_mem[fill_index][fill_way]   <= fill_tag;
@@ -476,7 +484,7 @@ module i486_cache_unit (
                             state                           <= S_RESP;
                         end else begin
                             fill_beat     <= fill_beat + 5'd1;
-                            o_mem_address <= fill_base_addr + ((fill_beat + 5'd1) << 2);
+                            o_mem_address <= fill_base_addr + (({27'h0, fill_beat} + 32'd1) << 2);
                             fill_gap_r    <= 2'd0;
                             state         <= S_FILL_GAP;
                         end
@@ -492,27 +500,40 @@ module i486_cache_unit (
                     end
                 end
                 S_WR_SPAN2: begin
-                    // Beat0 complete → brief gap → beat1 in S_RESP.
                     if (fill_gap_r != 2'd0) begin
-                        o_mem_valid <= 1'b0;
-                        fill_gap_r  <= fill_gap_r + 2'd1;
+                        fill_gap_r <= fill_gap_r + 2'd1;
                         if (fill_gap_r == 2'd2) begin
-                            o_mem_valid   <= 1'b1;
-                            o_mem_write   <= 1'b1;
-                            o_mem_io      <= 1'b0;
-                            o_mem_code    <= 1'b0;
-                            o_mem_size    <= 2'b01;
-                            o_mem_address <= span2_pend_addr;
-                            o_mem_wdata   <= span2_pend_wdata;
-                            mem_ready_q   <= 1'b1;
-                            fill_gap_r    <= 2'd0;
-                            state         <= S_RESP;
+                            o_mem_valid       <= 1'b1;
+                            o_mem_address     <= span2_pend_addr;
+                            o_mem_wdata       <= span2_pend_wdata;
+                            span2_pend_addr   <= span2_pend_addr + {29'd0, split_beat_bytes};
+                            span2_pend_wdata  <= span2_pend_wdata >> {split_beat_bytes, 3'b000};
+                            span2_remaining_r <= span2_remaining_r - split_beat_bytes;
+                            mem_ready_q       <= 1'b1;
+                            fill_gap_r        <= 2'd0;
+                            if (span2_remaining_r == split_beat_bytes)
+                                state <= S_RESP;
                         end
                     end else if (mem_ready_rise) begin
                         o_mem_valid <= 1'b0;
                         fill_gap_r  <= 2'd1;
-                    end else begin
-                        o_mem_valid <= 1'b1;
+                    end
+                end
+                S_RD_SPAN_FIRST: begin
+                    if (mem_ready_rise) begin
+                        split_read_first_r <= i_mem_rdata;
+                        o_mem_valid        <= 1'b0;
+                        fill_gap_r         <= 2'd0;
+                        state              <= S_RD_SPAN_GAP;
+                    end
+                end
+                S_RD_SPAN_GAP: begin
+                    fill_gap_r <= fill_gap_r + 2'd1;
+                    if (fill_gap_r == 2'd2) begin
+                        o_mem_address <= o_mem_address + 32'd4;
+                        o_mem_valid   <= 1'b1;
+                        mem_ready_q   <= 1'b1;
+                        state         <= S_RESP;
                     end
                 end
                 S_RESP: begin
@@ -524,13 +545,24 @@ module i486_cache_unit (
                             // set io_rdata_valid with BIU write rdata (often 0), and
                             // that sticky value poisoned the next load (RET popped 0
                             // while stack[6ffc] still held the CALL return address).
-                            if (~o_mem_write) begin
-                                io_rdata_r       <= i_mem_rdata;
+                            if (~o_mem_write && served_data_match) begin
+                                io_rdata_r       <= split_read_r ?
+                                                    ((pending_size == 2'b01) ? {16'h0, split_read_data[15: 0]} :
+                                                     split_read_data) : i_mem_rdata;
                                 io_rdata_valid_r <= 1'b1;
                             end
-                            o_data_ready     <= 1'b1;
-                            o_mem_valid      <= 1'b0;
-                            state            <= S_IDLE;
+                            // ready 归属修正（事务匹配）：排空完成只属「锁存时
+                            // 所服务的那个请求」——cache 忙碌期间新请求只能等待，
+                            // 旧实现无条件脉冲 o_data_ready 会被 access_memory
+                            // 误认领为下一事务的完成，该 store/load 被静默丢弃
+                            //（实测：warn_fn 返回地址 store 丢失 → ret 弹栈 0 →
+                            // 重定向 0x0001 → #GP 死循环）。code fill 与地址/写
+                            // 标志不匹配的排空一律不发数据侧 ready。
+                            if (served_data_match && !pending_code) begin
+                                o_data_ready     <= 1'b1;
+                            end
+                            o_mem_valid <= 1'b0;
+                            state       <= S_IDLE;
                         end
                     end else begin
                         // Latch fill word so data ready is still valid after
@@ -542,7 +574,9 @@ module i486_cache_unit (
                         if (pending_code) begin
                             o_code_ready      <= 1'b1;
                             code_hit_accept_r <= 1'b1;
-                        end else begin
+                        end else if (i_data_valid &
+                                     (served_addr_r == i_data_address) &
+                                     (served_we_r == i_data_write_enable)) begin
                             o_data_ready <= 1'b1;
                         end
                         state <= S_IDLE;

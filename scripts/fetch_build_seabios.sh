@@ -5,7 +5,14 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-OUT_DIR="${SEABIOS_OUT_DIR:-$ROOT/artifacts/seabios}"
+PROFILE="${SEABIOS_BOOT_PROFILE:-freedos}"
+case "$PROFILE" in
+  freedos) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios" ;;
+  pc) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios-pc" ;;
+  *) echo "error: SEABIOS_BOOT_PROFILE must be freedos or pc" >&2; exit 2 ;;
+esac
+
+OUT_DIR="${SEABIOS_OUT_DIR:-$DEFAULT_OUT_DIR}"
 SRC_DIR="${SEABIOS_SRC_DIR:-$OUT_DIR/src}"
 REPO_URL="${SEABIOS_REPO:-https://github.com/coreboot/seabios.git}"
 REPO_REF="${SEABIOS_REF:-rel-1.16.3}"
@@ -74,6 +81,9 @@ EOF
 echo "Building SeaBIOS ..."
 # Known-good openx86 patches (call-in-place reloc)
 python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR"
+if [ "$PROFILE" = pc ]; then
+  python3 "$ROOT/scripts/_patch_seabios_pc_boot.py" "$SRC_DIR"
+fi
 
 make -C "$SRC_DIR" PYTHON="${PYTHON:-python3}" olddefconfig
 make -C "$SRC_DIR" PYTHON="${PYTHON:-python3}" -j"$(nproc 2>/dev/null || echo 2)"
@@ -97,6 +107,10 @@ elif [ "$SIZE" -lt 131072 ]; then
 fi
 
 echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
+
+if [ "$PROFILE" = pc ]; then
+  exit 0
+fi
 
 # 16-bit INT13 ATA stub at F000:9000 (skip SeaBIOS 16→32 transition)
 python3 "$ROOT/scripts/_gen_int13_stub.py"

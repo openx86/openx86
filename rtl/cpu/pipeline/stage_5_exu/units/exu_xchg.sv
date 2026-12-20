@@ -23,9 +23,6 @@
 
 module exu_xchg (
     input  logic [31: 0] i_src1_data,
-    input  logic [31: 0] i_src2_data,
-    input  logic [31: 0] i_immediate,
-    input  logic         i_has_imm,
     output exu_result_t   o_result
 );
 

@@ -37,9 +37,13 @@ module stage_2_dec (
     // =========================
     // DEC to UOP handshake
     // =========================
-    output logic                o_uop_stage2_valid,
-    input  logic                i_uop_stage2_ready,
-    input  logic                i_uop_flush,
+    output logic o_uop_stage2_valid,
+    input  logic i_uop_stage2_ready,
+    // 流水线停顿（EXU mem/multicycle）——fire 在停顿拍保持，FSM 留在 READY：
+    // fire 是解码消费事件，四方（FSM 前进/IFU eip/IFU 弹出/队列推入）必须
+    // 同拍一致，否则停顿拍 fire 会令 IFU 不消费而解码器重复解码同一指令。
+    input  logic i_dec_stall,
+    input  logic i_uop_flush,
 
     // CS.D / default operand+address size (0=16-bit, 1=32-bit)
     input  logic                i_default_size_32,
@@ -47,267 +51,269 @@ module stage_2_dec (
     // =========================
     // Decoded opcode outputs (to stage_3_uop)
     // =========================
-    output logic                o_opcode_aaa,
-    output logic                o_opcode_aad,
-    output logic                o_opcode_aam,
-    output logic                o_opcode_aas,
-    output logic                o_opcode_adc_reg_to_reg_mem,
-    output logic                o_opcode_adc_reg_mem_to_reg,
-    output logic                o_opcode_adc_imm_to_reg_mem,
-    output logic                o_opcode_adc_imm_to_acc,
-    output logic                o_opcode_add_reg_to_reg_mem,
-    output logic                o_opcode_add_reg_mem_to_reg,
-    output logic                o_opcode_add_imm_to_reg_mem,
-    output logic                o_opcode_add_imm_to_acc,
-    output logic                o_opcode_and_reg_to_reg_mem,
-    output logic                o_opcode_and_reg_mem_to_reg,
-    output logic                o_opcode_and_imm_to_reg_mem,
-    output logic                o_opcode_and_imm_to_acc,
-    output logic                o_opcode_arpl,
-    output logic                o_opcode_bound,
-    output logic                o_opcode_bsf,
-    output logic                o_opcode_bsr,
-    output logic                o_opcode_bswap,
-    output logic                o_opcode_bt_imm,
-    output logic                o_opcode_bt_reg,
-    output logic                o_opcode_btc_imm,
-    output logic                o_opcode_btc_reg,
-    output logic                o_opcode_btr_imm,
-    output logic                o_opcode_btr_reg,
-    output logic                o_opcode_bts_imm,
-    output logic                o_opcode_bts_reg,
-    output logic                o_opcode_call_near_direct,
-    output logic                o_opcode_call_near_indirect,
-    output logic                o_opcode_call_far_direct,
-    output logic                o_opcode_call_far_indirect,
-    output logic                o_opcode_cbw,
-    output logic                o_opcode_cdq,
-    output logic                o_opcode_clc,
-    output logic                o_opcode_cld,
-    output logic                o_opcode_cli,
-    output logic                o_opcode_clts,
-    output logic                o_opcode_cmc,
-    output logic                o_opcode_cmp_mem_reg,
-    output logic                o_opcode_cmp_reg_mem,
-    output logic                o_opcode_cmp_imm_reg_mem,
-    output logic                o_opcode_cmp_imm_acc,
-    output logic                o_opcode_cmps,
-    output logic                o_opcode_cmpxchg,
-    output logic                o_opcode_cpuid,
-    output logic                o_opcode_cwd,
-    output logic                o_opcode_cwde,
-    output logic                o_opcode_daa,
-    output logic                o_opcode_das,
-    output logic                o_opcode_dec_reg_mem,
-    output logic                o_opcode_dec_reg,
-    output logic                o_opcode_div,
-    output logic                o_opcode_hlt,
-    output logic                o_opcode_idiv,
-    output logic                o_opcode_imul_acc,
-    output logic                o_opcode_imul_reg,
-    output logic                o_opcode_imul_imm,
-    output logic                o_opcode_in_fixed,
-    output logic                o_opcode_in_var,
-    output logic                o_opcode_inc_reg_mem,
-    output logic                o_opcode_inc_reg,
-    output logic                o_opcode_ins,
-    output logic                o_opcode_int_n,
-    output logic                o_opcode_int_3,
-    output logic                o_opcode_int_4,
-    output logic                o_opcode_invd,
-    output logic                o_opcode_invlpg,
-    output logic                o_opcode_invpcid,
-    output logic                o_opcode_iret,
-    output logic                o_opcode_jcc_short,
-    output logic                o_opcode_jcc_near,
-    output logic                o_opcode_jcxz,
-    output logic                o_opcode_jmp_short,
-    output logic                o_opcode_jmp_near_direct,
-    output logic                o_opcode_jmp_near_indirect,
-    output logic                o_opcode_jmp_far_direct,
-    output logic                o_opcode_jmp_far_indirect,
-    output logic                o_opcode_lahf,
-    output logic                o_opcode_lar,
-    output logic                o_opcode_lds,
-    output logic                o_opcode_lea,
-    output logic                o_opcode_enter,
-    output logic                o_opcode_leave,
-    output logic                o_opcode_les,
-    output logic                o_opcode_lfs,
-    output logic                o_opcode_lgdt,
-    output logic                o_opcode_lgs,
-    output logic                o_opcode_lidt,
-    output logic                o_opcode_lldt,
-    output logic                o_opcode_lmsw,
-    output logic                o_opcode_lods,
-    output logic                o_opcode_loop,
-    output logic                o_opcode_loopz,
-    output logic                o_opcode_loopnz,
-    output logic                o_opcode_lsl,
-    output logic                o_opcode_lss,
-    output logic                o_opcode_ltr,
-    output logic                o_opcode_mov_reg_to_reg_mem,
-    output logic                o_opcode_mov_reg_mem_to_reg,
-    output logic                o_opcode_mov_imm_to_reg_mem,
-    output logic                o_opcode_mov_imm_to_reg,
-    output logic                o_opcode_mov_mem_to_acc,
-    output logic                o_opcode_mov_acc_to_mem,
-    output logic                o_opcode_mov_cr_from_reg,
-    output logic                o_opcode_mov_reg_from_cr,
-    output logic                o_opcode_mov_dr_from_reg,
-    output logic                o_opcode_mov_reg_from_dr,
-    output logic                o_opcode_mov_tr_from_reg,
-    output logic                o_opcode_mov_reg_from_tr,
-    output logic                o_opcode_mov_reg_mem_to_sreg,
-    output logic                o_opcode_mov_sreg_to_reg_mem,
-    output logic                o_opcode_movbe_mem_reg,
-    output logic                o_opcode_movbe_reg_mem,
-    output logic                o_opcode_movs,
-    output logic                o_opcode_movsx,
-    output logic                o_opcode_movzx,
-    output logic                o_opcode_mul,
-    output logic                o_opcode_neg,
-    output logic                o_opcode_nop,
-    output logic                o_opcode_nop_multibyte,
-    output logic                o_opcode_not,
-    output logic                o_opcode_or_reg_to_reg_mem,
-    output logic                o_opcode_or_reg_mem_to_reg,
-    output logic                o_opcode_or_imm_to_reg_mem,
-    output logic                o_opcode_or_imm_to_acc,
-    output logic                o_opcode_out_fixed,
-    output logic                o_opcode_out_var,
-    output logic                o_opcode_outs,
-    output logic                o_opcode_pop_reg_mem,
-    output logic                o_opcode_pop_reg,
-    output logic                o_opcode_pop_sreg_2,
-    output logic                o_opcode_pop_sreg_3,
-    output logic                o_opcode_popa,
-    output logic                o_opcode_popf,
-    output logic                o_opcode_push_reg_mem,
-    output logic                o_opcode_push_reg,
-    output logic                o_opcode_push_sreg_2,
-    output logic                o_opcode_push_sreg_3,
-    output logic                o_opcode_push_imm,
-    output logic                o_opcode_pusha,
-    output logic                o_opcode_pushf,
-    output logic                o_opcode_rcl_1,
-    output logic                o_opcode_rcl_cl,
-    output logic                o_opcode_rcl_imm,
-    output logic                o_opcode_rcr_1,
-    output logic                o_opcode_rcr_cl,
-    output logic                o_opcode_rcr_imm,
-    output logic                o_opcode_rdmsr,
-    output logic                o_opcode_rdpmc,
-    output logic                o_opcode_rdtsc,
-    output logic                o_opcode_rdtscp,
-    output logic                o_opcode_ret_near,
-    output logic                o_opcode_ret_near_imm,
-    output logic                o_opcode_ret_far,
-    output logic                o_opcode_ret_far_imm,
-    output logic                o_opcode_rol_1,
-    output logic                o_opcode_rol_cl,
-    output logic                o_opcode_rol_imm,
-    output logic                o_opcode_ror_1,
-    output logic                o_opcode_ror_cl,
-    output logic                o_opcode_ror_imm,
-    output logic                o_opcode_rsm,
-    output logic                o_opcode_sahf,
-    output logic                o_opcode_sar_1,
-    output logic                o_opcode_sar_cl,
-    output logic                o_opcode_sar_imm,
-    output logic                o_opcode_sbb_reg_to_reg_mem,
-    output logic                o_opcode_sbb_reg_mem_to_reg,
-    output logic                o_opcode_sbb_imm_to_reg_mem,
-    output logic                o_opcode_sbb_imm_to_acc,
-    output logic                o_opcode_scas,
-    output logic                o_opcode_setcc,
-    output logic                o_opcode_sgdt,
-    output logic                o_opcode_shl_1,
-    output logic                o_opcode_shl_cl,
-    output logic                o_opcode_shl_imm,
-    output logic                o_opcode_shld_imm,
-    output logic                o_opcode_shld_cl,
-    output logic                o_opcode_shr_1,
-    output logic                o_opcode_shr_cl,
-    output logic                o_opcode_shr_imm,
-    output logic                o_opcode_shrd_imm,
-    output logic                o_opcode_shrd_cl,
-    output logic                o_opcode_sidt,
-    output logic                o_opcode_sldt,
-    output logic                o_opcode_smsw,
-    output logic                o_opcode_stc,
-    output logic                o_opcode_std,
-    output logic                o_opcode_sti,
-    output logic                o_opcode_stos,
-    output logic                o_opcode_str,
-    output logic                o_opcode_sub_reg_to_reg_mem,
-    output logic                o_opcode_sub_reg_mem_to_reg,
-    output logic                o_opcode_sub_imm_to_reg_mem,
-    output logic                o_opcode_sub_imm_to_acc,
-    output logic                o_opcode_test_reg_mem,
-    output logic                o_opcode_test_imm_reg_mem,
-    output logic                o_opcode_test_imm_acc,
-    output logic                o_opcode_ud0,
-    output logic                o_opcode_ud1,
-    output logic                o_opcode_ud2,
-    output logic                o_opcode_verr,
-    output logic                o_opcode_verw,
-    output logic                o_opcode_wait,
-    output logic                o_opcode_wbinvd,
-    output logic                o_opcode_wrmsr,
-    output logic                o_opcode_xadd,
-    output logic                o_opcode_xchg_reg_mem,
-    output logic                o_opcode_xchg_acc,
-    output logic                o_opcode_xlat,
-    output logic                o_opcode_xor_reg_to_reg_mem,
-    output logic                o_opcode_xor_reg_mem_to_reg,
-    output logic                o_opcode_xor_imm_to_reg_mem,
-    output logic                o_opcode_xor_imm_to_acc,
-    output logic                o_opcode_x87_esc,
-    output logic [ 4: 0]        o_x87_exe_subop,
-    output logic [ 2: 0]        o_x87_sti,
-    output logic                o_x87_mem_access,
-    output logic                o_x87_is_store,
-    output logic                o_opcode_mmx_any,
-    output logic                o_opcode_mmx_emms,
-    output logic                o_opcode_sse_any,
-    output logic [ 3: 0]        o_tttn,
-    output logic [ 2: 0]        o_eee,
+    output logic         o_opcode_aaa,
+    output logic         o_opcode_aad,
+    output logic         o_opcode_aam,
+    output logic         o_opcode_aas,
+    output logic         o_opcode_adc_reg_to_reg_mem,
+    output logic         o_opcode_adc_reg_mem_to_reg,
+    output logic         o_opcode_adc_imm_to_reg_mem,
+    output logic         o_opcode_adc_imm_to_acc,
+    output logic         o_opcode_add_reg_to_reg_mem,
+    output logic         o_opcode_add_reg_mem_to_reg,
+    output logic         o_opcode_add_imm_to_reg_mem,
+    output logic         o_opcode_add_imm_to_acc,
+    output logic         o_opcode_and_reg_to_reg_mem,
+    output logic         o_opcode_and_reg_mem_to_reg,
+    output logic         o_opcode_and_imm_to_reg_mem,
+    output logic         o_opcode_and_imm_to_acc,
+    output logic         o_opcode_arpl,
+    output logic         o_opcode_bound,
+    output logic         o_opcode_bsf,
+    output logic         o_opcode_bsr,
+    output logic         o_opcode_bswap,
+    output logic         o_opcode_bt_imm,
+    output logic         o_opcode_bt_reg,
+    output logic         o_opcode_btc_imm,
+    output logic         o_opcode_btc_reg,
+    output logic         o_opcode_btr_imm,
+    output logic         o_opcode_btr_reg,
+    output logic         o_opcode_bts_imm,
+    output logic         o_opcode_bts_reg,
+    output logic         o_opcode_call_near_direct,
+    output logic         o_opcode_call_near_indirect,
+    output logic         o_opcode_call_far_direct,
+    output logic         o_opcode_call_far_indirect,
+    output logic         o_opcode_cbw,
+    output logic         o_opcode_cdq,
+    output logic         o_opcode_clc,
+    output logic         o_opcode_cld,
+    output logic         o_opcode_cli,
+    output logic         o_opcode_clts,
+    output logic         o_opcode_cmc,
+    output logic         o_opcode_cmp_mem_reg,
+    output logic         o_opcode_cmp_reg_mem,
+    output logic         o_opcode_cmp_imm_reg_mem,
+    output logic         o_opcode_cmp_imm_acc,
+    output logic         o_opcode_cmps,
+    output logic         o_opcode_cmpxchg,
+    output logic         o_opcode_cpuid,
+    output logic         o_opcode_cwd,
+    output logic         o_opcode_cwde,
+    output logic         o_opcode_daa,
+    output logic         o_opcode_das,
+    output logic         o_opcode_dec_reg_mem,
+    output logic         o_opcode_dec_reg,
+    output logic         o_opcode_div,
+    output logic         o_opcode_hlt,
+    output logic         o_opcode_idiv,
+    output logic         o_opcode_imul_acc,
+    output logic         o_opcode_imul_reg,
+    output logic         o_opcode_imul_imm,
+    output logic         o_opcode_in_fixed,
+    output logic         o_opcode_in_var,
+    output logic         o_opcode_inc_reg_mem,
+    output logic         o_opcode_inc_reg,
+    output logic         o_opcode_ins,
+    output logic         o_opcode_str_w,
+    output logic         o_opcode_int_n,
+    output logic         o_opcode_int_3,
+    output logic         o_opcode_int_4,
+    output logic         o_opcode_invd,
+    output logic         o_opcode_invlpg,
+    output logic         o_opcode_invpcid,
+    output logic         o_opcode_iret,
+    output logic         o_opcode_jcc_short,
+    output logic         o_opcode_jcc_near,
+    output logic         o_opcode_jcxz,
+    output logic         o_opcode_jmp_short,
+    output logic         o_opcode_jmp_near_direct,
+    output logic         o_opcode_jmp_near_indirect,
+    output logic         o_opcode_jmp_far_direct,
+    output logic         o_opcode_jmp_far_indirect,
+    output logic         o_opcode_lahf,
+    output logic         o_opcode_lar,
+    output logic         o_opcode_lds,
+    output logic         o_opcode_lea,
+    output logic         o_opcode_enter,
+    output logic         o_opcode_leave,
+    output logic         o_opcode_les,
+    output logic         o_opcode_lfs,
+    output logic         o_opcode_lgdt,
+    output logic         o_opcode_lgs,
+    output logic         o_opcode_lidt,
+    output logic         o_opcode_lldt,
+    output logic         o_opcode_lmsw,
+    output logic         o_opcode_lods,
+    output logic         o_opcode_loop,
+    output logic         o_opcode_loopz,
+    output logic         o_opcode_loopnz,
+    output logic         o_opcode_lsl,
+    output logic         o_opcode_lss,
+    output logic         o_opcode_ltr,
+    output logic         o_opcode_mov_reg_to_reg_mem,
+    output logic         o_opcode_mov_reg_mem_to_reg,
+    output logic         o_opcode_mov_imm_to_reg_mem,
+    output logic         o_opcode_mov_imm_to_reg,
+    output logic         o_opcode_mov_mem_to_acc,
+    output logic         o_opcode_mov_acc_to_mem,
+    output logic         o_opcode_mov_cr_from_reg,
+    output logic         o_opcode_mov_reg_from_cr,
+    output logic         o_opcode_mov_dr_from_reg,
+    output logic         o_opcode_mov_reg_from_dr,
+    output logic         o_opcode_mov_tr_from_reg,
+    output logic         o_opcode_mov_reg_from_tr,
+    output logic         o_opcode_mov_reg_mem_to_sreg,
+    output logic         o_opcode_mov_sreg_to_reg_mem,
+    output logic         o_opcode_movbe_mem_reg,
+    output logic         o_opcode_movbe_reg_mem,
+    output logic         o_opcode_movs,
+    output logic         o_opcode_movsx,
+    output logic         o_opcode_movzx,
+    output logic         o_opcode_mul,
+    output logic         o_opcode_neg,
+    output logic         o_opcode_nop,
+    output logic         o_opcode_nop_multibyte,
+    output logic         o_opcode_not,
+    output logic         o_opcode_or_reg_to_reg_mem,
+    output logic         o_opcode_or_reg_mem_to_reg,
+    output logic         o_opcode_or_imm_to_reg_mem,
+    output logic         o_opcode_or_imm_to_acc,
+    output logic         o_opcode_out_fixed,
+    output logic         o_opcode_out_var,
+    output logic         o_opcode_outs,
+    output logic         o_opcode_pop_reg_mem,
+    output logic         o_opcode_pop_reg,
+    output logic         o_opcode_pop_sreg_2,
+    output logic         o_opcode_pop_sreg_3,
+    output logic         o_opcode_popa,
+    output logic         o_opcode_popf,
+    output logic         o_opcode_push_reg_mem,
+    output logic         o_opcode_push_reg,
+    output logic         o_opcode_push_sreg_2,
+    output logic         o_opcode_push_sreg_3,
+    output logic         o_opcode_push_imm,
+    output logic         o_opcode_pusha,
+    output logic         o_opcode_pushf,
+    output logic         o_opcode_rcl_1,
+    output logic         o_opcode_rcl_cl,
+    output logic         o_opcode_rcl_imm,
+    output logic         o_opcode_rcr_1,
+    output logic         o_opcode_rcr_cl,
+    output logic         o_opcode_rcr_imm,
+    output logic         o_opcode_rdmsr,
+    output logic         o_opcode_rdpmc,
+    output logic         o_opcode_rdtsc,
+    output logic         o_opcode_rdtscp,
+    output logic         o_opcode_ret_near,
+    output logic         o_opcode_ret_near_imm,
+    output logic         o_opcode_ret_far,
+    output logic         o_opcode_ret_far_imm,
+    output logic         o_opcode_rol_1,
+    output logic         o_opcode_rol_cl,
+    output logic         o_opcode_rol_imm,
+    output logic         o_opcode_ror_1,
+    output logic         o_opcode_ror_cl,
+    output logic         o_opcode_ror_imm,
+    output logic         o_opcode_rsm,
+    output logic         o_opcode_sahf,
+    output logic         o_opcode_sar_1,
+    output logic         o_opcode_sar_cl,
+    output logic         o_opcode_sar_imm,
+    output logic         o_opcode_sbb_reg_to_reg_mem,
+    output logic         o_opcode_sbb_reg_mem_to_reg,
+    output logic         o_opcode_sbb_imm_to_reg_mem,
+    output logic         o_opcode_sbb_imm_to_acc,
+    output logic         o_opcode_scas,
+    output logic         o_opcode_setcc,
+    output logic         o_opcode_sgdt,
+    output logic         o_opcode_shl_1,
+    output logic         o_opcode_shl_cl,
+    output logic         o_opcode_shl_imm,
+    output logic         o_opcode_shld_imm,
+    output logic         o_opcode_shld_cl,
+    output logic         o_opcode_shr_1,
+    output logic         o_opcode_shr_cl,
+    output logic         o_opcode_shr_imm,
+    output logic         o_opcode_shrd_imm,
+    output logic         o_opcode_shrd_cl,
+    output logic         o_opcode_sidt,
+    output logic         o_opcode_sldt,
+    output logic         o_opcode_smsw,
+    output logic         o_opcode_stc,
+    output logic         o_opcode_std,
+    output logic         o_opcode_sti,
+    output logic         o_opcode_stos,
+    output logic         o_opcode_str,
+    output logic         o_opcode_sub_reg_to_reg_mem,
+    output logic         o_opcode_sub_reg_mem_to_reg,
+    output logic         o_opcode_sub_imm_to_reg_mem,
+    output logic         o_opcode_sub_imm_to_acc,
+    output logic         o_opcode_test_reg_mem,
+    output logic         o_opcode_test_imm_reg_mem,
+    output logic         o_opcode_test_imm_acc,
+    output logic         o_opcode_ud0,
+    output logic         o_opcode_ud1,
+    output logic         o_opcode_ud2,
+    output logic         o_opcode_verr,
+    output logic         o_opcode_verw,
+    output logic         o_opcode_wait,
+    output logic         o_opcode_wbinvd,
+    output logic         o_opcode_wrmsr,
+    output logic         o_opcode_xadd,
+    output logic         o_opcode_xchg_reg_mem,
+    output logic         o_opcode_xchg_acc,
+    output logic         o_opcode_xlat,
+    output logic         o_opcode_xor_reg_to_reg_mem,
+    output logic         o_opcode_xor_reg_mem_to_reg,
+    output logic         o_opcode_xor_imm_to_reg_mem,
+    output logic         o_opcode_xor_imm_to_acc,
+    output logic         o_opcode_x87_esc,
+    output logic [ 5: 0] o_x87_exe_subop,
+    output logic [ 2: 0] o_x87_sti,
+    output logic         o_x87_mem_access,
+    output logic         o_x87_is_store,
+    output logic         o_opcode_mmx_any,
+    output logic         o_opcode_mmx_emms,
+    output logic         o_opcode_sse_any,
+    output logic [ 3: 0] o_tttn,
+    output logic [ 2: 0] o_eee,
 
     // =========================
     // Decoded operand outputs (to stage_3_uop)
     // =========================
-    output logic [31: 0]        o_dec_displacement,
-    output logic [31: 0]        o_dec_immediate,
-    output logic                o_dec_base_reg_is_present,
-    output logic [ 2: 0]        o_dec_base_reg_index,
-    output logic                o_dec_index_reg_is_present,
-    output logic [ 2: 0]        o_dec_index_reg_index,
-    output logic [ 2: 0]        o_dec_segment_reg_index,
-    output logic [ 2: 0]        o_dec_target_sreg_index,
-    output logic [ 1: 0]        o_dec_sib_scale_factor,
-    output logic [ 1: 0]        o_dec_modrm_mod,
-    output logic [ 2: 0]        o_gpr_bit_width,
-    output logic                o_dec_rep,
-    output logic                o_dec_repne,
-    output logic                o_dec_opsz_32,
+    output logic [31: 0] o_dec_displacement,
+    output logic [31: 0] o_dec_immediate,
+    output logic         o_dec_base_reg_is_present,
+    output logic [ 2: 0] o_dec_base_reg_index,
+    output logic         o_dec_index_reg_is_present,
+    output logic [ 2: 0] o_dec_index_reg_index,
+    output logic [ 2: 0] o_dec_segment_reg_index,
+    output logic [ 2: 0] o_dec_target_sreg_index,
+    output logic [ 1: 0] o_dec_sib_scale_factor,
+    output logic [ 1: 0] o_dec_modrm_mod,
+    output logic [ 2: 0] o_gpr_bit_width,
+    output logic         o_dec_rep,
+    output logic         o_dec_repne,
+    output logic         o_dec_opsz_32,
+    output logic         o_dec_addrsz_32,
 
     // =========================
     // Clock and reset
     // =========================
-    input  logic                clk,
-    input  logic                rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     // ============================================================
     // FSM state definition
     // ============================================================
-    typedef enum logic [2: 0] {
-        LP_STATE_IDLE          = 3'b000,
-        LP_STATE_DECODE_PREFIX = 3'b001,
-        LP_STATE_DECODE_OPCODE = 3'b010,
+    typedef enum logic [ 2: 0] {
+        LP_STATE_IDLE           = 3'b000,
+        LP_STATE_DECODE_PREFIX  = 3'b001,
+        LP_STATE_DECODE_OPCODE  = 3'b010,
         LP_STATE_DECODE_OPERAND = 3'b011,
-        LP_STATE_READY         = 3'b100
+        LP_STATE_READY          = 3'b100
     } dec_state_t;
 
     // ============================================================
@@ -437,6 +443,7 @@ module stage_2_dec (
     logic                     opcode_inc_reg_mem;
     logic                     opcode_inc_reg;
     logic                     opcode_ins;
+    logic                     opcode_str_w;
     logic                     opcode_int_n;
     logic                     opcode_int_3;
     logic                     opcode_int_4;
@@ -609,7 +616,7 @@ module stage_2_dec (
     logic                     x87_op_FST_STi;
     logic                     x87_op_is_memory;
     logic                     x87_any;
-    logic [ 4: 0]             x87_exe_subop;
+    logic [ 5: 0]             x87_exe_subop;
     logic [ 2: 0]             x87_sti;
     logic                     x87_mem_access;
     logic                     x87_is_store;
@@ -681,33 +688,33 @@ module stage_2_dec (
     // ============================================================
     // Control signals
     // ============================================================
-    assign can_start_decode   = i_ifu_instruction_valid & ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
-    assign pipeline_stall      = ~i_uop_stage2_ready;
+    assign can_start_decode = i_ifu_instruction_valid & ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
+    assign pipeline_stall   = ~i_uop_stage2_ready;
     // Fire only in READY so o_uop_stage2_valid is high in the same cycle (avoids
     // IFU consume while dec_to_uop still sees stage2_valid=0 → NOP uop).
     assign can_fire_to_uop     = (state_r == LP_STATE_READY) & stage3_valid_r &
-                                 i_uop_stage2_ready & ~i_uop_flush;
+                                 i_uop_stage2_ready & ~i_uop_flush & ~i_dec_stall;
 
     // ============================================================
     // FSM next state logic
     // ============================================================
     always_comb begin
-        state_n = state_r;
-        stage1_valid_n = stage1_valid_r;
-        stage2_valid_n = stage2_valid_r;
-        stage3_valid_n = stage3_valid_r;
-        stage1_error_n = stage1_error_r;
-        stage2_error_n = stage2_error_r;
-        stage3_error_n = stage3_error_r;
-        stage1_prefix_bytes_n = stage1_prefix_bytes_r;
-        stage2_prefix_bytes_n = stage2_prefix_bytes_r;
-        stage2_opcode_bytes_n = stage2_opcode_bytes_r;
+        state_n                       = state_r;
+        stage1_valid_n                = stage1_valid_r;
+        stage2_valid_n                = stage2_valid_r;
+        stage3_valid_n                = stage3_valid_r;
+        stage1_error_n                = stage1_error_r;
+        stage2_error_n                = stage2_error_r;
+        stage3_error_n                = stage3_error_r;
+        stage1_prefix_bytes_n         = stage1_prefix_bytes_r;
+        stage2_prefix_bytes_n         = stage2_prefix_bytes_r;
+        stage2_opcode_bytes_n         = stage2_opcode_bytes_r;
         stage2_group_3_operand_size_n = stage2_group_3_operand_size_r;
         stage2_group_4_address_size_n = stage2_group_4_address_size_r;
-        stage3_total_bytes_n = stage3_total_bytes_r;
+        stage3_total_bytes_n          = stage3_total_bytes_r;
 
         if (i_uop_flush) begin
-            state_n = LP_STATE_IDLE;
+            state_n        = LP_STATE_IDLE;
             stage1_valid_n = 1'b0;
             stage2_valid_n = 1'b0;
             stage3_valid_n = 1'b0;
@@ -718,30 +725,30 @@ module stage_2_dec (
             unique case (state_r)
                 LP_STATE_IDLE: begin
                     if (can_start_decode) begin
-                        state_n = LP_STATE_DECODE_PREFIX;
-                        stage1_valid_n = 1'b1;
+                        state_n               = LP_STATE_DECODE_PREFIX;
+                        stage1_valid_n        = 1'b1;
                         stage1_prefix_bytes_n = prefix_byte_count;
-                        stage1_error_n = prefix_error;
+                        stage1_error_n        = prefix_error;
                     end
                 end
 
                 LP_STATE_DECODE_PREFIX: begin
-                    state_n = LP_STATE_DECODE_OPCODE;
-                    stage2_valid_n = 1'b1;
-                    stage2_prefix_bytes_n = stage1_prefix_bytes_r;
-                    stage2_opcode_bytes_n = opcode_byte_count;
+                    state_n                       = LP_STATE_DECODE_OPCODE;
+                    stage2_valid_n                = 1'b1;
+                    stage2_prefix_bytes_n         = stage1_prefix_bytes_r;
+                    stage2_opcode_bytes_n         = opcode_byte_count;
                     stage2_group_3_operand_size_n = stage1_group_3_operand_size_r;
                     stage2_group_4_address_size_n = stage1_group_4_address_size_r;
-                    stage2_error_n = stage1_error_r;
-                    stage1_valid_n = 1'b0;
+                    stage2_error_n                = stage1_error_r;
+                    stage1_valid_n                = 1'b0;
                 end
 
                 LP_STATE_DECODE_OPCODE: begin
-                    state_n = LP_STATE_DECODE_OPERAND;
-                    stage3_valid_n = 1'b1;
+                    state_n              = LP_STATE_DECODE_OPERAND;
+                    stage3_valid_n       = 1'b1;
                     stage3_total_bytes_n = total_byte_count;
-                    stage3_error_n = stage2_error_r | operand_decode_error;
-                    stage2_valid_n = 1'b0;
+                    stage3_error_n       = stage2_error_r | operand_decode_error;
+                    stage2_valid_n       = 1'b0;
                 end
 
                 LP_STATE_DECODE_OPERAND: begin
@@ -750,7 +757,7 @@ module stage_2_dec (
 
                 LP_STATE_READY: begin
                     if (can_fire_to_uop) begin
-                        state_n = LP_STATE_IDLE;
+                        state_n        = LP_STATE_IDLE;
                         stage3_valid_n = 1'b0;
                     end
                 end
@@ -768,12 +775,12 @@ module stage_2_dec (
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state_r                       <= LP_STATE_IDLE;
-            stage1_valid_r               <= 1'b0;
-            stage2_valid_r               <= 1'b0;
-            stage3_valid_r               <= 1'b0;
-            stage1_error_r               <= 1'b0;
-            stage2_error_r               <= 1'b0;
-            stage3_error_r               <= 1'b0;
+            stage1_valid_r                <= 1'b0;
+            stage2_valid_r                <= 1'b0;
+            stage3_valid_r                <= 1'b0;
+            stage1_error_r                <= 1'b0;
+            stage2_error_r                <= 1'b0;
+            stage3_error_r                <= 1'b0;
             stage1_prefix_bytes_r         <= 4'd0;
             stage2_prefix_bytes_r         <= 4'd0;
             stage2_opcode_bytes_r         <= 4'd0;
@@ -784,12 +791,12 @@ module stage_2_dec (
             stage1_group_4_address_size_r <= 1'b0;
         end else begin
             state_r                       <= state_n;
-            stage1_valid_r               <= stage1_valid_n;
-            stage2_valid_r               <= stage2_valid_n;
-            stage3_valid_r               <= stage3_valid_n;
-            stage1_error_r               <= stage1_error_n;
-            stage2_error_r               <= stage2_error_n;
-            stage3_error_r               <= stage3_error_n;
+            stage1_valid_r                <= stage1_valid_n;
+            stage2_valid_r                <= stage2_valid_n;
+            stage3_valid_r                <= stage3_valid_n;
+            stage1_error_r                <= stage1_error_n;
+            stage2_error_r                <= stage2_error_n;
+            stage3_error_r                <= stage3_error_n;
             stage1_prefix_bytes_r         <= stage1_prefix_bytes_n;
             stage2_prefix_bytes_r         <= stage2_prefix_bytes_n;
             stage2_opcode_bytes_r         <= stage2_opcode_bytes_n;
@@ -812,10 +819,10 @@ module stage_2_dec (
     // ============================================================
     // IFU handshake outputs
     // ============================================================
-    assign o_ifu_dec_ready             = (state_r == LP_STATE_IDLE);
-    assign o_ifu_dec_fire              = can_fire_to_uop;
-    assign o_ifu_dec_consume_bytes     = stage3_total_bytes_r;
-    assign o_ifu_dec_error             = stage3_error_r;
+    assign o_ifu_dec_ready         = (state_r == LP_STATE_IDLE);
+    assign o_ifu_dec_fire          = can_fire_to_uop;
+    assign o_ifu_dec_consume_bytes = stage3_total_bytes_r;
+    assign o_ifu_dec_error         = stage3_error_r;
 
     // ============================================================
     // UOP handshake outputs
@@ -825,264 +832,264 @@ module stage_2_dec (
     // ============================================================
     // Opcode outputs to UOP stage
     // ============================================================
-    assign o_opcode_aaa                = opcode_aaa;
-    assign o_opcode_aad                = opcode_aad;
-    assign o_opcode_aam                = opcode_aam;
-    assign o_opcode_aas                = opcode_aas;
-    assign o_opcode_adc_reg_to_reg_mem = opcode_adc_reg_to_reg_mem;
-    assign o_opcode_adc_reg_mem_to_reg = opcode_adc_reg_mem_to_reg;
-    assign o_opcode_adc_imm_to_reg_mem = opcode_adc_imm_to_reg_mem;
-    assign o_opcode_adc_imm_to_acc     = opcode_adc_imm_to_acc;
-    assign o_opcode_add_reg_to_reg_mem = opcode_add_reg_to_reg_mem;
-    assign o_opcode_add_reg_mem_to_reg = opcode_add_reg_mem_to_reg;
-    assign o_opcode_add_imm_to_reg_mem = opcode_add_imm_to_reg_mem;
-    assign o_opcode_add_imm_to_acc     = opcode_add_imm_to_acc;
-    assign o_opcode_and_reg_to_reg_mem = opcode_and_reg_to_reg_mem;
-    assign o_opcode_and_reg_mem_to_reg = opcode_and_reg_mem_to_reg;
-    assign o_opcode_and_imm_to_reg_mem = opcode_and_imm_to_reg_mem;
-    assign o_opcode_and_imm_to_acc     = opcode_and_imm_to_acc;
-    assign o_opcode_arpl               = opcode_arpl;
-    assign o_opcode_bound              = opcode_bound;
-    assign o_opcode_bsf                = opcode_bsf;
-    assign o_opcode_bsr                = opcode_bsr;
-    assign o_opcode_bswap              = opcode_bswap;
-    assign o_opcode_bt_imm             = opcode_bt_imm;
-    assign o_opcode_bt_reg             = opcode_bt_reg;
-    assign o_opcode_btc_imm            = opcode_btc_imm;
-    assign o_opcode_btc_reg            = opcode_btc_reg;
-    assign o_opcode_btr_imm            = opcode_btr_imm;
-    assign o_opcode_btr_reg            = opcode_btr_reg;
-    assign o_opcode_bts_imm            = opcode_bts_imm;
-    assign o_opcode_bts_reg            = opcode_bts_reg;
-    assign o_opcode_call_near_direct   = opcode_call_near_direct;
+    assign o_opcode_aaa                 = opcode_aaa;
+    assign o_opcode_aad                 = opcode_aad;
+    assign o_opcode_aam                 = opcode_aam;
+    assign o_opcode_aas                 = opcode_aas;
+    assign o_opcode_adc_reg_to_reg_mem  = opcode_adc_reg_to_reg_mem;
+    assign o_opcode_adc_reg_mem_to_reg  = opcode_adc_reg_mem_to_reg;
+    assign o_opcode_adc_imm_to_reg_mem  = opcode_adc_imm_to_reg_mem;
+    assign o_opcode_adc_imm_to_acc      = opcode_adc_imm_to_acc;
+    assign o_opcode_add_reg_to_reg_mem  = opcode_add_reg_to_reg_mem;
+    assign o_opcode_add_reg_mem_to_reg  = opcode_add_reg_mem_to_reg;
+    assign o_opcode_add_imm_to_reg_mem  = opcode_add_imm_to_reg_mem;
+    assign o_opcode_add_imm_to_acc      = opcode_add_imm_to_acc;
+    assign o_opcode_and_reg_to_reg_mem  = opcode_and_reg_to_reg_mem;
+    assign o_opcode_and_reg_mem_to_reg  = opcode_and_reg_mem_to_reg;
+    assign o_opcode_and_imm_to_reg_mem  = opcode_and_imm_to_reg_mem;
+    assign o_opcode_and_imm_to_acc      = opcode_and_imm_to_acc;
+    assign o_opcode_arpl                = opcode_arpl;
+    assign o_opcode_bound               = opcode_bound;
+    assign o_opcode_bsf                 = opcode_bsf;
+    assign o_opcode_bsr                 = opcode_bsr;
+    assign o_opcode_bswap               = opcode_bswap;
+    assign o_opcode_bt_imm              = opcode_bt_imm;
+    assign o_opcode_bt_reg              = opcode_bt_reg;
+    assign o_opcode_btc_imm             = opcode_btc_imm;
+    assign o_opcode_btc_reg             = opcode_btc_reg;
+    assign o_opcode_btr_imm             = opcode_btr_imm;
+    assign o_opcode_btr_reg             = opcode_btr_reg;
+    assign o_opcode_bts_imm             = opcode_bts_imm;
+    assign o_opcode_bts_reg             = opcode_bts_reg;
+    assign o_opcode_call_near_direct    = opcode_call_near_direct;
     assign o_opcode_call_near_indirect  = opcode_call_near_indirect;
-    assign o_opcode_call_far_direct    = opcode_call_far_direct;
+    assign o_opcode_call_far_direct     = opcode_call_far_direct;
     assign o_opcode_call_far_indirect   = opcode_call_far_indirect;
-    assign o_opcode_cbw                = opcode_cbw;
-    assign o_opcode_cdq                = opcode_cdq;
-    assign o_opcode_clc                = opcode_clc;
-    assign o_opcode_cld                = opcode_cld;
-    assign o_opcode_cli                = opcode_cli;
-    assign o_opcode_clts               = opcode_clts;
-    assign o_opcode_cmc                = opcode_cmc;
-    assign o_opcode_cmp_mem_reg        = opcode_cmp_mem_reg;
-    assign o_opcode_cmp_reg_mem        = opcode_cmp_reg_mem;
-    assign o_opcode_cmp_imm_reg_mem    = opcode_cmp_imm_reg_mem;
-    assign o_opcode_cmp_imm_acc        = opcode_cmp_imm_acc;
-    assign o_opcode_cmps               = opcode_cmps;
-    assign o_opcode_cmpxchg            = opcode_cmpxchg;
-    assign o_opcode_cpuid              = opcode_cpuid;
-    assign o_opcode_cwd                = opcode_cwd;
-    assign o_opcode_cwde               = opcode_cwde;
-    assign o_opcode_daa                = opcode_daa;
-    assign o_opcode_das                = opcode_das;
-    assign o_opcode_dec_reg_mem        = opcode_dec_reg_mem;
-    assign o_opcode_dec_reg            = opcode_dec_reg;
-    assign o_opcode_div                = opcode_div;
-    assign o_opcode_hlt                = opcode_hlt;
-    assign o_opcode_idiv               = opcode_idiv;
-    assign o_opcode_imul_acc           = opcode_imul_acc;
-    assign o_opcode_imul_reg           = opcode_imul_reg;
-    assign o_opcode_imul_imm           = opcode_imul_imm;
-    assign o_opcode_in_fixed           = opcode_in_fixed;
-    assign o_opcode_in_var             = opcode_in_var;
-    assign o_opcode_inc_reg_mem        = opcode_inc_reg_mem;
-    assign o_opcode_inc_reg            = opcode_inc_reg;
-    assign o_opcode_ins                = opcode_ins;
-    assign o_opcode_int_n              = opcode_int_n;
-    assign o_opcode_int_3              = opcode_int_3;
-    assign o_opcode_int_4              = opcode_int_4;
-    assign o_opcode_invd               = opcode_invd;
-    assign o_opcode_invlpg             = opcode_invlpg;
-    assign o_opcode_invpcid            = opcode_invpcid;
-    assign o_opcode_iret               = opcode_iret;
-    assign o_opcode_jcc_short          = opcode_jcc_short;
-    assign o_opcode_jcc_near           = opcode_jcc_near;
-    assign o_opcode_jcxz               = opcode_jcxz;
-    assign o_opcode_jmp_short          = opcode_jmp_short;
-    assign o_opcode_jmp_near_direct    = opcode_jmp_near_direct;
+    assign o_opcode_cbw                 = opcode_cbw;
+    assign o_opcode_cdq                 = opcode_cdq;
+    assign o_opcode_clc                 = opcode_clc;
+    assign o_opcode_cld                 = opcode_cld;
+    assign o_opcode_cli                 = opcode_cli;
+    assign o_opcode_clts                = opcode_clts;
+    assign o_opcode_cmc                 = opcode_cmc;
+    assign o_opcode_cmp_mem_reg         = opcode_cmp_mem_reg;
+    assign o_opcode_cmp_reg_mem         = opcode_cmp_reg_mem;
+    assign o_opcode_cmp_imm_reg_mem     = opcode_cmp_imm_reg_mem;
+    assign o_opcode_cmp_imm_acc         = opcode_cmp_imm_acc;
+    assign o_opcode_cmps                = opcode_cmps;
+    assign o_opcode_cmpxchg             = opcode_cmpxchg;
+    assign o_opcode_cpuid               = opcode_cpuid;
+    assign o_opcode_cwd                 = opcode_cwd;
+    assign o_opcode_cwde                = opcode_cwde;
+    assign o_opcode_daa                 = opcode_daa;
+    assign o_opcode_das                 = opcode_das;
+    assign o_opcode_dec_reg_mem         = opcode_dec_reg_mem;
+    assign o_opcode_dec_reg             = opcode_dec_reg;
+    assign o_opcode_div                 = opcode_div;
+    assign o_opcode_hlt                 = opcode_hlt;
+    assign o_opcode_idiv                = opcode_idiv;
+    assign o_opcode_imul_acc            = opcode_imul_acc;
+    assign o_opcode_imul_reg            = opcode_imul_reg;
+    assign o_opcode_imul_imm            = opcode_imul_imm;
+    assign o_opcode_in_fixed            = opcode_in_fixed;
+    assign o_opcode_in_var              = opcode_in_var;
+    assign o_opcode_inc_reg_mem         = opcode_inc_reg_mem;
+    assign o_opcode_inc_reg             = opcode_inc_reg;
+    assign o_opcode_ins                 = opcode_ins;
+    assign o_opcode_str_w               = opcode_str_w;
+    assign o_opcode_int_n               = opcode_int_n;
+    assign o_opcode_int_3               = opcode_int_3;
+    assign o_opcode_int_4               = opcode_int_4;
+    assign o_opcode_invd                = opcode_invd;
+    assign o_opcode_invlpg              = opcode_invlpg;
+    assign o_opcode_invpcid             = opcode_invpcid;
+    assign o_opcode_iret                = opcode_iret;
+    assign o_opcode_jcc_short           = opcode_jcc_short;
+    assign o_opcode_jcc_near            = opcode_jcc_near;
+    assign o_opcode_jcxz                = opcode_jcxz;
+    assign o_opcode_jmp_short           = opcode_jmp_short;
+    assign o_opcode_jmp_near_direct     = opcode_jmp_near_direct;
     assign o_opcode_jmp_near_indirect   = opcode_jmp_near_indirect;
-    assign o_opcode_jmp_far_direct     = opcode_jmp_far_direct;
+    assign o_opcode_jmp_far_direct      = opcode_jmp_far_direct;
     assign o_opcode_jmp_far_indirect    = opcode_jmp_far_indirect;
-    assign o_opcode_lahf               = opcode_lahf;
-    assign o_opcode_lar                = opcode_lar;
-    assign o_opcode_lds                = opcode_lds;
-    assign o_opcode_lea                = opcode_lea;
-    assign o_opcode_enter              = opcode_enter;
-    assign o_opcode_leave              = opcode_leave;
-    assign o_opcode_les                = opcode_les;
-    assign o_opcode_lfs                = opcode_lfs;
-    assign o_opcode_lgdt               = opcode_lgdt;
-    assign o_opcode_lgs                = opcode_lgs;
-    assign o_opcode_lidt               = opcode_lidt;
-    assign o_opcode_lldt               = opcode_lldt;
-    assign o_opcode_lmsw               = opcode_lmsw;
-    assign o_opcode_lods               = opcode_lods;
-    assign o_opcode_loop               = opcode_loop;
-    assign o_opcode_loopz              = opcode_loopz;
-    assign o_opcode_loopnz             = opcode_loopnz;
-    assign o_opcode_lsl                = opcode_lsl;
-    assign o_opcode_lss                = opcode_lss;
-    assign o_opcode_ltr                = opcode_ltr;
-    assign o_opcode_mov_reg_to_reg_mem = opcode_mov_reg_to_reg_mem;
-    assign o_opcode_mov_reg_mem_to_reg = opcode_mov_reg_mem_to_reg;
-    assign o_opcode_mov_imm_to_reg_mem = opcode_mov_imm_to_reg_mem;
-    assign o_opcode_mov_imm_to_reg     = opcode_mov_imm_to_reg;
-    assign o_opcode_mov_mem_to_acc     = opcode_mov_mem_to_acc;
-    assign o_opcode_mov_acc_to_mem     = opcode_mov_acc_to_mem;
-    assign o_opcode_mov_cr_from_reg    = opcode_mov_cr_from_reg;
-    assign o_opcode_mov_reg_from_cr    = opcode_mov_reg_from_cr;
-    assign o_opcode_mov_dr_from_reg    = opcode_mov_dr_from_reg;
-    assign o_opcode_mov_reg_from_dr    = opcode_mov_reg_from_dr;
-    assign o_opcode_mov_tr_from_reg    = opcode_mov_tr_from_reg;
-    assign o_opcode_mov_reg_from_tr    = opcode_mov_reg_from_tr;
+    assign o_opcode_lahf                = opcode_lahf;
+    assign o_opcode_lar                 = opcode_lar;
+    assign o_opcode_lds                 = opcode_lds;
+    assign o_opcode_lea                 = opcode_lea;
+    assign o_opcode_enter               = opcode_enter;
+    assign o_opcode_leave               = opcode_leave;
+    assign o_opcode_les                 = opcode_les;
+    assign o_opcode_lfs                 = opcode_lfs;
+    assign o_opcode_lgdt                = opcode_lgdt;
+    assign o_opcode_lgs                 = opcode_lgs;
+    assign o_opcode_lidt                = opcode_lidt;
+    assign o_opcode_lldt                = opcode_lldt;
+    assign o_opcode_lmsw                = opcode_lmsw;
+    assign o_opcode_lods                = opcode_lods;
+    assign o_opcode_loop                = opcode_loop;
+    assign o_opcode_loopz               = opcode_loopz;
+    assign o_opcode_loopnz              = opcode_loopnz;
+    assign o_opcode_lsl                 = opcode_lsl;
+    assign o_opcode_lss                 = opcode_lss;
+    assign o_opcode_ltr                 = opcode_ltr;
+    assign o_opcode_mov_reg_to_reg_mem  = opcode_mov_reg_to_reg_mem;
+    assign o_opcode_mov_reg_mem_to_reg  = opcode_mov_reg_mem_to_reg;
+    assign o_opcode_mov_imm_to_reg_mem  = opcode_mov_imm_to_reg_mem;
+    assign o_opcode_mov_imm_to_reg      = opcode_mov_imm_to_reg;
+    assign o_opcode_mov_mem_to_acc      = opcode_mov_mem_to_acc;
+    assign o_opcode_mov_acc_to_mem      = opcode_mov_acc_to_mem;
+    assign o_opcode_mov_cr_from_reg     = opcode_mov_cr_from_reg;
+    assign o_opcode_mov_reg_from_cr     = opcode_mov_reg_from_cr;
+    assign o_opcode_mov_dr_from_reg     = opcode_mov_dr_from_reg;
+    assign o_opcode_mov_reg_from_dr     = opcode_mov_reg_from_dr;
+    assign o_opcode_mov_tr_from_reg     = opcode_mov_tr_from_reg;
+    assign o_opcode_mov_reg_from_tr     = opcode_mov_reg_from_tr;
     assign o_opcode_mov_reg_mem_to_sreg = opcode_mov_reg_mem_to_sreg;
     assign o_opcode_mov_sreg_to_reg_mem = opcode_mov_sreg_to_reg_mem;
-    assign o_opcode_movbe_mem_reg      = opcode_movbe_mem_reg;
-    assign o_opcode_movbe_reg_mem      = opcode_movbe_reg_mem;
-    assign o_opcode_movs               = opcode_movs;
-    assign o_opcode_movsx              = opcode_movsx;
-    assign o_opcode_movzx              = opcode_movzx;
-    assign o_opcode_mul                = opcode_mul;
-    assign o_opcode_neg                = opcode_neg;
-    assign o_opcode_nop                = opcode_nop;
-    assign o_opcode_nop_multibyte      = opcode_nop_multibyte;
-    assign o_opcode_not                = opcode_not;
-    assign o_opcode_or_reg_to_reg_mem  = opcode_or_reg_to_reg_mem;
-    assign o_opcode_or_reg_mem_to_reg  = opcode_or_reg_mem_to_reg;
-    assign o_opcode_or_imm_to_reg_mem  = opcode_or_imm_to_reg_mem;
-    assign o_opcode_or_imm_to_acc      = opcode_or_imm_to_acc;
-    assign o_opcode_out_fixed          = opcode_out_fixed;
-    assign o_opcode_out_var            = opcode_out_var;
-    assign o_opcode_outs               = opcode_outs;
-    assign o_opcode_pop_reg_mem        = opcode_pop_reg_mem;
-    assign o_opcode_pop_reg            = opcode_pop_reg;
-    assign o_opcode_pop_sreg_2         = opcode_pop_sreg_2;
-    assign o_opcode_pop_sreg_3         = opcode_pop_sreg_3;
-    assign o_opcode_popa               = opcode_popa;
-    assign o_opcode_popf               = opcode_popf;
-    assign o_opcode_push_reg_mem       = opcode_push_reg_mem;
-    assign o_opcode_push_reg           = opcode_push_reg;
-    assign o_opcode_push_sreg_2        = opcode_push_sreg_2;
-    assign o_opcode_push_sreg_3        = opcode_push_sreg_3;
-    assign o_opcode_push_imm           = opcode_push_imm;
-    assign o_opcode_pusha              = opcode_pusha;
-    assign o_opcode_pushf              = opcode_pushf;
-    assign o_opcode_rcl_1              = opcode_rcl_1;
-    assign o_opcode_rcl_cl             = opcode_rcl_cl;
-    assign o_opcode_rcl_imm            = opcode_rcl_imm;
-    assign o_opcode_rcr_1              = opcode_rcr_1;
-    assign o_opcode_rcr_cl             = opcode_rcr_cl;
-    assign o_opcode_rcr_imm            = opcode_rcr_imm;
-    assign o_opcode_rdmsr             = opcode_rdmsr;
-    assign o_opcode_rdpmc             = opcode_rdpmc;
-    assign o_opcode_rdtsc             = opcode_rdtsc;
-    assign o_opcode_rdtscp            = opcode_rdtscp;
-    assign o_opcode_ret_near           = opcode_ret_near;
-    assign o_opcode_ret_near_imm      = opcode_ret_near_imm;
-    assign o_opcode_ret_far            = opcode_ret_far;
-    assign o_opcode_ret_far_imm       = opcode_ret_far_imm;
-    assign o_opcode_rol_1              = opcode_rol_1;
-    assign o_opcode_rol_cl             = opcode_rol_cl;
-    assign o_opcode_rol_imm            = opcode_rol_imm;
-    assign o_opcode_ror_1              = opcode_ror_1;
-    assign o_opcode_ror_cl             = opcode_ror_cl;
-    assign o_opcode_ror_imm            = opcode_ror_imm;
-    assign o_opcode_rsm                = opcode_rsm;
-    assign o_opcode_sahf               = opcode_sahf;
-    assign o_opcode_sar_1              = opcode_sar_1;
-    assign o_opcode_sar_cl             = opcode_sar_cl;
-    assign o_opcode_sar_imm            = opcode_sar_imm;
-    assign o_opcode_sbb_reg_to_reg_mem = opcode_sbb_reg_to_reg_mem;
-    assign o_opcode_sbb_reg_mem_to_reg = opcode_sbb_reg_mem_to_reg;
-    assign o_opcode_sbb_imm_to_reg_mem = opcode_sbb_imm_to_reg_mem;
-    assign o_opcode_sbb_imm_to_acc     = opcode_sbb_imm_to_acc;
-    assign o_opcode_scas               = opcode_scas;
-    assign o_opcode_setcc              = opcode_setcc;
-    assign o_opcode_sgdt               = opcode_sgdt;
-    assign o_opcode_shl_1              = opcode_shl_1;
-    assign o_opcode_shl_cl             = opcode_shl_cl;
-    assign o_opcode_shl_imm            = opcode_shl_imm;
-    assign o_opcode_shld_imm           = opcode_shld_imm;
-    assign o_opcode_shld_cl            = opcode_shld_cl;
-    assign o_opcode_shr_1              = opcode_shr_1;
-    assign o_opcode_shr_cl             = opcode_shr_cl;
-    assign o_opcode_shr_imm            = opcode_shr_imm;
-    assign o_opcode_shrd_imm           = opcode_shrd_imm;
-    assign o_opcode_shrd_cl            = opcode_shrd_cl;
-    assign o_opcode_sidt               = opcode_sidt;
-    assign o_opcode_sldt               = opcode_sldt;
-    assign o_opcode_smsw               = opcode_smsw;
-    assign o_opcode_stc                = opcode_stc;
-    assign o_opcode_std                = opcode_std;
-    assign o_opcode_sti                = opcode_sti;
-    assign o_opcode_stos               = opcode_stos;
-    assign o_opcode_str                = opcode_str;
-    assign o_opcode_sub_reg_to_reg_mem = opcode_sub_reg_to_reg_mem;
-    assign o_opcode_sub_reg_mem_to_reg = opcode_sub_reg_mem_to_reg;
-    assign o_opcode_sub_imm_to_reg_mem = opcode_sub_imm_to_reg_mem;
-    assign o_opcode_sub_imm_to_acc     = opcode_sub_imm_to_acc;
-    assign o_opcode_test_reg_mem       = opcode_test_reg_mem;
-    assign o_opcode_test_imm_reg_mem   = opcode_test_imm_reg_mem;
-    assign o_opcode_test_imm_acc       = opcode_test_imm_acc;
-    assign o_opcode_ud0                = opcode_ud0;
-    assign o_opcode_ud1                = opcode_ud1;
-    assign o_opcode_ud2                = opcode_ud2;
-    assign o_opcode_verr               = opcode_verr;
-    assign o_opcode_verw               = opcode_verw;
-    assign o_opcode_wait               = opcode_wait;
-    assign o_opcode_wbinvd             = opcode_wbinvd;
-    assign o_opcode_wrmsr              = opcode_wrmsr;
-    assign o_opcode_xadd               = opcode_xadd;
-    assign o_opcode_xchg_reg_mem       = opcode_xchg_reg_mem;
-    assign o_opcode_xchg_acc           = opcode_xchg_acc;
-    assign o_opcode_xlat               = opcode_xlat;
-    assign o_opcode_xor_reg_to_reg_mem = opcode_xor_reg_to_reg_mem;
-    assign o_opcode_xor_reg_mem_to_reg = opcode_xor_reg_mem_to_reg;
-    assign o_opcode_xor_imm_to_reg_mem = opcode_xor_imm_to_reg_mem;
-    assign o_opcode_xor_imm_to_acc     = opcode_xor_imm_to_acc;
-    assign o_opcode_x87_esc            = opcode_x87_esc;
-    assign o_x87_exe_subop             = x87_exe_subop;
-    assign o_x87_sti                   = x87_sti;
-    assign o_x87_mem_access            = x87_mem_access;
-    assign o_x87_is_store              = x87_is_store;
-    assign o_opcode_mmx_any            = opcode_mmx_any;
-    assign o_opcode_mmx_emms           = opcode_mmx_emms;
-    assign o_opcode_sse_any            = opcode_sse_any;
-    assign o_tttn                      = operand_tttn;
-    assign o_eee                       = operand_eee;
+    assign o_opcode_movbe_mem_reg       = opcode_movbe_mem_reg;
+    assign o_opcode_movbe_reg_mem       = opcode_movbe_reg_mem;
+    assign o_opcode_movs                = opcode_movs;
+    assign o_opcode_movsx               = opcode_movsx;
+    assign o_opcode_movzx               = opcode_movzx;
+    assign o_opcode_mul                 = opcode_mul;
+    assign o_opcode_neg                 = opcode_neg;
+    assign o_opcode_nop                 = opcode_nop;
+    assign o_opcode_nop_multibyte       = opcode_nop_multibyte;
+    assign o_opcode_not                 = opcode_not;
+    assign o_opcode_or_reg_to_reg_mem   = opcode_or_reg_to_reg_mem;
+    assign o_opcode_or_reg_mem_to_reg   = opcode_or_reg_mem_to_reg;
+    assign o_opcode_or_imm_to_reg_mem   = opcode_or_imm_to_reg_mem;
+    assign o_opcode_or_imm_to_acc       = opcode_or_imm_to_acc;
+    assign o_opcode_out_fixed           = opcode_out_fixed;
+    assign o_opcode_out_var             = opcode_out_var;
+    assign o_opcode_outs                = opcode_outs;
+    assign o_opcode_pop_reg_mem         = opcode_pop_reg_mem;
+    assign o_opcode_pop_reg             = opcode_pop_reg;
+    assign o_opcode_pop_sreg_2          = opcode_pop_sreg_2;
+    assign o_opcode_pop_sreg_3          = opcode_pop_sreg_3;
+    assign o_opcode_popa                = opcode_popa;
+    assign o_opcode_popf                = opcode_popf;
+    assign o_opcode_push_reg_mem        = opcode_push_reg_mem;
+    assign o_opcode_push_reg            = opcode_push_reg;
+    assign o_opcode_push_sreg_2         = opcode_push_sreg_2;
+    assign o_opcode_push_sreg_3         = opcode_push_sreg_3;
+    assign o_opcode_push_imm            = opcode_push_imm;
+    assign o_opcode_pusha               = opcode_pusha;
+    assign o_opcode_pushf               = opcode_pushf;
+    assign o_opcode_rcl_1               = opcode_rcl_1;
+    assign o_opcode_rcl_cl              = opcode_rcl_cl;
+    assign o_opcode_rcl_imm             = opcode_rcl_imm;
+    assign o_opcode_rcr_1               = opcode_rcr_1;
+    assign o_opcode_rcr_cl              = opcode_rcr_cl;
+    assign o_opcode_rcr_imm             = opcode_rcr_imm;
+    assign o_opcode_rdmsr               = opcode_rdmsr;
+    assign o_opcode_rdpmc               = opcode_rdpmc;
+    assign o_opcode_rdtsc               = opcode_rdtsc;
+    assign o_opcode_rdtscp              = opcode_rdtscp;
+    assign o_opcode_ret_near            = opcode_ret_near;
+    assign o_opcode_ret_near_imm        = opcode_ret_near_imm;
+    assign o_opcode_ret_far             = opcode_ret_far;
+    assign o_opcode_ret_far_imm         = opcode_ret_far_imm;
+    assign o_opcode_rol_1               = opcode_rol_1;
+    assign o_opcode_rol_cl              = opcode_rol_cl;
+    assign o_opcode_rol_imm             = opcode_rol_imm;
+    assign o_opcode_ror_1               = opcode_ror_1;
+    assign o_opcode_ror_cl              = opcode_ror_cl;
+    assign o_opcode_ror_imm             = opcode_ror_imm;
+    assign o_opcode_rsm                 = opcode_rsm;
+    assign o_opcode_sahf                = opcode_sahf;
+    assign o_opcode_sar_1               = opcode_sar_1;
+    assign o_opcode_sar_cl              = opcode_sar_cl;
+    assign o_opcode_sar_imm             = opcode_sar_imm;
+    assign o_opcode_sbb_reg_to_reg_mem  = opcode_sbb_reg_to_reg_mem;
+    assign o_opcode_sbb_reg_mem_to_reg  = opcode_sbb_reg_mem_to_reg;
+    assign o_opcode_sbb_imm_to_reg_mem  = opcode_sbb_imm_to_reg_mem;
+    assign o_opcode_sbb_imm_to_acc      = opcode_sbb_imm_to_acc;
+    assign o_opcode_scas                = opcode_scas;
+    assign o_opcode_setcc               = opcode_setcc;
+    assign o_opcode_sgdt                = opcode_sgdt;
+    assign o_opcode_shl_1               = opcode_shl_1;
+    assign o_opcode_shl_cl              = opcode_shl_cl;
+    assign o_opcode_shl_imm             = opcode_shl_imm;
+    assign o_opcode_shld_imm            = opcode_shld_imm;
+    assign o_opcode_shld_cl             = opcode_shld_cl;
+    assign o_opcode_shr_1               = opcode_shr_1;
+    assign o_opcode_shr_cl              = opcode_shr_cl;
+    assign o_opcode_shr_imm             = opcode_shr_imm;
+    assign o_opcode_shrd_imm            = opcode_shrd_imm;
+    assign o_opcode_shrd_cl             = opcode_shrd_cl;
+    assign o_opcode_sidt                = opcode_sidt;
+    assign o_opcode_sldt                = opcode_sldt;
+    assign o_opcode_smsw                = opcode_smsw;
+    assign o_opcode_stc                 = opcode_stc;
+    assign o_opcode_std                 = opcode_std;
+    assign o_opcode_sti                 = opcode_sti;
+    assign o_opcode_stos                = opcode_stos;
+    assign o_opcode_str                 = opcode_str;
+    assign o_opcode_sub_reg_to_reg_mem  = opcode_sub_reg_to_reg_mem;
+    assign o_opcode_sub_reg_mem_to_reg  = opcode_sub_reg_mem_to_reg;
+    assign o_opcode_sub_imm_to_reg_mem  = opcode_sub_imm_to_reg_mem;
+    assign o_opcode_sub_imm_to_acc      = opcode_sub_imm_to_acc;
+    assign o_opcode_test_reg_mem        = opcode_test_reg_mem;
+    assign o_opcode_test_imm_reg_mem    = opcode_test_imm_reg_mem;
+    assign o_opcode_test_imm_acc        = opcode_test_imm_acc;
+    assign o_opcode_ud0                 = opcode_ud0;
+    assign o_opcode_ud1                 = opcode_ud1;
+    assign o_opcode_ud2                 = opcode_ud2;
+    assign o_opcode_verr                = opcode_verr;
+    assign o_opcode_verw                = opcode_verw;
+    assign o_opcode_wait                = opcode_wait;
+    assign o_opcode_wbinvd              = opcode_wbinvd;
+    assign o_opcode_wrmsr               = opcode_wrmsr;
+    assign o_opcode_xadd                = opcode_xadd;
+    assign o_opcode_xchg_reg_mem        = opcode_xchg_reg_mem;
+    assign o_opcode_xchg_acc            = opcode_xchg_acc;
+    assign o_opcode_xlat                = opcode_xlat;
+    assign o_opcode_xor_reg_to_reg_mem  = opcode_xor_reg_to_reg_mem;
+    assign o_opcode_xor_reg_mem_to_reg  = opcode_xor_reg_mem_to_reg;
+    assign o_opcode_xor_imm_to_reg_mem  = opcode_xor_imm_to_reg_mem;
+    assign o_opcode_xor_imm_to_acc      = opcode_xor_imm_to_acc;
+    assign o_opcode_x87_esc             = opcode_x87_esc;
+    assign o_x87_exe_subop              = x87_exe_subop;
+    assign o_x87_sti                    = x87_sti;
+    assign o_x87_mem_access             = x87_mem_access;
+    assign o_x87_is_store               = x87_is_store;
+    assign o_opcode_mmx_any             = opcode_mmx_any;
+    assign o_opcode_mmx_emms            = opcode_mmx_emms;
+    assign o_opcode_sse_any             = opcode_sse_any;
+    assign o_tttn                       = operand_tttn;
+    assign o_eee                        = operand_eee;
 
     // ============================================================
     // Operand outputs to UOP stage
     // ============================================================
-    assign o_dec_displacement          = operand_disp_value;
-    assign o_dec_immediate             = operand_imm_value;
+    assign o_dec_displacement = operand_disp_value;
+    assign o_dec_immediate    = operand_imm_value;
     // mod=11: r/m encodes a GPR; opcode forms (B8+r etc.) use field gpr.
     // EA base（mod!=11 的内存形式）优先于 reg 字段——ADD/AND/TEST 等的
     // field_gpr_valid 会把 ModRM.reg 误当 AGU 基址（寄存器操作数走 i_eee）。
     // mod/rm/base 在无 ModRM 指令上全是残值，必须用 modrm_present 门控。
-    assign o_dec_base_reg_is_present   = (operand_modrm_present & operand_base_reg_valid) |
-                                         (operand_modrm_present & (operand_mod == 2'b11)) |
-                                         operand_field_gpr_valid;
-    assign o_dec_base_reg_index        = (operand_modrm_present & operand_base_reg_valid) ?
-                                         operand_base_reg_index :
-                                         (operand_modrm_present & (operand_mod == 2'b11)) ?
-                                         operand_rm :
-                                         operand_field_gpr_valid ? operand_field_gpr_index :
-                                         operand_base_reg_index;
-    assign o_dec_index_reg_is_present  = operand_index_reg_valid;
-    assign o_dec_index_reg_index       = operand_index_reg_index;
+    assign o_dec_base_reg_is_present  = operand_modrm_present ?
+                                        (operand_base_reg_valid || operand_mod == 2'b11) :
+                                        operand_field_gpr_valid;
+    assign o_dec_base_reg_index       = operand_modrm_present ?
+                                        (operand_mod == 2'b11 ? operand_rm : operand_base_reg_index) :
+                                        operand_field_gpr_index;
+    assign o_dec_index_reg_is_present = operand_modrm_present && operand_index_reg_valid;
+    assign o_dec_index_reg_index      = operand_index_reg_index;
     // Segment override prefix (2E/36/...) wins over ModRM default DS/SS.
     assign o_dec_segment_reg_index     = prefix_group_2_segment_override
                                            ? prefix_segment_override_index
-                                           : operand_seg_reg_index_addr;
-    assign o_dec_target_sreg_index     = operand_target_sreg_index;
-    assign o_dec_sib_scale_factor      = operand_scale;
-    assign o_dec_modrm_mod             = operand_mod;
-    assign o_gpr_bit_width             = operand_gpr_bit_width;
-    assign o_dec_rep                   = prefix_group_1_repeat_equal;
-    assign o_dec_repne                 = prefix_group_1_repeat_not_equal;
-    assign o_dec_opsz_32               = i_default_size_32 ^ stage2_group_3_operand_size_r;
+                                           : (operand_modrm_present ? operand_seg_reg_index_addr :
+                                                                      `index_reg_seg__DS);
+    assign o_dec_target_sreg_index = operand_target_sreg_index;
+    assign o_dec_sib_scale_factor  = operand_scale;
+    assign o_dec_modrm_mod         = operand_mod;
+    assign o_gpr_bit_width         = operand_gpr_bit_width;
+    assign o_dec_rep               = prefix_group_1_repeat_equal;
+    assign o_dec_repne             = prefix_group_1_repeat_not_equal;
+    assign o_dec_opsz_32           = i_default_size_32 ^ stage2_group_3_operand_size_r;
+    assign o_dec_addrsz_32         = i_default_size_32 ^ stage2_group_4_address_size_r;
 
     // ============================================================
     // Prefix module instantiation (bytes[0:3])
@@ -1095,26 +1102,26 @@ module stage_2_dec (
     end
 
     stage_2_dec_x86_prefix u_prefix (
-        .i_instruction                (prefix_instruction_bytes),
-        .o_group_1_lock_bus           (prefix_group_1_lock_bus),
-        .o_group_1_repeat_not_equal   (prefix_group_1_repeat_not_equal),
-        .o_group_1_repeat_equal       (prefix_group_1_repeat_equal),
-        .o_group_1_bound              (prefix_group_1_bound),
-        .o_group_2_segment_override   (prefix_group_2_segment_override),
+        .i_instruction                   (prefix_instruction_bytes),
+        .o_group_1_lock_bus              (prefix_group_1_lock_bus),
+        .o_group_1_repeat_not_equal      (prefix_group_1_repeat_not_equal),
+        .o_group_1_repeat_equal          (prefix_group_1_repeat_equal),
+        .o_group_1_bound                 (prefix_group_1_bound),
+        .o_group_2_segment_override      (prefix_group_2_segment_override),
         .o_group_2_hint_branch_not_taken (prefix_group_2_hint_branch_not_taken),
-        .o_group_2_hint_branch_taken  (prefix_group_2_hint_branch_taken),
-        .o_group_3_operand_size       (prefix_group_3_operand_size),
-        .o_group_4_address_size       (prefix_group_4_address_size),
-        .o_group_1_is_present         (prefix_group_1_is_present),
-        .o_group_2_is_present         (prefix_group_2_is_present),
-        .o_group_3_is_present         (prefix_group_3_is_present),
-        .o_group_4_is_present         (prefix_group_4_is_present),
-        .o_segment_override_index     (prefix_segment_override_index),
-        .o_consume_bytes_prefix_1     (prefix_consume_bytes_prefix_1),
-        .o_consume_bytes_prefix_2     (prefix_consume_bytes_prefix_2),
-        .o_consume_bytes_prefix_3     (prefix_consume_bytes_prefix_3),
-        .o_consume_bytes_prefix_4     (prefix_consume_bytes_prefix_4),
-        .o_error                      (prefix_error)
+        .o_group_2_hint_branch_taken     (prefix_group_2_hint_branch_taken),
+        .o_group_3_operand_size          (prefix_group_3_operand_size),
+        .o_group_4_address_size          (prefix_group_4_address_size),
+        .o_group_1_is_present            (prefix_group_1_is_present),
+        .o_group_2_is_present            (prefix_group_2_is_present),
+        .o_group_3_is_present            (prefix_group_3_is_present),
+        .o_group_4_is_present            (prefix_group_4_is_present),
+        .o_segment_override_index        (prefix_segment_override_index),
+        .o_consume_bytes_prefix_1        (prefix_consume_bytes_prefix_1),
+        .o_consume_bytes_prefix_2        (prefix_consume_bytes_prefix_2),
+        .o_consume_bytes_prefix_3        (prefix_consume_bytes_prefix_3),
+        .o_consume_bytes_prefix_4        (prefix_consume_bytes_prefix_4),
+        .o_error                         (prefix_error)
     );
 
     // ============================================================
@@ -1132,376 +1139,377 @@ module stage_2_dec (
 
     /* verilator lint_off PINMISSING */
     stage_2_dec_x86_opcode u_opcode (
-        .i_instruction                                (opcode_instruction_bytes),
-        .o_opcode_x86_AAA_ASCII_adjust_after_add       (opcode_aaa),
-        .o_opcode_x86_AAD_ASCII_AX_before_div         (opcode_aad),
-        .o_opcode_x86_AAM_ASCII_AX_after_mul          (opcode_aam),
-        .o_opcode_x86_AAS_ASCII_adjust_after_sub      (opcode_aas),
-        .o_opcode_x86_ADC_reg_to_reg_mem              (opcode_adc_reg_to_reg_mem),
-        .o_opcode_x86_ADC_reg_mem_to_reg              (opcode_adc_reg_mem_to_reg),
-        .o_opcode_x86_ADC_imm_to_reg_mem              (opcode_adc_imm_to_reg_mem),
-        .o_opcode_x86_ADC_imm_to_acc                  (opcode_adc_imm_to_acc),
-        .o_opcode_x86_ADD_reg_to_reg_mem              (opcode_add_reg_to_reg_mem),
-        .o_opcode_x86_ADD_reg_mem_to_reg              (opcode_add_reg_mem_to_reg),
-        .o_opcode_x86_ADD_imm_to_reg_mem              (opcode_add_imm_to_reg_mem),
-        .o_opcode_x86_ADD_imm_to_acc                  (opcode_add_imm_to_acc),
-        .o_opcode_x86_AND_reg_to_reg_mem              (opcode_and_reg_to_reg_mem),
-        .o_opcode_x86_AND_reg_mem_to_reg              (opcode_and_reg_mem_to_reg),
-        .o_opcode_x86_AND_imm_to_reg_mem              (opcode_and_imm_to_reg_mem),
-        .o_opcode_x86_AND_imm_to_acc                  (opcode_and_imm_to_acc),
-        .o_opcode_x86_ARPL_adjust_RPL_field_of_selector (opcode_arpl),
-        .o_opcode_x86_BOUND_check_array_against_bounds (opcode_bound),
-        .o_opcode_x86_BSF_bit_scan_forward            (opcode_bsf),
-        .o_opcode_x86_BSR_bit_scan_reverse            (opcode_bsr),
-        .o_opcode_x86_BSWAP_byte_swap                 (opcode_bswap),
-        .o_opcode_x86_BT_reg_mem_with_imm             (opcode_bt_imm),
-        .o_opcode_x86_BT_reg_mem_with_reg             (opcode_bt_reg),
-        .o_opcode_x86_BTC_reg_mem_with_imm            (opcode_btc_imm),
-        .o_opcode_x86_BTC_reg_mem_with_reg            (opcode_btc_reg),
-        .o_opcode_x86_BTR_reg_mem_with_imm            (opcode_btr_imm),
-        .o_opcode_x86_BTR_reg_mem_with_reg            (opcode_btr_reg),
-        .o_opcode_x86_BTS_reg_mem_with_imm            (opcode_bts_imm),
-        .o_opcode_x86_BTS_reg_mem_with_reg            (opcode_bts_reg),
-        .o_opcode_x86_CALL_in_same_segment_direct     (opcode_call_near_direct),
-        .o_opcode_x86_CALL_in_same_segment_indirect    (opcode_call_near_indirect),
-        .o_opcode_x86_CALL_in_other_segment_direct     (opcode_call_far_direct),
-        .o_opcode_x86_CALL_in_other_segment_indirect    (opcode_call_far_indirect),
-        .o_opcode_x86_CBW_convert_byte_to_word         (opcode_cbw),
+        .i_instruction                                     (opcode_instruction_bytes),
+        .o_opcode_x86_AAA_ASCII_adjust_after_add           (opcode_aaa),
+        .o_opcode_x86_AAD_ASCII_AX_before_div              (opcode_aad),
+        .o_opcode_x86_AAM_ASCII_AX_after_mul               (opcode_aam),
+        .o_opcode_x86_AAS_ASCII_adjust_after_sub           (opcode_aas),
+        .o_opcode_x86_ADC_reg_to_reg_mem                   (opcode_adc_reg_to_reg_mem),
+        .o_opcode_x86_ADC_reg_mem_to_reg                   (opcode_adc_reg_mem_to_reg),
+        .o_opcode_x86_ADC_imm_to_reg_mem                   (opcode_adc_imm_to_reg_mem),
+        .o_opcode_x86_ADC_imm_to_acc                       (opcode_adc_imm_to_acc),
+        .o_opcode_x86_ADD_reg_to_reg_mem                   (opcode_add_reg_to_reg_mem),
+        .o_opcode_x86_ADD_reg_mem_to_reg                   (opcode_add_reg_mem_to_reg),
+        .o_opcode_x86_ADD_imm_to_reg_mem                   (opcode_add_imm_to_reg_mem),
+        .o_opcode_x86_ADD_imm_to_acc                       (opcode_add_imm_to_acc),
+        .o_opcode_x86_AND_reg_to_reg_mem                   (opcode_and_reg_to_reg_mem),
+        .o_opcode_x86_AND_reg_mem_to_reg                   (opcode_and_reg_mem_to_reg),
+        .o_opcode_x86_AND_imm_to_reg_mem                   (opcode_and_imm_to_reg_mem),
+        .o_opcode_x86_AND_imm_to_acc                       (opcode_and_imm_to_acc),
+        .o_opcode_x86_ARPL_adjust_RPL_field_of_selector    (opcode_arpl),
+        .o_opcode_x86_BOUND_check_array_against_bounds     (opcode_bound),
+        .o_opcode_x86_BSF_bit_scan_forward                 (opcode_bsf),
+        .o_opcode_x86_BSR_bit_scan_reverse                 (opcode_bsr),
+        .o_opcode_x86_BSWAP_byte_swap                      (opcode_bswap),
+        .o_opcode_x86_BT_reg_mem_with_imm                  (opcode_bt_imm),
+        .o_opcode_x86_BT_reg_mem_with_reg                  (opcode_bt_reg),
+        .o_opcode_x86_BTC_reg_mem_with_imm                 (opcode_btc_imm),
+        .o_opcode_x86_BTC_reg_mem_with_reg                 (opcode_btc_reg),
+        .o_opcode_x86_BTR_reg_mem_with_imm                 (opcode_btr_imm),
+        .o_opcode_x86_BTR_reg_mem_with_reg                 (opcode_btr_reg),
+        .o_opcode_x86_BTS_reg_mem_with_imm                 (opcode_bts_imm),
+        .o_opcode_x86_BTS_reg_mem_with_reg                 (opcode_bts_reg),
+        .o_opcode_x86_CALL_in_same_segment_direct          (opcode_call_near_direct),
+        .o_opcode_x86_CALL_in_same_segment_indirect        (opcode_call_near_indirect),
+        .o_opcode_x86_CALL_in_other_segment_direct         (opcode_call_far_direct),
+        .o_opcode_x86_CALL_in_other_segment_indirect       (opcode_call_far_indirect),
+        .o_opcode_x86_CBW_convert_byte_to_word             (opcode_cbw),
         .o_opcode_x86_CDQ_convert_double_word_to_quad_word (opcode_cdq),
-        .o_opcode_x86_CLC_carry             (opcode_clc),
-        .o_opcode_x86_CLD_dir         (opcode_cld),
-        .o_opcode_x86_CLI_int_en  (opcode_cli),
-        .o_opcode_x86_CLTS_clear_task_switched_flag     (opcode_clts),
-        .o_opcode_x86_CMC_carry         (opcode_cmc),
-        .o_opcode_x86_CMP_mem_with_reg                  (opcode_cmp_mem_reg),
-        .o_opcode_x86_CMP_reg_with_mem                  (opcode_cmp_reg_mem),
-        .o_opcode_x86_CMP_imm_with_reg_mem             (opcode_cmp_imm_reg_mem),
-        .o_opcode_x86_CMP_imm_to_acc                  (opcode_cmp_imm_acc),
-        .o_opcode_x86_CMPS_compare_string_operands      (opcode_cmps),
-        .o_opcode_x86_CMPXCHG_compare_and_exchange      (opcode_cmpxchg),
-        .o_opcode_x86_CPUID_CPU_identification          (opcode_cpuid),
-        .o_opcode_x86_CWD_convert_word_to_double        (opcode_cwd),
-        .o_opcode_x86_CWDE_convert_word_to_double        (opcode_cwde),
-        .o_opcode_x86_DAA_decimal_adjust_AL_after_add   (opcode_daa),
-        .o_opcode_x86_DAS_decimal_adjust_AL_after_sub   (opcode_das),
-        .o_opcode_x86_DEC_reg_mem                       (opcode_dec_reg_mem),
-        .o_opcode_x86_DEC_reg                           (opcode_dec_reg),
-        .o_opcode_x86_DIV_acc_by_reg_mem                (opcode_div),
-        .o_opcode_x86_HLT_halt                          (opcode_hlt),
-        .o_opcode_x86_IDIV_acc_by_reg_mem               (opcode_idiv),
-        .o_opcode_x86_IMUL_acc_with_reg_mem             (opcode_imul_acc),
-        .o_opcode_x86_IMUL_reg_with_reg_mem             (opcode_imul_reg),
-        .o_opcode_x86_IMUL_reg_mem_with_imm_to_reg      (opcode_imul_imm),
-        .o_opcode_x86_IN_port_fixed                     (opcode_in_fixed),
-        .o_opcode_x86_IN_port_variable                  (opcode_in_var),
-        .o_opcode_x86_INC_reg_mem                       (opcode_inc_reg_mem),
-        .o_opcode_x86_INC_reg                           (opcode_inc_reg),
-        .o_opcode_x86_INS_input_from_DX_port            (opcode_ins),
-        .o_opcode_x86_INT_interrupt_type_n              (opcode_int_n),
-        .o_opcode_x86_INT_interrupt_type_3              (opcode_int_3),
-        .o_opcode_x86_INT_interrupt_type_4              (opcode_int_4),
-        .o_opcode_x86_INVD_invalidate_cache              (opcode_invd),
-        .o_opcode_x86_INVLPG_invalidate_TLB_entry         (opcode_invlpg),
+        .o_opcode_x86_CLC_carry                            (opcode_clc),
+        .o_opcode_x86_CLD_dir                              (opcode_cld),
+        .o_opcode_x86_CLI_int_en                           (opcode_cli),
+        .o_opcode_x86_CLTS_clear_task_switched_flag        (opcode_clts),
+        .o_opcode_x86_CMC_carry                            (opcode_cmc),
+        .o_opcode_x86_CMP_mem_with_reg                     (opcode_cmp_mem_reg),
+        .o_opcode_x86_CMP_reg_with_mem                     (opcode_cmp_reg_mem),
+        .o_opcode_x86_CMP_imm_with_reg_mem                 (opcode_cmp_imm_reg_mem),
+        .o_opcode_x86_CMP_imm_to_acc                       (opcode_cmp_imm_acc),
+        .o_opcode_x86_CMPS_compare_string_operands         (opcode_cmps),
+        .o_opcode_x86_CMPXCHG_compare_and_exchange         (opcode_cmpxchg),
+        .o_opcode_x86_CPUID_CPU_identification             (opcode_cpuid),
+        .o_opcode_x86_CWD_convert_word_to_double           (opcode_cwd),
+        .o_opcode_x86_CWDE_convert_word_to_double          (opcode_cwde),
+        .o_opcode_x86_DAA_decimal_adjust_AL_after_add      (opcode_daa),
+        .o_opcode_x86_DAS_decimal_adjust_AL_after_sub      (opcode_das),
+        .o_opcode_x86_DEC_reg_mem                          (opcode_dec_reg_mem),
+        .o_opcode_x86_DEC_reg                              (opcode_dec_reg),
+        .o_opcode_x86_DIV_acc_by_reg_mem                   (opcode_div),
+        .o_opcode_x86_HLT_halt                             (opcode_hlt),
+        .o_opcode_x86_IDIV_acc_by_reg_mem                  (opcode_idiv),
+        .o_opcode_x86_IMUL_acc_with_reg_mem                (opcode_imul_acc),
+        .o_opcode_x86_IMUL_reg_with_reg_mem                (opcode_imul_reg),
+        .o_opcode_x86_IMUL_reg_mem_with_imm_to_reg         (opcode_imul_imm),
+        .o_opcode_x86_IN_port_fixed                        (opcode_in_fixed),
+        .o_opcode_x86_IN_port_variable                     (opcode_in_var),
+        .o_opcode_x86_INC_reg_mem                          (opcode_inc_reg_mem),
+        .o_opcode_x86_INC_reg                              (opcode_inc_reg),
+        .o_opcode_x86_INS_input_from_DX_port               (opcode_ins),
+.o_opcode_str_w                                 (opcode_str_w),
+        .o_opcode_x86_INT_interrupt_type_n                                       (opcode_int_n),
+        .o_opcode_x86_INT_interrupt_type_3                                       (opcode_int_3),
+        .o_opcode_x86_INT_interrupt_type_4                                       (opcode_int_4),
+        .o_opcode_x86_INVD_invalidate_cache                                      (opcode_invd),
+        .o_opcode_x86_INVLPG_invalidate_TLB_entry                                (opcode_invlpg),
         .o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size (opcode_invpcid),
-        .o_opcode_x86_IRET_interrupt_return             (opcode_iret),
-        .o_opcode_x86_Jcc_jump_if_cond_is_met_8_bit_disp (opcode_jcc_short),
-        .o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp (opcode_jcc_near),
-        .o_opcode_x86_JCXZ_jump_on_CX_zero               (opcode_jcxz),
-        .o_opcode_x86_JMP_to_same_segment_short          (opcode_jmp_short),
-        .o_opcode_x86_JMP_to_same_segment_direct         (opcode_jmp_near_direct),
-        .o_opcode_x86_JMP_to_same_segment_indirect        (opcode_jmp_near_indirect),
-        .o_opcode_x86_JMP_to_other_segment_direct        (opcode_jmp_far_direct),
-        .o_opcode_x86_JMP_to_other_segment_indirect       (opcode_jmp_far_indirect),
-        .o_opcode_x86_LAHF_load_flags_to_ah             (opcode_lahf),
-        .o_opcode_x86_LAR_load_access_rights_byte        (opcode_lar),
-        .o_opcode_x86_LDS_load_pointer_to_DS              (opcode_lds),
-        .o_opcode_x86_LEA_load_effective_adddress_to_reg (opcode_lea),
-        .o_opcode_x86_ENTER_enter_procedure              (opcode_enter),
-        .o_opcode_x86_LEAVE_high_level_procedure_exit    (opcode_leave),
-        .o_opcode_x86_LES_load_pointer_to_ES              (opcode_les),
-        .o_opcode_x86_LFS_load_pointer_to_FS              (opcode_lfs),
-        .o_opcode_x86_LGDT_load_global_desciptor_table_reg (opcode_lgdt),
-        .o_opcode_x86_LGS_load_pointer_to_GS              (opcode_lgs),
-        .o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg (opcode_lidt),
-        .o_opcode_x86_LLDT_load_local_desciptor_table_reg (opcode_lldt),
-        .o_opcode_x86_LMSW_load_status_word              (opcode_lmsw),
-        .o_opcode_x86_LODS_load_string_operand           (opcode_lods),
-        .o_opcode_x86_LOOP_count                         (opcode_loop),
-        .o_opcode_x86_LOOPZ_count_while_zero              (opcode_loopz),
-        .o_opcode_x86_LOOPNZ_count_while_not_zero         (opcode_loopnz),
-        .o_opcode_x86_LSL_load_segment_limit             (opcode_lsl),
-        .o_opcode_x86_LSS_load_pointer_to_SS              (opcode_lss),
-        .o_opcode_x86_LTR_load_task_register             (opcode_ltr),
-        .o_opcode_x86_MOV_reg_to_reg_mem                  (opcode_mov_reg_to_reg_mem),
-        .o_opcode_x86_MOV_reg_mem_to_reg                  (opcode_mov_reg_mem_to_reg),
-        .o_opcode_x86_MOV_imm_to_reg_mem                  (opcode_mov_imm_to_reg_mem),
-        .o_opcode_x86_MOV_imm_to_reg                      (opcode_mov_imm_to_reg),
-        .o_opcode_x86_MOV_mem_to_acc                      (opcode_mov_mem_to_acc),
-        .o_opcode_x86_MOV_acc_to_mem                      (opcode_mov_acc_to_mem),
-        .o_opcode_x86_MOV_CR_from_reg                     (opcode_mov_cr_from_reg),
-        .o_opcode_x86_MOV_reg_from_CR                     (opcode_mov_reg_from_cr),
-        .o_opcode_x86_MOV_DR_from_reg                     (opcode_mov_dr_from_reg),
-        .o_opcode_x86_MOV_reg_from_DR                     (opcode_mov_reg_from_dr),
-        .o_opcode_x86_MOV_TR_from_reg                     (opcode_mov_tr_from_reg),
-        .o_opcode_x86_MOV_reg_from_TR                     (opcode_mov_reg_from_tr),
-        .o_opcode_x86_MOV_reg_mem_to_sreg                 (opcode_mov_reg_mem_to_sreg),
-        .o_opcode_x86_MOV_sreg_to_reg_mem                 (opcode_mov_sreg_to_reg_mem),
-        .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg (opcode_movbe_mem_reg),
-        .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem (opcode_movbe_reg_mem),
-        .o_opcode_x86_MOVS_move_data_from_string_to_string (opcode_movs),
-        .o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg (opcode_movsx),
-        .o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg (opcode_movzx),
-        .o_opcode_x86_MUL_acc_with_reg_mem                (opcode_mul),
-        .o_opcode_x86_NEG_two_s_complement_negation        (opcode_neg),
-        .o_opcode_x86_NOP_no_operation                    (opcode_nop),
-        .o_opcode_x86_NOP_no_operation_multi_byte         (opcode_nop_multibyte),
-        .o_opcode_x86_NOT_one_s_complement_negation        (opcode_not),
-        .o_opcode_x86_OR_reg_to_reg_mem                   (opcode_or_reg_to_reg_mem),
-        .o_opcode_x86_OR_reg_mem_to_reg                   (opcode_or_reg_mem_to_reg),
-        .o_opcode_x86_OR_imm_to_reg_mem                   (opcode_or_imm_to_reg_mem),
-        .o_opcode_x86_OR_imm_to_acc                       (opcode_or_imm_to_acc),
-        .o_opcode_x86_OUT_port_fixed                      (opcode_out_fixed),
-        .o_opcode_x86_OUT_port_variable                   (opcode_out_var),
-        .o_opcode_x86_OUTS_output_string               (opcode_outs),
-        .o_opcode_x86_POP_reg_mem                         (opcode_pop_reg_mem),
-        .o_opcode_x86_POP_reg                             (opcode_pop_reg),
-        .o_opcode_x86_POP_sreg_2                          (opcode_pop_sreg_2),
-        .o_opcode_x86_POP_sreg_3                          (opcode_pop_sreg_3),
-        .o_opcode_x86_POPA_popa_gpr               (opcode_popa),
-        .o_opcode_x86_POPF_popf_flags                       (opcode_popf),
-        .o_opcode_x86_PUSH_reg_mem                        (opcode_push_reg_mem),
-        .o_opcode_x86_PUSH_reg                            (opcode_push_reg),
-        .o_opcode_x86_PUSH_sreg_2                         (opcode_push_sreg_2),
-        .o_opcode_x86_PUSH_sreg_3                         (opcode_push_sreg_3),
-        .o_opcode_x86_PUSH_imm                            (opcode_push_imm),
-        .o_opcode_x86_PUSH_pusha_gpr             (opcode_pusha),
-        .o_opcode_x86_PUSHF_pushf_flags                    (opcode_pushf),
-        .o_opcode_x86_RCL_reg_mem_by_1      (opcode_rcl_1),
-        .o_opcode_x86_RCL_reg_mem_by_CL     (opcode_rcl_cl),
-        .o_opcode_x86_RCL_reg_mem_by_imm    (opcode_rcl_imm),
-        .o_opcode_x86_RCR_reg_mem_by_1     (opcode_rcr_1),
-        .o_opcode_x86_RCR_reg_mem_by_CL    (opcode_rcr_cl),
-        .o_opcode_x86_RCR_reg_mem_by_imm   (opcode_rcr_imm),
-        .o_opcode_x86_RDMSR_read_from_model_specific_reg    (opcode_rdmsr),
-        .o_opcode_x86_RDPMC_read_performance_monitoring_counters (opcode_rdpmc),
-        .o_opcode_x86_RDTSC_read_time_stamp_counter          (opcode_rdtsc),
-        .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id (opcode_rdtscp),
-        .o_opcode_x86_RET_ret_near         (opcode_ret_near),
-        .o_opcode_x86_RET_ret_near_imm        (opcode_ret_near_imm),
-        .o_opcode_x86_RET_ret_far          (opcode_ret_far),
-        .o_opcode_x86_RET_ret_far_imm         (opcode_ret_far_imm),
-        .o_opcode_x86_ROL_reg_mem_by_1                     (opcode_rol_1),
-        .o_opcode_x86_ROL_reg_mem_by_CL                    (opcode_rol_cl),
-        .o_opcode_x86_ROL_reg_mem_by_imm                   (opcode_rol_imm),
-        .o_opcode_x86_ROR_reg_mem_by_1                    (opcode_ror_1),
-        .o_opcode_x86_ROR_reg_mem_by_CL                   (opcode_ror_cl),
-        .o_opcode_x86_ROR_reg_mem_by_imm                  (opcode_ror_imm),
-        .o_opcode_x86_RSM_resume_from_system_management_mode (opcode_rsm),
-        .o_opcode_x86_SAHF_store_ah_to_flags              (opcode_sahf),
-        .o_opcode_x86_SAR_reg_mem_by_1           (opcode_sar_1),
-        .o_opcode_x86_SAR_reg_mem_by_CL          (opcode_sar_cl),
-        .o_opcode_x86_SAR_reg_mem_by_imm         (opcode_sar_imm),
-        .o_opcode_x86_SBB_reg_to_reg_mem                     (opcode_sbb_reg_to_reg_mem),
-        .o_opcode_x86_SBB_reg_mem_to_reg                     (opcode_sbb_reg_mem_to_reg),
-        .o_opcode_x86_SBB_imm_to_reg_mem                     (opcode_sbb_imm_to_reg_mem),
-        .o_opcode_x86_SBB_imm_to_acc                         (opcode_sbb_imm_to_acc),
-        .o_opcode_x86_SCAS_scan_string            (opcode_scas),
-        .o_opcode_x86_SETcc_byte_set_on_condition            (opcode_setcc),
-        .o_opcode_x86_SGDT_store_global_descriptor_table_register     (opcode_sgdt),
-        .o_opcode_x86_SHL_reg_mem_by_1               (opcode_shl_1),
-        .o_opcode_x86_SHL_reg_mem_by_CL              (opcode_shl_cl),
-        .o_opcode_x86_SHL_reg_mem_by_imm             (opcode_shl_imm),
-        .o_opcode_x86_SHLD_reg_mem_by_imm   (opcode_shld_imm),
-        .o_opcode_x86_SHLD_reg_mem_by_CL    (opcode_shld_cl),
-        .o_opcode_x86_SHR_reg_mem_by_1               (opcode_shr_1),
-        .o_opcode_x86_SHR_reg_mem_by_CL              (opcode_shr_cl),
-        .o_opcode_x86_SHR_reg_mem_by_imm             (opcode_shr_imm),
-        .o_opcode_x86_SHRD_reg_mem_by_imm  (opcode_shrd_imm),
-        .o_opcode_x86_SHRD_reg_mem_by_CL   (opcode_shrd_cl),
-        .o_opcode_x86_SIDT_store_interrupt_desciptor_table_register  (opcode_sidt),
-        .o_opcode_x86_SLDT_store_local_desciptor_table_register      (opcode_sldt),
-        .o_opcode_x86_SMSW_store_machine_status_word                 (opcode_smsw),
-        .o_opcode_x86_STC_carry                     (opcode_stc),
-        .o_opcode_x86_STD_dir                 (opcode_std),
-        .o_opcode_x86_STI_int_en          (opcode_sti),
-        .o_opcode_x86_STOS_store_string_data              (opcode_stos),
-        .o_opcode_x86_STR_store_task_register                (opcode_str),
-        .o_opcode_x86_SUB_reg_to_reg_mem                     (opcode_sub_reg_to_reg_mem),
-        .o_opcode_x86_SUB_reg_mem_to_reg                     (opcode_sub_reg_mem_to_reg),
-        .o_opcode_x86_SUB_imm_to_reg_mem                     (opcode_sub_imm_to_reg_mem),
-        .o_opcode_x86_SUB_imm_to_acc                         (opcode_sub_imm_to_acc),
-        .o_opcode_x86_TEST_reg_mem_and_reg                           (opcode_test_reg_mem),
-        .o_opcode_x86_TEST_imm_and_reg_mem                       (opcode_test_imm_reg_mem),
-        .o_opcode_x86_TEST_imm_to_acc                           (opcode_test_imm_acc),
-        .o_opcode_x86_UD0_undefined_instruction              (opcode_ud0),
-        .o_opcode_x86_UD1_undefined_instruction              (opcode_ud1),
-        .o_opcode_x86_UD2_undefined_instruction              (opcode_ud2),
-        .o_opcode_x86_VERR_verify_a_segment_for_reading         (opcode_verr),
-        .o_opcode_x86_VERW_verify_a_segment_for_writing         (opcode_verw),
-        .o_opcode_x86_WAIT_wait                  (opcode_wait),
-        .o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache       (opcode_wbinvd),
-        .o_opcode_x86_WRMSR_write_to_model_specific_register     (opcode_wrmsr),
-        .o_opcode_x86_XADD_exchange_and_add                    (opcode_xadd),
-        .o_opcode_x86_XCHG_reg_mem_with_reg                (opcode_xchg_reg_mem),
-        .o_opcode_x86_XCHG_reg_with_acc_short              (opcode_xchg_acc),
-        .o_opcode_x86_XLAT_table_look_up_translation               (opcode_xlat),
-        .o_opcode_x86_XOR_reg_to_reg_mem                      (opcode_xor_reg_to_reg_mem),
-        .o_opcode_x86_XOR_reg_mem_to_reg                      (opcode_xor_reg_mem_to_reg),
-        .o_opcode_x86_XOR_imm_to_reg_mem                      (opcode_xor_imm_to_reg_mem),
-        .o_opcode_x86_XOR_imm_to_acc                          (opcode_xor_imm_to_acc)
+        .o_opcode_x86_IRET_interrupt_return                                      (opcode_iret),
+        .o_opcode_x86_Jcc_jump_if_cond_is_met_8_bit_disp                         (opcode_jcc_short),
+        .o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp                          (opcode_jcc_near),
+        .o_opcode_x86_JCXZ_jump_on_CX_zero                                       (opcode_jcxz),
+        .o_opcode_x86_JMP_to_same_segment_short                                  (opcode_jmp_short),
+        .o_opcode_x86_JMP_to_same_segment_direct                                 (opcode_jmp_near_direct),
+        .o_opcode_x86_JMP_to_same_segment_indirect                               (opcode_jmp_near_indirect),
+        .o_opcode_x86_JMP_to_other_segment_direct                                (opcode_jmp_far_direct),
+        .o_opcode_x86_JMP_to_other_segment_indirect                              (opcode_jmp_far_indirect),
+        .o_opcode_x86_LAHF_load_flags_to_ah                                      (opcode_lahf),
+        .o_opcode_x86_LAR_load_access_rights_byte                                (opcode_lar),
+        .o_opcode_x86_LDS_load_pointer_to_DS                                     (opcode_lds),
+        .o_opcode_x86_LEA_load_effective_adddress_to_reg                         (opcode_lea),
+        .o_opcode_x86_ENTER_enter_procedure                                      (opcode_enter),
+        .o_opcode_x86_LEAVE_high_level_procedure_exit                            (opcode_leave),
+        .o_opcode_x86_LES_load_pointer_to_ES                                     (opcode_les),
+        .o_opcode_x86_LFS_load_pointer_to_FS                                     (opcode_lfs),
+        .o_opcode_x86_LGDT_load_global_desciptor_table_reg                       (opcode_lgdt),
+        .o_opcode_x86_LGS_load_pointer_to_GS                                     (opcode_lgs),
+        .o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg                    (opcode_lidt),
+        .o_opcode_x86_LLDT_load_local_desciptor_table_reg                        (opcode_lldt),
+        .o_opcode_x86_LMSW_load_status_word                                      (opcode_lmsw),
+        .o_opcode_x86_LODS_load_string_operand                                   (opcode_lods),
+        .o_opcode_x86_LOOP_count                                                 (opcode_loop),
+        .o_opcode_x86_LOOPZ_count_while_zero                                     (opcode_loopz),
+        .o_opcode_x86_LOOPNZ_count_while_not_zero                                (opcode_loopnz),
+        .o_opcode_x86_LSL_load_segment_limit                                     (opcode_lsl),
+        .o_opcode_x86_LSS_load_pointer_to_SS                                     (opcode_lss),
+        .o_opcode_x86_LTR_load_task_register                                     (opcode_ltr),
+        .o_opcode_x86_MOV_reg_to_reg_mem                                         (opcode_mov_reg_to_reg_mem),
+        .o_opcode_x86_MOV_reg_mem_to_reg                                         (opcode_mov_reg_mem_to_reg),
+        .o_opcode_x86_MOV_imm_to_reg_mem                                         (opcode_mov_imm_to_reg_mem),
+        .o_opcode_x86_MOV_imm_to_reg                                             (opcode_mov_imm_to_reg),
+        .o_opcode_x86_MOV_mem_to_acc                                             (opcode_mov_mem_to_acc),
+        .o_opcode_x86_MOV_acc_to_mem                                             (opcode_mov_acc_to_mem),
+        .o_opcode_x86_MOV_CR_from_reg                                            (opcode_mov_cr_from_reg),
+        .o_opcode_x86_MOV_reg_from_CR                                            (opcode_mov_reg_from_cr),
+        .o_opcode_x86_MOV_DR_from_reg                                            (opcode_mov_dr_from_reg),
+        .o_opcode_x86_MOV_reg_from_DR                                            (opcode_mov_reg_from_dr),
+        .o_opcode_x86_MOV_TR_from_reg                                            (opcode_mov_tr_from_reg),
+        .o_opcode_x86_MOV_reg_from_TR                                            (opcode_mov_reg_from_tr),
+        .o_opcode_x86_MOV_reg_mem_to_sreg                                        (opcode_mov_reg_mem_to_sreg),
+        .o_opcode_x86_MOV_sreg_to_reg_mem                                        (opcode_mov_sreg_to_reg_mem),
+        .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg        (opcode_movbe_mem_reg),
+        .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem        (opcode_movbe_reg_mem),
+        .o_opcode_x86_MOVS_move_data_from_string_to_string                       (opcode_movs),
+        .o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg                 (opcode_movsx),
+        .o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg                 (opcode_movzx),
+        .o_opcode_x86_MUL_acc_with_reg_mem                                       (opcode_mul),
+        .o_opcode_x86_NEG_two_s_complement_negation                              (opcode_neg),
+        .o_opcode_x86_NOP_no_operation                                           (opcode_nop),
+        .o_opcode_x86_NOP_no_operation_multi_byte                                (opcode_nop_multibyte),
+        .o_opcode_x86_NOT_one_s_complement_negation                              (opcode_not),
+        .o_opcode_x86_OR_reg_to_reg_mem                                          (opcode_or_reg_to_reg_mem),
+        .o_opcode_x86_OR_reg_mem_to_reg                                          (opcode_or_reg_mem_to_reg),
+        .o_opcode_x86_OR_imm_to_reg_mem                                          (opcode_or_imm_to_reg_mem),
+        .o_opcode_x86_OR_imm_to_acc                                              (opcode_or_imm_to_acc),
+        .o_opcode_x86_OUT_port_fixed                                             (opcode_out_fixed),
+        .o_opcode_x86_OUT_port_variable                                          (opcode_out_var),
+        .o_opcode_x86_OUTS_output_string                                         (opcode_outs),
+        .o_opcode_x86_POP_reg_mem                                                (opcode_pop_reg_mem),
+        .o_opcode_x86_POP_reg                                                    (opcode_pop_reg),
+        .o_opcode_x86_POP_sreg_2                                                 (opcode_pop_sreg_2),
+        .o_opcode_x86_POP_sreg_3                                                 (opcode_pop_sreg_3),
+        .o_opcode_x86_POPA_popa_gpr                                              (opcode_popa),
+        .o_opcode_x86_POPF_popf_flags                                            (opcode_popf),
+        .o_opcode_x86_PUSH_reg_mem                                               (opcode_push_reg_mem),
+        .o_opcode_x86_PUSH_reg                                                   (opcode_push_reg),
+        .o_opcode_x86_PUSH_sreg_2                                                (opcode_push_sreg_2),
+        .o_opcode_x86_PUSH_sreg_3                                                (opcode_push_sreg_3),
+        .o_opcode_x86_PUSH_imm                                                   (opcode_push_imm),
+        .o_opcode_x86_PUSH_pusha_gpr                                             (opcode_pusha),
+        .o_opcode_x86_PUSHF_pushf_flags                                          (opcode_pushf),
+        .o_opcode_x86_RCL_reg_mem_by_1                                           (opcode_rcl_1),
+        .o_opcode_x86_RCL_reg_mem_by_CL                                          (opcode_rcl_cl),
+        .o_opcode_x86_RCL_reg_mem_by_imm                                         (opcode_rcl_imm),
+        .o_opcode_x86_RCR_reg_mem_by_1                                           (opcode_rcr_1),
+        .o_opcode_x86_RCR_reg_mem_by_CL                                          (opcode_rcr_cl),
+        .o_opcode_x86_RCR_reg_mem_by_imm                                         (opcode_rcr_imm),
+        .o_opcode_x86_RDMSR_read_from_model_specific_reg                         (opcode_rdmsr),
+        .o_opcode_x86_RDPMC_read_performance_monitoring_counters                 (opcode_rdpmc),
+        .o_opcode_x86_RDTSC_read_time_stamp_counter                              (opcode_rdtsc),
+        .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id             (opcode_rdtscp),
+        .o_opcode_x86_RET_ret_near                                               (opcode_ret_near),
+        .o_opcode_x86_RET_ret_near_imm                                           (opcode_ret_near_imm),
+        .o_opcode_x86_RET_ret_far                                                (opcode_ret_far),
+        .o_opcode_x86_RET_ret_far_imm                                            (opcode_ret_far_imm),
+        .o_opcode_x86_ROL_reg_mem_by_1                                           (opcode_rol_1),
+        .o_opcode_x86_ROL_reg_mem_by_CL                                          (opcode_rol_cl),
+        .o_opcode_x86_ROL_reg_mem_by_imm                                         (opcode_rol_imm),
+        .o_opcode_x86_ROR_reg_mem_by_1                                           (opcode_ror_1),
+        .o_opcode_x86_ROR_reg_mem_by_CL                                          (opcode_ror_cl),
+        .o_opcode_x86_ROR_reg_mem_by_imm                                         (opcode_ror_imm),
+        .o_opcode_x86_RSM_resume_from_system_management_mode                     (opcode_rsm),
+        .o_opcode_x86_SAHF_store_ah_to_flags                                     (opcode_sahf),
+        .o_opcode_x86_SAR_reg_mem_by_1                                           (opcode_sar_1),
+        .o_opcode_x86_SAR_reg_mem_by_CL                                          (opcode_sar_cl),
+        .o_opcode_x86_SAR_reg_mem_by_imm                                         (opcode_sar_imm),
+        .o_opcode_x86_SBB_reg_to_reg_mem                                         (opcode_sbb_reg_to_reg_mem),
+        .o_opcode_x86_SBB_reg_mem_to_reg                                         (opcode_sbb_reg_mem_to_reg),
+        .o_opcode_x86_SBB_imm_to_reg_mem                                         (opcode_sbb_imm_to_reg_mem),
+        .o_opcode_x86_SBB_imm_to_acc                                             (opcode_sbb_imm_to_acc),
+        .o_opcode_x86_SCAS_scan_string                                           (opcode_scas),
+        .o_opcode_x86_SETcc_byte_set_on_condition                                (opcode_setcc),
+        .o_opcode_x86_SGDT_store_global_descriptor_table_register                (opcode_sgdt),
+        .o_opcode_x86_SHL_reg_mem_by_1                                           (opcode_shl_1),
+        .o_opcode_x86_SHL_reg_mem_by_CL                                          (opcode_shl_cl),
+        .o_opcode_x86_SHL_reg_mem_by_imm                                         (opcode_shl_imm),
+        .o_opcode_x86_SHLD_reg_mem_by_imm                                        (opcode_shld_imm),
+        .o_opcode_x86_SHLD_reg_mem_by_CL                                         (opcode_shld_cl),
+        .o_opcode_x86_SHR_reg_mem_by_1                                           (opcode_shr_1),
+        .o_opcode_x86_SHR_reg_mem_by_CL                                          (opcode_shr_cl),
+        .o_opcode_x86_SHR_reg_mem_by_imm                                         (opcode_shr_imm),
+        .o_opcode_x86_SHRD_reg_mem_by_imm                                        (opcode_shrd_imm),
+        .o_opcode_x86_SHRD_reg_mem_by_CL                                         (opcode_shrd_cl),
+        .o_opcode_x86_SIDT_store_interrupt_desciptor_table_register              (opcode_sidt),
+        .o_opcode_x86_SLDT_store_local_desciptor_table_register                  (opcode_sldt),
+        .o_opcode_x86_SMSW_store_machine_status_word                             (opcode_smsw),
+        .o_opcode_x86_STC_carry                                                  (opcode_stc),
+        .o_opcode_x86_STD_dir                                                    (opcode_std),
+        .o_opcode_x86_STI_int_en                                                 (opcode_sti),
+        .o_opcode_x86_STOS_store_string_data                                     (opcode_stos),
+        .o_opcode_x86_STR_store_task_register                                    (opcode_str),
+        .o_opcode_x86_SUB_reg_to_reg_mem                                         (opcode_sub_reg_to_reg_mem),
+        .o_opcode_x86_SUB_reg_mem_to_reg                                         (opcode_sub_reg_mem_to_reg),
+        .o_opcode_x86_SUB_imm_to_reg_mem                                         (opcode_sub_imm_to_reg_mem),
+        .o_opcode_x86_SUB_imm_to_acc                                             (opcode_sub_imm_to_acc),
+        .o_opcode_x86_TEST_reg_mem_and_reg                                       (opcode_test_reg_mem),
+        .o_opcode_x86_TEST_imm_and_reg_mem                                       (opcode_test_imm_reg_mem),
+        .o_opcode_x86_TEST_imm_to_acc                                            (opcode_test_imm_acc),
+        .o_opcode_x86_UD0_undefined_instruction                                  (opcode_ud0),
+        .o_opcode_x86_UD1_undefined_instruction                                  (opcode_ud1),
+        .o_opcode_x86_UD2_undefined_instruction                                  (opcode_ud2),
+        .o_opcode_x86_VERR_verify_a_segment_for_reading                          (opcode_verr),
+        .o_opcode_x86_VERW_verify_a_segment_for_writing                          (opcode_verw),
+        .o_opcode_x86_WAIT_wait                                                  (opcode_wait),
+        .o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache                 (opcode_wbinvd),
+        .o_opcode_x86_WRMSR_write_to_model_specific_register                     (opcode_wrmsr),
+        .o_opcode_x86_XADD_exchange_and_add                                      (opcode_xadd),
+        .o_opcode_x86_XCHG_reg_mem_with_reg                                      (opcode_xchg_reg_mem),
+        .o_opcode_x86_XCHG_reg_with_acc_short                                    (opcode_xchg_acc),
+        .o_opcode_x86_XLAT_table_look_up_translation                             (opcode_xlat),
+        .o_opcode_x86_XOR_reg_to_reg_mem                                         (opcode_xor_reg_to_reg_mem),
+        .o_opcode_x86_XOR_reg_mem_to_reg                                         (opcode_xor_reg_mem_to_reg),
+        .o_opcode_x86_XOR_imm_to_reg_mem                                         (opcode_xor_imm_to_reg_mem),
+        .o_opcode_x86_XOR_imm_to_acc                                             (opcode_xor_imm_to_acc)
     );
     /* verilator lint_on PINMISSING */
 
     // x87 ESC opcodes: fine-grained decode via stage_2_dec_x87_opcode/operand/encode
     stage_2_dec_x87_opcode u_x87_opcode (
-        .i_instruction                              (opcode_instruction_bytes),
-        .o_opcode_x87_FLD_load_real                 (x87_op_FLD_load_real),
-        .o_opcode_x87_FST_store_real                (x87_op_FST_store_real),
-        .o_opcode_x87_FSTP_store_pop_real           (x87_op_FSTP_store_pop_real),
-        .o_opcode_x87_FILD_load_int                 (x87_op_FILD_load_int),
-        .o_opcode_x87_FIST_store_int                (x87_op_FIST_store_int),
-        .o_opcode_x87_FISTP_store_pop_int           (x87_op_FISTP_store_pop_int),
-        .o_opcode_x87_FADD                          (x87_op_FADD),
-        .o_opcode_x87_FMUL                          (x87_op_FMUL),
-        .o_opcode_x87_FCOM                          (x87_op_FCOM),
-        .o_opcode_x87_FCOMP                         (x87_op_FCOMP),
-        .o_opcode_x87_FSUB                          (x87_op_FSUB),
-        .o_opcode_x87_FSUBR                         (x87_op_FSUBR),
-        .o_opcode_x87_FDIV                          (x87_op_FDIV),
-        .o_opcode_x87_FDIVR                         (x87_op_FDIVR),
-        .o_opcode_x87_FLD_STi                       (x87_op_FLD_STi),
-        .o_opcode_x87_FXCH                          (x87_op_FXCH),
-        .o_opcode_x87_FFREE                         (),
-        .o_opcode_x87_FST_STi                       (x87_op_FST_STi),
-        .o_opcode_x87_FINCSTP                       (),
-        .o_opcode_x87_FDECSTP                       (),
-        .o_opcode_x87_FINIT                         (),
-        .o_opcode_x87_FCLEX                         (),
-        .o_opcode_x87_FNSTSW                        ()
+        .i_instruction                    (opcode_instruction_bytes),
+        .o_opcode_x87_FLD_load_real       (x87_op_FLD_load_real),
+        .o_opcode_x87_FST_store_real      (x87_op_FST_store_real),
+        .o_opcode_x87_FSTP_store_pop_real (x87_op_FSTP_store_pop_real),
+        .o_opcode_x87_FILD_load_int       (x87_op_FILD_load_int),
+        .o_opcode_x87_FIST_store_int      (x87_op_FIST_store_int),
+        .o_opcode_x87_FISTP_store_pop_int (x87_op_FISTP_store_pop_int),
+        .o_opcode_x87_FADD                (x87_op_FADD),
+        .o_opcode_x87_FMUL                (x87_op_FMUL),
+        .o_opcode_x87_FCOM                (x87_op_FCOM),
+        .o_opcode_x87_FCOMP               (x87_op_FCOMP),
+        .o_opcode_x87_FSUB                (x87_op_FSUB),
+        .o_opcode_x87_FSUBR               (x87_op_FSUBR),
+        .o_opcode_x87_FDIV                (x87_op_FDIV),
+        .o_opcode_x87_FDIVR               (x87_op_FDIVR),
+        .o_opcode_x87_FLD_STi             (x87_op_FLD_STi),
+        .o_opcode_x87_FXCH                (x87_op_FXCH),
+        .o_opcode_x87_FFREE               (),
+        .o_opcode_x87_FST_STi             (x87_op_FST_STi),
+        .o_opcode_x87_FINCSTP             (),
+        .o_opcode_x87_FDECSTP             (),
+        .o_opcode_x87_FINIT               (),
+        .o_opcode_x87_FCLEX               (),
+        .o_opcode_x87_FNSTSW              ()
     );
 
     stage_2_dec_x87_operand u_x87_operand (
-        .o_op_x87_is_memory                         (x87_op_is_memory),
-        .o_op_x87_is_reg_stack                      (),
-        .o_op_x87_sti                               (x87_sti),
-        .o_op_x87_use_st0                           (),
-        .o_op_x87_use_sti                           (),
-        .o_op_x87_mem_real32                        (),
-        .o_op_x87_mem_real64                        (),
-        .o_op_x87_mem_int16                         (),
-        .o_op_x87_mem_int32                         (),
-        .o_op_x87_mem_int64                         (),
-        .o_op_x87_mem_bcd                           (),
-        .i_opcode_x87_FLD_load_real                 (x87_op_FLD_load_real),
-        .i_opcode_x87_FST_store_real                (x87_op_FST_store_real),
-        .i_opcode_x87_FSTP_store_pop_real           (x87_op_FSTP_store_pop_real),
-        .i_opcode_x87_FILD_load_int                 (x87_op_FILD_load_int),
-        .i_opcode_x87_FIST_store_int                (x87_op_FIST_store_int),
-        .i_opcode_x87_FISTP_store_pop_int           (x87_op_FISTP_store_pop_int),
-        .i_opcode_x87_FADD                          (x87_op_FADD),
-        .i_opcode_x87_FMUL                          (x87_op_FMUL),
-        .i_opcode_x87_FSUB                          (x87_op_FSUB),
-        .i_opcode_x87_FDIV                          (x87_op_FDIV),
-        .i_opcode_x87_FLD_STi                       (x87_op_FLD_STi),
-        .i_opcode_x87_FXCH                          (x87_op_FXCH),
-        .i_instruction                              (opcode_instruction_bytes)
+        .o_op_x87_is_memory               (x87_op_is_memory),
+        .o_op_x87_is_reg_stack            (),
+        .o_op_x87_sti                     (x87_sti),
+        .o_op_x87_use_st0                 (),
+        .o_op_x87_use_sti                 (),
+        .o_op_x87_mem_real32              (),
+        .o_op_x87_mem_real64              (),
+        .o_op_x87_mem_int16               (),
+        .o_op_x87_mem_int32               (),
+        .o_op_x87_mem_int64               (),
+        .o_op_x87_mem_bcd                 (),
+        .i_opcode_x87_FLD_load_real       (x87_op_FLD_load_real),
+        .i_opcode_x87_FST_store_real      (x87_op_FST_store_real),
+        .i_opcode_x87_FSTP_store_pop_real (x87_op_FSTP_store_pop_real),
+        .i_opcode_x87_FILD_load_int       (x87_op_FILD_load_int),
+        .i_opcode_x87_FIST_store_int      (x87_op_FIST_store_int),
+        .i_opcode_x87_FISTP_store_pop_int (x87_op_FISTP_store_pop_int),
+        .i_opcode_x87_FADD                (x87_op_FADD),
+        .i_opcode_x87_FMUL                (x87_op_FMUL),
+        .i_opcode_x87_FSUB                (x87_op_FSUB),
+        .i_opcode_x87_FDIV                (x87_op_FDIV),
+        .i_opcode_x87_FLD_STi             (x87_op_FLD_STi),
+        .i_opcode_x87_FXCH                (x87_op_FXCH),
+        .i_instruction                    (opcode_instruction_bytes)
     );
 
     stage_2_dec_x87_encode u_x87_encode (
-        .o_x87_any                                  (x87_any),
-        .o_x87_exe_subop                            (x87_exe_subop),
-        .o_x87_mem_access                           (x87_mem_access),
-        .o_x87_is_store                             (x87_is_store),
-        .i_opcode_x87_FLD_load_real                 (x87_op_FLD_load_real),
-        .i_opcode_x87_FST_store_real                (x87_op_FST_store_real),
-        .i_opcode_x87_FSTP_store_pop_real           (x87_op_FSTP_store_pop_real),
-        .i_opcode_x87_FILD_load_int                 (x87_op_FILD_load_int),
-        .i_opcode_x87_FIST_store_int                (x87_op_FIST_store_int),
-        .i_opcode_x87_FISTP_store_pop_int           (x87_op_FISTP_store_pop_int),
-        .i_opcode_x87_FADD                          (x87_op_FADD),
-        .i_opcode_x87_FMUL                          (x87_op_FMUL),
-        .i_opcode_x87_FCOM                          (x87_op_FCOM),
-        .i_opcode_x87_FCOMP                         (x87_op_FCOMP),
-        .i_opcode_x87_FSUB                          (x87_op_FSUB),
-        .i_opcode_x87_FSUBR                         (x87_op_FSUBR),
-        .i_opcode_x87_FDIV                          (x87_op_FDIV),
-        .i_opcode_x87_FDIVR                         (x87_op_FDIVR),
-        .i_opcode_x87_FLD_STi                       (x87_op_FLD_STi),
-        .i_opcode_x87_FXCH                          (x87_op_FXCH),
-        .i_opcode_x87_FST_STi                       (x87_op_FST_STi),
-        .i_op_x87_is_memory                         (x87_op_is_memory)
+        .o_x87_any                        (x87_any),
+        .o_x87_exe_subop                  (x87_exe_subop),
+        .o_x87_mem_access                 (x87_mem_access),
+        .o_x87_is_store                   (x87_is_store),
+        .i_opcode_x87_FLD_load_real       (x87_op_FLD_load_real),
+        .i_opcode_x87_FST_store_real      (x87_op_FST_store_real),
+        .i_opcode_x87_FSTP_store_pop_real (x87_op_FSTP_store_pop_real),
+        .i_opcode_x87_FILD_load_int       (x87_op_FILD_load_int),
+        .i_opcode_x87_FIST_store_int      (x87_op_FIST_store_int),
+        .i_opcode_x87_FISTP_store_pop_int (x87_op_FISTP_store_pop_int),
+        .i_opcode_x87_FADD                (x87_op_FADD),
+        .i_opcode_x87_FMUL                (x87_op_FMUL),
+        .i_opcode_x87_FCOM                (x87_op_FCOM),
+        .i_opcode_x87_FCOMP               (x87_op_FCOMP),
+        .i_opcode_x87_FSUB                (x87_op_FSUB),
+        .i_opcode_x87_FSUBR               (x87_op_FSUBR),
+        .i_opcode_x87_FDIV                (x87_op_FDIV),
+        .i_opcode_x87_FDIVR               (x87_op_FDIVR),
+        .i_opcode_x87_FLD_STi             (x87_op_FLD_STi),
+        .i_opcode_x87_FXCH                (x87_op_FXCH),
+        .i_opcode_x87_FST_STi             (x87_op_FST_STi),
+        .i_op_x87_is_memory               (x87_op_is_memory)
     );
 
     assign opcode_x87_esc = x87_any |
-        ((opcode_instruction_bytes[0][7: 4] == 4'hD) &&
-         (opcode_instruction_bytes[0][3: 0] >= 4'h8));
+        ((opcode_instruction_bytes[0][ 7: 4] == 4'hD) &&
+         (opcode_instruction_bytes[0][ 3: 0] >= 4'h8));
 
     stage_2_dec_mmx_opcode u_mmx_opcode (
-        .i_instruction                              (opcode_instruction_bytes),
-        .o_opcode_mmx_any                           (opcode_mmx_any),
-        .o_opcode_mmx_EMMS_empty_MMX_state          (opcode_mmx_emms),
-        .o_opcode_mmx_MOVQ_move_64_bit              (),
-        .o_opcode_mmx_MOVD_move_32_bit              (),
-        .o_opcode_mmx_PADDB_add_packed_8_bit        (),
-        .o_opcode_mmx_PADDW_add_packed_16_bit       (),
-        .o_opcode_mmx_PADDD_add_packed_32_bit       (),
-        .o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation (),
-        .o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation (),
-        .o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation (),
-        .o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation (),
-        .o_opcode_mmx_PSUBB_subtract_packed_8_bit    (),
-        .o_opcode_mmx_PSUBW_subtract_packed_16_bit   (),
-        .o_opcode_mmx_PSUBD_subtract_packed_32_bit   (),
-        .o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation (),
-        .o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation (),
-        .o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation (),
+        .i_instruction                                                   (opcode_instruction_bytes),
+        .o_opcode_mmx_any                                                (opcode_mmx_any),
+        .o_opcode_mmx_EMMS_empty_MMX_state                               (opcode_mmx_emms),
+        .o_opcode_mmx_MOVQ_move_64_bit                                   (),
+        .o_opcode_mmx_MOVD_move_32_bit                                   (),
+        .o_opcode_mmx_PADDB_add_packed_8_bit                             (),
+        .o_opcode_mmx_PADDW_add_packed_16_bit                            (),
+        .o_opcode_mmx_PADDD_add_packed_32_bit                            (),
+        .o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation          (),
+        .o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation         (),
+        .o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation       (),
+        .o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation      (),
+        .o_opcode_mmx_PSUBB_subtract_packed_8_bit                        (),
+        .o_opcode_mmx_PSUBW_subtract_packed_16_bit                       (),
+        .o_opcode_mmx_PSUBD_subtract_packed_32_bit                       (),
+        .o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation     (),
+        .o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation    (),
+        .o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation  (),
         .o_opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation (),
-        .o_opcode_mmx_PMULLW_multiply_packed_16_bit_low (),
-        .o_opcode_mmx_PMULHW_multiply_packed_16_bit_high (),
-        .o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit (),
-        .o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal (),
-        .o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal (),
-        .o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal (),
-        .o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater (),
-        .o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater (),
-        .o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater (),
-        .o_opcode_mmx_PAND_bitwise_and              (),
-        .o_opcode_mmx_PANDN_bitwise_and_not         (),
-        .o_opcode_mmx_POR_bitwise_or                (),
-        .o_opcode_mmx_PXOR_bitwise_xor              (),
-        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit (),
-        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit (),
-        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit (),
-        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm (),
-        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm (),
-        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm (),
-        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit (),
-        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit (),
-        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit (),
-        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm (),
-        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm (),
-        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm (),
-        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit (),
-        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit (),
-        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm (),
-        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm (),
-        .o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8 (),
-        .o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16 (),
-        .o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8 (),
-        .o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16 (),
-        .o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32 (),
-        .o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64 (),
-        .o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16 (),
-        .o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32 (),
-        .o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64 ()
+        .o_opcode_mmx_PMULLW_multiply_packed_16_bit_low                  (),
+        .o_opcode_mmx_PMULHW_multiply_packed_16_bit_high                 (),
+        .o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit             (),
+        .o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal                 (),
+        .o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal                (),
+        .o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal                (),
+        .o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater               (),
+        .o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater              (),
+        .o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater              (),
+        .o_opcode_mmx_PAND_bitwise_and                                   (),
+        .o_opcode_mmx_PANDN_bitwise_and_not                              (),
+        .o_opcode_mmx_POR_bitwise_or                                     (),
+        .o_opcode_mmx_PXOR_bitwise_xor                                   (),
+        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit             (),
+        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit             (),
+        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit             (),
+        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm         (),
+        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm         (),
+        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm         (),
+        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit            (),
+        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit            (),
+        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit            (),
+        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm        (),
+        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm        (),
+        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm        (),
+        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit         (),
+        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit         (),
+        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm     (),
+        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm     (),
+        .o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8              (),
+        .o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16             (),
+        .o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8            (),
+        .o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16               (),
+        .o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32              (),
+        .o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64              (),
+        .o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16                (),
+        .o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32               (),
+        .o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64               ()
     );
 
     stage_2_dec_sse_opcode u_sse_opcode (
-        .i_instruction      (opcode_instruction_bytes),
-        .o_opcode_sse_any   (opcode_sse_any),
-        .o_opcode_sse_ADDSS (),
-        .o_opcode_sse_MULSS (),
-        .o_opcode_sse_MOVSS (),
+        .i_instruction       (opcode_instruction_bytes),
+        .o_opcode_sse_any    (opcode_sse_any),
+        .o_opcode_sse_ADDSS  (),
+        .o_opcode_sse_MULSS  (),
+        .o_opcode_sse_MOVSS  (),
         .o_opcode_sse_MOVAPS ()
     );
 
@@ -1524,271 +1532,272 @@ module stage_2_dec (
     stage_2_dec_x86_operand u_operand (
         .i_instruction_bytes         (operand_instruction_bytes),
         // CS.D (and real-mode default 16): drives ModR/M 16/32 and operand size.
-        .i_default_op_size           ({2'b0, i_default_size_32}),
-        .i_opsz_override             (stage2_group_3_operand_size_r),
-        .i_adsz_override             (stage2_group_4_address_size_r),
-        .o_tttn                      (operand_tttn),
-        .o_gpr_reg_index_valid       (operand_field_gpr_valid),
-        .o_gpr_reg_index             (operand_field_gpr_index),
-        .o_seg_reg_index_valid       (),
-        .o_seg_reg_index             (operand_target_sreg_index),
-        .o_w_valid                   (),
-        .o_w                         (),
-        .o_s_valid                   (),
-        .o_s                         (),
-        .o_eee                       (operand_eee),
-        .o_modrm_present             (operand_modrm_present),
-        .o_mod                       (operand_mod),
-        .o_rm                        (operand_rm),
-        .o_imm_size_full             (),
-        .o_imm_size_16b             (),
-        .o_imm_size_8b              (),
-        .o_imm_present              (),
-        .o_disp_size_full            (),
-        .o_disp_size_8b             (),
-        .o_disp_present             (),
-        .o_opcode_byte_1            (operand_opcode_byte_1),
-        .o_opcode_byte_2            (operand_opcode_byte_2),
-        .o_opcode_byte_3            (operand_opcode_byte_3),
-        .o_seg_reg_index_addr        (operand_seg_reg_index_addr),
-        .o_base_reg_valid            (operand_base_reg_valid),
-        .o_base_reg_index           (operand_base_reg_index),
-        .o_index_reg_valid           (operand_index_reg_valid),
-        .o_index_reg_index          (operand_index_reg_index),
-        .o_gpr_reg_valid            (),
-        .o_gpr_reg_index_addr        (),
-        .o_gpr_reg_bit_width        (operand_gpr_bit_width),
-        .o_disp_present_addr        (),
-        .o_disp_size_8b_addr        (),
-        .o_disp_size_16b            (),
-        .o_disp_size_32b            (),
-        .o_sib_present              (),
-        .o_scale                     (operand_scale),
-        .o_index_reg_valid_sib      (),
-        .o_index_reg_index_sib      (),
-        .o_base_reg_valid_sib       (),
-        .o_base_reg_index_sib       (),
-        .o_disp_size_1b_sib         (),
-        .o_disp_size_4b_sib         (),
-        .o_ea_undefined             (),
-        .o_disp_value                (operand_disp_value),
-        .o_imm_value                 (operand_imm_value),
-        .o_consume_byte_count       (operand_consume_byte_count),
-        .o_decode_error             (operand_decode_error),
-        .i_opcode_x86_AAA_ASCII_adjust_after_add       (opcode_aaa),
-        .i_opcode_x86_AAD_ASCII_AX_before_div         (opcode_aad),
-        .i_opcode_x86_AAM_ASCII_AX_after_mul          (opcode_aam),
-        .i_opcode_x86_AAS_ASCII_adjust_after_sub      (opcode_aas),
-        .i_opcode_x86_ADC_reg_to_reg_mem              (opcode_adc_reg_to_reg_mem),
-        .i_opcode_x86_ADC_reg_mem_to_reg              (opcode_adc_reg_mem_to_reg),
-        .i_opcode_x86_ADC_imm_to_reg_mem              (opcode_adc_imm_to_reg_mem),
-        .i_opcode_x86_ADC_imm_to_acc                  (opcode_adc_imm_to_acc),
-        .i_opcode_x86_ADD_reg_to_reg_mem              (opcode_add_reg_to_reg_mem),
-        .i_opcode_x86_ADD_reg_mem_to_reg              (opcode_add_reg_mem_to_reg),
-        .i_opcode_x86_ADD_imm_to_reg_mem              (opcode_add_imm_to_reg_mem),
-        .i_opcode_x86_ADD_imm_to_acc                  (opcode_add_imm_to_acc),
-        .i_opcode_x86_AND_reg_to_reg_mem              (opcode_and_reg_to_reg_mem),
-        .i_opcode_x86_AND_reg_mem_to_reg              (opcode_and_reg_mem_to_reg),
-        .i_opcode_x86_AND_imm_to_reg_mem              (opcode_and_imm_to_reg_mem),
-        .i_opcode_x86_AND_imm_to_acc                  (opcode_and_imm_to_acc),
-        .i_opcode_x86_ARPL_adjust_RPL_field_of_selector (opcode_arpl),
-        .i_opcode_x86_BOUND_check_array_against_bounds (opcode_bound),
-        .i_opcode_x86_BSF_bit_scan_forward            (opcode_bsf),
-        .i_opcode_x86_BSR_bit_scan_reverse            (opcode_bsr),
-        .i_opcode_x86_BSWAP_byte_swap                 (opcode_bswap),
-        .i_opcode_x86_BT_reg_mem_with_imm             (opcode_bt_imm),
-        .i_opcode_x86_BT_reg_mem_with_reg             (opcode_bt_reg),
-        .i_opcode_x86_BTC_reg_mem_with_imm            (opcode_btc_imm),
-        .i_opcode_x86_BTC_reg_mem_with_reg            (opcode_btc_reg),
-        .i_opcode_x86_BTR_reg_mem_with_imm            (opcode_btr_imm),
-        .i_opcode_x86_BTR_reg_mem_with_reg            (opcode_btr_reg),
-        .i_opcode_x86_BTS_reg_mem_with_imm            (opcode_bts_imm),
-        .i_opcode_x86_BTS_reg_mem_with_reg            (opcode_bts_reg),
-        .i_opcode_x86_CALL_in_same_segment_direct     (opcode_call_near_direct),
-        .i_opcode_x86_CALL_in_same_segment_indirect    (opcode_call_near_indirect),
-        .i_opcode_x86_CALL_in_other_segment_direct     (opcode_call_far_direct),
-        .i_opcode_x86_CALL_in_other_segment_indirect    (opcode_call_far_indirect),
-        .i_opcode_x86_CBW_convert_byte_to_word         (opcode_cbw),
-        .i_opcode_x86_CDQ_convert_double_word_to_quad_word (opcode_cdq),
-        .i_opcode_x86_CLC_carry             (opcode_clc),
-        .i_opcode_x86_CLD_dir         (opcode_cld),
-        .i_opcode_x86_CLI_int_en  (opcode_cli),
-        .i_opcode_x86_CLTS_clear_task_switched_flag     (opcode_clts),
-        .i_opcode_x86_CMC_carry         (opcode_cmc),
-        .i_opcode_x86_CMP_mem_with_reg                  (opcode_cmp_mem_reg),
-        .i_opcode_x86_CMP_reg_with_mem                  (opcode_cmp_reg_mem),
-        .i_opcode_x86_CMP_imm_with_reg_mem             (opcode_cmp_imm_reg_mem),
-        .i_opcode_x86_CMP_imm_with_acc                  (opcode_cmp_imm_acc),
-        .i_opcode_x86_CMPS_compare_string_operands      (opcode_cmps),
-        .i_opcode_x86_CMPXCHG_compare_and_exchange      (opcode_cmpxchg),
-        .i_opcode_x86_CPUID_CPU_identification          (opcode_cpuid),
-        .i_opcode_x86_CWD_convert_word_to_double        (opcode_cwd),
-        .i_opcode_x86_CWDE_convert_word_to_double        (opcode_cwde),
-        .i_opcode_x86_DAA_decimal_adjust_AL_after_add   (opcode_daa),
-        .i_opcode_x86_DAS_decimal_adjust_AL_after_sub   (opcode_das),
-        .i_opcode_x86_DEC_reg_mem                       (opcode_dec_reg_mem),
-        .i_opcode_x86_DEC_reg                           (opcode_dec_reg),
-        .i_opcode_x86_DIV_acc_by_reg_mem                (opcode_div),
-        .i_opcode_x86_ENTER_enter_procedure             (opcode_enter),
-        .i_opcode_x86_HLT_halt                          (opcode_hlt),
-        .i_opcode_x86_IDIV_acc_by_reg_mem               (opcode_idiv),
-        .i_opcode_x86_IMUL_acc_with_reg_mem             (opcode_imul_acc),
-        .i_opcode_x86_IMUL_reg_with_reg_mem             (opcode_imul_reg),
-        .i_opcode_x86_IMUL_reg_mem_with_imm_to_reg      (opcode_imul_imm),
-        .i_opcode_x86_IN_port_fixed                     (opcode_in_fixed),
-        .i_opcode_x86_IN_port_variable                  (opcode_in_var),
-        .i_opcode_x86_INC_reg_mem                       (opcode_inc_reg_mem),
-        .i_opcode_x86_INC_reg                           (opcode_inc_reg),
-        .i_opcode_x86_INS_input_from_DX_port            (opcode_ins),
-        .i_opcode_x86_INT_interrupt_type_n              (opcode_int_n),
-        .i_opcode_x86_INT_interrupt_type_3              (opcode_int_3),
-        .i_opcode_x86_INT_interrupt_type_4              (opcode_int_4),
-        .i_opcode_x86_INVD_invalidate_cache              (opcode_invd),
-        .i_opcode_x86_INVLPG_invalidate_TLB_entry         (opcode_invlpg),
+        .i_default_op_size                                                       ({2'b0, i_default_size_32}),
+        .i_opsz_override                                                         (stage2_group_3_operand_size_r),
+        .i_adsz_override                                                         (stage2_group_4_address_size_r),
+        .o_tttn                                                                  (operand_tttn),
+        .o_gpr_reg_index_valid                                                   (operand_field_gpr_valid),
+        .o_gpr_reg_index                                                         (operand_field_gpr_index),
+        .o_seg_reg_index_valid                                                   (),
+        .o_seg_reg_index                                                         (operand_target_sreg_index),
+        .o_w_valid                                                               (),
+        .o_w                                                                     (),
+        .o_s_valid                                                               (),
+        .o_s                                                                     (),
+        .o_eee                                                                   (operand_eee),
+        .o_modrm_present                                                         (operand_modrm_present),
+        .o_mod                                                                   (operand_mod),
+        .o_rm                                                                    (operand_rm),
+        .o_imm_size_full                                                         (),
+        .o_imm_size_16b                                                          (),
+        .o_imm_size_8b                                                           (),
+        .o_imm_present                                                           (),
+        .o_disp_size_full                                                        (),
+        .o_disp_size_8b                                                          (),
+        .o_disp_present                                                          (),
+        .o_opcode_byte_1                                                         (operand_opcode_byte_1),
+        .o_opcode_byte_2                                                         (operand_opcode_byte_2),
+        .o_opcode_byte_3                                                         (operand_opcode_byte_3),
+        .o_seg_reg_index_addr                                                    (operand_seg_reg_index_addr),
+        .o_base_reg_valid                                                        (operand_base_reg_valid),
+        .o_base_reg_index                                                        (operand_base_reg_index),
+        .o_index_reg_valid                                                       (operand_index_reg_valid),
+        .o_index_reg_index                                                       (operand_index_reg_index),
+        .o_gpr_reg_valid                                                         (),
+        .o_gpr_reg_index_addr                                                    (),
+        .o_gpr_reg_bit_width                                                     (operand_gpr_bit_width),
+        .o_disp_present_addr                                                     (),
+        .o_disp_size_8b_addr                                                     (),
+        .o_disp_size_16b                                                         (),
+        .o_disp_size_32b                                                         (),
+        .o_sib_present                                                           (),
+        .o_scale                                                                 (operand_scale),
+        .o_index_reg_valid_sib                                                   (),
+        .o_index_reg_index_sib                                                   (),
+        .o_base_reg_valid_sib                                                    (),
+        .o_base_reg_index_sib                                                    (),
+        .o_disp_size_1b_sib                                                      (),
+        .o_disp_size_4b_sib                                                      (),
+        .o_ea_undefined                                                          (),
+        .o_disp_value                                                            (operand_disp_value),
+        .o_imm_value                                                             (operand_imm_value),
+        .o_consume_byte_count                                                    (operand_consume_byte_count),
+        .o_decode_error                                                          (operand_decode_error),
+        .i_opcode_x86_AAA_ASCII_adjust_after_add                                 (opcode_aaa),
+        .i_opcode_x86_AAD_ASCII_AX_before_div                                    (opcode_aad),
+        .i_opcode_x86_AAM_ASCII_AX_after_mul                                     (opcode_aam),
+        .i_opcode_x86_AAS_ASCII_adjust_after_sub                                 (opcode_aas),
+        .i_opcode_x86_ADC_reg_to_reg_mem                                         (opcode_adc_reg_to_reg_mem),
+        .i_opcode_x86_ADC_reg_mem_to_reg                                         (opcode_adc_reg_mem_to_reg),
+        .i_opcode_x86_ADC_imm_to_reg_mem                                         (opcode_adc_imm_to_reg_mem),
+        .i_opcode_x86_ADC_imm_to_acc                                             (opcode_adc_imm_to_acc),
+        .i_opcode_x86_ADD_reg_to_reg_mem                                         (opcode_add_reg_to_reg_mem),
+        .i_opcode_x86_ADD_reg_mem_to_reg                                         (opcode_add_reg_mem_to_reg),
+        .i_opcode_x86_ADD_imm_to_reg_mem                                         (opcode_add_imm_to_reg_mem),
+        .i_opcode_x86_ADD_imm_to_acc                                             (opcode_add_imm_to_acc),
+        .i_opcode_x86_AND_reg_to_reg_mem                                         (opcode_and_reg_to_reg_mem),
+        .i_opcode_x86_AND_reg_mem_to_reg                                         (opcode_and_reg_mem_to_reg),
+        .i_opcode_x86_AND_imm_to_reg_mem                                         (opcode_and_imm_to_reg_mem),
+        .i_opcode_x86_AND_imm_to_acc                                             (opcode_and_imm_to_acc),
+        .i_opcode_x86_ARPL_adjust_RPL_field_of_selector                          (opcode_arpl),
+        .i_opcode_x86_BOUND_check_array_against_bounds                           (opcode_bound),
+        .i_opcode_x86_BSF_bit_scan_forward                                       (opcode_bsf),
+        .i_opcode_x86_BSR_bit_scan_reverse                                       (opcode_bsr),
+        .i_opcode_x86_BSWAP_byte_swap                                            (opcode_bswap),
+        .i_opcode_x86_BT_reg_mem_with_imm                                        (opcode_bt_imm),
+        .i_opcode_x86_BT_reg_mem_with_reg                                        (opcode_bt_reg),
+        .i_opcode_x86_BTC_reg_mem_with_imm                                       (opcode_btc_imm),
+        .i_opcode_x86_BTC_reg_mem_with_reg                                       (opcode_btc_reg),
+        .i_opcode_x86_BTR_reg_mem_with_imm                                       (opcode_btr_imm),
+        .i_opcode_x86_BTR_reg_mem_with_reg                                       (opcode_btr_reg),
+        .i_opcode_x86_BTS_reg_mem_with_imm                                       (opcode_bts_imm),
+        .i_opcode_x86_BTS_reg_mem_with_reg                                       (opcode_bts_reg),
+        .i_opcode_x86_CALL_in_same_segment_direct                                (opcode_call_near_direct),
+        .i_opcode_x86_CALL_in_same_segment_indirect                              (opcode_call_near_indirect),
+        .i_opcode_x86_CALL_in_other_segment_direct                               (opcode_call_far_direct),
+        .i_opcode_x86_CALL_in_other_segment_indirect                             (opcode_call_far_indirect),
+        .i_opcode_x86_CBW_convert_byte_to_word                                   (opcode_cbw),
+        .i_opcode_x86_CDQ_convert_double_word_to_quad_word                       (opcode_cdq),
+        .i_opcode_x86_CLC_carry                                                  (opcode_clc),
+        .i_opcode_x86_CLD_dir                                                    (opcode_cld),
+        .i_opcode_x86_CLI_int_en                                                 (opcode_cli),
+        .i_opcode_x86_CLTS_clear_task_switched_flag                              (opcode_clts),
+        .i_opcode_x86_CMC_carry                                                  (opcode_cmc),
+        .i_opcode_x86_CMP_mem_with_reg                                           (opcode_cmp_mem_reg),
+        .i_opcode_x86_CMP_reg_with_mem                                           (opcode_cmp_reg_mem),
+        .i_opcode_x86_CMP_imm_with_reg_mem                                       (opcode_cmp_imm_reg_mem),
+        .i_opcode_x86_CMP_imm_with_acc                                           (opcode_cmp_imm_acc),
+        .i_opcode_x86_CMPS_compare_string_operands                               (opcode_cmps),
+        .i_opcode_x86_CMPXCHG_compare_and_exchange                               (opcode_cmpxchg),
+        .i_opcode_x86_CPUID_CPU_identification                                   (opcode_cpuid),
+        .i_opcode_x86_CWD_convert_word_to_double                                 (opcode_cwd),
+        .i_opcode_x86_CWDE_convert_word_to_double                                (opcode_cwde),
+        .i_opcode_x86_DAA_decimal_adjust_AL_after_add                            (opcode_daa),
+        .i_opcode_x86_DAS_decimal_adjust_AL_after_sub                            (opcode_das),
+        .i_opcode_x86_DEC_reg_mem                                                (opcode_dec_reg_mem),
+        .i_opcode_x86_DEC_reg                                                    (opcode_dec_reg),
+        .i_opcode_x86_DIV_acc_by_reg_mem                                         (opcode_div),
+        .i_opcode_x86_ENTER_enter_procedure                                      (opcode_enter),
+        .i_opcode_x86_HLT_halt                                                   (opcode_hlt),
+        .i_opcode_x86_IDIV_acc_by_reg_mem                                        (opcode_idiv),
+        .i_opcode_x86_IMUL_acc_with_reg_mem                                      (opcode_imul_acc),
+        .i_opcode_x86_IMUL_reg_with_reg_mem                                      (opcode_imul_reg),
+        .i_opcode_x86_IMUL_reg_mem_with_imm_to_reg                               (opcode_imul_imm),
+        .i_opcode_x86_IN_port_fixed                                              (opcode_in_fixed),
+        .i_opcode_x86_IN_port_variable                                           (opcode_in_var),
+        .i_opcode_x86_INC_reg_mem                                                (opcode_inc_reg_mem),
+        .i_opcode_x86_INC_reg                                                    (opcode_inc_reg),
+        .i_opcode_x86_INS_input_from_DX_port                                     (opcode_ins),
+        .i_opcode_x86_INT_interrupt_type_n                                       (opcode_int_n),
+        .i_opcode_x86_INT_interrupt_type_3                                       (opcode_int_3),
+        .i_opcode_x86_INT_interrupt_type_4                                       (opcode_int_4),
+        .i_opcode_x86_INVD_invalidate_cache                                      (opcode_invd),
+        .i_opcode_x86_INVLPG_invalidate_TLB_entry                                (opcode_invlpg),
         .i_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size (opcode_invpcid),
-        .i_opcode_x86_IRET_interrupt_return             (opcode_iret),
-        .i_opcode_x86_Jcc_jump_if_cond_is_met_8_bit_disp (opcode_jcc_short),
-        .i_opcode_x86_Jcc_jump_if_cond_is_met_full_disp (opcode_jcc_near),
-        .i_opcode_x86_JCXZ_jump_on_CX_zero               (opcode_jcxz),
-        .i_opcode_x86_JMP_to_same_segment_short          (opcode_jmp_short),
-        .i_opcode_x86_JMP_to_same_segment_direct         (opcode_jmp_near_direct),
-        .i_opcode_x86_JMP_to_same_segment_indirect        (opcode_jmp_near_indirect),
-        .i_opcode_x86_JMP_to_other_segment_direct        (opcode_jmp_far_direct),
-        .i_opcode_x86_JMP_to_other_segment_indirect       (opcode_jmp_far_indirect),
-        .i_opcode_x86_LAHF_load_flags_to_ah             (opcode_lahf),
-        .i_opcode_x86_LAR_load_access_rights_byte        (opcode_lar),
-        .i_opcode_x86_LDS_load_pointer_to_DS              (opcode_lds),
-        .i_opcode_x86_LEA_load_effective_adddress_to_reg (opcode_lea),
-        .i_opcode_x86_LEAVE_high_level_procedure_exit    (opcode_leave),
-        .i_opcode_x86_LES_load_pointer_to_ES              (opcode_les),
-        .i_opcode_x86_LFS_load_pointer_to_FS              (opcode_lfs),
-        .i_opcode_x86_LGDT_load_global_desciptor_table_reg (opcode_lgdt),
-        .i_opcode_x86_LGS_load_pointer_to_GS              (opcode_lgs),
-        .i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg (opcode_lidt),
-        .i_opcode_x86_LLDT_load_local_desciptor_table_reg (opcode_lldt),
-        .i_opcode_x86_LMSW_load_status_word              (opcode_lmsw),
-        .i_opcode_x86_LODS_load_string_operand           (opcode_lods),
-        .i_opcode_x86_LOOP_count                         (opcode_loop),
-        .i_opcode_x86_LOOPZ_count_while_zero              (opcode_loopz),
-        .i_opcode_x86_LOOPNZ_count_while_not_zero         (opcode_loopnz),
-        .i_opcode_x86_LSL_load_segment_limit             (opcode_lsl),
-        .i_opcode_x86_LSS_load_pointer_to_SS              (opcode_lss),
-        .i_opcode_x86_LTR_load_task_register             (opcode_ltr),
-        .i_opcode_x86_MOV_reg_to_reg_mem                  (opcode_mov_reg_to_reg_mem),
-        .i_opcode_x86_MOV_reg_mem_to_reg                  (opcode_mov_reg_mem_to_reg),
-        .i_opcode_x86_MOV_imm_to_reg_mem                  (opcode_mov_imm_to_reg_mem),
-        .i_opcode_x86_MOV_imm_to_reg                      (opcode_mov_imm_to_reg),
-        .i_opcode_x86_MOV_mem_to_acc                      (opcode_mov_mem_to_acc),
-        .i_opcode_x86_MOV_acc_to_mem                      (opcode_mov_acc_to_mem),
-        .i_opcode_x86_MOV_CR_from_reg                     (opcode_mov_cr_from_reg),
-        .i_opcode_x86_MOV_reg_from_CR                     (opcode_mov_reg_from_cr),
-        .i_opcode_x86_MOV_DR_from_reg                     (opcode_mov_dr_from_reg),
-        .i_opcode_x86_MOV_reg_from_DR                     (opcode_mov_reg_from_dr),
-        .i_opcode_x86_MOV_TR_from_reg                     (opcode_mov_tr_from_reg),
-        .i_opcode_x86_MOV_reg_from_TR                     (opcode_mov_reg_from_tr),
-        .i_opcode_x86_MOV_reg_mem_to_sreg                 (opcode_mov_reg_mem_to_sreg),
-        .i_opcode_x86_MOV_sreg_to_reg_mem                 (opcode_mov_sreg_to_reg_mem),
-        .i_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg (opcode_movbe_mem_reg),
-        .i_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem (opcode_movbe_reg_mem),
-        .i_opcode_x86_MOVS_move_data_from_string_to_string (opcode_movs),
-        .i_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg (opcode_movsx),
-        .i_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg (opcode_movzx),
-        .i_opcode_x86_MUL_acc_with_reg_mem                (opcode_mul),
-        .i_opcode_x86_NEG_two_s_complement_negation        (opcode_neg),
-        .i_opcode_x86_NOP_no_operation                    (opcode_nop),
-        .i_opcode_x86_NOP_no_operation_multi_byte         (opcode_nop_multibyte),
-        .i_opcode_x86_NOT_one_s_complement_negation        (opcode_not),
-        .i_opcode_x86_OR_reg_to_reg_mem                   (opcode_or_reg_to_reg_mem),
-        .i_opcode_x86_OR_reg_mem_to_reg                   (opcode_or_reg_mem_to_reg),
-        .i_opcode_x86_OR_imm_to_reg_mem                   (opcode_or_imm_to_reg_mem),
-        .i_opcode_x86_OR_imm_to_acc                       (opcode_or_imm_to_acc),
-        .i_opcode_x86_OUT_port_fixed                      (opcode_out_fixed),
-        .i_opcode_x86_OUT_port_variable                   (opcode_out_var),
-        .i_opcode_x86_POP_reg_mem                         (opcode_pop_reg_mem),
-        .i_opcode_x86_POP_reg                             (opcode_pop_reg),
-        .i_opcode_x86_POP_sreg_2                          (opcode_pop_sreg_2),
-        .i_opcode_x86_POP_sreg_3                          (opcode_pop_sreg_3),
-        .i_opcode_x86_POPA_popa_gpr               (opcode_popa),
-        .i_opcode_x86_POPF_popf_flags                       (opcode_popf),
-        .i_opcode_x86_PUSH_reg_mem                        (opcode_push_reg_mem),
-        .i_opcode_x86_PUSH_reg                            (opcode_push_reg),
-        .i_opcode_x86_PUSH_sreg_2                         (opcode_push_sreg_2),
-        .i_opcode_x86_PUSH_sreg_3                         (opcode_push_sreg_3),
-        .i_opcode_x86_PUSH_imm                            (opcode_push_imm),
-        .i_opcode_x86_PUSH_pusha_gpr             (opcode_pusha),
-        .i_opcode_x86_PUSHF_pushf_flags                    (opcode_pushf),
-        .i_opcode_x86_RCL_reg_mem_by_1                     (opcode_rcl_1),
-        .i_opcode_x86_RCL_reg_mem_by_CL                    (opcode_rcl_cl),
-        .i_opcode_x86_RCL_reg_mem_by_imm                   (opcode_rcl_imm),
-        .i_opcode_x86_RCR_reg_mem_by_1                     (opcode_rcr_1),
-        .i_opcode_x86_RCR_reg_mem_by_CL                    (opcode_rcr_cl),
-        .i_opcode_x86_RCR_reg_mem_by_imm                   (opcode_rcr_imm),
-        .i_opcode_x86_RDMSR_read_from_model_specific_reg    (opcode_rdmsr),
-        .i_opcode_x86_RDPMC_read_performance_monitoring_counters (opcode_rdpmc),
-        .i_opcode_x86_RDTSC_read_time_stamp_counter        (opcode_rdtsc),
-        .i_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id (opcode_rdtscp),
-        .i_opcode_x86_RET_ret_near                         (opcode_ret_near),
-        .i_opcode_x86_RET_ret_near_imm                     (opcode_ret_near_imm),
-        .i_opcode_x86_RET_ret_far                          (opcode_ret_far),
-        .i_opcode_x86_RET_ret_far_imm                      (opcode_ret_far_imm),
-        .i_opcode_x86_ROL_reg_mem_by_1                     (opcode_rol_1),
-        .i_opcode_x86_ROL_reg_mem_by_CL                    (opcode_rol_cl),
-        .i_opcode_x86_ROL_reg_mem_by_imm                   (opcode_rol_imm),
-        .i_opcode_x86_ROR_reg_mem_by_1                     (opcode_ror_1),
-        .i_opcode_x86_ROR_reg_mem_by_CL                    (opcode_ror_cl),
-        .i_opcode_x86_ROR_reg_mem_by_imm                   (opcode_ror_imm),
-        .i_opcode_x86_RSM_resume_from_system_management_mode (opcode_rsm),
-        .i_opcode_x86_SAHF_store_ah_to_flags               (opcode_sahf),
-        .i_opcode_x86_SAR_reg_mem_by_1                       (opcode_sar_1),
-        .i_opcode_x86_SAR_reg_mem_by_CL                      (opcode_sar_cl),
-        .i_opcode_x86_SAR_reg_mem_by_imm                     (opcode_sar_imm),
-        .i_opcode_x86_SBB_reg_to_reg_mem                   (opcode_sbb_reg_to_reg_mem),
-        .i_opcode_x86_SBB_reg_mem_to_reg                   (opcode_sbb_reg_mem_to_reg),
-        .i_opcode_x86_SBB_imm_to_reg_mem                   (opcode_sbb_imm_to_reg_mem),
-        .i_opcode_x86_SBB_imm_to_acc                       (opcode_sbb_imm_to_acc),
-        .i_opcode_x86_SCAS_scan_string                     (opcode_scas),
-        .i_opcode_x86_SETcc_byte_set_on_condition          (opcode_setcc),
-        .i_opcode_x86_SLDT_store_local_desciptor_table_register_register (opcode_sldt),
-        .i_opcode_x86_SHL_reg_mem_by_1                     (opcode_shl_1),
-        .i_opcode_x86_SHL_reg_mem_by_CL                    (opcode_shl_cl),
-        .i_opcode_x86_SHL_reg_mem_by_imm                   (opcode_shl_imm),
-        .i_opcode_x86_SHLD_reg_mem_by_imm                  (opcode_shld_imm),
-        .i_opcode_x86_SHLD_reg_mem_by_CL                   (opcode_shld_cl),
-        .i_opcode_x86_SHR_reg_mem_by_1                     (opcode_shr_1),
-        .i_opcode_x86_SHR_reg_mem_by_CL                    (opcode_shr_cl),
-        .i_opcode_x86_SHR_reg_mem_by_imm                   (opcode_shr_imm),
-        .i_opcode_x86_SHRD_reg_mem_by_imm                  (opcode_shrd_imm),
-        .i_opcode_x86_SHRD_reg_mem_by_CL                   (opcode_shrd_cl),
-        .i_opcode_x86_SIDT_store_interrupt_desciptor_table_register (opcode_sidt),
-        .i_opcode_x86_SLDT_store_local_desciptor_table_register (opcode_sldt),
-        .i_opcode_x86_SMSW_store_machine_status_word       (opcode_smsw),
-        .i_opcode_x86_STC_set_carry_flag                   (opcode_stc),
-        .i_opcode_x86_STD_set_direction_flag               (opcode_std),
-        .i_opcode_x86_STI_set_interrupt_enable_flag        (opcode_sti),
-        .i_opcode_x86_STOS_store_string_data               (opcode_stos),
-        .i_opcode_x86_STR_store_task_register              (opcode_str),
-        .i_opcode_x86_SUB_reg_to_reg_mem                   (opcode_sub_reg_to_reg_mem),
-        .i_opcode_x86_SUB_reg_mem_to_reg                   (opcode_sub_reg_mem_to_reg),
-        .i_opcode_x86_SUB_imm_to_reg_mem                   (opcode_sub_imm_to_reg_mem),
-        .i_opcode_x86_SUB_imm_to_acc                       (opcode_sub_imm_to_acc),
-        .i_opcode_x86_TEST_reg_mem_and_reg                 (opcode_test_reg_mem),
-        .i_opcode_x86_TEST_imm_and_reg_mem                 (opcode_test_imm_reg_mem),
-        .i_opcode_x86_TEST_imm_and_acc                     (opcode_test_imm_acc),
-        .i_opcode_x86_UD0_undefined_instruction            (opcode_ud0),
-        .i_opcode_x86_UD1_undefined_instruction            (opcode_ud1),
-        .i_opcode_x86_UD2_undefined_instruction            (opcode_ud2),
-        .i_opcode_x86_VERR_verify_a_segment_for_reading    (opcode_verr),
-        .i_opcode_x86_VERW_verify_a_segment_for_writing    (opcode_verw),
-        .i_opcode_x86_WAIT_wait                            (opcode_wait),
-        .i_opcode_x86_WBINVD_writeback_and_invalidate_data_cache (opcode_wbinvd),
-        .i_opcode_x86_WRMSR_write_to_model_specific_register (opcode_wrmsr),
-        .i_opcode_x86_XADD_exchange_and_add                (opcode_xadd),
-        .i_opcode_x86_XCHG_reg_mem_with_reg                (opcode_xchg_reg_mem),
-        .i_opcode_x86_XLAT_table_look_up_translation       (opcode_xlat),
-        .i_opcode_x86_XOR_reg_to_reg_mem                   (opcode_xor_reg_to_reg_mem),
-        .i_opcode_x86_XOR_reg_mem_to_reg                   (opcode_xor_reg_mem_to_reg),
-        .i_opcode_x86_XOR_imm_to_reg_mem                   (opcode_xor_imm_to_reg_mem),
-        .i_opcode_x86_XOR_imm_to_acc                       (opcode_xor_imm_to_acc)
+        .i_opcode_x86_IRET_interrupt_return                                      (opcode_iret),
+        .i_opcode_x86_Jcc_jump_if_cond_is_met_8_bit_disp                         (opcode_jcc_short),
+        .i_opcode_x86_Jcc_jump_if_cond_is_met_full_disp                          (opcode_jcc_near),
+        .i_opcode_x86_JCXZ_jump_on_CX_zero                                       (opcode_jcxz),
+        .i_opcode_x86_JMP_to_same_segment_short                                  (opcode_jmp_short),
+        .i_opcode_x86_JMP_to_same_segment_direct                                 (opcode_jmp_near_direct),
+        .i_opcode_x86_JMP_to_same_segment_indirect                               (opcode_jmp_near_indirect),
+        .i_opcode_x86_JMP_to_other_segment_direct                                (opcode_jmp_far_direct),
+        .i_opcode_x86_JMP_to_other_segment_indirect                              (opcode_jmp_far_indirect),
+        .i_opcode_x86_LAHF_load_flags_to_ah                                      (opcode_lahf),
+        .i_opcode_x86_LAR_load_access_rights_byte                                (opcode_lar),
+        .i_opcode_x86_LDS_load_pointer_to_DS                                     (opcode_lds),
+        .i_opcode_x86_LEA_load_effective_adddress_to_reg                         (opcode_lea),
+        .i_opcode_x86_LEAVE_high_level_procedure_exit                            (opcode_leave),
+        .i_opcode_x86_LES_load_pointer_to_ES                                     (opcode_les),
+        .i_opcode_x86_LFS_load_pointer_to_FS                                     (opcode_lfs),
+        .i_opcode_x86_LGDT_load_global_desciptor_table_reg                       (opcode_lgdt),
+        .i_opcode_x86_LGS_load_pointer_to_GS                                     (opcode_lgs),
+        .i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg                    (opcode_lidt),
+        .i_opcode_x86_LLDT_load_local_desciptor_table_reg                        (opcode_lldt),
+        .i_opcode_x86_LMSW_load_status_word                                      (opcode_lmsw),
+        .i_opcode_x86_LODS_load_string_operand                                   (opcode_lods),
+        .i_opcode_x86_LOOP_count                                                 (opcode_loop),
+        .i_opcode_x86_LOOPZ_count_while_zero                                     (opcode_loopz),
+        .i_opcode_x86_LOOPNZ_count_while_not_zero                                (opcode_loopnz),
+        .i_opcode_x86_LSL_load_segment_limit                                     (opcode_lsl),
+        .i_opcode_x86_LSS_load_pointer_to_SS                                     (opcode_lss),
+        .i_opcode_x86_LTR_load_task_register                                     (opcode_ltr),
+        .i_opcode_x86_MOV_reg_to_reg_mem                                         (opcode_mov_reg_to_reg_mem),
+        .i_opcode_x86_MOV_reg_mem_to_reg                                         (opcode_mov_reg_mem_to_reg),
+        .i_opcode_x86_MOV_imm_to_reg_mem                                         (opcode_mov_imm_to_reg_mem),
+        .i_opcode_x86_MOV_imm_to_reg                                             (opcode_mov_imm_to_reg),
+        .i_opcode_x86_MOV_mem_to_acc                                             (opcode_mov_mem_to_acc),
+        .i_opcode_x86_MOV_acc_to_mem                                             (opcode_mov_acc_to_mem),
+        .i_opcode_x86_MOV_CR_from_reg                                            (opcode_mov_cr_from_reg),
+        .i_opcode_x86_MOV_reg_from_CR                                            (opcode_mov_reg_from_cr),
+        .i_opcode_x86_MOV_DR_from_reg                                            (opcode_mov_dr_from_reg),
+        .i_opcode_x86_MOV_reg_from_DR                                            (opcode_mov_reg_from_dr),
+        .i_opcode_x86_MOV_TR_from_reg                                            (opcode_mov_tr_from_reg),
+        .i_opcode_x86_MOV_reg_from_TR                                            (opcode_mov_reg_from_tr),
+        .i_opcode_x86_MOV_reg_mem_to_sreg                                        (opcode_mov_reg_mem_to_sreg),
+        .i_opcode_x86_MOV_sreg_to_reg_mem                                        (opcode_mov_sreg_to_reg_mem),
+        .i_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg        (opcode_movbe_mem_reg),
+        .i_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem        (opcode_movbe_reg_mem),
+        .i_opcode_x86_MOVS_move_data_from_string_to_string                       (opcode_movs),
+        .i_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg                 (opcode_movsx),
+        .i_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg                 (opcode_movzx),
+        .i_opcode_x86_MUL_acc_with_reg_mem                                       (opcode_mul),
+        .i_opcode_x86_NEG_two_s_complement_negation                              (opcode_neg),
+        .i_opcode_x86_NOP_no_operation                                           (opcode_nop),
+        .i_opcode_x86_NOP_no_operation_multi_byte                                (opcode_nop_multibyte),
+        .i_opcode_x86_NOT_one_s_complement_negation                              (opcode_not),
+        .i_opcode_x86_OR_reg_to_reg_mem                                          (opcode_or_reg_to_reg_mem),
+        .i_opcode_x86_OR_reg_mem_to_reg                                          (opcode_or_reg_mem_to_reg),
+        .i_opcode_x86_OR_imm_to_reg_mem                                          (opcode_or_imm_to_reg_mem),
+        .i_opcode_x86_OR_imm_to_acc                                              (opcode_or_imm_to_acc),
+        .i_opcode_x86_OUT_port_fixed                                             (opcode_out_fixed),
+        .i_opcode_x86_OUT_port_variable                                          (opcode_out_var),
+        .i_opcode_x86_POP_reg_mem                                                (opcode_pop_reg_mem),
+        .i_opcode_x86_POP_reg                                                    (opcode_pop_reg),
+        .i_opcode_x86_POP_sreg_2                                                 (opcode_pop_sreg_2),
+        .i_opcode_x86_POP_sreg_3                                                 (opcode_pop_sreg_3),
+        .i_opcode_x86_POPA_popa_gpr                                              (opcode_popa),
+        .i_opcode_x86_POPF_popf_flags                                            (opcode_popf),
+        .i_opcode_x86_PUSH_reg_mem                                               (opcode_push_reg_mem),
+        .i_opcode_x86_PUSH_reg                                                   (opcode_push_reg),
+        .i_opcode_x86_PUSH_sreg_2                                                (opcode_push_sreg_2),
+        .i_opcode_x86_PUSH_sreg_3                                                (opcode_push_sreg_3),
+        .i_opcode_x86_PUSH_imm                                                   (opcode_push_imm),
+        .i_opcode_x86_PUSH_pusha_gpr                                             (opcode_pusha),
+        .i_opcode_x86_PUSHF_pushf_flags                                          (opcode_pushf),
+        .i_opcode_x86_RCL_reg_mem_by_1                                           (opcode_rcl_1),
+        .i_opcode_x86_RCL_reg_mem_by_CL                                          (opcode_rcl_cl),
+        .i_opcode_x86_RCL_reg_mem_by_imm                                         (opcode_rcl_imm),
+        .i_opcode_x86_RCR_reg_mem_by_1                                           (opcode_rcr_1),
+        .i_opcode_x86_RCR_reg_mem_by_CL                                          (opcode_rcr_cl),
+        .i_opcode_x86_RCR_reg_mem_by_imm                                         (opcode_rcr_imm),
+        .i_opcode_x86_RDMSR_read_from_model_specific_reg                         (opcode_rdmsr),
+        .i_opcode_x86_RDPMC_read_performance_monitoring_counters                 (opcode_rdpmc),
+        .i_opcode_x86_RDTSC_read_time_stamp_counter                              (opcode_rdtsc),
+        .i_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id             (opcode_rdtscp),
+        .i_opcode_x86_RET_ret_near                                               (opcode_ret_near),
+        .i_opcode_x86_RET_ret_near_imm                                           (opcode_ret_near_imm),
+        .i_opcode_x86_RET_ret_far                                                (opcode_ret_far),
+        .i_opcode_x86_RET_ret_far_imm                                            (opcode_ret_far_imm),
+        .i_opcode_x86_ROL_reg_mem_by_1                                           (opcode_rol_1),
+        .i_opcode_x86_ROL_reg_mem_by_CL                                          (opcode_rol_cl),
+        .i_opcode_x86_ROL_reg_mem_by_imm                                         (opcode_rol_imm),
+        .i_opcode_x86_ROR_reg_mem_by_1                                           (opcode_ror_1),
+        .i_opcode_x86_ROR_reg_mem_by_CL                                          (opcode_ror_cl),
+        .i_opcode_x86_ROR_reg_mem_by_imm                                         (opcode_ror_imm),
+        .i_opcode_x86_RSM_resume_from_system_management_mode                     (opcode_rsm),
+        .i_opcode_x86_SAHF_store_ah_to_flags                                     (opcode_sahf),
+        .i_opcode_x86_SAR_reg_mem_by_1                                           (opcode_sar_1),
+        .i_opcode_x86_SAR_reg_mem_by_CL                                          (opcode_sar_cl),
+        .i_opcode_x86_SAR_reg_mem_by_imm                                         (opcode_sar_imm),
+        .i_opcode_x86_SBB_reg_to_reg_mem                                         (opcode_sbb_reg_to_reg_mem),
+        .i_opcode_x86_SBB_reg_mem_to_reg                                         (opcode_sbb_reg_mem_to_reg),
+        .i_opcode_x86_SBB_imm_to_reg_mem                                         (opcode_sbb_imm_to_reg_mem),
+        .i_opcode_x86_SBB_imm_to_acc                                             (opcode_sbb_imm_to_acc),
+        .i_opcode_x86_SCAS_scan_string                                           (opcode_scas),
+        .i_opcode_x86_SETcc_byte_set_on_condition                                (opcode_setcc),
+        .i_opcode_x86_SLDT_store_local_desciptor_table_register_register         (opcode_sldt),
+        .i_opcode_x86_SHL_reg_mem_by_1                                           (opcode_shl_1),
+        .i_opcode_x86_SHL_reg_mem_by_CL                                          (opcode_shl_cl),
+        .i_opcode_x86_SHL_reg_mem_by_imm                                         (opcode_shl_imm),
+        .i_opcode_x86_SHLD_reg_mem_by_imm                                        (opcode_shld_imm),
+        .i_opcode_x86_SHLD_reg_mem_by_CL                                         (opcode_shld_cl),
+        .i_opcode_x86_SHR_reg_mem_by_1                                           (opcode_shr_1),
+        .i_opcode_x86_SHR_reg_mem_by_CL                                          (opcode_shr_cl),
+        .i_opcode_x86_SHR_reg_mem_by_imm                                         (opcode_shr_imm),
+        .i_opcode_x86_SHRD_reg_mem_by_imm                                        (opcode_shrd_imm),
+        .i_opcode_x86_SHRD_reg_mem_by_CL                                         (opcode_shrd_cl),
+        .i_opcode_x86_SIDT_store_interrupt_desciptor_table_register              (opcode_sidt),
+        .i_opcode_x86_SLDT_store_local_desciptor_table_register                  (opcode_sldt),
+        .i_opcode_x86_SMSW_store_machine_status_word                             (opcode_smsw),
+        .i_opcode_x86_STC_set_carry_flag                                         (opcode_stc),
+        .i_opcode_x86_STD_set_direction_flag                                     (opcode_std),
+        .i_opcode_x86_STI_set_interrupt_enable_flag                              (opcode_sti),
+        .i_opcode_x86_STOS_store_string_data                                     (opcode_stos),
+        .i_opcode_x86_STR_store_task_register                                    (opcode_str),
+        .i_opcode_x86_SUB_reg_to_reg_mem                                         (opcode_sub_reg_to_reg_mem),
+        .i_opcode_x86_SUB_reg_mem_to_reg                                         (opcode_sub_reg_mem_to_reg),
+        .i_opcode_x86_SUB_imm_to_reg_mem                                         (opcode_sub_imm_to_reg_mem),
+        .i_opcode_x86_SUB_imm_to_acc                                             (opcode_sub_imm_to_acc),
+        .i_opcode_x86_TEST_reg_mem_and_reg                                       (opcode_test_reg_mem),
+        .i_opcode_x86_TEST_imm_and_reg_mem                                       (opcode_test_imm_reg_mem),
+        .i_opcode_x86_TEST_imm_and_acc                                           (opcode_test_imm_acc),
+        .i_opcode_x86_UD0_undefined_instruction                                  (opcode_ud0),
+        .i_opcode_x86_UD1_undefined_instruction                                  (opcode_ud1),
+        .i_opcode_x86_UD2_undefined_instruction                                  (opcode_ud2),
+        .i_opcode_x86_VERR_verify_a_segment_for_reading                          (opcode_verr),
+        .i_opcode_x86_VERW_verify_a_segment_for_writing                          (opcode_verw),
+        .i_opcode_x86_WAIT_wait                                                  (opcode_wait),
+        .i_opcode_x86_WBINVD_writeback_and_invalidate_data_cache                 (opcode_wbinvd),
+        .i_opcode_x86_WRMSR_write_to_model_specific_register                     (opcode_wrmsr),
+        .i_opcode_x86_XADD_exchange_and_add                                      (opcode_xadd),
+        .i_opcode_x86_XCHG_reg_mem_with_reg                                      (opcode_xchg_reg_mem),
+        .i_opcode_x86_XCHG_reg_with_acc_short                                    (opcode_xchg_acc),
+        .i_opcode_x86_XLAT_table_look_up_translation                             (opcode_xlat),
+        .i_opcode_x86_XOR_reg_to_reg_mem                                         (opcode_xor_reg_to_reg_mem),
+        .i_opcode_x86_XOR_reg_mem_to_reg                                         (opcode_xor_reg_mem_to_reg),
+        .i_opcode_x86_XOR_imm_to_reg_mem                                         (opcode_xor_imm_to_reg_mem),
+        .i_opcode_x86_XOR_imm_to_acc                                             (opcode_xor_imm_to_acc)
     );
     /* verilator lint_on PINCONNECTEMPTY */
     /* verilator lint_on PINMISSING */

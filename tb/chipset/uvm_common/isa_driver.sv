@@ -34,16 +34,7 @@ class isa_driver extends uvm_driver #(isa_transaction);
             `uvm_fatal("NOVIF", "isa_if not set via uvm_config_db")
     endfunction
 
-    task reset_signals();
-        vif.drv_cb.cs_n <= 1;
-        vif.drv_cb.rd_n <= 1;
-        vif.drv_cb.wr_n <= 1;
-        vif.drv_cb.addr <= '0;
-        vif.drv_cb.d_in <= '0;
-    endtask
-
     task run_phase(uvm_phase phase);
-        reset_signals();
         forever begin
             seq_item_port.get_next_item(req);
             drive_transaction(req);
@@ -52,33 +43,11 @@ class isa_driver extends uvm_driver #(isa_transaction);
     endtask
 
     task drive_transaction(isa_transaction tr);
-        repeat (tr.delay) @(vif.drv_cb);
+        logic [ 7: 0] read_data;
+        repeat (tr.delay) @(negedge vif.clk);
+        vif.transfer(tr.addr, tr.read, tr.data, read_data);
         if (tr.read)
-            read_cycle(tr.addr, tr.data);
-        else
-            write_cycle(tr.addr, tr.data);
-    endtask
-
-    task write_cycle(bit [15: 0] addr, bit [7: 0] data);
-        @(vif.drv_cb);
-        vif.drv_cb.addr <= addr;
-        vif.drv_cb.d_in <= data;
-        vif.drv_cb.cs_n <= 1'b0;
-        vif.drv_cb.wr_n <= 1'b0;
-        @(vif.drv_cb);
-        vif.drv_cb.cs_n <= 1'b1;
-        vif.drv_cb.wr_n <= 1'b1;
-    endtask
-
-    task read_cycle(bit [15: 0] addr, output bit [7: 0] data);
-        @(vif.drv_cb);
-        vif.drv_cb.addr <= addr;
-        vif.drv_cb.cs_n <= 1'b0;
-        vif.drv_cb.rd_n <= 1'b0;
-        @(vif.drv_cb);
-        data = vif.drv_cb.d_out;
-        vif.drv_cb.cs_n <= 1'b1;
-        vif.drv_cb.rd_n <= 1'b1;
+            tr.data = read_data;
     endtask
 
 endclass

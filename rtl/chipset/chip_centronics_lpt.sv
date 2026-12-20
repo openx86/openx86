@@ -38,8 +38,8 @@ module chip_centronics_lpt (
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     // ============================================================
@@ -81,16 +81,7 @@ module chip_centronics_lpt (
     // ============================================================
     // fixed idle/ready status encoding
     // ============================================================
-    logic [ 7: 0] status_read = {
-        1'b0,
-        1'b1,
-        1'b1,
-        1'b1,
-        1'b1,
-        1'b0,
-        1'b1,
-        1'b1
-    };
+    localparam logic [ 7: 0] LP_IDLE_STATUS = 8'h7B;
 
     // ============================================================
     // read strobe
@@ -107,7 +98,7 @@ module chip_centronics_lpt (
         if (rd) begin
             unique case (off)
                 3'd0: o_d = data_reg;
-                3'd1: o_d = status_read;
+                3'd1: o_d = LP_IDLE_STATUS;
                 3'd2: o_d = ctrl_reg;
                 default: o_d = 8'hFF;
             endcase

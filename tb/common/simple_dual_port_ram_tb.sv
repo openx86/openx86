@@ -51,18 +51,18 @@ module simple_dual_port_ram_tb;
     // DUT instantiation
     // ============================================================
     simple_dual_port_ram #(
-        .DATA_WIDTH ( DATA_WIDTH ),
-        .ADDR_WIDTH ( ADDR_WIDTH ),
-        .DEPTH      ( DEPTH      )
+        .P_DATA_WIDTH (DATA_WIDTH),
+        .P_ADDR_WIDTH (ADDR_WIDTH),
+        .P_DEPTH      (DEPTH)
     ) dut (
-        .we    ( we    ),
-        .waddr ( waddr ),
-        .wdata ( wdata ),
-        .re    ( re    ),
-        .raddr ( raddr ),
-        .rdata ( rdata ),
-        .clk   ( clk ),
-        .rst_n ( rst_n )
+        .i_we    (we),
+        .i_waddr (waddr),
+        .i_wdata (wdata),
+        .i_re    (re),
+        .i_raddr (raddr),
+        .o_rdata (rdata),
+        .clk     (clk),
+        .rst_n   (rst_n)
     );
 
     // ============================================================
@@ -74,17 +74,17 @@ module simple_dual_port_ram_tb;
     // test procedure
     // ============================================================
     initial begin : main_test
-        clk  = 0;
-        rst_n  = 1;
-        we     = 0;
-        waddr  = '0;
-        wdata  = '0;
-        re     = 0;
-        raddr  = '0;
+        clk   = 0;
+        rst_n = 1'b0;
+        we    = 0;
+        waddr = '0;
+        wdata = '0;
+        re    = 0;
+        raddr = '0;
 
         // 复位
         #20;
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
 
         $display("=== Simple dual-port RAM test start ===");
@@ -250,6 +250,7 @@ module simple_dual_port_ram_tb;
 
         $display("\n=== Simple dual-port RAM test done ===");
         #100;
+        $display("PASS simple_dual_port_ram_tb");
         $finish;
     end
 

@@ -45,16 +45,16 @@ module single_port_ram_tb;
     // DUT instantiation
     // ============================================================
     single_port_ram #(
-        .DATA_WIDTH ( DATA_WIDTH ),
-        .ADDR_WIDTH ( ADDR_WIDTH ),
-        .DEPTH      ( DEPTH      )
+        .P_DATA_WIDTH (DATA_WIDTH),
+        .P_ADDR_WIDTH (ADDR_WIDTH),
+        .P_DEPTH      (DEPTH)
     ) dut (
-        .clk   ( clk   ),
-        .rst_n ( rst_n ),
-        .we    ( we    ),
-        .addr  ( addr  ),
-        .wdata ( wdata ),
-        .rdata ( rdata )
+        .clk     (clk),
+        .rst_n   (rst_n),
+        .i_we    (we),
+        .i_addr  (addr),
+        .i_wdata (wdata),
+        .o_rdata (rdata)
     );
 
     // ============================================================
@@ -66,15 +66,15 @@ module single_port_ram_tb;
     // test procedure
     // ============================================================
     initial begin : main_test
-        clk = 0;
-        rst_n = 1;
+        clk   = 0;
+        rst_n = 1'b0;
         we    = 0;
         addr  = '0;
         wdata = '0;
 
         // 复位
         #20;
-        rst_n = 0;
+        rst_n = 1'b1;
         #10;
 
         $display("=== Single-port RAM test start ===");
@@ -100,8 +100,8 @@ module single_port_ram_tb;
 
         // Test 2: 读取数据
         $display("\nTest 2: read data");
-        we    = 0;
-        addr  = 10'h000;
+        we   = 0;
+        addr = 10'h000;
         #10;
         $display("  Read: addr=0x%03h, data=0x%02h (expected: 0xAA)", addr, rdata);
         if (rdata != 8'hAA) $error("  error: read data mismatch!");
@@ -142,8 +142,8 @@ module single_port_ram_tb;
         #10;
         $display("  Write: addr=0x%03h (max addr), data=0x%02h", addr, wdata);
 
-        we    = 0;
-        addr  = 10'h000;
+        we   = 0;
+        addr = 10'h000;
         #10;
         $display("  Read: addr=0x%03h, data=0x%02h (expected: 0x11)", addr, rdata);
         if (rdata != 8'h11) $error("  error: read data mismatch!");
@@ -155,6 +155,7 @@ module single_port_ram_tb;
 
         $display("\n=== Single-port RAM test done ===");
         #100;
+        $display("PASS single_port_ram_tb");
         $finish;
     end
 

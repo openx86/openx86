@@ -25,31 +25,31 @@
 
 module exu_div (
     input  logic [31: 0] i_src1_data,
-    input  logic [31: 0] i_src2_data,
     input  logic [63: 0] i_dividend,
+    input  logic [ 1: 0] i_mem_size,
     output exu_result_t   o_result,
-    output logic [31: 0] o_result_high
+    output logic [31: 0] o_result_high,
+    output logic         o_divide_error
 );
 
-    logic [31: 0] divisor;
-    logic [31: 0] quotient;
-    logic [31: 0] remainder;
+    logic [63: 0] divisor;
+    logic [63: 0] quotient;
+    logic [63: 0] remainder;
+    logic         quotient_fits;
+    logic [31: 0] quotient_result;
 
-    assign divisor = i_src1_data;
-    assign quotient  = (divisor != 32'd0) ? (i_dividend / divisor) : 32'd0;
-    assign remainder = (divisor != 32'd0) ? (i_dividend % divisor) : 32'd0;
-
-    assign o_result.result           = quotient;
-    assign o_result_high              = remainder;
-    assign o_result.cf               = 1'b0;
-    assign o_result.pf               = 1'b0;
-    assign o_result.af               = 1'b0;
-    assign o_result.zf               = 1'b0;
-    assign o_result.sf               = 1'b0;
-    assign o_result.of               = 1'b0;
-    assign o_result.mem_valid        = 1'b0;
-    assign o_result.mem_write_enable = 1'b0;
-    assign o_result.mem_address      = 32'd0;
-    assign o_result.mem_write_data   = 32'd0;
+    assign divisor         = (i_mem_size == 2'b00) ? {56'h0, i_src1_data[7: 0]} :
+                             (i_mem_size == 2'b01) ? {48'h0, i_src1_data[15: 0]} :
+                                                      {32'h0, i_src1_data};
+    assign quotient        = (divisor != 64'd0) ? i_dividend / divisor : 64'd0;
+    assign remainder       = (divisor != 64'd0) ? i_dividend % divisor : 64'd0;
+    assign quotient_fits   = (i_mem_size == 2'b00) ? (quotient[63: 8] == 56'd0) :
+                             (i_mem_size == 2'b01) ? (quotient[63: 16] == 48'd0) :
+                                                      (quotient[63: 32] == 32'd0);
+    assign o_divide_error  = (divisor == 64'd0) || !quotient_fits;
+    assign quotient_result = (i_mem_size == 2'b00) ?
+                             {16'h0, remainder[7: 0], quotient[7: 0]} : quotient[31: 0];
+    assign o_result        = '{result: quotient_result, default: '0};
+    assign o_result_high   = remainder[31: 0];
 
 endmodule

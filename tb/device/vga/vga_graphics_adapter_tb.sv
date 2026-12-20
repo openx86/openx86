@@ -44,23 +44,23 @@ module vga_graphics_adapter_tb;
     bit           saw_hsync_fall;
 
     vga_graphics_adapter dut (
-        .io_en_w    ( io_en_w ),
-        .io_en_r    ( io_en_r ),
-        .io_addr    ( io_addr ),
-        .io_data_w  ( io_data_w ),
-        .io_data_r  ( io_data_r ),
-        .mem_en_w   ( mem_en_w ),
-        .mem_en_r   ( mem_en_r ),
-        .mem_addr   ( mem_addr ),
-        .mem_data_w ( mem_data_w ),
-        .mem_data_r ( mem_data_r ),
-        .vga_hsync  ( vga_hsync ),
-        .vga_vsync  ( vga_vsync ),
-        .vga_r      ( vga_r ),
-        .vga_g      ( vga_g ),
-        .vga_b      ( vga_b ),
-        .clk        ( clk ),
-        .rst_n      ( rst_n )
+        .io_en_w    (io_en_w),
+        .io_en_r    (io_en_r),
+        .io_addr    (io_addr),
+        .io_data_w  (io_data_w),
+        .io_data_r  (io_data_r),
+        .mem_en_w   (mem_en_w),
+        .mem_en_r   (mem_en_r),
+        .mem_addr   (mem_addr),
+        .mem_data_w (mem_data_w),
+        .mem_data_r (mem_data_r),
+        .vga_hsync  (vga_hsync),
+        .vga_vsync  (vga_vsync),
+        .vga_r      (vga_r),
+        .vga_g      (vga_g),
+        .vga_b      (vga_b),
+        .clk        (clk),
+        .rst_n      (rst_n)
     );
 
     always #20 clk = ~clk;
@@ -112,7 +112,7 @@ module vga_graphics_adapter_tb;
         mem_en_w = 1'b1;
         for (int i = 0; i < 4; i++) begin
             mem_addr   = i[19: 0];
-            mem_data_w = 8'hAA + i[7: 0];
+            mem_data_w = 8'hAA + i[ 7: 0];
             @(posedge clk);
         end
         mem_en_w = 1'b0;
@@ -150,6 +150,27 @@ module vga_graphics_adapter_tb;
             end
         join_any
         disable fork;
+
+        // Mode 13h uses the entire 64,000-byte scanout, including its last pixel.
+        @(negedge clk);
+        mem_en_w   = 1'b1;
+        mem_addr   = 20'd63999;
+        mem_data_w = 8'hE3;
+        io_en_w    = 1'b1;
+        io_addr    = 16'h03C0;
+        io_data_w  = 8'h03;
+        @(negedge clk);
+        mem_en_w = 1'b0;
+        io_en_w  = 1'b0;
+        repeat (420000) begin
+            @(negedge clk);
+            if (dut.v_count == 10'd199 && dut.h_count == 10'd321)
+                break;
+        end
+        if (dut.v_count != 10'd199 || dut.h_count != 10'd321 ||
+            {vga_r, vga_g, vga_b} !== 12'hE0F)
+            $fatal(1, "FAIL mode 13h last pixel: row=%0d column=%0d RGB=%h%h%h",
+                   dut.v_count, dut.h_count, vga_r, vga_g, vga_b);
 
         rst_n = 1'b0;
         @(posedge clk);

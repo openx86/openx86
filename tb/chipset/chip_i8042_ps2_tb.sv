@@ -28,7 +28,7 @@ module chip_i8042_ps2_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic rst_n;
     logic        io_valid;
     logic        io_we;
@@ -38,43 +38,48 @@ module chip_i8042_ps2_tb;
     logic        kbd_push;
     logic [ 7: 0]  kbd_data;
 
-    logic ps2_hit = (io_addr == 16'h0060) | (io_addr == 16'h0064);
-    logic cs_n    = !(io_valid && ps2_hit);
-    logic wr_n    = !(io_valid && io_we && ps2_hit);
-    logic rd_n    = !(io_valid && !io_we && ps2_hit);
+    logic        bus_selected;
+    logic        cs_n;
+    logic        wr_n;
+    logic        rd_n;
+
+    assign bus_selected = (io_addr == 16'h0060) | (io_addr == 16'h0064);
+    assign cs_n         = !(io_valid && bus_selected);
+    assign wr_n         = !(io_valid && io_we && bus_selected);
+    assign rd_n         = !(io_valid && !io_we && bus_selected);
 
     // ============================================================
     // DUT instantiation
     // ============================================================
     chip_i8042_ps2 #(
-        .USE_REAL_PS2 ( 1'b0 )
+        .P_USE_REAL_PS2 ( 1'b0 )
     ) dut (
-        .clk     ( clk ),
-        .rst_n     ( rst_n ),
-        .i_cs_n      ( cs_n ),
-        .i_rd_n      ( rd_n ),
-        .i_wr_n      ( wr_n ),
-        .i_a0        ( io_addr[2] ),
-        .i_d         ( io_wdata ),
-        .o_d         ( io_rdata ),
-        .i_kbd_push  ( kbd_push ),
-        .i_kbd_data  ( kbd_data ),
-        .i_aux_push  ( 1'b0 ),
-        .i_aux_data  ( 8'h0 ),
-        .o_kbd_irq   ( ),
-        .o_aux_irq   ( ),
-        .o_ps2_kbd_clk_out ( ),
-        .o_ps2_kbd_clk_oe  ( ),
-        .i_ps2_kbd_clk_in  ( 1'b1 ),
-        .o_ps2_kbd_dat_out ( ),
-        .o_ps2_kbd_dat_oe  ( ),
-        .i_ps2_kbd_dat_in  ( 1'b1 ),
-        .o_ps2_aux_clk_out ( ),
-        .o_ps2_aux_clk_oe  ( ),
-        .i_ps2_aux_clk_in  ( 1'b1 ),
-        .o_ps2_aux_dat_out ( ),
-        .o_ps2_aux_dat_oe  ( ),
-        .i_ps2_aux_dat_in  ( 1'b1 )
+        .clk               (clk),
+        .rst_n             (rst_n),
+        .i_cs_n            (cs_n),
+        .i_rd_n            (rd_n),
+        .i_wr_n            (wr_n),
+        .i_a0              (io_addr[2]),
+        .i_d               (io_wdata),
+        .o_d               (io_rdata),
+        .i_kbd_push        (kbd_push),
+        .i_kbd_data        (kbd_data),
+        .i_aux_push        (1'b0),
+        .i_aux_data        (8'h0),
+        .o_kbd_irq         (),
+        .o_aux_irq         (),
+        .o_ps2_kbd_clk_out (),
+        .o_ps2_kbd_clk_oe  (),
+        .i_ps2_kbd_clk_in  (1'b1),
+        .o_ps2_kbd_dat_out (),
+        .o_ps2_kbd_dat_oe  (),
+        .i_ps2_kbd_dat_in  (1'b1),
+        .o_ps2_aux_clk_out (),
+        .o_ps2_aux_clk_oe  (),
+        .i_ps2_aux_clk_in  (1'b1),
+        .o_ps2_aux_dat_out (),
+        .o_ps2_aux_dat_oe  (),
+        .i_ps2_aux_dat_in  (1'b1)
     );
 
     // ============================================================
@@ -87,26 +92,26 @@ module chip_i8042_ps2_tb;
     // ============================================================
     initial begin : main_test
         kbd_push = 0;
-        rst_n    = 1;
+        clk      = 1'b0;
+        rst_n    = 1'b0;
         io_valid = 0;
-        repeat (3) @(posedge clk);
-        rst_n = 0;
-        @(posedge clk);
+        repeat (3) @(negedge clk);
+        rst_n = 1'b1;
+        @(negedge clk);
 
         kbd_data = 8'h5A;
         kbd_push = 1;
-        @(posedge clk);
+        @(negedge clk);
         kbd_push = 0;
-        @(posedge clk);
+        @(negedge clk);
 
         io_valid = 1;
         io_we    = 0;
         io_addr  = 16'h0060;
-        @(posedge clk);
+        @(negedge clk);
         if (io_rdata !== 8'h5A)
-            $display("FAIL ps2 data read");
-        else
-            $display("PASS ps2 kbd fifo");
+            $fatal(1, "PS/2 FIFO read: expected 5A, got %02h", io_rdata);
+        $display("PASS chip_i8042_ps2_tb");
 
         $finish;
     end

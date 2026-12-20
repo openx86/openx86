@@ -24,43 +24,46 @@ module memory_management_unit #(
     // =========================
     // handshake with upstream address request
     // =========================
-    input  logic          i_valid,
-    output logic          o_ready,
+    input  logic i_valid,
+    output logic o_ready,
 
     // =========================
     // address translation context (segment + paging inputs)
     // =========================
-    input  logic          i_protected_mode,
-    input  logic          i_virtual_8086_mode,
+    input  logic                i_protected_mode,
+    input  logic                i_virtual_8086_mode,
     input  logic [ 5: 0][15: 0] i_segment_selector,
     input  logic [ 5: 0][63: 0] i_segment_descriptor,
     input  logic [ 1: 0]        i_current_privilege_level,
     input  logic [ 2: 0]        i_segment_index,
     input  logic [31: 0]        i_effective_address,
-    input  logic                 i_write_enable,
-    input  logic                 i_paging_enable,
+    input  logic                i_write_enable,
+    input  logic                i_paging_enable,
     input  logic [31: 0]        i_page_directory_base,
+    input  logic                i_tlb_invall,
+    input  logic                i_tlb_invlpg,
+    input  logic [31: 0]        i_tlb_invlpg_linear,
     output logic [31: 0]        o_physical_address,
-    output logic                 o_segment_fault,
-    output logic                 o_page_fault,
-    output logic                 o_fault_present,
+    output logic                o_segment_fault,
+    output logic                o_page_fault,
+    output logic                o_fault_present,
     output logic [31: 0]        o_fault_linear_address,
 
     // =========================
     // bus for paging walks (two-level page table reads)
     // =========================
-    output logic                 o_bus_valid,
-    input  logic                 i_bus_ready,
-    output logic                 o_bus_write_enable,
-    output logic [31: 0]        o_bus_address,
-    input  logic [31: 0]        i_bus_data_read,
-    output logic [31: 0]        o_bus_data_write,
+    output logic         o_bus_valid,
+    input  logic         i_bus_ready,
+    output logic         o_bus_write_enable,
+    output logic [31: 0] o_bus_address,
+    input  logic [31: 0] i_bus_data_read,
+    output logic [31: 0] o_bus_data_write,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                 clk,
-    input  logic                 rst_n
+    input  logic clk,
+    input  logic rst_n
 );
 
     logic [31: 0] linear_address;
@@ -79,45 +82,45 @@ module memory_management_unit #(
     segmentation_unit #(
         .read_from_fetch (read_from_fetch)
     ) segmentation_unit (
-        .i_protected_mode           (i_protected_mode),
-        .i_virtual_8086_mode        (i_virtual_8086_mode),
-        .i_segment_selector         (i_segment_selector),
-        .i_segment_descriptor       (i_segment_descriptor),
-        .i_current_privilege_level  (i_current_privilege_level),
-        .i_segment_index            (i_segment_index),
-        .i_effective_address        (i_effective_address),
-        .i_write_enable             (i_write_enable),
-        .o_linear_address           (linear_address),
-        .o_segment_privilege_error  (seg_priv_err),
-        .o_segment_not_present      (seg_not_present),
-        .o_stack_segment_fault      (seg_ss_fault),
-        .o_segment_fault            (seg_gp_fault),
-        .clk                        (clk),
-        .rst_n                      (rst_n)
+        .i_protected_mode          (i_protected_mode),
+        .i_virtual_8086_mode       (i_virtual_8086_mode),
+        .i_segment_selector        (i_segment_selector),
+        .i_segment_descriptor      (i_segment_descriptor),
+        .i_current_privilege_level (i_current_privilege_level),
+        .i_segment_index           (i_segment_index),
+        .i_effective_address       (i_effective_address),
+        .i_write_enable            (i_write_enable),
+        .o_linear_address          (linear_address),
+        .o_segment_privilege_error (seg_priv_err),
+        .o_segment_not_present     (seg_not_present),
+        .o_stack_segment_fault     (seg_ss_fault),
+        .o_segment_fault           (seg_gp_fault),
+        .clk                       (clk),
+        .rst_n                     (rst_n)
     );
 
     paging_unit paging_unit (
-        .i_valid                 (paging_valid),
-        .o_ready                 (paging_ready),
-        .i_linear_address        (linear_address),
-        .i_page_directory_base   (i_page_directory_base),
-        .i_cpl                   (i_current_privilege_level),
-        .i_is_write              (i_write_enable),
-        .i_tlb_invall            (1'b0),
-        .i_tlb_invlpg            (1'b0),
-        .i_tlb_invlpg_linear     (32'h0),
-        .o_physical_address      (physical_address),
-        .o_page_fault            (pg_fault),
-        .o_fault_present         (pg_fault_present),
-        .o_fault_linear_address  (pg_fault_linear),
-        .o_bus_valid             (o_bus_valid),
-        .i_bus_ready             (i_bus_ready),
-        .o_bus_write_enable      (o_bus_write_enable),
-        .o_bus_address           (o_bus_address),
-        .i_bus_data_read         (i_bus_data_read),
-        .o_bus_data_write        (o_bus_data_write),
-        .clk                     (clk),
-        .rst_n                   (rst_n)
+        .i_valid                (paging_valid),
+        .o_ready                (paging_ready),
+        .i_linear_address       (linear_address),
+        .i_page_directory_base  (i_page_directory_base),
+        .i_cpl                  (i_current_privilege_level),
+        .i_is_write             (i_write_enable),
+        .i_tlb_invall           (i_tlb_invall),
+        .i_tlb_invlpg           (i_tlb_invlpg),
+        .i_tlb_invlpg_linear    (i_tlb_invlpg_linear),
+        .o_physical_address     (physical_address),
+        .o_page_fault           (pg_fault),
+        .o_fault_present        (pg_fault_present),
+        .o_fault_linear_address (pg_fault_linear),
+        .o_bus_valid            (o_bus_valid),
+        .i_bus_ready            (i_bus_ready),
+        .o_bus_write_enable     (o_bus_write_enable),
+        .o_bus_address          (o_bus_address),
+        .i_bus_data_read        (i_bus_data_read),
+        .o_bus_data_write       (o_bus_data_write),
+        .clk                    (clk),
+        .rst_n                  (rst_n)
     );
 
     typedef enum logic [ 1: 0] {
@@ -133,10 +136,10 @@ module memory_management_unit #(
     logic         fault_present_r;
     logic [31: 0] fault_linear_r;
 
-    assign o_segment_fault          = seg_fault_r;
-    assign o_page_fault             = page_fault_r;
-    assign o_fault_present          = fault_present_r;
-    assign o_fault_linear_address   = fault_linear_r;
+    assign o_segment_fault        = seg_fault_r;
+    assign o_page_fault           = page_fault_r;
+    assign o_fault_present        = fault_present_r;
+    assign o_fault_linear_address = fault_linear_r;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
@@ -155,8 +158,8 @@ module memory_management_unit #(
             unique case (state)
                 STATE_IDLE: begin
                     if (i_valid) begin
-                        page_fault_r <= 1'b0;
-                        seg_fault_r  <= 1'b0;
+                        page_fault_r   <= 1'b0;
+                        seg_fault_r    <= 1'b0;
                         fault_linear_r <= linear_address;
                         if (seg_priv_err) begin
                             state       <= STATE_DONE;

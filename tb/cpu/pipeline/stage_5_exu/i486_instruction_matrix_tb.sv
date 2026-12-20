@@ -104,7 +104,8 @@ module i486_instruction_matrix_tb;
         .i_cpuid_eax    (cpuid_eax),
         .o_handled      (handled),
         .o_dispatch     (dispatch),
-        .o_result_high  ()
+        .o_result_high  (),
+        .o_divide_error ()
     );
 
     task automatic init_rom;

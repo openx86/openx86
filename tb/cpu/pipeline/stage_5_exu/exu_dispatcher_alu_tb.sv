@@ -77,7 +77,8 @@ module exu_dispatcher_alu_tb;
         .i_cpuid_eax    (cpuid_eax),
         .o_handled      (handled),
         .o_dispatch     (dispatch),
-        .o_result_high  ()
+        .o_result_high  (),
+        .o_divide_error ()
     );
 
     task automatic check_add;
