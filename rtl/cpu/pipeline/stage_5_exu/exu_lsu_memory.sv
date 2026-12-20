@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_lsu_memory_stage.sv
+//  File        : exu_lsu_memory.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : LSU memory stage — memory transaction wrapper with busy/done handshake
 // ----------------------------------------------------------------------------
@@ -22,7 +22,7 @@
 //  busy/done handshakes.
 // ============================================================================
 
-module exu_lsu_memory_stage (
+module exu_lsu_memory (
     // =========================
     // pipeline stage interface
     // =========================

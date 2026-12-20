@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : reg_stage.sv
+//  File        : reg_read.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Register read stage — reads GPR and flag values based on uop
 //                register indices, passes uop and operand data to execution
@@ -25,16 +25,16 @@
 
 `include "openx86_defs.h.sv"
 
-module reg_stage (
+module reg_read (
     // =========================
-    // Pipeline handshake from uop_stage
+    // Pipeline handshake from uop
     // =========================
     input  logic                i_uop_valid,
     input  micro_op_t           i_uop,
     output logic                o_stage3_ready,
 
     // =========================
-    // Pipeline handshake to exu_stage
+    // Pipeline handshake to exu
     // =========================
     output logic                o_stage_ready,
     output logic                o_stage_valid,
@@ -68,7 +68,7 @@ module reg_stage (
     input  logic                i_flag_of,
 
     // =========================
-    // Micro-op and operand outputs to exu_stage
+    // Micro-op and operand outputs to exu
     // =========================
     output micro_op_t           o_uop,
     output logic [31: 0]        o_src1_data,
@@ -76,7 +76,7 @@ module reg_stage (
     output logic [31: 0]        o_src3_data,
 
     // =========================
-    // Flags output to exu_stage
+    // Flags output to exu
     // =========================
     output logic                o_flag_cf,
     output logic                o_flag_pf,

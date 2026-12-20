@@ -13,9 +13,9 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : uop_stage.sv
+//  File        : uop.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : uop_stage module
+//  Description : uop module
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Micro-op generation stage that packs decoded instruction fields into the
@@ -24,9 +24,9 @@
 
 `include "openx86_defs.h.sv"
 
-module uop_stage (
+module uop (
     // =========================
-    // Decoded macro-instruction inputs from dec_stage
+    // Decoded macro-instruction inputs from dec
     // =========================
     input  logic         i_opcode_aaa,
     input  logic         i_opcode_aad,

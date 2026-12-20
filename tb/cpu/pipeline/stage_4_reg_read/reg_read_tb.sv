@@ -13,18 +13,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : reg_stage_tb.sv
+//  File        : reg_read_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Testbench for reg_stage module
+//  Description : Testbench for reg_read module
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Self-checking testbench for reg_stage, exercising its behavior and
+//  Self-checking testbench for reg_read, exercising its behavior and
 //  reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps
 
-module reg_stage_tb;
+module reg_read_tb;
 
     // ============================================================
     // Clock and reset
@@ -85,7 +85,7 @@ module reg_stage_tb;
     // ============================================================
     // DUT instantiation
     // ============================================================
-    reg_stage dut (
+    reg_read dut (
         .i_uop_valid   ( i_uop_valid   ),
         .i_uop         ( i_uop         ),
         .o_stage3_ready( o_stage3_ready),
@@ -221,7 +221,7 @@ module reg_stage_tb;
         #20;
         assert(o_stage_valid == 0) else $error("stage_valid should be 0 after flush");
 
-        $display("PASS reg_stage_tb");
+        $display("PASS reg_read_tb");
         $finish;
     end
 

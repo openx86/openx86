@@ -14,19 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : ifu_stage_tb.sv
+//  File        : ifu_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Directed testbench for ifu_stage fetch/FIFO/reload/fault paths
+//  Description : Directed testbench for ifu fetch/FIFO/reload/fault paths
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Self-checking testbench for ifu_stage that verifies instruction prefetch
+//  Self-checking testbench for ifu that verifies instruction prefetch
 //  through a mock MMU/code bus, FIFO refill and pop behavior, EIP reload,
 //  fault capture and 16-bit EIP wrap, reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps
 
-module ifu_stage_tb;
+module ifu_tb;
 
     logic                clk;
     logic                rst_n;
@@ -84,7 +84,7 @@ module ifu_stage_tb;
     assign i_mmu_fault_present       = inject_segment_fault | inject_page_fault;
     assign i_mmu_fault_linear_address = 32'h1234_5678;
 
-    ifu_stage u_dut (
+    ifu u_dut (
         .o_code_valid            (o_code_valid),
         .i_code_ready            (i_code_ready),
         .o_code_address          (o_code_address),
@@ -123,7 +123,7 @@ module ifu_stage_tb;
 
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
-            $display("FAIL ifu_stage_tb: %s", msg);
+            $display("FAIL ifu_tb: %s", msg);
             $finish(1);
         end
     endtask
@@ -152,7 +152,7 @@ module ifu_stage_tb;
             logic [31: 0] a;
             a = base_eip + 32'(i);
             if (o_instruction[first + i] !== f_mem_byte(a)) begin
-                $display("FAIL ifu_stage_tb: window[%0d] exp=%02h got=%02h",
+                $display("FAIL ifu_tb: window[%0d] exp=%02h got=%02h",
                          first + i, f_mem_byte(a), o_instruction[first + i]);
                 $finish(1);
             end
@@ -269,7 +269,7 @@ module ifu_stage_tb;
         i_dec_fire          = 1'b0;
         check_cond(o_eip == 32'h0000_0000, "16-bit EIP wrap failed");
 
-        $display("ifu_stage_tb PASS");
+        $display("ifu_tb PASS");
         $finish;
     end
 

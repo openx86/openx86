@@ -13,10 +13,10 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_stage.sv
+//  File        : exu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Execute unit — receives micro_op_t and operand data from
-//                reg_stage, decodes uop to sub-unit control signals,
+//                reg, decodes uop to sub-unit control signals,
 //                dispatches to ALU/branch/muldiv/FPU/AGU/LSU
 // ----------------------------------------------------------------------------
 //  Module Overview:
@@ -29,7 +29,7 @@
 `include "openx86_defs.h.sv"
 `include "exu_common.h.sv"
 
-module exu_stage (
+module exu (
     // =========================
     // Pipeline handshake
     // =========================
@@ -48,7 +48,7 @@ module exu_stage (
     input  logic [15: 0] i_idtr_limit,
 
     // =========================
-    // Operand data from reg_stage
+    // Operand data from reg_read
     // =========================
     input  logic [31: 0]        i_src1_data,
     input  logic [31: 0]        i_src2_data,
@@ -69,7 +69,7 @@ module exu_stage (
     input  logic                i_slu_ready,
 
     // =========================
-    // Flag inputs from reg_stage
+    // Flag inputs from reg_read
     // =========================
     input  logic         i_cf,
     input  logic         i_pf,
@@ -268,7 +268,7 @@ module exu_stage (
     logic [ 7: 0] mem_op_complete_gen_r;
     // ALU 写回 one-shot：同 uop 驻留期只写一次。stride-6 根因已定位为**发射层
     // 重复推入**（ALWB 实锤：同一指令以递增 emit_seq 多次到达 EXU，add 双执行
-    // 0xFF+1→0x00 再 0x00+1→0x01）——修复点在 dec_stage fire/queue push 握手
+    // 0xFF+1→0x00 再 0x00+1→0x01）——修复点在 dec fire/queue push 握手
     // （见 memory cpu_top-batch1-status）。
     logic         alu_wb_done_r;
     logic         ret_redirect_r;
@@ -3329,7 +3329,7 @@ module exu_stage (
         // the prior IN's AL=LSR value after NOT had already written ~LSR, so
         // TEST/JZ never saw the inverted result (SeaBIOS serial wait spin).
         // alu_wb_done_r: one write per ALU uop while it remains in EXU.
-        // stride-6/BDA 跨迭代吞写已修复（2026-11-22）：uop_stage 队列入口
+        // stride-6/BDA 跨迭代吞写已修复（2026-11-22）：uop 队列入口
         // push_tag_r 为每个动态实例赋唯一 uop_seq，指纹含 tag → 跨迭代
         // uop_changed 重燃放行写回，同实例重交付 tag 相同仍被抑制。机制备忘
         // 见 memory cpu_top-batch1-status。残留：解码跑前会暴露 stage_4 操作数

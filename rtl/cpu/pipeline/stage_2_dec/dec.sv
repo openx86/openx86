@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_stage.sv
+//  File        : dec.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 3-stage pipelined x86 instruction decoder (prefix -> opcode -> operand)
 // ----------------------------------------------------------------------------
@@ -24,7 +24,7 @@
 
 `include "openx86_defs.h.sv"
 
-module dec_stage (
+module dec (
     // =========================
     // IFU to DEC handshake
     // =========================
@@ -53,7 +53,7 @@ module dec_stage (
     input  logic                i_default_size_32,
 
     // =========================
-    // Decoded opcode outputs (to uop_stage)
+    // Decoded opcode outputs (to uop)
     // =========================
     output logic         o_opcode_aaa,
     output logic         o_opcode_aad,
@@ -416,7 +416,7 @@ module dec_stage (
     output logic [ 2: 0] o_eee,
 
     // =========================
-    // Decoded operand outputs (to uop_stage)
+    // Decoded operand outputs (to uop)
     // =========================
     output logic [31: 0] o_dec_displacement,
     output logic [31: 0] o_dec_immediate,

@@ -14,18 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : wbu_stage_tb.sv
+//  File        : wbu_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Directed testbench for wbu_stage write-back aggregation
+//  Description : Directed testbench for wbu write-back aggregation
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Self-checking testbench for wbu_stage that verifies the combinational
+//  Self-checking testbench for wbu that verifies the combinational
 //  forwarding of every write-back bus and stage handshake, reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps
 
-module wbu_stage_tb;
+module wbu_tb;
 
     logic        i_stage4_valid;
     logic        o_stage_valid;
@@ -110,7 +110,7 @@ module wbu_stage_tb;
     logic        clk;
     logic        rst_n;
 
-    wbu_stage u_dut (
+    wbu u_dut (
         .i_stage4_valid         (i_stage4_valid),
         .o_stage_valid          (o_stage_valid),
         .i_stage5_ready         (i_stage5_ready),
@@ -185,7 +185,7 @@ module wbu_stage_tb;
 
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
-            $display("FAIL wbu_stage_tb: %s", msg);
+            $display("FAIL wbu_tb: %s", msg);
             $finish(1);
         end
     endtask
@@ -308,7 +308,7 @@ module wbu_stage_tb;
         check_cond(o_mem_valid == 1'b0, "mem valid did not clear");
         check_cond(o_invalidate_cache == 1'b0, "invalidate_cache did not clear");
 
-        $display("wbu_stage_tb PASS");
+        $display("wbu_tb PASS");
         $finish;
     end
 

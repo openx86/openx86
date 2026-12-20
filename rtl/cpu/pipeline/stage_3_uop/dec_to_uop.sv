@@ -26,7 +26,7 @@
 
 module dec_to_uop (
     // =========================
-    // Decoded macro-instruction inputs from dec_stage
+    // Decoded macro-instruction inputs from dec
     // =========================
     input  logic         i_opcode_aaa,
     input  logic         i_opcode_aad,
@@ -397,7 +397,7 @@ module dec_to_uop (
     // Macro-instruction to micro-op conversion logic
     always_comb begin
         uop_next = uop_default;
-        // tag 默认 = 指令地址低 16 位；uop_stage 在队列入口以 push_tag_r
+        // tag 默认 = 指令地址低 16 位；uop 在队列入口以 push_tag_r
         //（每接受一次推入递增的动态实例计数）覆盖之——EXU 指纹据此区分
         // 背靠背同编码 uop，跨迭代 sticky 吞写由此解决（BDA 清零循环根因）。
         uop_next.uop_seq = i_insn_eip[15: 0];

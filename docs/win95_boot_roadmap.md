@@ -126,7 +126,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
   从未执行）——实际执行 0x9203 `FC`、0x9204 `0E`(push cs，−2)、jne、pop×2（从失衡
   基址 +2）、iret → CS 弹到 FLAGS 槽 0x0086 跑飞。**真根因：IDU 向量重载后 IFU
   fifo/eip 对齐偏 3 字节**（reload EIP=0x9200 但首条解码在 0x9203）。下一步：修
-  ifu_stage reload 对齐（eip_r/fifo 头/fetch_eip_r 重置序列 vs o_eip 消费指针）。
+  ifu reload 对齐（eip_r/fifo 头/fetch_eip_r 重置序列 vs o_eip 消费指针）。
   2026-11-01 fetch_eip_r reload 修复已实施（`<= {reload_eip[31:2],2'b00}`，原置 0
   会让 reload 后首 burst 从 PA 0 取指——架构错误已修但 +3 偏移仍在）——下一步探
   IDU o_new_eip/i_reload_eip_value 在 reload 拍的实际值（0x9200 vs 0x9203），核对
@@ -168,12 +168,12 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 INT13 桩同址碰撞、TB 字面量手误），IFU/cache/burst/SDRAM 读路径全部无辜。
 
 **已修复（RTL）**：
-- 串指令家族七种 kind 全实装（`dec_to_uop` kind 编码扩 imm[4:2]；`exu_stage` MOVS 式
+- 串指令家族七种 kind 全实装（`dec_to_uop` kind 编码扩 imm[4:2]；`exu` MOVS 式
   FSM 推广到 STOS/LODS/CMPS/SCAS/INS/OUTS；REP/REPNE 内部循环；SCAS/CMPS 按宽度标志；
   INS/OUTS 走 IO 通路；hold 相位 IO 多周期握手 `str_io_hold`）。此前非 MOVS 串全部残废
   （kind 全映射 STOS、REP 永不循环、指针推进错地址、REPNE 不循环、IO 死锁）。
 - REP 计数改走 src3（REG 站读 ECX）——`i_gpr_ecx` 旁路读有 RAW 冒险。
-- 串宽按 W 位贯通（`o_opcode_str_w`：186→opcode wrapper→dec_stage→dec_uop_stage→
+- 串宽按 W 位贯通（`o_opcode_str_w`：186→opcode wrapper→dec→dec_uop→
   dec_to_uop；串指令无 ModRM，`i_gpr_bit_width` 不可靠）。
 - **A0-A3 moffs 三修**：has_disp 恒 1（stale modrm_mod 曾丢位移）、mem_size 按 W 位
   （无 ModRM 宽度不可靠）、A2/A3 store 发射覆盖（dispatcher MOV 表项 mem_valid=0

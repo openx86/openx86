@@ -9,7 +9,7 @@ tb/cpu/cache/cache_unit_tb.sv
 tb/cpu/soc_bus_bridge_tb.sv
 tb/memory/sdram_controller_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_tb.sv
-tb/cpu/pipeline/stage_1_ifu/ifu_stage_tb.sv
+tb/cpu/pipeline/stage_1_ifu/ifu_tb.sv
 tb/cpu/pipeline/common/eiu_exception_interrupt_unit_tb.sv
 tb/cpu/pipeline/common/eiu_interrupt_delivery_unit_tb.sv
 tb/cpu/pipeline/common/pipeline_controller_tb.sv
@@ -21,7 +21,7 @@ tb/cpu/mmu/segment_load_unit_tb.sv
 tb/cpu/mmu/mmu_core_tb.sv
 tb/cpu/pipeline/common/v86_sensitive_check_tb.sv
 tb/cpu/pipeline/stage_2_dec/decode_x87_tb.sv
-tb/cpu/pipeline/stage_2_dec/dec_stage_tb.sv
+tb/cpu/pipeline/stage_2_dec/dec_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_mmx_opcode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_sse_opcode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x86_opcode_tb.sv
@@ -48,8 +48,8 @@ tb/cpu/isa/instruction_footprint_tb.sv
 tb/cpu/isa/isa_alu_stack_tb.sv
 tb/cpu/isa/isa_string_io_tb.sv
 tb/cpu/isa/isa_raw_hazard_tb.sv
-tb/cpu/pipeline/stage_4_reg_read/reg_stage_tb.sv
-tb/cpu/pipeline/stage_6_wbu/wbu_stage_tb.sv
+tb/cpu/pipeline/stage_4_reg_read/reg_read_tb.sv
+tb/cpu/pipeline/stage_6_wbu/wbu_tb.sv
 tb/cpu/pipeline/stage_3_uop/pipeline_reg_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_dispatcher_alu_tb.sv
 tb/cpu/pipeline/stage_5_exu/instruction_matrix_tb.sv

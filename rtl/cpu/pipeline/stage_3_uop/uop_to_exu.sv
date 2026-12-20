@@ -15,7 +15,7 @@
 // ----------------------------------------------------------------------------
 //  File        : uop_to_exu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Pipeline register from uop_stage to stage_4_exu
+//  Description : Pipeline register from uop to stage_4_exu
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Pipeline register transferring micro-ops from the uop stage to the execute

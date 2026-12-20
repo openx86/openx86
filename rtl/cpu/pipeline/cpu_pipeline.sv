@@ -714,7 +714,7 @@ module cpu_pipeline (
         .rst_n                 (rst_n)
     );
 
-    ifu_stage u_ifu (
+    ifu u_ifu (
         .o_code_valid              (o_code_valid),
         .i_code_ready              (i_code_ready),
         .o_code_address            (o_code_address),
@@ -752,7 +752,7 @@ module cpu_pipeline (
     assign o_tlb_invlpg_cmd    = exu_invlpg_cmd;
     assign o_tlb_invlpg_linear = exu_invlpg_linear;
 
-    dec_uop_stage u_dec_uop (
+    dec_uop u_dec_uop (
         .i_ifu_instruction       (ifu_instruction),
         .i_ifu_instruction_valid (ifu_instruction_valid),
         .i_ifu_segment_fault     (ifu_segment_fault),
@@ -772,7 +772,7 @@ module cpu_pipeline (
         .rst_n                   (rst_n)
     );
 
-    reg_stage u_reg (
+    reg_read u_reg (
         .i_uop_valid    (uop_valid),
         .i_uop          (uop),
         .o_stage3_ready (reg_stage_ready),
@@ -808,7 +808,7 @@ module cpu_pipeline (
         .rst_n          (rst_n)
     );
 
-    exu_stage u_exu (
+    exu u_exu (
         .i_uop_valid             (reg_stage_valid),
         .i_uop                   (reg_uop),
         .o_stage_ready           (exu_stage_ready),
@@ -975,7 +975,7 @@ module cpu_pipeline (
         .rst_n                   (rst_n)
     );
 
-    wbu_stage u_wbu (
+    wbu u_wbu (
         .i_stage4_valid     (exu_valid),
         .o_stage_valid      (),
         .i_stage5_ready     (1'b1),
@@ -1100,7 +1100,7 @@ module cpu_pipeline (
                               (idu_busy ? eiu_mem_size : exu_mem_size);
     assign o_fpu_exception  = fpu_exception_r;
 
-    exu_lsu_memory_stage u_mem (
+    exu_lsu_memory u_mem (
         .i_stage3_valid (mem_start),
         .o_stage_valid  (),
         .o_stage_ready  (),

@@ -13,18 +13,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_uop_stage.sv
+//  File        : dec_uop.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Combined decode + micro-op stage (dec_stage + uop_stage)
+//  Description : Combined decode + micro-op stage (dec + uop)
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Combined decode and micro-op stage wrapping dec_stage and uop_stage with
+//  Combined decode and micro-op stage wrapping dec and uop with
 //  shared pipeline handshakes.
 // ============================================================================
 
 `include "openx86_defs.h.sv"
 
-module dec_uop_stage (
+module dec_uop (
     input  logic [15: 0][ 7: 0] i_ifu_instruction,
     input  logic                i_ifu_instruction_valid,
     input  logic                i_ifu_segment_fault,
@@ -313,7 +313,7 @@ module dec_uop_stage (
     assign o_ifu_dec_ready = ifu_dec_ready_raw;
     assign o_ifu_dec_fire  = ifu_dec_fire_raw;
 
-    dec_stage u_dec (
+    dec u_dec (
         .i_ifu_instruction           (i_ifu_instruction),
         .i_ifu_instruction_valid     (i_ifu_instruction_valid),
         .i_ifu_segment_fault         (i_ifu_segment_fault),
@@ -706,7 +706,7 @@ module dec_uop_stage (
         .rst_n                        (rst_n)
     );
 
-    uop_stage u_uop (
+    uop u_uop (
         .i_dec_base_reg_index        (w_dec_base_reg_index),
         .i_dec_base_reg_is_present   (w_dec_base_reg_is_present),
         .i_dec_displacement          (w_dec_displacement),

@@ -13,9 +13,9 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : ifu_stage.sv
+//  File        : ifu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ifu_stage module
+//  Description : ifu module
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Instruction fetch unit that issues code reads through the MMU, assembles
@@ -24,7 +24,7 @@
 
 `include "openx86_defs.h.sv"
 
-module ifu_stage (
+module ifu (
     // =========================
     // instruction fetch bus interface
     // =========================

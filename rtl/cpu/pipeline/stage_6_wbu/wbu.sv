@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : wbu_stage.sv
+//  File        : wbu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Combinational write-back aggregation of EXU/MEM/EIU write ports.
 //                This is not a sequential pipeline stage: it has no pipeline
@@ -25,7 +25,7 @@
 //  without adding a pipeline register.
 // ============================================================================
 
-module wbu_stage (
+module wbu (
     input  logic          i_stage4_valid,
     output logic          o_stage_valid,
     input  logic          i_stage5_ready,

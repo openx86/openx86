@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_stage_tb.sv
+//  File        : dec_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Directed decode coverage for dec_stage
+//  Description : Directed decode coverage for dec
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Directed decode testbench for dec_stage, exercising its opcode and operand
+//  Directed decode testbench for dec, exercising its opcode and operand
 //  decode cases.
 // ============================================================================
 
@@ -27,7 +27,7 @@
 `include "openx86_defs.h.sv"
 
 
-module dec_stage_tb;
+module dec_tb;
 
     logic [15: 0][ 7: 0] i_ifu_instruction;
     logic i_ifu_instruction_valid;
@@ -416,7 +416,7 @@ module dec_stage_tb;
     logic o_dec_opsz_32;
     logic o_dec_addrsz_32;
 
-    dec_stage u_dut (
+    dec u_dut (
         .i_ifu_instruction                                               (i_ifu_instruction),
         .i_ifu_instruction_valid                                         (i_ifu_instruction_valid),
         .i_ifu_segment_fault                                             (i_ifu_segment_fault),
@@ -840,7 +840,7 @@ module dec_stage_tb;
             join_any
             disable fork;
             if (!fired) begin
-                $display("FAIL dec_stage_tb: instruction %0h %0h %0h %0h did not fire",
+                $display("FAIL dec_tb: instruction %0h %0h %0h %0h did not fire",
                          b0, b1, b2, b3);
                 $finish(1);
             end
@@ -895,7 +895,7 @@ module dec_stage_tb;
             $finish(1);
         end
 
-        $display("PASS dec_stage_tb");
+        $display("PASS dec_tb");
         $finish;
     end
 
