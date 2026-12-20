@@ -90,7 +90,6 @@ module ide_controller #(
     logic         disk_we_hi;
     logic         wr_data_d;
     logic         rd_data_d;
-    logic [ 4: 0] rd_advance_cool_r;
     logic [ 8: 0] sectors_left;
 
     // ============================================================
@@ -202,7 +201,6 @@ module ide_controller #(
             buf_ptr           <= '0;
             mem_off           <= '0;
             rd_data_d         <= 1'b0;
-            rd_advance_cool_r <= 5'd0;
             wr_data_d         <= 1'b0;
             sectors_left      <= 9'd0;
             identify_active   <= 1'b0;
@@ -259,14 +257,11 @@ module ide_controller #(
                 endcase
             end
 
-            if (rd_advance_cool_r != 5'd0)
-                rd_advance_cool_r <= rd_advance_cool_r - 5'd1;
             // Falling edge of data-port read advances the sector cursor.
-            // Cooldown suppresses a second advance from a duplicated ADS#/valid
-            // pulse (was skipping every other ATA word → boot 3ceb|4452).
-            if (rd_data_d && !data_port_read_event &&
-                (rd_advance_cool_r == 5'd0)) begin
-                rd_advance_cool_r <= 5'd16;
+            // 每个 CPU IN 事务只产生一个 strobe 脉冲（字 IO 不再被拆分为两次
+            // 同地址字节读），因此无需冷却窗口；背靠背读（REP INSW/紧凑循环）
+            // 按ATA DRQ 协议逐词推进。
+            if (rd_data_d && !data_port_read_event) begin
                 if (identify_active) begin
                     if (identify_words >= 9'd255) begin
                         state           <= ST_IDLE;
