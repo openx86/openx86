@@ -704,7 +704,10 @@ module cpu_pipeline (
         .i_idtr_limit          (i_idtr_limit),
         .i_protected_mode      (i_protected_mode),
         .i_ss_base             (eiu_ss_base),
-        .i_current_eip         (i_eip),
+        // 外部中断返回地址用 EXU 实时计算的下一指令 IP（trap 语义正确）。
+        // 原 i_eip（EIP 寄存器堆）只在控制流指令时更新，顺序执行期间冻结，
+        // 导致外部中断压入陈旧返回地址，IRET 送 CPU 回旧代码点造成死循环。
+        .i_current_eip         (exu_ip_data),
         .i_current_cs_selector (i_segment_selector[`index_reg_seg__CS]),
         .i_current_ss_selector (i_segment_selector[`index_reg_seg__SS]),
         .i_current_eflags      (current_eflags),
