@@ -125,20 +125,40 @@ module ide_controller #(
     assign byte_addr        = mem_off * 32'(P_SECTOR_BYTES) + { 23'h0, buf_ptr };
     assign disk_raddr       = byte_addr;
     assign disk_waddr       = byte_addr;
-    assign disk_we          = wr && (i_addr == 16'h01F0) && (state == ST_WRITE_DRQ);
+    assign disk_we          = data_port_write_event;
     assign disk_we_hi       = disk_we;
-    assign disk_wdata       = i_wdata[ 7: 0];
+    assign disk_wdata       = wdata_low;
     assign disk_wdata_hi    = i_wdata[15: 8];
-    assign disk_sector_req  = async_on && (state == ST_WAIT_SECTOR);
+    assign disk_sector_req  = async_on && state_is_wait_sector;
     assign command_lba      = {drv_head[ 3: 0], lba_hi, lba_mid, lba_lo};
     assign command_count    = sector_cnt == 8'd0 ? 9'd256 : {1'b0, sector_cnt};
     assign command_in_range = ({1'b0, command_lba} + 29'(command_count)) <= 29'(P_SECTOR_COUNT);
 
-    logic wr;
-    logic rd;
+    logic         io_write_strobe;
+    logic         io_read_strobe;
+    logic         addr_is_data_port;
+    logic         state_is_drq;
+    logic         state_is_write_drq;
+    logic         state_is_wait_sector;
+    logic [ 7: 0] wdata_low;
+    logic         cmd_is_read;
+    logic         cmd_is_write;
+    logic         cmd_is_identify;
+    logic         data_port_read_event;
+    logic         data_port_write_event;
 
-    assign wr = !i_cs_n && !i_wr_n;
-    assign rd = !i_cs_n && !i_rd_n;
+    assign io_write_strobe = !i_cs_n && !i_wr_n;
+    assign io_read_strobe = !i_cs_n && !i_rd_n;
+    assign addr_is_data_port      = (i_addr == 16'h01F0);
+    assign state_is_drq           = (state == ST_DRQ);
+    assign state_is_write_drq     = (state == ST_WRITE_DRQ);
+    assign state_is_wait_sector   = (state == ST_WAIT_SECTOR);
+    assign wdata_low              = i_wdata[ 7: 0];
+    assign cmd_is_read            = (wdata_low == 8'h20);
+    assign cmd_is_write           = (wdata_low == 8'h30);
+    assign cmd_is_identify        = (wdata_low == 8'hEC);
+    assign data_port_read_event   = io_read_strobe & addr_is_data_port & state_is_drq;
+    assign data_port_write_event  = io_write_strobe & addr_is_data_port & state_is_write_drq;
 
     // ============================================================
     // disk backend: BRAM image or SDIO sector buffer
@@ -188,19 +208,19 @@ module ide_controller #(
             identify_active   <= 1'b0;
             identify_words    <= '0;
         end else begin
-            if (async_on && (state == ST_WAIT_SECTOR) && disk_sector_ready) begin
+            if (async_on && (state_is_wait_sector) && disk_sector_ready) begin
                 state    <= ST_DRQ;
                 buf_ptr  <= '0;
                 status_r <= LP_ST_DRQ | LP_ST_RDY;
-            end else if (wr) begin
+            end else if (io_write_strobe) begin
                 unique case (i_addr)
-                    16'h01F2: sector_cnt <= i_wdata[ 7: 0];
-                    16'h01F3: lba_lo  <= i_wdata[ 7: 0];
-                    16'h01F4: lba_mid <= i_wdata[ 7: 0];
-                    16'h01F5: lba_hi  <= i_wdata[ 7: 0];
-                    16'h01F6: drv_head <= i_wdata[ 7: 0];
+                    16'h01F2: sector_cnt <= wdata_low;
+                    16'h01F3: lba_lo  <= wdata_low;
+                    16'h01F4: lba_mid <= wdata_low;
+                    16'h01F5: lba_hi  <= wdata_low;
+                    16'h01F6: drv_head <= wdata_low;
                     16'h01F7: begin
-                        if (i_wdata[ 7: 0] == 8'h20 || i_wdata[ 7: 0] == 8'h30) begin
+                        if (cmd_is_read || cmd_is_write) begin
                             buf_ptr         <= '0;
                             identify_active <= 1'b0;
                             if (!command_in_range) begin
@@ -212,7 +232,7 @@ module ide_controller #(
                                 mem_off      <= {4'b0, command_lba};
                                 sectors_left <= command_count;
                                 error_r      <= 8'h00;
-                                if (i_wdata[ 7: 0] == 8'h30) begin
+                                if (cmd_is_write) begin
                                     state    <= ST_WRITE_DRQ;
                                     status_r <= LP_ST_DRQ | LP_ST_RDY;
                                 end else if (async_on) begin
@@ -223,7 +243,7 @@ module ide_controller #(
                                     status_r <= LP_ST_DRQ | LP_ST_RDY;
                                 end
                             end
-                        end else if (i_wdata[ 7: 0] == 8'hEC) begin
+                        end else if (cmd_is_identify) begin
                             // IDENTIFY DEVICE — 256 words of canned geometry
                             buf_ptr         <= '0;
                             identify_words  <= '0;
@@ -244,7 +264,7 @@ module ide_controller #(
             // Falling edge of data-port read advances the sector cursor.
             // Cooldown suppresses a second advance from a duplicated ADS#/valid
             // pulse (was skipping every other ATA word → boot 3ceb|4452).
-            if (rd_data_d && !(rd && (i_addr == 16'h01F0) && (state == ST_DRQ)) &&
+            if (rd_data_d && !data_port_read_event &&
                 (rd_advance_cool_r == 5'd0)) begin
                 rd_advance_cool_r <= 5'd16;
                 if (identify_active) begin
@@ -277,7 +297,7 @@ module ide_controller #(
                     buf_ptr <= buf_ptr + 9'd2;
             end
 
-            if (wr_data_d && !(wr && (i_addr == 16'h01F0) && (state == ST_WRITE_DRQ))) begin
+            if (wr_data_d && !data_port_write_event) begin
                 if (buf_ptr >= (9'(P_SECTOR_BYTES) - 9'd2)) begin
                     if (sectors_left <= 9'd1) begin
                         state    <= ST_IDLE;
@@ -294,8 +314,8 @@ module ide_controller #(
                     buf_ptr <= buf_ptr + 9'd2;
             end
 
-            rd_data_d <= (rd && (i_addr == 16'h01F0) && (state == ST_DRQ));
-            wr_data_d <= (wr && (i_addr == 16'h01F0) && (state == ST_WRITE_DRQ));
+            rd_data_d <= data_port_read_event;
+            wr_data_d <= data_port_write_event;
         end
     end
 
@@ -318,17 +338,17 @@ module ide_controller #(
     // 读路径组合：默认 FF；译码各寄存器口与数据口（1F0 = 16-bit little-endian）
     always_comb begin
         o_rdata = 16'hFFFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             unique case (i_addr)
                 16'h01F0: begin
-                    if (state == ST_DRQ) begin
+                    if (state_is_drq) begin
                         if (identify_active)
                             o_rdata = f_identify_word(identify_words);
                         else if (byte_addr < mem_bytes)
                             o_rdata = {disk_rdata_next, disk_rdata};
                         else
                             o_rdata = 16'h0000;
-                    end else if (state == ST_WRITE_DRQ) begin
+                    end else if (state_is_write_drq) begin
                         o_rdata = 16'h0000;
                     end else
                         o_rdata = 16'h0000;

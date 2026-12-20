@@ -62,9 +62,9 @@ module chip_centronics_lpt (
     // ============================================================
     // write strobe
     // ============================================================
-    logic wr;
+    logic io_write_strobe;
 
-    assign wr = !i_cs_n && !i_wr_n;
+    assign io_write_strobe = !i_cs_n && !i_wr_n;
 
     // ============================================================
     // write data/control registers
@@ -73,7 +73,7 @@ module chip_centronics_lpt (
         if (~rst_n) begin
             data_reg <= 8'h0;
             ctrl_reg <= 8'h0C;
-        end else if (wr) begin
+        end else if (io_write_strobe) begin
             unique case (off)
                 3'd0: data_reg <= i_d;
                 3'd2: ctrl_reg <= i_d;
@@ -90,16 +90,16 @@ module chip_centronics_lpt (
     // ============================================================
     // read strobe
     // ============================================================
-    logic rd;
+    logic io_read_strobe;
 
-    assign rd = !i_cs_n && !i_rd_n;
+    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // read data/status/control ports
     // ============================================================
     always_comb begin : comb_register_read
         o_d = 8'hFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             unique case (off)
                 3'd0: o_d = data_reg;
                 3'd1: o_d = LP_IDLE_STATUS;

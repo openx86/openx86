@@ -64,11 +64,11 @@ module chip_82077_fdc (
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic wr;
-    logic rd;
+    logic io_write_strobe;
+    logic io_read_strobe;
 
-    assign wr = !i_cs_n && !i_wr_n;
-    assign rd = !i_cs_n && !i_rd_n;
+    assign io_write_strobe = !i_cs_n && !i_wr_n;
+    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // latched registers
@@ -79,7 +79,7 @@ module chip_82077_fdc (
     // 读数据：MSR 恒 RQM；DIR 恒 DSKCHG；FIFO/Status 返回固定值
     always_comb begin
         o_d = 8'hFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             unique case (i_a)
                 LP_A_STAT_A: o_d = 8'h00;
                 LP_A_STAT_B: o_d = 8'h00;
@@ -97,7 +97,7 @@ module chip_82077_fdc (
             dor  <= 8'h00;
             tape <= 8'h00;
         end else begin
-            if (wr) begin
+            if (io_write_strobe) begin
                 unique case (i_a)
                     LP_A_DOR:  dor <= i_d;
                     LP_A_TAPE: tape <= i_d;

@@ -85,16 +85,16 @@ module chip_ns16550_com (
     // control signals
     // ============================================================
     logic         dlab;
-    logic         wr;
-    logic         rd;
+    logic         io_write_strobe;
+    logic         io_read_strobe;
 
     assign dlab = lcr[7];
-    assign wr   = !i_cs_n && !i_wr_n;
-    assign rd   = !i_cs_n && !i_rd_n;
+    assign io_write_strobe   = !i_cs_n && !i_wr_n;
+    assign io_read_strobe   = !i_cs_n && !i_rd_n;
     // Bus may hold WR# for multiple clocks; treat writes as one-cycle edges.
     logic         wr_r;
     logic         wr_posedge;
-    assign wr_posedge = wr & ~wr_r;
+    assign wr_posedge = io_write_strobe & ~wr_r;
 
     // ============================================================
     // transmit status
@@ -189,7 +189,7 @@ module chip_ns16550_com (
             msr_delta       <= 4'b0000;
         end else begin
             thr_write_pulse <= 1'b0;
-            wr_r            <= wr;
+            wr_r            <= io_write_strobe;
             if (tx_drain_pending) begin
                 tx_drain_pending <= 1'b0;
                 thr_empty        <= 1'b1;
@@ -268,13 +268,13 @@ module chip_ns16550_com (
                 endcase
             end
 
-            if (rd && off == 3'd0 && !dlab && !i_rx_push)
+            if (io_read_strobe && off == 3'd0 && !dlab && !i_rx_push)
                 rbr_valid <= 1'b0;
 
-            if (rd && off == 3'd6)
+            if (io_read_strobe && off == 3'd6)
                 msr_delta <= 4'b0000;
 
-            if (rd && off == 3'd2 && iir_code == LP_IIR_THRE)
+            if (io_read_strobe && off == 3'd2 && iir_code == LP_IIR_THRE)
                 thre_irq_pending <= 1'b0;
         end
     end
@@ -282,7 +282,7 @@ module chip_ns16550_com (
     // 读寄存器：DLAB 影响 DLL/DLM 与 THR 选择。
     always_comb begin
         o_d = 8'hFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             unique case (off)
                 3'd0: o_d = dlab ? dll : rbr;
                 3'd1: o_d = dlab ? dlm : ier;

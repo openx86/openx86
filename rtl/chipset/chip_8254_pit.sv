@@ -93,11 +93,11 @@ module chip_8254_pit (
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic wr;
-    logic rd;
+    logic io_write_strobe;
+    logic io_read_strobe;
 
-    assign wr     = (!i_cs_n) && (!i_wr_n);
-    assign rd     = (!i_cs_n) && (!i_rd_n);
+    assign io_write_strobe     = (!i_cs_n) && (!i_wr_n);
+    assign io_read_strobe     = (!i_cs_n) && (!i_rd_n);
 
     assign o_out0 = out_r[0];
     assign o_out1 = out_r[1];
@@ -236,7 +236,7 @@ module chip_8254_pit (
                 mode3_phase_ticks[ri] <= 17'd32768;
             end
         end else begin
-            if (wr && (i_a == 2'b11)) begin
+            if (io_write_strobe && (i_a == 2'b11)) begin
                 if (i_d[ 7: 6] == 2'b11) begin
                     // Read-back command: latch selected counters (SeaBIOS timer_read)
                     if (i_d[1]) begin
@@ -286,7 +286,7 @@ module chip_8254_pit (
                             out_r[ch] <= 1'b1;
                     end
                 end
-            end else if (wr && (i_a != 2'b11)) begin
+            end else if (io_write_strobe && (i_a != 2'b11)) begin
                 ch = i_a[ 1: 0];
 
                 unique case (rw_fmt[ch])
@@ -458,7 +458,7 @@ module chip_8254_pit (
                 end
             end
 
-            if (rd && (i_a != 2'b11)) begin
+            if (io_read_strobe && (i_a != 2'b11)) begin
                 ch = i_a[ 1: 0];
                 if (rw_fmt[ch] == 2'b11) begin
                     if (read_msb_phase[ch]) begin
@@ -487,7 +487,7 @@ module chip_8254_pit (
         read2 = latch_valid[2] ? f_count_to_bus(latch_count[2], bcd_en[2]) : f_count_to_bus(count[2], bcd_en[2]);
 
         o_d = 8'hFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             unique case (i_a)
                 2'd0: o_d = f_pick_read_byte(read0, rw_fmt[0], read_msb_phase[0]);
                 2'd1: o_d = f_pick_read_byte(read1, rw_fmt[1], read_msb_phase[1]);

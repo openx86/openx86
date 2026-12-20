@@ -74,6 +74,10 @@ module chip_at24lc32_eeprom #(
     logic scl_q;
     logic sda_meta;
     logic sda_sync;
+    logic scl_is_high;
+    logic scl_is_low;
+    logic sda_is_high;
+    logic sda_is_low;
     logic sda_q;
     always_ff @(posedge clk or negedge rst_n) begin : ff_i2c_sync
         if (~rst_n) begin
@@ -103,10 +107,14 @@ module chip_at24lc32_eeprom #(
     // edge and start/stop condition detection
     // ============================================================
     always_comb begin : comb_edge_detection
-        scl_rise   = (scl_q == 1'b0) && (scl_sync == 1'b1);
-        scl_fall   = (scl_q == 1'b1) && (scl_sync == 1'b0);
-        start_cond = (sda_q == 1'b1) && (sda_sync == 1'b0) && (scl_sync == 1'b1);
-        stop_cond  = (sda_q == 1'b0) && (sda_sync == 1'b1) && (scl_sync == 1'b1);
+        scl_is_high = (scl_sync == 1'b1);
+        scl_is_low  = (scl_sync == 1'b0);
+        sda_is_high = (sda_sync == 1'b1);
+        sda_is_low  = (sda_sync == 1'b0);
+        scl_rise    = (scl_q == 1'b0) && scl_is_high;
+        scl_fall    = (scl_q == 1'b1) && scl_is_low;
+        start_cond  = (sda_q == 1'b1) && sda_is_low && scl_is_high;
+        stop_cond   = (sda_q == 1'b0) && sda_is_high && scl_is_high;
     end
 
     // ============================================================
@@ -216,7 +224,7 @@ module chip_at24lc32_eeprom #(
                     ST_RECV_MACK: begin
                         if (!addr_match) begin
                             state <= ST_IDLE;
-                        end else if (sda_sync == 1'b0) begin
+                        end else if (sda_is_low) begin
                             tx_byte   <= mem[word_addr[AW-1:0]];
                             word_addr <= word_addr + 1;
                             tx_bit    <= 3'd7;

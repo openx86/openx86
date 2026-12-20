@@ -127,8 +127,9 @@ module chip_8237_dma (
     logic         hit_lo;
     logic         hit_page;
     logic         hit_hi;
-    logic         wr;
-    logic         rd;
+    logic         io_write_strobe;
+    logic         dma_in_write_state;
+    logic         io_read_strobe;
     logic [ 3: 0] lo_idx;
     logic [ 1: 0] ch_sel;
     logic         is_count_reg;
@@ -146,17 +147,17 @@ module chip_8237_dma (
         hit_lo          = (i_addr <= 16'h000F);
         hit_page        = (i_addr >= 16'h0080) && (i_addr <= 16'h008F);
         hit_hi          = (i_addr >= 16'h00C0) && (i_addr <= 16'h00DF);
-        wr              = !i_cs_n && !i_wr_n;
-        rd              = !i_cs_n && !i_rd_n;
+        io_write_strobe              = !i_cs_n && !i_wr_n;
+        io_read_strobe              = !i_cs_n && !i_rd_n;
         lo_idx          = i_addr[ 3: 0];
         ch_sel          = i_addr[ 2: 1];
         is_count_reg    = i_addr[0];
         page_idx        = i_addr[ 3: 0];
         hi_idx          = i_addr[ 4: 0];
-        rd_status       = rd && hit_lo && (lo_idx == LP_REG_COMMAND);
-        wr_addr_count   = wr && hit_lo && (lo_idx <= 4'h7);
-        wr_master_clear = wr && hit_lo && (lo_idx == LP_REG_MCLR);
-        wr_clear_ff     = wr && hit_lo && (lo_idx == LP_REG_CLEAR_FF);
+        rd_status       = io_read_strobe && hit_lo && (lo_idx == LP_REG_COMMAND);
+        wr_addr_count   = io_write_strobe && hit_lo && (lo_idx <= 4'h7);
+        wr_master_clear = io_write_strobe && hit_lo && (lo_idx == LP_REG_MCLR);
+        wr_clear_ff     = io_write_strobe && hit_lo && (lo_idx == LP_REG_CLEAR_FF);
     end
 
     // 寄存器与通道数组：写路径、主清除、先/后字节翻转。
@@ -189,7 +190,7 @@ module chip_8237_dma (
                 reg_tc        <= 4'h0;
                 first_last_ff <= 1'b0;
             end else begin
-                if (wr) begin
+                if (io_write_strobe) begin
                     if (wr_addr_count) begin
                         if (!is_count_reg) begin
                             if (!first_last_ff) begin
@@ -234,7 +235,7 @@ module chip_8237_dma (
                     end
                 end
 
-                if (rd && hit_lo && (lo_idx <= 4'h7)) begin
+                if (io_read_strobe && hit_lo && (lo_idx <= 4'h7)) begin
                     first_last_ff <= ~first_last_ff;
                 end
 
@@ -299,10 +300,11 @@ module chip_8237_dma (
         end
     end
 
-    assign dma_set_tc    = (dma_state == DMA_WRITE) & i_master_ready &
+    assign dma_in_write_state = (dma_state == DMA_WRITE);
+    assign dma_set_tc    = dma_in_write_state & i_master_ready &
                            (ch_curr_count[LP_CH_DISK] <= 16'h0001);
     assign dma_clear_req = dma_set_tc;
-    assign dma_dec_count = (dma_state == DMA_WRITE) & i_master_ready &
+    assign dma_dec_count = dma_in_write_state & i_master_ready &
                             (ch_curr_count[LP_CH_DISK] > 16'h0001);
     assign dma_inc_addr  = dma_dec_count;
 
@@ -327,7 +329,7 @@ module chip_8237_dma (
                 o_master_io   = 1'b1;
                 o_master_addr = {16'h0, LP_IDE_DATA_PORT};
             end
-        end else if (dma_state == DMA_WRITE) begin
+        end else if (dma_in_write_state) begin
             o_master_valid = 1'b1;
             o_master_we    = 1'b1;
             o_master_wdata = dma_hold_byte;
@@ -344,7 +346,7 @@ module chip_8237_dma (
     // 读：地址/计数字节、状态/模式/屏蔽、页寄存器与 16 位窗口占位。
     always_comb begin
         o_d = 8'hFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             if (hit_lo) begin
                 if (lo_idx <= 4'h7) begin
                     if (!is_count_reg)

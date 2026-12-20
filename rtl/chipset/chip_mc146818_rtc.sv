@@ -72,11 +72,11 @@ module chip_mc146818_rtc #(
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic wr;
-    logic rd;
+    logic io_write_strobe;
+    logic io_read_strobe;
 
-    assign wr = !i_cs_n && !i_wr_n;
-    assign rd = !i_cs_n && !i_rd_n;
+    assign io_write_strobe = !i_cs_n && !i_wr_n;
+    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // CMOS RAM and index register
@@ -136,7 +136,7 @@ module chip_mc146818_rtc #(
     logic read_c_d1;
     logic rstn_i;
 
-    assign read_c_pulse = rd && i_a0 && (index_reg[ 6: 0] == 7'h0C);
+    assign read_c_pulse = io_read_strobe && i_a0 && (index_reg[ 6: 0] == 7'h0C);
     assign rstn_i = (rst_n === 1'b0) ? 1'b0 : 1'b1;
 
     // ============================================================
@@ -374,7 +374,7 @@ module chip_mc146818_rtc #(
     always_comb begin
         o_d = 8'hFF;
         rd_idx = index_reg[ 6: 0];
-        if (rd) begin
+        if (io_read_strobe) begin
             if (!i_a0)
                 o_d = index_reg;
             else begin
@@ -438,7 +438,7 @@ module chip_mc146818_rtc #(
                 reg_c_irqf <= 1'b0;
             end else begin
 
-            if (wr) begin
+            if (io_write_strobe) begin
                     if (!i_a0)
                         index_reg <= i_d;
                     else begin

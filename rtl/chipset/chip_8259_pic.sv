@@ -108,8 +108,8 @@ module chip_8259_pic (
     // ============================================================
     // interrupt priority and eligibility
     // ============================================================
-    logic                wr;
-    logic                rd;
+    logic                io_write_strobe;
+    logic                io_read_strobe;
     logic [ 7: 0]        masked_irr, masked_irr_n;
     logic                pending_valid, pending_valid_n;
     logic [ 2: 0]        pending_idx, pending_idx_n;
@@ -117,8 +117,8 @@ module chip_8259_pic (
     logic [ 2: 0]        isr_idx, isr_idx_n;
     logic                irq_eligible, irq_eligible_n;
 
-    assign wr          = !i_cs_n && !i_wr_n;
-    assign rd          = !i_cs_n && !i_rd_n;
+    assign io_write_strobe          = !i_cs_n && !i_wr_n;
+    assign io_read_strobe          = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // masked IRR, priority index, and INTR condition
@@ -159,7 +159,7 @@ module chip_8259_pic (
 
         ir_prev_n = i_ir;
 
-        if (wr) begin
+        if (io_write_strobe) begin
             if (i_a0 == 1'b0) begin
                 // 命令口：ICW1（D4=1）或 OCW2/OCW3
                 if (i_d[4]) begin
@@ -233,7 +233,7 @@ module chip_8259_pic (
 
         // 无写且可服务：内部“自动 INTA”清 IRR、置 ISR（非 AEOI）。
         // o_intr 使用清 IRR 之前的 irq_eligible_n，因此同拍仍可看到中断请求。
-        if (!wr && irq_eligible_n) begin
+        if (!io_write_strobe && irq_eligible_n) begin
             irr_n[pending_idx_n] = 1'b0;
             if (!aeoi_n) begin
                 isr_n[pending_idx_n] = 1'b1;
@@ -279,7 +279,7 @@ module chip_8259_pic (
     // 读：命令口返回 IRR 或 ISR；数据口返回 IMR。
     always_comb begin
         o_d = 8'hFF;
-        if (rd) begin
+        if (io_read_strobe) begin
             if (i_a0 == 1'b0)
                 o_d = read_isr ? isr : irr;
             else
