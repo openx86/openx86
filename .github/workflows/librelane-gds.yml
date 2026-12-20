@@ -19,8 +19,10 @@ permissions:
   contents: read
 
 jobs:
+  # PAUSED: RTL-to-GDSII 流程暂不运行；恢复时删除下一行的 if: false。
   librelane-classic:
     name: LibreLane Classic (openx86_soc_top)
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:

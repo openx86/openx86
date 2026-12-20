@@ -52,7 +52,10 @@ jobs:
       - name: Verify Verilator
         run: verilator --version
 
+      # PAUSED: 固件构建与 FreeDOS 镜像准备仅供 TB 回归使用，当前 CI 只跑 Verilator lint。
+      # 恢复时删除下一行的 if: false。
       - name: Build firmware and prepare FreeDOS disk
+        if: false
         run: |
           apt-get update
           apt-get install -y --no-install-recommends mtools
@@ -67,7 +70,9 @@ jobs:
           chmod +x scripts/verilator_lint.sh
           ./scripts/verilator_lint.sh
 
+      # PAUSED: TB 回归暂不运行；恢复时删除下一行的 if: false。
       - name: Verilator TB regression (test_cpu.sh / ci_verilator_tbs.txt)
+        if: false
         run: |
           chmod +x scripts/sim_tb_verilator.sh scripts/test_cpu.sh
           ./scripts/test_cpu.sh

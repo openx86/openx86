@@ -27,8 +27,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # PAUSED: 当前 CI 只跑 Verilator lint，镜像构建/推送暂不运行；恢复时删除下一行的 if: false。
   build-and-push:
     name: Build and push ghcr.io image
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
