@@ -189,6 +189,22 @@ module bus_controller #(
     logic decode_sys_bios_hit;
     logic decode_bios_hi_hit;
     logic decode_sdram_hit;
+    logic is_main_mem_access;
+    logic vram_write_access;
+    logic vram_read_access;
+    logic [19: 0] vram_offset;
+    logic chip_sel_gate;
+    logic chip_rd_gate;
+    logic chip_wr_gate;
+    logic [15: 0] chip_io_addr;
+    logic io_pic_m_range_hit;
+    logic io_pic_s_range_hit;
+    logic io_com1_range_hit;
+    logic io_com2_range_hit;
+    logic io_com3_range_hit;
+    logic io_com4_range_hit;
+    logic io_lpt1_range_hit;
+    logic io_lpt2_range_hit;
     logic io_vga_range_hit;
     logic io_chipset_low_hit;
     logic io_chipset_dma_hit;
@@ -266,36 +282,53 @@ assign is_sys_bios_access = is_memory_access && (decode_sys_bios_hit | decode_bi
 assign is_sdram_access    = is_memory_access && decode_sdram_hit;
 
 assign is_io_access       = mux_io;
-assign io_vga_range_hit   = (mux_addr[15: 0] >= IO_BASE_VGA) &&
-                            (mux_addr[15: 0] <= IO_END_VGA);
+assign chip_io_addr       = mux_addr[15: 0];
+assign io_vga_range_hit   = (chip_io_addr >= IO_BASE_VGA) &&
+                            (chip_io_addr <= IO_END_VGA);
 assign is_vga_io_access   = is_io_access && io_vga_range_hit;
 assign is_other_io_access = is_io_access && !is_vga_io_access;
 
-assign io_chipset_low_hit     = (mux_addr[15: 0] <= 16'h000F);
-assign io_chipset_dma_hit     = ((mux_addr[15: 0] >= 16'h0080) && (mux_addr[15: 0] <= 16'h008F)) ||
-                                ((mux_addr[15: 0] >= 16'h00C0) && (mux_addr[15: 0] <= 16'h00DF));
-assign io_chipset_pic_hit     = ((mux_addr[15: 0] >= 16'h0020) && (mux_addr[15: 0] <= 16'h0021)) ||
-                                ((mux_addr[15: 0] >= 16'h00A0) && (mux_addr[15: 0] <= 16'h00A1));
-assign io_chipset_pit_hit     = (mux_addr[15: 0] >= 16'h0040) &&
-                                (mux_addr[15: 0] <= 16'h0043);
-assign io_chipset_kbd_hit     = (mux_addr[15: 0] == 16'h0060) ||
-                                (mux_addr[15: 0] == 16'h0064);
-assign io_chipset_rtc_hit     = (mux_addr[15: 0] >= 16'h0070) &&
-                                (mux_addr[15: 0] <= 16'h0071);
-assign io_chipset_ide_hit     = ((mux_addr[15: 0] >= 16'h01F0) && (mux_addr[15: 0] <= 16'h01F7)) ||
-                                (mux_addr[15: 0] == 16'h03F6);
-assign io_chipset_lpt_hit     = ((mux_addr[15: 0] >= 16'h0378) && (mux_addr[15: 0] <= 16'h037F)) ||
-                                ((mux_addr[15: 0] >= 16'h0278) && (mux_addr[15: 0] <= 16'h027F));
-assign io_chipset_uart_hit    = ((mux_addr[15: 0] >= 16'h02E8) && (mux_addr[15: 0] <= 16'h02EF)) ||
-                                ((mux_addr[15: 0] >= 16'h02F8) && (mux_addr[15: 0] <= 16'h02FF)) ||
-                                ((mux_addr[15: 0] >= 16'h03E8) && (mux_addr[15: 0] <= 16'h03EF)) ||
-                                ((mux_addr[15: 0] >= 16'h03F8) && (mux_addr[15: 0] <= 16'h03FF));
-assign io_chipset_fdc_hit     = ((mux_addr[15: 0] >= 16'h03F0) && (mux_addr[15: 0] <= 16'h03F5)) ||
-                                (mux_addr[15: 0] == 16'h03F7);
-assign io_chipset_sysport_hit = (mux_addr[15: 0] == 16'h0061) ||
-                                (mux_addr[15: 0] == 16'h0092);
-assign io_chipset_pci_hit     = (mux_addr[15: 0] >= 16'h0CF8) &&
-                                (mux_addr[15: 0] <= 16'h0CFF);
+assign io_chipset_low_hit     = (chip_io_addr <= 16'h000F);
+assign io_chipset_dma_hit     = ((chip_io_addr >= 16'h0080) && (chip_io_addr <= 16'h008F)) ||
+                                ((chip_io_addr >= 16'h00C0) && (chip_io_addr <= 16'h00DF));
+assign io_pic_m_range_hit     = (chip_io_addr >= 16'h0020) &&
+                                (chip_io_addr <= 16'h0021);
+assign io_pic_s_range_hit     = (chip_io_addr >= 16'h00A0) &&
+                                (chip_io_addr <= 16'h00A1);
+assign io_chipset_pic_hit     = io_pic_m_range_hit | io_pic_s_range_hit;
+assign io_chipset_pit_hit     = (chip_io_addr >= 16'h0040) &&
+                                (chip_io_addr <= 16'h0043);
+assign io_chipset_kbd_hit     = (chip_io_addr == 16'h0060) ||
+                                (chip_io_addr == 16'h0064);
+assign io_chipset_rtc_hit     = (chip_io_addr >= 16'h0070) &&
+                                (chip_io_addr <= 16'h0071);
+assign hit_ide_range          = (chip_io_addr >= 16'h01F0) &&
+                                (chip_io_addr <= 16'h01F7);
+assign hit_ide_ctrl           = (chip_io_addr == 16'h03F6);
+assign io_chipset_ide_hit     = hit_ide_range | hit_ide_ctrl;
+assign io_lpt1_range_hit      = (chip_io_addr >= 16'h0378) &&
+                                (chip_io_addr <= 16'h037F);
+assign io_lpt2_range_hit      = (chip_io_addr >= 16'h0278) &&
+                                (chip_io_addr <= 16'h027F);
+assign io_chipset_lpt_hit     = io_lpt1_range_hit | io_lpt2_range_hit;
+assign io_com1_range_hit      = (chip_io_addr >= 16'h03F8) &&
+                                (chip_io_addr <= 16'h03FF);
+assign io_com2_range_hit      = (chip_io_addr >= 16'h02F8) &&
+                                (chip_io_addr <= 16'h02FF);
+assign io_com3_range_hit      = (chip_io_addr >= 16'h03E8) &&
+                                (chip_io_addr <= 16'h03EF);
+assign io_com4_range_hit      = (chip_io_addr >= 16'h02E8) &&
+                                (chip_io_addr <= 16'h02EF);
+assign io_chipset_uart_hit    = io_com1_range_hit | io_com2_range_hit |
+                                io_com3_range_hit | io_com4_range_hit;
+assign hit_fdc_range          = (chip_io_addr >= 16'h03F0) &&
+                                (chip_io_addr <= 16'h03F5);
+assign hit_fdc_ctrl           = (chip_io_addr == 16'h03F7);
+assign io_chipset_fdc_hit     = hit_fdc_range | hit_fdc_ctrl;
+assign io_chipset_sysport_hit = (chip_io_addr == 16'h0061) ||
+                                (chip_io_addr == 16'h0092);
+assign io_chipset_pci_hit     = (chip_io_addr >= 16'h0CF8) &&
+                                (chip_io_addr <= 16'h0CFF);
 assign io_chipset_system_hit = io_chipset_low_hit | io_chipset_dma_hit |
                                io_chipset_pic_hit | io_chipset_pit_hit |
                                io_chipset_kbd_hit | io_chipset_rtc_hit |
@@ -331,7 +364,11 @@ logic         vram_wr_twobyte;
 logic [ 7: 0] io_byte_data;
 
 assign mux_be_act = dma_master_valid ? 4'b0001 : ~i_bus_be_n;
-assign vram_wr_twobyte = is_vram_access && mux_valid && mux_we &&
+assign is_main_mem_access = is_ram_access | is_sdram_access;
+assign vram_write_access  = is_vram_access & mux_valid & mux_we;
+assign vram_read_access   = is_vram_access & mux_valid & ~mux_we;
+assign vram_offset        = decode_addr[19: 0] - MEM_BASE_VRAM[19: 0];
+assign vram_wr_twobyte = vram_write_access &&
                          mux_be_act[0] && mux_be_act[1] && (decode_addr[ 1: 0] == 2'b00);
 
 assign chipset_hit_system  = hit_dma | hit_pic_m | hit_pic_s | hit_pit |
@@ -340,22 +377,20 @@ assign chipset_hit_serial  = hit_com | hit_com2 | hit_com3 | hit_com4 |
                              hit_lpt | hit_lpt2;
 assign chipset_hit_storage = hit_fdc | hit_ide | hit_pci;
 assign chipset_hit_any     = chipset_hit_system | chipset_hit_serial | chipset_hit_storage;
-assign chipset_io_hit      = chip_io_vld & chipset_hit_any;
+assign chipset_io_hit      = chip_sel_gate & chipset_hit_any;
 assign bios_data_selected = is_sys_bios_access ? i_bios_rdata : 32'h0;
 assign ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
 assign vram_ready_internal = vram_wr_pend_r ? 1'b1 :
                              vram_wr_twobyte ? 1'b0 :
-                             ((is_vram_access && mux_valid && mux_we) || vram_rd_ready_r);
+                             ((vram_write_access) || vram_rd_ready_r);
 assign bios_ready_internal = is_sys_bios_access ? 1'b1 : 1'b0;
 assign ext_bios_ready_internal = is_ext_bios_access ? 1'b1 : 1'b0;
-assign sdram_ready_internal = (is_ram_access || is_sdram_access) ? i_sdram_ready : 1'b0;
+assign sdram_ready_internal = (is_main_mem_access) ? i_sdram_ready : 1'b0;
 assign io_ready_internal = o_vga_io_en_w | o_vga_io_en_r | is_other_io_access;
 
-logic [15: 0] chip_io_addr;
 logic         chip_io_vld;
 logic         chip_io_we;
 
-assign chip_io_addr = mux_addr[15: 0];
 assign chip_io_vld  = mux_valid && mux_io && is_chipset_io;
 assign chip_io_we   = mux_we;
 
@@ -379,8 +414,6 @@ logic hit_lpt2;
 logic hit_fdc;
 logic hit_ide;
 logic hit_pci;
-
-logic vld;  // 与 chip_io_vld 同义别名（片选生成）
 
 logic cs_dma_n;
 logic rd_dma_n;
@@ -446,79 +479,75 @@ logic cs_pci_n;
 logic rd_pci_n;
 logic wr_pci_n;
 
-assign hit_dma = (chip_io_addr <= 16'h000F)
-                 | ((chip_io_addr >= 16'h0080) & (chip_io_addr <= 16'h008F))
-                 | ((chip_io_addr >= 16'h00C0) & (chip_io_addr <= 16'h00DF));
-assign hit_pic_m = (chip_io_addr >= 16'h0020) & (chip_io_addr <= 16'h0021);
-assign hit_pic_s = (chip_io_addr >= 16'h00A0) & (chip_io_addr <= 16'h00A1);
-assign hit_pit = (chip_io_addr >= 16'h0040) & (chip_io_addr <= 16'h0043);
-assign hit_ps2 = (chip_io_addr == 16'h0060) | (chip_io_addr == 16'h0064);
-assign hit_sysport = (chip_io_addr == 16'h0061) | (chip_io_addr == 16'h0092);
-assign hit_rtc = (chip_io_addr == 16'h0070) | (chip_io_addr == 16'h0071);
-assign hit_com = (chip_io_addr >= 16'h03F8) & (chip_io_addr <= 16'h03FF);
-assign hit_com2 = (chip_io_addr >= 16'h02F8) & (chip_io_addr <= 16'h02FF);
-assign hit_com3 = (chip_io_addr >= 16'h03E8) & (chip_io_addr <= 16'h03EF);
-assign hit_com4 = (chip_io_addr >= 16'h02E8) & (chip_io_addr <= 16'h02EF);
-assign hit_lpt = (chip_io_addr >= 16'h0378) & (chip_io_addr <= 16'h037F);
-assign hit_lpt2 = (chip_io_addr >= 16'h0278) & (chip_io_addr <= 16'h027F);
-assign hit_fdc_range = (chip_io_addr >= 16'h03F0) & (chip_io_addr <= 16'h03F5);
-assign hit_fdc_ctrl  = (chip_io_addr == 16'h03F7);
-assign hit_fdc = hit_fdc_range | hit_fdc_ctrl;
-assign hit_ide_range = (chip_io_addr >= 16'h01F0) & (chip_io_addr <= 16'h01F7);
-assign hit_ide_ctrl  = (chip_io_addr == 16'h03F6);
-assign hit_ide = hit_ide_range | hit_ide_ctrl;
-assign hit_pci = (chip_io_addr >= 16'h0CF8) & (chip_io_addr <= 16'h0CFF);
+assign hit_dma = io_chipset_low_hit | io_chipset_dma_hit;
+assign hit_pic_m = io_pic_m_range_hit;
+assign hit_pic_s = io_pic_s_range_hit;
+assign hit_pit = io_chipset_pit_hit;
+assign hit_ps2 = io_chipset_kbd_hit;
+assign hit_sysport = io_chipset_sysport_hit;
+assign hit_rtc = io_chipset_rtc_hit;
+assign hit_com = io_com1_range_hit;
+assign hit_com2 = io_com2_range_hit;
+assign hit_com3 = io_com3_range_hit;
+assign hit_com4 = io_com4_range_hit;
+assign hit_lpt = io_lpt1_range_hit;
+assign hit_lpt2 = io_lpt2_range_hit;
+assign hit_fdc = io_chipset_fdc_hit;
+assign hit_ide = io_chipset_ide_hit;
+assign hit_pci = io_chipset_pci_hit;
 
-assign vld = chip_io_vld;
+assign chip_sel_gate = chip_io_vld;
+assign chip_rd_gate  = chip_io_vld & ~chip_io_we;
+assign chip_wr_gate  = chip_io_vld &  chip_io_we;
 
-assign cs_dma_n = !(vld & hit_dma);
-assign rd_dma_n = !(vld & !chip_io_we & hit_dma);
-assign wr_dma_n = !(vld &  chip_io_we & hit_dma);
-assign cs_pic_m_n = !(vld & hit_pic_m);
-assign rd_pic_m_n = !(vld & !chip_io_we & hit_pic_m);
-assign wr_pic_m_n = !(vld &  chip_io_we & hit_pic_m);
-assign cs_pic_s_n = !(vld & hit_pic_s);
-assign rd_pic_s_n = !(vld & !chip_io_we & hit_pic_s);
-assign wr_pic_s_n = !(vld &  chip_io_we & hit_pic_s);
-assign cs_pit_n = !(vld & hit_pit);
-assign rd_pit_n = !(vld & !chip_io_we & hit_pit);
-assign wr_pit_n = !(vld &  chip_io_we & hit_pit);
-assign cs_ps2_n = !(vld & hit_ps2);
-assign rd_ps2_n = !(vld & !chip_io_we & hit_ps2);
-assign wr_ps2_n = !(vld &  chip_io_we & hit_ps2);
-assign cs_sysport_n = !(vld & hit_sysport);
-assign rd_sysport_n = !(vld & !chip_io_we & hit_sysport);
-assign wr_sysport_n = !(vld &  chip_io_we & hit_sysport);
-assign cs_rtc_n = !(vld & hit_rtc);
-assign rd_rtc_n = !(vld & !chip_io_we & hit_rtc);
-assign wr_rtc_n = !(vld &  chip_io_we & hit_rtc);
-assign cs_com_n = !(vld & hit_com);
-assign rd_com_n = !(vld & !chip_io_we & hit_com);
-assign wr_com_n = !(vld &  chip_io_we & hit_com);
-assign cs_com2_n = !(vld & hit_com2);
-assign rd_com2_n = !(vld & !chip_io_we & hit_com2);
-assign wr_com2_n = !(vld &  chip_io_we & hit_com2);
-assign cs_com3_n = !(vld & hit_com3);
-assign rd_com3_n = !(vld & !chip_io_we & hit_com3);
-assign wr_com3_n = !(vld &  chip_io_we & hit_com3);
-assign cs_com4_n = !(vld & hit_com4);
-assign rd_com4_n = !(vld & !chip_io_we & hit_com4);
-assign wr_com4_n = !(vld &  chip_io_we & hit_com4);
-assign cs_lpt_n = !(vld & hit_lpt);
-assign rd_lpt_n = !(vld & !chip_io_we & hit_lpt);
-assign wr_lpt_n = !(vld &  chip_io_we & hit_lpt);
-assign cs_lpt2_n = !(vld & hit_lpt2);
-assign rd_lpt2_n = !(vld & !chip_io_we & hit_lpt2);
-assign wr_lpt2_n = !(vld &  chip_io_we & hit_lpt2);
-assign cs_fdc_n = !(vld & hit_fdc);
-assign rd_fdc_n = !(vld & !chip_io_we & hit_fdc);
-assign wr_fdc_n = !(vld &  chip_io_we & hit_fdc);
-assign cs_ide_n = !(vld & hit_ide);
-assign rd_ide_n = !(vld & !chip_io_we & hit_ide);
-assign wr_ide_n = !(vld &  chip_io_we & hit_ide);
-assign cs_pci_n = !(vld & hit_pci);
-assign rd_pci_n = !(vld & !chip_io_we & hit_pci);
-assign wr_pci_n = !(vld &  chip_io_we & hit_pci);
+assign cs_dma_n = !(chip_sel_gate & hit_dma);
+assign rd_dma_n = !(chip_rd_gate & hit_dma);
+assign wr_dma_n = !(chip_wr_gate & hit_dma);
+assign cs_pic_m_n = !(chip_sel_gate & hit_pic_m);
+assign rd_pic_m_n = !(chip_rd_gate & hit_pic_m);
+assign wr_pic_m_n = !(chip_wr_gate & hit_pic_m);
+assign cs_pic_s_n = !(chip_sel_gate & hit_pic_s);
+assign rd_pic_s_n = !(chip_rd_gate & hit_pic_s);
+assign wr_pic_s_n = !(chip_wr_gate & hit_pic_s);
+assign cs_pit_n = !(chip_sel_gate & hit_pit);
+assign rd_pit_n = !(chip_rd_gate & hit_pit);
+assign wr_pit_n = !(chip_wr_gate & hit_pit);
+assign cs_ps2_n = !(chip_sel_gate & hit_ps2);
+assign rd_ps2_n = !(chip_rd_gate & hit_ps2);
+assign wr_ps2_n = !(chip_wr_gate & hit_ps2);
+assign cs_sysport_n = !(chip_sel_gate & hit_sysport);
+assign rd_sysport_n = !(chip_rd_gate & hit_sysport);
+assign wr_sysport_n = !(chip_wr_gate & hit_sysport);
+assign cs_rtc_n = !(chip_sel_gate & hit_rtc);
+assign rd_rtc_n = !(chip_rd_gate & hit_rtc);
+assign wr_rtc_n = !(chip_wr_gate & hit_rtc);
+assign cs_com_n = !(chip_sel_gate & hit_com);
+assign rd_com_n = !(chip_rd_gate & hit_com);
+assign wr_com_n = !(chip_wr_gate & hit_com);
+assign cs_com2_n = !(chip_sel_gate & hit_com2);
+assign rd_com2_n = !(chip_rd_gate & hit_com2);
+assign wr_com2_n = !(chip_wr_gate & hit_com2);
+assign cs_com3_n = !(chip_sel_gate & hit_com3);
+assign rd_com3_n = !(chip_rd_gate & hit_com3);
+assign wr_com3_n = !(chip_wr_gate & hit_com3);
+assign cs_com4_n = !(chip_sel_gate & hit_com4);
+assign rd_com4_n = !(chip_rd_gate & hit_com4);
+assign wr_com4_n = !(chip_wr_gate & hit_com4);
+assign cs_lpt_n = !(chip_sel_gate & hit_lpt);
+assign rd_lpt_n = !(chip_rd_gate & hit_lpt);
+assign wr_lpt_n = !(chip_wr_gate & hit_lpt);
+assign cs_lpt2_n = !(chip_sel_gate & hit_lpt2);
+assign rd_lpt2_n = !(chip_rd_gate & hit_lpt2);
+assign wr_lpt2_n = !(chip_wr_gate & hit_lpt2);
+assign cs_fdc_n = !(chip_sel_gate & hit_fdc);
+assign rd_fdc_n = !(chip_rd_gate & hit_fdc);
+assign wr_fdc_n = !(chip_wr_gate & hit_fdc);
+assign cs_ide_n = !(chip_sel_gate & hit_ide);
+assign rd_ide_n = !(chip_rd_gate & hit_ide);
+assign wr_ide_n = !(chip_wr_gate & hit_ide);
+assign cs_pci_n = !(chip_sel_gate & hit_pci);
+assign rd_pci_n = !(chip_rd_gate & hit_pci);
+assign wr_pci_n = !(chip_wr_gate & hit_pci);
 
 logic pit_out0;   // PIT 通道 0 OUT → IRQ0
 logic pit_out2;   // PIT 通道 2 OUT → 扬声器（系统端口 0x61）
@@ -842,9 +871,9 @@ always_ff @(posedge clk or negedge rst_n) begin
             vram_wr_pend_r <= 1'b0;
         end else if (vram_wr_twobyte) begin
             vram_wr_pend_r <= 1'b1;
-            vram_wr_addr_r <= (decode_addr[19: 0] - MEM_BASE_VRAM[19: 0]) + 20'd1;
+            vram_wr_addr_r <= vram_offset + 20'd1;
             vram_wr_data_r <= mux_wdata[15: 8];
-        end else if (is_vram_access && mux_valid && ~mux_we) begin
+        end else if (vram_read_access) begin
             if (~vram_rd_pend_r) begin
                 vram_rd_pend_r <= 1'b1;
             end else begin
@@ -858,10 +887,10 @@ always_ff @(posedge clk or negedge rst_n) begin
 end
 
 assign o_vga_mem_en_w = vram_wr_pend_r ||
-                        (is_vram_access && mux_valid && mux_we);
-assign o_vga_mem_en_r = is_vram_access && mux_valid && ~mux_we;
+                        (vram_write_access);
+assign o_vga_mem_en_r = vram_read_access;
 assign o_vga_mem_addr = vram_wr_pend_r ? vram_wr_addr_r :
-                        (decode_addr[19: 0] - MEM_BASE_VRAM[19: 0]);
+                        vram_offset;
 assign o_vga_mem_data_w = vram_wr_pend_r ? vram_wr_data_r :
                           (decode_addr[ 1: 0] == 2'b01) ? mux_wdata[15: 8] :
                           (decode_addr[ 1: 0] == 2'b10) ? mux_wdata[23: 16] :
@@ -869,7 +898,7 @@ assign o_vga_mem_data_w = vram_wr_pend_r ? vram_wr_data_r :
                           mux_wdata[ 7: 0];
 
 // BIOS 窗口：低位 E0000–FFFFF 与高位 FFFE0000–FFFFFFFF 共用 128KiB 映像
-assign o_bios_addr = (decode_addr >= MEM_BASE_BIOS_HI) ?
+assign o_bios_addr = decode_bios_hi_hit ?
                      decode_addr[16: 0] :
                      (decode_addr[16: 0] - MEM_BASE_SYS_BIOS[16: 0]);
 assign o_ext_bios_addr = decode_addr[16: 0] - MEM_BASE_EXT_BIOS[16: 0];
@@ -877,7 +906,7 @@ assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
 
 // SDRAM（32 位字访问；常规 RAM 与高位窗口映射到同一物理地址空间，见 soc_top）
-assign o_sdram_en       = (is_ram_access || is_sdram_access) && mux_valid;
+assign o_sdram_en       = (is_main_mem_access) && mux_valid;
 assign o_sdram_we       = mux_we;
 assign o_sdram_addr_off = is_ram_access ? decode_addr[23: 0]
                                         : (decode_addr[23: 0] - MEM_BASE_SDRAM[23: 0]);
@@ -912,7 +941,7 @@ assign io_data_selected = is_io_access ?
 
 // CPU 读数据总线：按访问类型选择 SDRAM/BIOS/VGA I/O/chipset 等。
 always_comb begin
-    if (is_ram_access || is_sdram_access) begin
+    if (is_main_mem_access) begin
         o_bus_data_read = i_sdram_ready ? i_sdram_rdata : 32'h0;
     end else if (is_vram_access) begin
         o_bus_data_read = {24'h0, i_vga_mem_data_r};
@@ -940,7 +969,7 @@ end
 logic bus_ready_internal;
 
 always_comb begin
-    if (is_ram_access || is_sdram_access) begin
+    if (is_main_mem_access) begin
         bus_ready_internal = sdram_ready_internal;
     end else if (is_vram_access) begin
         bus_ready_internal = vram_ready_internal;
@@ -961,6 +990,6 @@ assign o_bus_ready      = dma_master_valid ? 1'b0 : bus_ready_internal;
 
 // SDRAM 忙：多周期事务期间由控制器拉高
 assign o_bus_busy = dma_master_valid |
-                    ((is_ram_access || is_sdram_access) && i_sdram_busy);
+                    ((is_main_mem_access) && i_sdram_busy);
 
 endmodule
