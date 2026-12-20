@@ -16,6 +16,10 @@
 //  File        : chip_mc146818_rtc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_mc146818_rtc module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  MC146818-compatible real-time clock and CMOS RAM with indexed access at
+//  0x70/0x71, calendar registers, periodic/update interrupts and NMI masking.
 // ============================================================================
 
 // ============================================================================

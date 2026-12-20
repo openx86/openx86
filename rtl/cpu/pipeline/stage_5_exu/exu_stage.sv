@@ -18,6 +18,12 @@
 //  Description : Execute unit — receives micro_op_t and operand data from
 //                reg_stage, decodes uop to sub-unit control signals,
 //                dispatches to ALU/branch/muldiv/FPU/AGU/LSU
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Top-level execute stage that receives micro-ops and operands, dispatches
+//  them to parallel EXU units, sequences multi-cycle
+//  memory/string/stack/MMX/SSE/x87 operations and produces write-back and
+//  flag results.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

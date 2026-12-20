@@ -13,6 +13,9 @@
 //  File        : uart_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Scoreboard for chip_ns16550_com
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Scoreboard for chip_ns16550_com.
 // ============================================================================
 
 class uart_scoreboard extends uvm_scoreboard;

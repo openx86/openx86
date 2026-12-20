@@ -16,6 +16,10 @@
 //  File        : dec_x87_opcode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x87_opcode module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 opcode decoder producing one-hot selects for the supported
+//  floating-point instruction set.
 // ============================================================================
 
 module dec_x87_opcode (

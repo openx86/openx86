@@ -16,6 +16,10 @@
 //  File        : exu_cpuid.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CPUID leaf 0/1 feature reporting (80486DX identity)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  CPUID execution unit reporting leaf 0 and leaf 1 feature information for
+//  the 80486DX identity.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

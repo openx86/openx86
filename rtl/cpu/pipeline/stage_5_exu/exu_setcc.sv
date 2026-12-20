@@ -16,6 +16,10 @@
 //  File        : exu_setcc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SETCC execution unit - set byte on condition
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SETcc execution unit evaluating the condition code and producing a 0/1
+//  byte result without changing flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

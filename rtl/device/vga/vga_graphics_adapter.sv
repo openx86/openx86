@@ -16,6 +16,10 @@
 //  File        : vga_graphics_adapter.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_graphics_adapter module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  VGA graphics adapter exposing the A0000-BFFFF VRAM window and 0x3C0-0x3DF
+//  I/O registers with raster timing.
 // ============================================================================
 
 // VGA Graphics Adapter — VRAM window 0xA0000–0xBFFFF + VGA I/O 0x03C0–0x03DF

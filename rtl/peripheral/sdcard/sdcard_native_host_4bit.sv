@@ -16,6 +16,10 @@
 //  File        : sdcard_native_host_4bit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : sdcard_native_host_4bit module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Native 4-bit SD host engine performing single-block read/write
+//  transactions with busy/error handshakes.
 // ============================================================================
 
 module sdcard_native_host_4bit (

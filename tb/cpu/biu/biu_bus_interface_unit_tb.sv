@@ -16,6 +16,10 @@
 //  File        : biu_bus_interface_unit_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : biu_bus_interface_unit_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for biu_bus_interface_unit that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ns

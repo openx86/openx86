@@ -13,6 +13,9 @@
 //  File        : bios_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Scoreboard for chip_pc_bios_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Scoreboard for chip_pc_bios_eeprom.
 // ============================================================================
 
 class bios_scoreboard extends uvm_scoreboard;

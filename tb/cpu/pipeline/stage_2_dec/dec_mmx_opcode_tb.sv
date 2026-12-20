@@ -16,6 +16,10 @@
 //  File        : dec_mmx_opcode_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed decode coverage for dec_mmx_opcode
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Directed decode testbench for dec_mmx_opcode, exercising its opcode and
+//  operand decode cases.
 // ============================================================================
 
 `timescale 1ns/1ns

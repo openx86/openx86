@@ -16,6 +16,9 @@
 //  File        : rf_x86_dr6.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : DR6 debug register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Debug register DR6 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_dr6 (

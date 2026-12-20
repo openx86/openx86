@@ -13,6 +13,9 @@
 //  File        : uvm_ps2_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_i8042_ps2
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_i8042_ps2.
 // ============================================================================
 
 package uvm_ps2_pkg;

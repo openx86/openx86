@@ -13,6 +13,9 @@
 //  File        : i2c_monitor.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : I2C bus monitor
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: I2C bus monitor.
 // ============================================================================
 
 class i2c_monitor extends uvm_monitor;

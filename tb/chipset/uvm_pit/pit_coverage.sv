@@ -13,6 +13,9 @@
 //  File        : pit_coverage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Functional coverage for chip_8254_pit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Functional coverage for chip_8254_pit.
 // ============================================================================
 
 class pit_coverage extends uvm_subscriber #(isa_transaction);

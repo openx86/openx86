@@ -13,6 +13,9 @@
 //  File        : uvm_pit_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_8254_pit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_8254_pit.
 // ============================================================================
 
 package uvm_pit_pkg;

@@ -13,6 +13,9 @@
 //  File        : pic_env.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM environment for chip_8259_pic
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM environment for chip_8259_pic.
 // ============================================================================
 
 class pic_env extends uvm_env;

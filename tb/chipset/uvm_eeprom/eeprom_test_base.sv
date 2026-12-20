@@ -13,6 +13,9 @@
 //  File        : eeprom_test_base.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Base test for chip_at24lc32_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Base test for chip_at24lc32_eeprom.
 // ============================================================================
 
 class eeprom_test_base extends uvm_test;

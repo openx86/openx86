@@ -16,6 +16,10 @@
 //  File        : chip_i440fx_pci_stub_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_i440fx_pci_stub_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_i440fx_pci_stub that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

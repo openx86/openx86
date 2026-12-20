@@ -16,6 +16,10 @@
 //  File        : exu_adc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ADC execution unit - add with carry
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  ADC execution unit computing add-with-carry on 8/16/32-bit operands and
+//  generating the architected status flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

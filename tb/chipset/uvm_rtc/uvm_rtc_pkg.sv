@@ -13,6 +13,9 @@
 //  File        : uvm_rtc_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_mc146818_rtc
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_mc146818_rtc.
 // ============================================================================
 
 package uvm_rtc_pkg;

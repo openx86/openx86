@@ -13,6 +13,9 @@
 //  File        : i2c_agent.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : I2C bus agent
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: I2C bus agent.
 // ============================================================================
 
 class i2c_agent extends uvm_agent;

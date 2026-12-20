@@ -13,6 +13,9 @@
 //  File        : ps2_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_i8042_ps2
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_i8042_ps2.
 // ============================================================================
 
 class ps2_smoke_test extends ps2_test_base;

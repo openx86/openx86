@@ -16,6 +16,12 @@
 //  File        : exu_nor.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : NOR execution unit - bitwise NOR with flag computation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational bitwise NOR execution unit. Computes the one's-complement OR
+//  of the selected source operands and produces the architected status flags
+//  (CF/OF/AF cleared, PF/ZF/SF derived from the result) using the shared
+//  exu_result_t result interface.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

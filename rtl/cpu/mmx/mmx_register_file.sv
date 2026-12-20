@@ -16,6 +16,10 @@
 //  File        : mmx_register_file.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MMX MM0-MM7 register file (aliases x87 ST0-ST7 low 64b)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  MMX register file exposing MM0-MM7 as 64-bit aliases of the low halves of
+//  the x87 ST0-ST7 registers.
 // ============================================================================
 
 module mmx_register_file (

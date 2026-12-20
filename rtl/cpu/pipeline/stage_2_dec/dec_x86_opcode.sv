@@ -16,6 +16,10 @@
 //  File        : dec_x86_opcode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_opcode module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Baseline x86 opcode decoder producing the one-hot instruction-class
+//  signals for the legacy instruction set.
 // ============================================================================
 
 module dec_x86_opcode (

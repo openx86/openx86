@@ -16,6 +16,10 @@
 //  File        : vga_text_intense.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_text_intense module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  VGA intense (CGA-compatible) text-mode renderer supporting 80x25
+//  characters with a brightened foreground palette.
 // ============================================================================
 
 // VGA 淡色文本模式（CGA 兼容模式）

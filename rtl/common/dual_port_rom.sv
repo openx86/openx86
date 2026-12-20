@@ -16,6 +16,10 @@
 //  File        : dual_port_rom.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dual_port_rom module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Dual-port synchronous ROM template with two independent read ports sharing
+//  a single clock.
 // ============================================================================
 
 module dual_port_rom #(

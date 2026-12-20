@@ -13,6 +13,9 @@
 //  File        : rtc_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_mc146818_rtc
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_mc146818_rtc.
 // ============================================================================
 
 class rtc_smoke_test extends rtc_test_base;

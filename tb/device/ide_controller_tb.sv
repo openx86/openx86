@@ -16,6 +16,10 @@
 //  File        : ide_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ide_controller_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for ide_controller that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

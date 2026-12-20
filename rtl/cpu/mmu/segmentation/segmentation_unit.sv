@@ -16,6 +16,10 @@
 //  File        : segmentation_unit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Segmentation checks with differentiated fault outputs
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Segmentation check unit that validates segment limits and access rights
+//  and reports differentiated segment faults.
 // ============================================================================
 
 module segmentation_unit #(

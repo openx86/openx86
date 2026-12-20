@@ -13,6 +13,9 @@
 //  File        : uvm_uart_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_ns16550_com
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_ns16550_com.
 // ============================================================================
 
 package uvm_uart_pkg;

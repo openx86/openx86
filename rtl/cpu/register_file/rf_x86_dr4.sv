@@ -16,6 +16,9 @@
 //  File        : rf_x86_dr4.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : DR4 debug register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Debug register DR4 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_dr4 (

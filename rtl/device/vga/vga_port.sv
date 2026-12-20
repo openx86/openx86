@@ -16,6 +16,10 @@
 //  File        : vga_port.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_port module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  VGA timing generator producing horizontal/vertical sync, active video and
+//  pixel coordinates from the character clock.
 // ============================================================================
 
 module vga_port #(

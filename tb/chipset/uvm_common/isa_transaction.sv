@@ -16,6 +16,10 @@
 //  File        : isa_transaction.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA bus transaction (read/write sequence item)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: ISA bus transaction (read/write sequence
+//  item).
 // ============================================================================
 
 class isa_transaction extends uvm_sequence_item;

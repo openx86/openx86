@@ -16,6 +16,10 @@
 //  File        : exu_rol.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ROL execution unit - width-correct rotate left
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  ROL execution unit performing width-correct rotate-left with carry and
+//  overflow flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

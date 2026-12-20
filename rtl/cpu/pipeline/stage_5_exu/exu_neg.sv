@@ -16,6 +16,10 @@
 //  File        : exu_neg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : NEG execution unit - two's complement negation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  NEG execution unit computing the two's complement negation of an operand
+//  and its status flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

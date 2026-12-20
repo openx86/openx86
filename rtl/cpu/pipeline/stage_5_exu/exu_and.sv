@@ -16,6 +16,10 @@
 //  File        : exu_and.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : AND execution unit - bitwise AND with flag computation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  AND execution unit performing bitwise AND with status flag computation and
+//  optional immediate operand selection.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

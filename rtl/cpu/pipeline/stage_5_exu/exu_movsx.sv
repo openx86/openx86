@@ -16,6 +16,10 @@
 //  File        : exu_movsx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MOVSX execution unit - move with sign extension
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  MOVSX execution unit moving a byte or word operand with sign extension to
+//  the destination width.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

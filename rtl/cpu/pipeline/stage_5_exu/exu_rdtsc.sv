@@ -16,6 +16,11 @@
 //  File        : exu_rdtsc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Time-stamp counter with RDTSC readout
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Time-stamp counter and RDTSC helper. Maintains a free-running 64-bit cycle
+//  counter (incrementing while enabled) and exposes its low/high halves as
+//  EAX/EDX values for RDTSC retirement.
 // ============================================================================
 
 module exu_rdtsc (

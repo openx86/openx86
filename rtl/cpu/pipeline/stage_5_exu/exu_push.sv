@@ -16,6 +16,10 @@
 //  File        : exu_push.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PUSH execution unit - push to stack
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  PUSH execution unit computing the stack-pointer decrement and stack write
+//  data for push operations.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

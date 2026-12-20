@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_esi.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ESI register module with named read port (esi) and separate write enables for 32/16-bit writes
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register ESI (32-bit ESI with 16-bit SI view) with
+//  independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_esi (

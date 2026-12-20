@@ -16,6 +16,10 @@
 //  File        : fpu_x87_core.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 FPU control: decode EXE_X87 sub-ops, drive ST0-ST7
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 FPU controller that decodes EXE_X87 sub-operations, drives the ST0-ST7
+//  stack registers and coordinates the ALU and load/store units.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

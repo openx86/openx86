@@ -16,6 +16,10 @@
 //  File        : dec_x86_operand_field.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_operand_field module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Determines per-instruction operand field presence and formats from the
+//  one-hot opcode decode signals.
 // ============================================================================
 
 /*

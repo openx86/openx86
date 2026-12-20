@@ -16,6 +16,12 @@
 //  File        : exu_alu_core_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Core ALU execution unit coverage testbench
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the core combinational ALU execution units
+//  (AND, OR, XOR, NOR, NOT, ADD, ADC, SUB, SBB, INC, DEC, NEG, CMP, TEST,
+//  MUL, IMUL, DIV, IDIV and the shift/rotate units), validating datapath
+//  results and status flags against x86 reference behavior.
 // ============================================================================
 
 `timescale 1ns/1ns

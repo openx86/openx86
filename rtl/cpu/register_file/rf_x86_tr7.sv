@@ -16,6 +16,9 @@
 //  File        : rf_x86_tr7.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : TR7 test register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Test register TR7 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_tr7 (

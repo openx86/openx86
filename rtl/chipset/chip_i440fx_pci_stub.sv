@@ -16,6 +16,10 @@
 //  File        : chip_i440fx_pci_stub.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Minimal i440FX host-bridge config (CF8/CFC) for SeaBIOS PAM/QEMU detect
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Minimal i440FX host-bridge configuration-space model (CF8/CFC) exposing
+//  PAM and chipset identification registers required by SeaBIOS.
 // ============================================================================
 
 module chip_i440fx_pci_stub (

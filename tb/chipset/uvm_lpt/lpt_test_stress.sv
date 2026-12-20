@@ -13,6 +13,9 @@
 //  File        : lpt_test_stress.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Stress test for chip_centronics_lpt
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Stress test for chip_centronics_lpt.
 // ============================================================================
 
 class lpt_stress_test extends lpt_test_base;

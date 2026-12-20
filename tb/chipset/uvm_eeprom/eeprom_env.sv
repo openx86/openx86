@@ -13,6 +13,9 @@
 //  File        : eeprom_env.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM environment for chip_at24lc32_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM environment for chip_at24lc32_eeprom.
 // ============================================================================
 
 class eeprom_env extends uvm_env;

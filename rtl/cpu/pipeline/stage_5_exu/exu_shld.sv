@@ -16,6 +16,10 @@
 //  File        : exu_shld.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SHLD execution unit - double precision shift left
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SHLD execution unit performing double-precision shift left across a
+//  destination and source register.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : segment_load_unit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : FSM to load segment descriptors from GDT/LDT via memory bus
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  State machine that loads segment descriptors from the GDT or LDT through
+//  the memory bus.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

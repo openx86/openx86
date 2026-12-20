@@ -16,6 +16,10 @@
 //  File        : exu_bts.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BTS execution unit - bit test and set
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BTS execution unit testing a selected bit and setting it in the
+//  destination.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

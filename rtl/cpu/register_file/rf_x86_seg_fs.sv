@@ -16,6 +16,10 @@
 //  File        : rf_x86_seg_fs.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : FS segment register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  FS segment register storing the selector and cached data-segment
+//  descriptor.
 // ============================================================================
 
 module rf_x86_seg_fs (

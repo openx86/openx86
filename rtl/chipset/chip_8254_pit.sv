@@ -16,6 +16,11 @@
 //  File        : chip_8254_pit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_8254_pit module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Intel 8254-compatible programmable interval timer implementing
+//  control-word decode, LSB/MSB/LSB-MSB access modes and three counter
+//  channels.
 // ============================================================================
 
 // ============================================================================

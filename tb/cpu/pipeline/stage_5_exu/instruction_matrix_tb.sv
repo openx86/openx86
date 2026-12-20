@@ -16,6 +16,9 @@
 //  File        : instruction_matrix_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ROM-driven instruction matrix smoke test for exu_dispatcher
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: ROM-driven instruction matrix smoke test for exu_dispatcher.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

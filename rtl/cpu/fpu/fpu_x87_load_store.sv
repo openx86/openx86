@@ -16,6 +16,10 @@
 //  File        : fpu_x87_load_store.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 memory load/store helpers (80-bit extended)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 memory access helper converting between IEEE-754 real formats and
+//  internal 80-bit extended-precision register values.
 // ============================================================================
 
 module fpu_x87_load_store (

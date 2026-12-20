@@ -16,6 +16,10 @@
 //  File        : dec_x86_prefix_one.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_prefix_one module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Recognizes a single legacy prefix byte and classifies it into its prefix
+//  group.
 // ============================================================================
 
 /*

@@ -13,6 +13,10 @@
 //  File        : tb_rtc_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Top-level testbench for chip_mc146818_rtc UVM environment
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Top-level testbench for chip_mc146818_rtc UVM
+//  environment.
 // ============================================================================
 
 `timescale 1ns / 1ps

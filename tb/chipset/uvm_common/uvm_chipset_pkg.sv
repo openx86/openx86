@@ -16,6 +16,9 @@
 //  File        : uvm_chipset_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Common UVM package for chipset verification
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Common UVM package for chipset verification.
 // ============================================================================
 
 package uvm_chipset_pkg;

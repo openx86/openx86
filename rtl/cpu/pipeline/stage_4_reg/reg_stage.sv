@@ -17,6 +17,10 @@
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Register read stage — reads GPR and flag values based on uop
 //                register indices, passes uop and operand data to execution
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Register read stage that fetches GPR and flag operands according to the
+//  micro-op and forwards them to the execute stage.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

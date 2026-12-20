@@ -16,6 +16,10 @@
 //  File        : dec_sse_opcode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SSE1 and Integer SSE opcode decode with mandatory-prefix awareness
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SSE1 and integer-SSE opcode decoder with mandatory-prefix awareness
+//  producing one-hot opcode selects.
 // ============================================================================
 
 module dec_sse_opcode (

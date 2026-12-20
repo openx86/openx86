@@ -16,6 +16,9 @@
 //  File        : x87_cr0_gate_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87_cr0_gate #NM when EM|TS smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: x87_cr0_gate #NM when EM|TS smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

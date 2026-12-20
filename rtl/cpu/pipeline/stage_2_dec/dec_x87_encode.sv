@@ -16,6 +16,9 @@
 //  File        : dec_x87_encode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Map x87 opcode/operand decode flags to EXE_X87 sub-opcodes
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Maps decoded x87 opcode and operand flags to EXE_X87 sub-opcodes.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

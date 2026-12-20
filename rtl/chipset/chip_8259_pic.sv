@@ -16,6 +16,10 @@
 //  File        : chip_8259_pic.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_8259_pic module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Intel 8259-compatible programmable interrupt controller with command/data
+//  port decoding, IRR/ISR/IMR registers and cascade support.
 // ============================================================================
 
 // ============================================================================

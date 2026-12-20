@@ -16,6 +16,10 @@
 //  File        : exu_movbe.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MOVBE execution unit - move with byte swap
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational MOVBE execution unit. Byte-swaps 16-bit or 32-bit data for
+//  MOVBE loads and stores without modifying EFLAGS.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

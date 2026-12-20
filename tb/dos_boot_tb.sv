@@ -16,6 +16,9 @@
 //  File        : dos_boot_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Boot FreeDOS through ATA and verify interactive PS/2 commands
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Boot FreeDOS through ATA and verify interactive PS/2 commands.
 // ============================================================================
 
 module dos_boot_tb;

@@ -16,6 +16,9 @@
 //  File        : dec_x86_opcode_486.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_opcode_486 module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Instruction-class decode table for the 80486 instruction extensions.
 // ============================================================================
 
 module dec_x86_opcode_486 (

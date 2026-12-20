@@ -16,6 +16,10 @@
 //  File        : fifo.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : fifo module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Parameterized synchronous FIFO with byte-granular push/pop windows,
+//  occupancy count, full/empty flags and synchronous clear.
 // ============================================================================
 
 module fifo #(

@@ -16,6 +16,10 @@
 //  File        : exu_add.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ADD execution unit - addition operation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  ADD execution unit computing two-operand addition and generating carry,
+//  overflow, parity and sign/zero flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

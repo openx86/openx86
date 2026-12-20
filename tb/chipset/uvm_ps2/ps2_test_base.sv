@@ -13,6 +13,9 @@
 //  File        : ps2_test_base.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Base test for chip_i8042_ps2
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Base test for chip_i8042_ps2.
 // ============================================================================
 
 class ps2_test_base extends uvm_test;

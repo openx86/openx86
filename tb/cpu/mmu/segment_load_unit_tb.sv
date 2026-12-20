@@ -16,6 +16,9 @@
 //  File        : segment_load_unit_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : segment_load_unit MOV DS + GDT descriptor load smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: segment_load_unit MOV DS + GDT descriptor load smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

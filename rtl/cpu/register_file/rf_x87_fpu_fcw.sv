@@ -16,6 +16,10 @@
 //  File        : rf_x87_fpu_fcw.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 floating-point control word (FCW)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 floating-point control word (FCW) register controlling rounding
+//  precision and exception masks.
 // ============================================================================
 
 module rf_x87_fpu_fcw (

@@ -16,6 +16,10 @@
 //  File        : exu_rcr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : RCR execution unit - rotate right through carry
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  RCR execution unit performing rotate-right-through-carry with
+//  width-correct masking and flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

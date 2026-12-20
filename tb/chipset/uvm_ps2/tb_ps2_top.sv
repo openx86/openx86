@@ -13,6 +13,10 @@
 //  File        : tb_ps2_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Top-level testbench for chip_i8042_ps2 UVM environment
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Top-level testbench for chip_i8042_ps2 UVM
+//  environment.
 // ============================================================================
 
 `timescale 1ns / 1ps

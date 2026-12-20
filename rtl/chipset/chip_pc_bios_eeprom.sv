@@ -16,6 +16,10 @@
 //  File        : chip_pc_bios_eeprom.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 128KiB BIOS ROM for E0000–FFFFF (+ C0000 alias)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  128-KiB system BIOS ROM mapped at E0000-FFFFF with the C0000-DFFFF
+//  extended window aliased into the same storage array.
 // ============================================================================
 
 // System/option BIOS: physical 128KiB covering E0000–FFFFF (SeaBIOS ROM_SIZE=128).

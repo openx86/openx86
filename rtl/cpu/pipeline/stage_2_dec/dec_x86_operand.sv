@@ -16,6 +16,10 @@
 //  File        : dec_x86_operand.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_operand module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Operand decode aggregator that combines ModRM, SIB, displacement and
+//  immediate fields into operand descriptors.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : mmu_core.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Segmentation + paging MMU with segment and page fault outputs
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Segmentation and paging MMU combining descriptor checks with two-level
+//  page translation and segment/page fault reporting.
 // ============================================================================
 
 module mmu_core #(

@@ -16,6 +16,10 @@
 //  File        : exu_or.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : OR execution unit - bitwise OR with flag computation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  OR execution unit performing bitwise OR with status flag computation and
+//  optional immediate operand selection.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

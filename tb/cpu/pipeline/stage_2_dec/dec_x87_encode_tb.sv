@@ -16,6 +16,10 @@
 //  File        : dec_x87_encode_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed decode coverage for dec_x87_encode
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Directed decode testbench for dec_x87_encode, exercising its opcode and
+//  operand decode cases.
 // ============================================================================
 
 `timescale 1ns/1ns

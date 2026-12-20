@@ -16,6 +16,10 @@
 //  File        : vga_graphics_adapter_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_graphics_adapter_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for vga_graphics_adapter that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ns

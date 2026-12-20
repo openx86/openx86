@@ -16,6 +16,10 @@
 //  File        : v86_sensitive_check.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : V86 sensitive opcode vs IOPL #GP trap check (combinational)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational check for virtual-8086 sensitive instructions against IOPL
+//  and interrupt-flag state to raise #GP.
 // ============================================================================
 
 module v86_sensitive_check (

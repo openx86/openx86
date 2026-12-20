@@ -16,6 +16,9 @@
 //  File        : exu_string_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Verify exu_string step size for byte/half/dword and DF
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Verify exu_string step size for byte/half/dword and DF.
 // ============================================================================
 
 `timescale 1ns/1ns

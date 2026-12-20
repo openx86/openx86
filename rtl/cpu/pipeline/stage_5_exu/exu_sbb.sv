@@ -16,6 +16,10 @@
 //  File        : exu_sbb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SBB execution unit - subtract with borrow
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SBB execution unit computing subtract-with-borrow on 8/16/32-bit operands
+//  and generating status flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

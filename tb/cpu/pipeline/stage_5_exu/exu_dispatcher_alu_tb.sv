@@ -16,6 +16,9 @@
 //  File        : exu_dispatcher_alu_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for exu_dispatcher ALU/MOV datapath
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Smoke test for exu_dispatcher ALU/MOV datapath.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

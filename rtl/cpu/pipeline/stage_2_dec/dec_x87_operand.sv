@@ -16,6 +16,10 @@
 //  File        : dec_x87_operand.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x87_operand module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 operand decoder classifying memory/stack forms, ST(i) index and memory
+//  operand widths.
 // ============================================================================
 
 module dec_x87_operand (

@@ -13,6 +13,9 @@
 //  File        : ps2_coverage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Functional coverage for chip_i8042_ps2
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Functional coverage for chip_i8042_ps2.
 // ============================================================================
 
 class ps2_coverage extends uvm_subscriber #(isa_transaction);

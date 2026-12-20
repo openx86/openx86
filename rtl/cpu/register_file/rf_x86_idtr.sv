@@ -16,6 +16,10 @@
 //  File        : rf_x86_idtr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : rf_x86_idtr module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Interrupt descriptor table register (IDTR) storing the table limit and
+//  linear base address.
 // ============================================================================
 
 module rf_x86_idtr (

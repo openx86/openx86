@@ -13,6 +13,9 @@
 //  File        : pic_test_base.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Base test for chip_8259_pic
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Base test for chip_8259_pic.
 // ============================================================================
 
 class pic_test_base extends uvm_test;

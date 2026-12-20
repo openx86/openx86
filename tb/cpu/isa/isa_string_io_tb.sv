@@ -18,6 +18,9 @@
 //  Description : End-to-end ISA test for the string family through
 //                cpu_core: REP STOS/LODS/SCAS/CMPS + INS/OUTS port
 //                streaming (REP INSW is the FreeDOS INT13 read path)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: End-to-end ISA test for the string family through.
 // ============================================================================
 
 `timescale 1ns/1ns

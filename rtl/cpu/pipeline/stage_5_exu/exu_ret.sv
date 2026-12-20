@@ -16,6 +16,10 @@
 //  File        : exu_ret.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : RET execution unit - return from subroutine
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  RET execution unit computing the return address fetch and stack-pointer
+//  update for near and far returns.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

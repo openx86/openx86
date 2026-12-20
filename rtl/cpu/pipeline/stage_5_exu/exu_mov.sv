@@ -16,6 +16,10 @@
 //  File        : exu_mov.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MOV execution unit - data transfer (no flags affected)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  MOV execution unit transferring data between registers, memory and
+//  immediates without affecting flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,6 +13,9 @@
 //  File        : lpt_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_centronics_lpt
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_centronics_lpt.
 // ============================================================================
 
 class lpt_smoke_test extends lpt_test_base;

@@ -16,6 +16,10 @@
 //  File        : exu_not.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : NOT execution unit - bitwise NOT (one's complement)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  NOT execution unit computing the bitwise one's complement of an operand
+//  without changing flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

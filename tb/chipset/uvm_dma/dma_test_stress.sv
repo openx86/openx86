@@ -13,6 +13,9 @@
 //  File        : dma_test_stress.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Stress test for chip_8237_dma
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Stress test for chip_8237_dma.
 // ============================================================================
 
 class dma_stress_test extends dma_test_base;

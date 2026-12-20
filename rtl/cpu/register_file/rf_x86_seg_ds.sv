@@ -16,6 +16,10 @@
 //  File        : rf_x86_seg_ds.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : DS segment register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  DS segment register storing the selector and cached data-segment
+//  descriptor.
 // ============================================================================
 
 module rf_x86_seg_ds (

@@ -16,6 +16,10 @@
 //  File        : lsu_mmu_translate.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : LSU MMU translate front-end (instantiated by cpu_core)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Load/store-unit MMU translation front-end that resolves segment and paging
+//  translation for data accesses.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

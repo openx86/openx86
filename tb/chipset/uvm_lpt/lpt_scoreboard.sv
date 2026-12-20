@@ -16,6 +16,9 @@
 //  File        : lpt_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Scoreboard for chip_centronics_lpt
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Scoreboard for chip_centronics_lpt.
 // ============================================================================
 
 class lpt_scoreboard extends uvm_scoreboard;

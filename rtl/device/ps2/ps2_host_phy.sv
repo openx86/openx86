@@ -16,6 +16,10 @@
 //  File        : ps2_host_phy.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ps2_host_phy module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  PS/2 host physical-layer transceiver handling open-collector clock/data
+//  lines, byte framing, parity and acknowledge timing.
 // ============================================================================
 
 // ============================================================================

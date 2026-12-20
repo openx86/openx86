@@ -16,6 +16,11 @@
 //  File        : exu_common.h.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Common definitions for execution units
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Shared execution-unit definitions and helper functions: result/operand
+//  structs, flag computation, condition-code evaluation and IEEE-754
+//  single-precision arithmetic helpers.
 // ============================================================================
 
 `ifndef EXU_COMMON_SVH

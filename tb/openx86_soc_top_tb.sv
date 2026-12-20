@@ -16,6 +16,10 @@
 //  File        : openx86_soc_top_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : soc_top_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for openx86_soc_top that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

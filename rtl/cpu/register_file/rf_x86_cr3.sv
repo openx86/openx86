@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr3.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR3 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR3 storage exposing the page-directory base address.
 // ============================================================================
 
 module rf_x86_cr3 (

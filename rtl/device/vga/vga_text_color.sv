@@ -16,6 +16,10 @@
 //  File        : vga_text_color.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_text_color module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  VGA color text-mode renderer supporting 80x25 characters with 16
+//  foreground and 8 background colors.
 // ============================================================================
 
 // VGA 彩色文本模式

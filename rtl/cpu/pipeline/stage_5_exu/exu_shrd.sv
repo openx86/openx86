@@ -16,6 +16,10 @@
 //  File        : exu_shrd.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SHRD execution unit - double precision shift right
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SHRD execution unit performing double-precision shift right across a
+//  destination and source register.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

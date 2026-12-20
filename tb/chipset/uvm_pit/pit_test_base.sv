@@ -13,6 +13,9 @@
 //  File        : pit_test_base.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Base test for chip_8254_pit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Base test for chip_8254_pit.
 // ============================================================================
 
 class pit_test_base extends uvm_test;

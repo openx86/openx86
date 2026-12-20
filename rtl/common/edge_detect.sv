@@ -16,6 +16,10 @@
 //  File        : edge_detect.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : edge_detect module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Synchronous edge detector producing single-cycle rising and falling edge
+//  pulses from an asynchronous input signal.
 // ============================================================================
 
 module edge_detect (

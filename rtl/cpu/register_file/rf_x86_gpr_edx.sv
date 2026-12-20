@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_edx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : EDX register module with named read ports (edx/dx/dh/dl) and separate write enables
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register EDX (32-bit EDX with 16-bit DX and 8-bit DH/DL
+//  views) with independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_edx (

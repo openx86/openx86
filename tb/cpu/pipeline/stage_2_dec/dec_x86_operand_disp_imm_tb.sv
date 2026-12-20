@@ -16,6 +16,10 @@
 //  File        : dec_x86_operand_disp_imm_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed decode coverage for dec_x86_operand_disp_imm
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Directed decode testbench for dec_x86_operand_disp_imm, exercising its
+//  opcode and operand decode cases.
 // ============================================================================
 
 `timescale 1ns/1ns

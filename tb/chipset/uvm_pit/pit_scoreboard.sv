@@ -13,6 +13,9 @@
 //  File        : pit_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Register-level scoreboard for chip_8254_pit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Register-level scoreboard for chip_8254_pit.
 // ============================================================================
 
 class pit_scoreboard extends uvm_scoreboard;

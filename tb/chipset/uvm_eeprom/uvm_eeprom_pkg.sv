@@ -13,6 +13,9 @@
 //  File        : uvm_eeprom_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_at24lc32_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_at24lc32_eeprom.
 // ============================================================================
 
 package uvm_eeprom_pkg;

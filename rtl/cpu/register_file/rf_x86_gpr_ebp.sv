@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_ebp.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : EBP register module with named read port (ebp) and separate write enables for 32/16-bit writes
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register EBP (32-bit EBP with 16-bit BP view) with
+//  independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_ebp (

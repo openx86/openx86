@@ -16,6 +16,10 @@
 //  File        : sdcard_4bit_phy.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : sdcard_4bit_phy module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SD card 4-bit physical-layer pad interface providing clock/command/data
+//  tri-state drivers and input sampling.
 // ============================================================================
 
 module sdcard_4bit_phy (

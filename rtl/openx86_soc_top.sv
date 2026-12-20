@@ -16,6 +16,10 @@
 //  File        : openx86_soc_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : openx86_soc_top module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  OpenX86 SoC top integrating the CPU, memory, bus controller, chipset, VGA,
+//  PS/2, IDE and SD peripherals.
 // ============================================================================
 
 // ============================================================================

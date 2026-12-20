@@ -16,6 +16,10 @@
 //  File        : rf_x86_seg_ss.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SS segment register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SS segment register storing the selector and cached stack-segment
+//  descriptor.
 // ============================================================================
 
 module rf_x86_seg_ss (

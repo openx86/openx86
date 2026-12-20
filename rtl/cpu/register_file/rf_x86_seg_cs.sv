@@ -16,6 +16,10 @@
 //  File        : rf_x86_seg_cs.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CS segment register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  CS segment register storing the selector and cached code-segment
+//  descriptor.
 // ============================================================================
 
 module rf_x86_seg_cs (

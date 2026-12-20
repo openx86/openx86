@@ -16,6 +16,9 @@
 //  File        : seabios_post_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SeaBIOS POST SoC TB with UART capture and CP1 checkpoint
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: SeaBIOS POST SoC TB with UART capture and CP1 checkpoint.
 // ============================================================================
 
 module seabios_post_tb;

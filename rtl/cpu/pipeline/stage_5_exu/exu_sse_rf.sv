@@ -16,6 +16,11 @@
 //  File        : exu_sse_rf.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SSE XMM0-XMM7 register file and MXCSR storage
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SSE architectural register file holding XMM0-XMM7 (128 bits each) and the
+//  32-bit MXCSR control/status register, with two combinational read ports and
+//  one synchronous write port used by the SSE execution unit.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : tss_privilege_stack.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Read SS:ESP for CPL target from 386 TSS privilege stack fields
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Reads SS:ESP for the target privilege level from the 386 TSS
+//  privilege-stack fields.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : rf_x87_fpu_st3.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ST3 x87 FPU register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 FPU stack register ST3 holding an 80-bit extended-precision value with
+//  write-enable control.
 // ============================================================================
 
 module rf_x87_fpu_st3 (

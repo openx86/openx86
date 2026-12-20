@@ -13,6 +13,9 @@
 //  File        : rtc_env.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM environment for chip_mc146818_rtc
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM environment for chip_mc146818_rtc.
 // ============================================================================
 
 class rtc_env extends uvm_env;

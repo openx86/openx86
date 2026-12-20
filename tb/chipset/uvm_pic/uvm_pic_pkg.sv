@@ -13,6 +13,9 @@
 //  File        : uvm_pic_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_8259_pic
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_8259_pic.
 // ============================================================================
 
 package uvm_pic_pkg;

@@ -16,6 +16,10 @@
 //  File        : exu_xchg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : XCHG execution unit - exchange registers
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  XCHG execution unit exchanging the contents of two registers or a register
+//  and memory operand.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

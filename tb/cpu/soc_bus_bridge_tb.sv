@@ -16,6 +16,9 @@
 //  File        : soc_bus_bridge_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for 80486 to SoC bus bridge
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Smoke test for 80486 to SoC bus bridge.
 // ============================================================================
 
 `timescale 1ns/1ns

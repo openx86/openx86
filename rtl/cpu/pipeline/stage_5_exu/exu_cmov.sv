@@ -16,6 +16,11 @@
 //  File        : exu_cmov.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CMOVcc execution unit - conditional move
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational CMOVcc execution unit. Evaluates the architectural condition
+//  code against EFLAGS and selects either the r/m source operand or the current
+//  destination value; flags are never modified.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

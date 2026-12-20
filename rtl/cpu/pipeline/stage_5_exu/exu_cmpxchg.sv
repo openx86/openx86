@@ -16,6 +16,10 @@
 //  File        : exu_cmpxchg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CMPXCHG execution unit - compare and exchange
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  CMPXCHG execution unit comparing the accumulator with the destination and
+//  exchanging on equality.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

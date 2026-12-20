@@ -16,6 +16,9 @@
 //  File        : isa_agent.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA bus agent (driver + sequencer + monitor)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: ISA bus agent (driver + sequencer + monitor).
 // ============================================================================
 
 class isa_agent extends uvm_agent;

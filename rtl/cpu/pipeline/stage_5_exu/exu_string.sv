@@ -16,6 +16,10 @@
 //  File        : exu_string.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : STRING execution — pointer update + REP/ECX restart hints
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  STRING execution unit updating string-operation pointer registers and
+//  generating REP/ECX restart hints.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

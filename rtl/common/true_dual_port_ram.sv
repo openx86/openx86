@@ -16,6 +16,10 @@
 //  File        : true_dual_port_ram.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : true_dual_port_ram module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  True dual-port synchronous RAM supporting independent read/write access on
+//  both ports.
 // ============================================================================
 
 module true_dual_port_ram #(

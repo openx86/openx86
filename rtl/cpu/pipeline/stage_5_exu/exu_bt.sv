@@ -16,6 +16,9 @@
 //  File        : exu_bt.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BT execution unit - bit test (CF = bit value)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BT execution unit testing a selected bit and returning it in CF.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

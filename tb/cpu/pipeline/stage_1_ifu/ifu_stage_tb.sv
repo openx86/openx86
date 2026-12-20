@@ -17,6 +17,11 @@
 //  File        : ifu_stage_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed testbench for ifu_stage fetch/FIFO/reload/fault paths
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for ifu_stage that verifies instruction prefetch
+//  through a mock MMU/code bus, FIFO refill and pop behavior, EIP reload,
+//  fault capture and 16-bit EIP wrap, reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps

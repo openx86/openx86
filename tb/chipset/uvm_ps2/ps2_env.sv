@@ -13,6 +13,9 @@
 //  File        : ps2_env.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM environment for chip_i8042_ps2
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM environment for chip_i8042_ps2.
 // ============================================================================
 
 class ps2_env extends uvm_env;

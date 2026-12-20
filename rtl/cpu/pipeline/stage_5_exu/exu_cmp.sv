@@ -16,6 +16,10 @@
 //  File        : exu_cmp.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CMP execution — sized subtract for flags only (no GPR write)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  CMP execution unit performing a sized subtraction solely to generate
+//  status flags without writing a destination.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

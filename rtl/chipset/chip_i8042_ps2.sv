@@ -16,6 +16,10 @@
 //  File        : chip_i8042_ps2.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_i8042_ps2 module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Intel 8042 keyboard controller model supporting keyboard and PS/2 AUX
+//  ports, status/command register protocol and IRQ generation.
 // ============================================================================
 
 // ============================================================================

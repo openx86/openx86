@@ -16,6 +16,9 @@
 //  File        : isa_raw_hazard_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA regression for back-to-back RAW dependency correctness
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: ISA regression for back-to-back RAW dependency correctness.
 // ============================================================================
 
 `timescale 1ns/1ns

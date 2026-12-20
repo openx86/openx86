@@ -13,6 +13,9 @@
 //  File        : uart_coverage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Functional coverage for chip_ns16550_com
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Functional coverage for chip_ns16550_com.
 // ============================================================================
 
 class uart_coverage extends uvm_subscriber #(isa_transaction);

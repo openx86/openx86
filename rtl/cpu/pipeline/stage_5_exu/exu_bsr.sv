@@ -16,6 +16,10 @@
 //  File        : exu_bsr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BSR execution unit - bit scan reverse (find most significant set bit)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BSR execution unit scanning for the most-significant set bit and reporting
+//  the bit index and zero flag.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

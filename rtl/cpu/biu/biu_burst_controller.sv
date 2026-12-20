@@ -16,6 +16,10 @@
 //  File        : biu_burst_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486 external burst bus protocol (address/data phases)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  80486 external burst bus protocol controller sequencing address and data
+//  phases for single and burst transfers.
 // ============================================================================
 
 module biu_burst_controller (

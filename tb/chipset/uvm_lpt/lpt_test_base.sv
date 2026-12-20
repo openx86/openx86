@@ -13,6 +13,9 @@
 //  File        : lpt_test_base.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Base test for chip_centronics_lpt
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Base test for chip_centronics_lpt.
 // ============================================================================
 
 class lpt_test_base extends uvm_test;

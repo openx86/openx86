@@ -13,6 +13,9 @@
 //  File        : pit_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_8254_pit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_8254_pit.
 // ============================================================================
 
 class pit_smoke_test extends pit_test_base;

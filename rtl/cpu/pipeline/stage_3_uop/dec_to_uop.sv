@@ -16,6 +16,10 @@
 //  File        : dec_to_uop.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Convert decoded macro-instruction to micro-op
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Translates a decoded macro-instruction into micro-ops, including opcode,
+//  operands, immediates and memory access attributes.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : exu_btc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BTC execution unit - bit test and complement
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BTC execution unit testing a selected bit and complementing it in the
+//  destination.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

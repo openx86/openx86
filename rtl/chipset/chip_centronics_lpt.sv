@@ -16,6 +16,10 @@
 //  File        : chip_centronics_lpt.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_centronics_lpt module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  IBM PC parallel port (LPT1) register model providing Centronics data,
+//  status and control registers at the legacy ISA port decode.
 // ============================================================================
 
 // ============================================================================

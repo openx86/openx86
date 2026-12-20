@@ -13,6 +13,9 @@
 //  File        : uvm_bios_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_pc_bios_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_pc_bios_eeprom.
 // ============================================================================
 
 package uvm_bios_pkg;

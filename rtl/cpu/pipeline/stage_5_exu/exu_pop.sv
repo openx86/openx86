@@ -16,6 +16,10 @@
 //  File        : exu_pop.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : POP execution unit - pop from stack
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  POP execution unit computing the stack-pointer increment and destination
+//  selection for stack pop operations.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

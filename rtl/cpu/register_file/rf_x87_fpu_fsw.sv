@@ -16,6 +16,10 @@
 //  File        : rf_x87_fpu_fsw.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 floating-point status word (FSW)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  x87 floating-point status word (FSW) register holding condition codes,
+//  stack top and exception flags.
 // ============================================================================
 
 module rf_x87_fpu_fsw (

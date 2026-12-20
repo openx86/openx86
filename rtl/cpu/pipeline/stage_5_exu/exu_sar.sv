@@ -16,6 +16,10 @@
 //  File        : exu_sar.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SAR execution unit - shift right arithmetic (sign-extended)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SAR execution unit performing arithmetic right shift with sign extension
+//  and flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

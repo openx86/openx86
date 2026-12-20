@@ -16,6 +16,11 @@
 //  File        : exu_mmx_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MMX execution unit coverage testbench
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for exu_mmx covering representative packed
+//  arithmetic, saturation, multiply, compare, logical, shift, pack and unpack
+//  operations on 64-bit MMX operands.
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -16,6 +16,10 @@
 //  File        : exu_sub.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SUB execution unit - performs subtraction with flag computation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SUB execution unit computing two-operand subtraction and generating the
+//  architected status flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : exu_shr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SHR execution unit - shift right logical
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SHR execution unit performing logical right shift with width-correct
+//  masking and flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

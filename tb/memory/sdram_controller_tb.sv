@@ -16,6 +16,9 @@
 //  File        : sdram_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Byte-enable RMW and aligned dword write for sdram_controller
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Byte-enable RMW and aligned dword write for sdram_controller.
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr2.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR2 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR2 storage holding the page-fault linear address.
 // ============================================================================
 
 module rf_x86_cr2 (

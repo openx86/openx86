@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_eax.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : EAX register module with named read ports (eax/ax/ah/al) and separate write enables
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register EAX (32-bit EAX with 16-bit AX and 8-bit AH/AL
+//  views) with independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_eax (

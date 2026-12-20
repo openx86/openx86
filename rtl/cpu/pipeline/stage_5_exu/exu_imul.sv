@@ -17,6 +17,10 @@
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : IMUL execution unit - signed multiplication
 //                Result in EDX:EAX, CF/OF set if sign extension needed
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  IMUL execution unit performing signed multiplication in one-operand and
+//  multi-operand forms.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,6 +13,9 @@
 //  File        : uart_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_ns16550_com
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_ns16550_com.
 // ============================================================================
 
 class uart_smoke_test extends uart_test_base;

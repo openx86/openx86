@@ -16,6 +16,9 @@
 //  File        : x87_smoke_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : fpu_x87_core reg-stack FADD/FXCH smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: fpu_x87_core reg-stack FADD/FXCH smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

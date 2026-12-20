@@ -16,6 +16,9 @@
 //  File        : single_port_rom.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : single_port_rom module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Single-port synchronous ROM with registered read data.
 // ============================================================================
 
 module single_port_rom #(

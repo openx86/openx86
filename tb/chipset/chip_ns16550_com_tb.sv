@@ -16,6 +16,10 @@
 //  File        : chip_ns16550_com_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_ns16550_com_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_ns16550_com that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

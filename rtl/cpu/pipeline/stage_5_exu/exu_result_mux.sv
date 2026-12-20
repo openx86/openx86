@@ -16,6 +16,10 @@
 //  File        : exu_result_mux.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Priority mux for exu_dispatch_out_t from parallel EXU units
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Priority multiplexer selecting the active execution unit result from
+//  parallel exu_dispatch_out_t buses.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

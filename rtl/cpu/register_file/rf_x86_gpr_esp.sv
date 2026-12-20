@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_esp.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ESP register module with named read port (esp) and separate write enables for 32/16-bit writes
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register ESP (32-bit ESP with 16-bit SP view) with
+//  independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_esp (

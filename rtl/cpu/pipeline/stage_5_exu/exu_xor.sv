@@ -16,6 +16,10 @@
 //  File        : exu_xor.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : XOR execution unit - bitwise XOR with flag computation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  XOR execution unit performing bitwise exclusive-OR with status flag
+//  computation and optional immediate operand selection.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

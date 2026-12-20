@@ -16,6 +16,10 @@
 //  File        : dec_mmx_opcode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Pentium II MMX opcode decode, grouped by instruction class
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Pentium II MMX opcode decoder grouped by instruction class, producing
+//  one-hot opcode selects.
 // ============================================================================
 
 module dec_mmx_opcode (

@@ -16,6 +16,10 @@
 //  File        : exu_xadd.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : XADD execution unit - exchange and add
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  XADD execution unit exchanging the destination and source and storing
+//  their sum in the destination.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

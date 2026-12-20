@@ -17,6 +17,11 @@
 //  File        : pipeline_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed testbench for pipeline_controller stall/flush/halt logic
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for pipeline_controller that verifies stall,
+//  flush and halt generation for memory stalls, multi-cycle stalls, branches,
+//  exceptions and HLT, reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps

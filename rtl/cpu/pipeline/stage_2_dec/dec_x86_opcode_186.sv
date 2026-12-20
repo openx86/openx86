@@ -16,6 +16,9 @@
 //  File        : dec_x86_opcode_186.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_opcode_186 module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Instruction-class decode table for the 80186 instruction extensions.
 // ============================================================================
 
 module dec_x86_opcode_186 (

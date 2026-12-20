@@ -16,6 +16,11 @@
 //  File        : exu_sse_rf_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SSE register file and MXCSR coverage testbench
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the SSE register file and MXCSR storage,
+//  exercising dual read ports and synchronous writes of XMM registers and
+//  the MXCSR control/status register.
 // ============================================================================
 
 `timescale 1ns/1ns

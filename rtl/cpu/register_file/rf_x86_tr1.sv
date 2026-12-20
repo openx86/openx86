@@ -16,6 +16,9 @@
 //  File        : rf_x86_tr1.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : TR1 test register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Test register TR1 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_tr1 (

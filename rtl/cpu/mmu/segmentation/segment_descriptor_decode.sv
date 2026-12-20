@@ -16,6 +16,10 @@
 //  File        : segment_descriptor_decode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : segment_descriptor_decode module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational decoder unpacking a 64-bit segment descriptor into base,
+//  limit, type and privilege fields.
 // ============================================================================
 
 /*

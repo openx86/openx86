@@ -16,6 +16,13 @@
 //  File        : exu_sse.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SSE1 execution unit - packed/scalar single-precision SIMD
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational SSE1 execution unit. Implements packed and scalar
+//  single-precision arithmetic, moves, logical operations, shuffles,
+//  comparisons, conversions, integer SSE operations on MMX registers, and
+//  MXCSR/cache-control instructions. Results are returned on dedicated XMM,
+//  MMX, GPR, MXCSR, and flag output ports for the EXU writeback path.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

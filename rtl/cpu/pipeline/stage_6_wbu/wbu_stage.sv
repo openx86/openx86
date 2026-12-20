@@ -19,6 +19,10 @@
 //                This is not a sequential pipeline stage: it has no pipeline
 //                register and only forwards write-back buses. GPR write-back
 //                is driven directly from EXU outputs at the top level.
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational write-back aggregator that forwards EXU/MEM/EIU write ports
+//  without adding a pipeline register.
 // ============================================================================
 
 module wbu_stage (

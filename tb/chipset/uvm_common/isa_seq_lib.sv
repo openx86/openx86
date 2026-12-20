@@ -16,6 +16,9 @@
 //  File        : isa_seq_lib.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Common ISA bus sequences
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Common ISA bus sequences.
 // ============================================================================
 
 // ------------------------------------------------

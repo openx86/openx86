@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr7.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR7 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR7 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_cr7 (

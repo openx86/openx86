@@ -16,6 +16,10 @@
 //  File        : chip_8237_dma_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_8237_dma_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_8237_dma that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

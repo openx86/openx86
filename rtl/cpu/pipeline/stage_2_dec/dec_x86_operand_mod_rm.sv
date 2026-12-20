@@ -16,6 +16,10 @@
 //  File        : dec_x86_operand_mod_rm.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_operand_mod_rm module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Decodes the ModRM byte into segment, base, index and register-field
+//  selections.
 // ============================================================================
 
 /* ref:

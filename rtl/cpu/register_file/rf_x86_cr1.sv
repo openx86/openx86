@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr1.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR1 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR1 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_cr1 (

@@ -16,6 +16,10 @@
 //  File        : exu_test.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : TEST execution unit - bitwise AND (flags only, no register write)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  TEST execution unit performing bitwise AND for flag generation only
+//  without writing a destination.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

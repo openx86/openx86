@@ -16,6 +16,10 @@
 //  File        : edge_detect_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : edge_detect_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for edge_detect that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ns

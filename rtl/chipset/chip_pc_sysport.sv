@@ -16,6 +16,10 @@
 //  File        : chip_pc_sysport.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PC/AT system control ports: Port B (0x61) and Port A (0x92)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  PC/AT system control port model implementing Port B (0x61) speaker/timer
+//  gate/parity bits and Port A (0x92) fast-reset and A20 control.
 // ============================================================================
 
 // ============================================================================

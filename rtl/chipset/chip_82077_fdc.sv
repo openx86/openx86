@@ -16,6 +16,11 @@
 //  File        : chip_82077_fdc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 82077-compatible FDC register stub, no drives attached
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Register-level stub of the 82077-compatible floppy disk controller.
+//  Returns fixed idle status values and ignores commands so firmware probing
+//  completes without an attached drive.
 // ============================================================================
 
 // ============================================================================

@@ -13,6 +13,9 @@
 //  File        : eeprom_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_at24lc32_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_at24lc32_eeprom.
 // ============================================================================
 
 class eeprom_transaction_sequence extends uvm_sequence #(i2c_transaction);

@@ -13,6 +13,9 @@
 //  File        : bios_if.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Interface for chip_pc_bios_eeprom read ports
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Interface for chip_pc_bios_eeprom read ports.
 // ============================================================================
 
 interface bios_if (

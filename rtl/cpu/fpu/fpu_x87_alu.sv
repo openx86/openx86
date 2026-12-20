@@ -16,6 +16,10 @@
 //  File        : fpu_x87_alu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 floating-point ALU (80-bit extended precision path)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  80-bit extended-precision x87 arithmetic datapath performing add,
+//  subtract, multiply, divide, compare and transcendental helper operations.
 // ============================================================================
 
 module fpu_x87_alu (

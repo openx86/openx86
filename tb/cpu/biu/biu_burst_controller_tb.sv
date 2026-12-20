@@ -16,6 +16,9 @@
 //  File        : biu_burst_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Verify each BIU I/O request issues one bus read
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Verify each BIU I/O request issues one bus read.
 // ============================================================================
 
 `timescale 1ns/1ns

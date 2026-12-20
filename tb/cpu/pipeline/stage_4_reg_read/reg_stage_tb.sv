@@ -16,6 +16,10 @@
 //  File        : reg_stage_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Testbench for reg_stage module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for reg_stage, exercising its behavior and
+//  reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps

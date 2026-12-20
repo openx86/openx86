@@ -16,6 +16,9 @@
 //  File        : tlb_simple_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : tlb_simple lookup / fill / INVLPG / invall smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: tlb_simple lookup / fill / INVLPG / invall smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

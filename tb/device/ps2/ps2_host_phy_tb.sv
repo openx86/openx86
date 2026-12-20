@@ -16,6 +16,10 @@
 //  File        : ps2_host_phy_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ps2_host_phy_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for ps2_host_phy that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

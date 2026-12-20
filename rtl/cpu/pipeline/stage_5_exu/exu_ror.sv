@@ -16,6 +16,10 @@
 //  File        : exu_ror.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ROR execution unit - width-correct rotate right
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  ROR execution unit performing width-correct rotate-right with carry and
+//  overflow flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

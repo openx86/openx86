@@ -13,6 +13,9 @@
 //  File        : eeprom_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Scoreboard for chip_at24lc32_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Scoreboard for chip_at24lc32_eeprom.
 // ============================================================================
 
 class eeprom_scoreboard extends uvm_scoreboard;

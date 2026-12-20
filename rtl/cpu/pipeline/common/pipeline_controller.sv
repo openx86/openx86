@@ -16,6 +16,10 @@
 //  File        : pipeline_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486-style pipeline stall and flush control
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Pipeline stall and flush controller coordinating stage ready/valid
+//  handshakes and branch/interrupt redirection.
 // ============================================================================
 
 module pipeline_controller (

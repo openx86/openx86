@@ -16,6 +16,10 @@
 //  File        : segment_descriptor_cache.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : segment_descriptor_cache module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Per-segment descriptor cache holding the selector, cached descriptor
+//  attributes and protection check results.
 // ============================================================================
 
 /*

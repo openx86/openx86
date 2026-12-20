@@ -16,6 +16,9 @@
 //  File        : rf_x86_dr1.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : DR1 debug register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Debug register DR1 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_dr1 (

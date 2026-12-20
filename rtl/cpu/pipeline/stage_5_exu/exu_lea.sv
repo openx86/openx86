@@ -16,6 +16,10 @@
 //  File        : exu_lea.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : LEA execution unit - load effective address
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  LEA execution unit computing the effective address of a memory operand
+//  without accessing memory.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

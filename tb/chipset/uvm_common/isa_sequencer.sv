@@ -16,6 +16,9 @@
 //  File        : isa_sequencer.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA bus sequencer
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: ISA bus sequencer.
 // ============================================================================
 
 class isa_sequencer extends uvm_sequencer #(isa_transaction);

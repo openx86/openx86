@@ -16,6 +16,10 @@
 //  File        : vga_font_rom_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_font_rom_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for vga_font_rom that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 ﻿

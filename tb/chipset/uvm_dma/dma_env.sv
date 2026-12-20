@@ -13,6 +13,9 @@
 //  File        : dma_env.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM environment for chip_8237_dma
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM environment for chip_8237_dma.
 // ============================================================================
 
 class dma_env extends uvm_env;

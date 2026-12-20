@@ -16,6 +16,10 @@
 //  File        : isa_if.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA-style CPU bus interface (common for chipset UVM agents)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: ISA-style CPU bus interface (common for
+//  chipset UVM agents).
 // ============================================================================
 
 interface isa_if (

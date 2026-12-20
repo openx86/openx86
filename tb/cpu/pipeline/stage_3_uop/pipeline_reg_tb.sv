@@ -16,6 +16,9 @@
 //  File        : pipeline_reg_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : exu_result_mux smoke test (stage 5 EXU infrastructure)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: exu_result_mux smoke test (stage 5 EXU infrastructure).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

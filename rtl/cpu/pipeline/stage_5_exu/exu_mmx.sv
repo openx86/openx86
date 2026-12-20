@@ -16,6 +16,12 @@
 //  File        : exu_mmx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MMX execution unit - packed integer SIMD datapath
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational MMX execution unit implementing the full Pentium II MMX
+//  integer instruction set (packed add/subtract with and without saturation,
+//  multiply, compare, logical, shift, pack/unpack, and state control) on
+//  64-bit MMX operands selected by the uop sub-opcode.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

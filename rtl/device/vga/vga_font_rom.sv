@@ -16,6 +16,9 @@
 //  File        : vga_font_rom.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_font_rom module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  VGA character generator ROM providing 8x16 glyph rows for 256 characters.
 // ============================================================================
 
 // VGA 字符生成器（Font ROM）

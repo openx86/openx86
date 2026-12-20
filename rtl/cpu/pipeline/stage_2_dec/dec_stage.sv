@@ -16,6 +16,10 @@
 //  File        : dec_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 3-stage pipelined x86 instruction decoder (prefix -> opcode -> operand)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Three-stage pipelined x86 instruction decoder covering prefix, opcode and
+//  operand decode with length/consumed-byte tracking.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

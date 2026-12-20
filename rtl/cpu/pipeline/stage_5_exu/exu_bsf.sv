@@ -16,6 +16,10 @@
 //  File        : exu_bsf.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BSF execution unit - bit scan forward (find least significant set bit)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BSF execution unit scanning for the least-significant set bit and
+//  reporting the bit index and zero flag.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

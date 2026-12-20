@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr5.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR5 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR5 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_cr5 (

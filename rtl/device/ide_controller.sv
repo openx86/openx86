@@ -16,6 +16,10 @@
 //  File        : ide_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ide_controller module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  IDE/ATA controller with PIO task-file register interface bridged to the SD
+//  card host for disk storage.
 // ============================================================================
 
 module ide_controller #(

@@ -16,6 +16,10 @@
 //  File        : cache_unit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486-style 8KB unified write-through cache (4-way, 32B line)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  80486-style 8-KiB unified write-through cache, 4-way set associative with
+//  32-byte lines, tag/valid storage and hit/miss handling.
 // ============================================================================
 
 module cache_unit (

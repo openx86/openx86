@@ -13,6 +13,9 @@
 //  File        : i2c_transaction.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : I2C bus transaction
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: I2C bus transaction.
 // ============================================================================
 
 class i2c_transaction extends uvm_sequence_item;

@@ -16,6 +16,10 @@
 //  File        : dec_x86_prefix.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_prefix module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Decodes legacy instruction prefixes across all prefix groups and reports
+//  presence and override bits.
 // ============================================================================
 
 /*

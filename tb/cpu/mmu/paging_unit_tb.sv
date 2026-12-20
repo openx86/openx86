@@ -16,6 +16,9 @@
 //  File        : paging_unit_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : paging_unit PTE/PDE attribute and page fault smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: paging_unit PTE/PDE attribute and page fault smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

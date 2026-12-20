@@ -16,6 +16,10 @@
 //  File        : dec_x86_opcode_p6.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Pentium Pro / Pentium II (P6) opcode decode
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Pentium Pro / Pentium II (P6) opcode decoder covering the extended
+//  instruction set.
 // ============================================================================
 
 module dec_x86_opcode_p6 (

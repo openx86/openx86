@@ -16,6 +16,10 @@
 //  File        : chip_centronics_lpt_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_centronics_lpt_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_centronics_lpt that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

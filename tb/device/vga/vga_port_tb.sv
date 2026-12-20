@@ -16,6 +16,10 @@
 //  File        : vga_port_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : vga_port_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for vga_port that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 ﻿

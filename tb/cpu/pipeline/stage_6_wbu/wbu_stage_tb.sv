@@ -17,6 +17,10 @@
 //  File        : wbu_stage_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed testbench for wbu_stage write-back aggregation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for wbu_stage that verifies the combinational
+//  forwarding of every write-back bus and stage handshake, reporting PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ps

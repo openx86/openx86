@@ -16,6 +16,10 @@
 //  File        : dec_x86_opcode_186_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed decode coverage for dec_x86_opcode_186
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Directed decode testbench for dec_x86_opcode_186, exercising its opcode
+//  and operand decode cases.
 // ============================================================================
 
 `timescale 1ns/1ns

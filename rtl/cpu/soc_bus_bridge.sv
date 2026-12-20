@@ -16,6 +16,10 @@
 //  File        : soc_bus_bridge.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Bridge 80486 burst bus to openx86 SoC valid/ready bus
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Bridge converting the 80486 burst bus protocol to the openx86 SoC
+//  valid/ready single-beat bus.
 // ============================================================================
 
 module soc_bus_bridge (

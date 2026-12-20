@@ -16,6 +16,10 @@
 //  File        : mmu_bus_arbiter.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Arbitrate IFU and LSU MMU page-walk bus requests (IFU priority)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Arbiter for IFU and LSU page-walk bus requests granting priority to
+//  instruction fetches.
 // ============================================================================
 
 module mmu_bus_arbiter (

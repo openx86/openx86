@@ -16,6 +16,10 @@
 //  File        : exu_btr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BTR execution unit - bit test and reset
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BTR execution unit testing a selected bit and resetting it in the
+//  destination.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

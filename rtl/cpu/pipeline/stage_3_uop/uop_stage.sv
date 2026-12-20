@@ -16,6 +16,10 @@
 //  File        : uop_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : uop_stage module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Micro-op generation stage that packs decoded instruction fields into the
+//  micro_op_t pipeline payload.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : exu_x87.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : X87 execution unit — delegates to fpu_x87_core
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  X87 execution unit delegating floating-point micro-ops to the fpu_x87_core
+//  controller.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

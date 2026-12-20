@@ -16,6 +16,10 @@
 //  File        : biu_bus_interface_unit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : biu_bus_interface_unit module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Bus interface unit that arbitrates MMU, instruction-fetch and data-access
+//  requests onto the external CPU bus with per-client ready handshakes.
 // ============================================================================
 
 module biu_bus_interface_unit (

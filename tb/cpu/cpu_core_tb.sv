@@ -16,6 +16,9 @@
 //  File        : cpu_core_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke and fetch activity test for cpu_core
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Smoke and fetch activity test for cpu_core.
 // ============================================================================
 
 `timescale 1ns/1ns

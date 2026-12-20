@@ -16,6 +16,10 @@
 //  File        : tlb_simple.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 4-entry fully-associative TLB (lookup / INVLPG / flush-all)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Four-entry fully-associative TLB supporting lookup, INVLPG single-entry
+//  invalidation and flush-all.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -17,6 +17,10 @@
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x86 exception/interrupt arbitration, optional TSS stack
 //                switch fetch, and IDU delegation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Exception and interrupt arbitration unit sequencing fault/trap entry,
+//  optional TSS stack switch and handler dispatch.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

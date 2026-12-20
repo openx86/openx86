@@ -16,6 +16,9 @@
 //  File        : isa_driver.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA bus driver (drives CPU bus cycles)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: ISA bus driver (drives CPU bus cycles).
 // ============================================================================
 
 class isa_driver extends uvm_driver #(isa_transaction);

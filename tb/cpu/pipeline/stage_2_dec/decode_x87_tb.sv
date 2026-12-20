@@ -16,6 +16,9 @@
 //  File        : decode_x87_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x87 fine-grained decode smoke (D8 C1 -> EXE_X87_FADD)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: x87 fine-grained decode smoke (D8 C1 -> EXE_X87_FADD).
 // ============================================================================
 
 `timescale 1ns/1ns

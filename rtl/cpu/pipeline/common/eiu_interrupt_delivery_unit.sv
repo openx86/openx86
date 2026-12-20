@@ -17,6 +17,10 @@
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : x86 interrupt/exception delivery FSM with IDT/IVT gate fetch
 //                and stack frame push/pop (32-bit PM / 16-bit real mode)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Interrupt and exception delivery state machine that fetches gate
+//  descriptors from the IDT/IVT and updates CS:EIP and flags.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : rf_x86_seg_gs.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : GS segment register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  GS segment register storing the selector and cached data-segment
+//  descriptor.
 // ============================================================================
 
 module rf_x86_seg_gs (

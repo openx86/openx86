@@ -16,6 +16,11 @@
 //  File        : exu_cmov_movbe_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CMOVcc and MOVBE execution unit coverage testbench
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for exu_cmov and exu_movbe. Verifies condition
+//  selection for taken/not-taken predicates and byte-swap semantics for both
+//  16-bit and 32-bit operands.
 // ============================================================================
 
 `timescale 1ns/1ns

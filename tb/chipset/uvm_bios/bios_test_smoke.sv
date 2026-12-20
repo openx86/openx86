@@ -13,6 +13,9 @@
 //  File        : bios_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_pc_bios_eeprom
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_pc_bios_eeprom.
 // ============================================================================
 
 class bios_smoke_test extends bios_test_base;

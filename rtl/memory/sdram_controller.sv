@@ -16,6 +16,10 @@
 //  File        : sdram_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : sdram_controller module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SDRAM controller implementing initialization, refresh, row activation and
+//  read/write transactions over the memory bus.
 // ============================================================================
 
 module sdram_controller #(

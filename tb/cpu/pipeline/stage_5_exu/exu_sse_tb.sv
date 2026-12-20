@@ -16,6 +16,11 @@
 //  File        : exu_sse_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SSE1 execution unit coverage testbench
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for exu_sse covering packed/scalar floating-point
+//  arithmetic, logical and shuffle operations, comparisons, conversions and
+//  integer SSE instructions on MMX registers.
 // ============================================================================
 
 `timescale 1ns/1ns

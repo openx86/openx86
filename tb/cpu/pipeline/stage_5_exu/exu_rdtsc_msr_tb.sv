@@ -16,6 +16,11 @@
 //  File        : exu_rdtsc_msr_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : RDTSC counter and MSR file coverage testbench
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for exu_rdtsc and exu_msr. Verifies free-running
+//  time-stamp counter increment behavior and RDMSR/WRMSR storage for TSC,
+//  SYSENTER registers, PAT and MTRR capability/default-type registers.
 // ============================================================================
 
 `timescale 1ns/1ns

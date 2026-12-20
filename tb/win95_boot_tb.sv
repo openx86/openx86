@@ -16,6 +16,9 @@
 //  File        : win95_boot_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Windows 9x guest boot and VGA desktop verification
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Windows 9x guest boot and VGA desktop verification.
 // ============================================================================
 
 module win95_boot_tb #(

@@ -16,6 +16,9 @@
 //  File        : rf_x86_tr5.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : TR5 test register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Test register TR5 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_tr5 (

@@ -16,6 +16,9 @@
 //  File        : exu_bswap.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : BSWAP execution unit - byte swap (reverse byte order)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  BSWAP execution unit reversing the byte order of a 32-bit operand.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

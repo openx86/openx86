@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_ecx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ECX register module with named read ports (ecx/cx/ch/cl) and separate write enables
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register ECX (32-bit ECX with 16-bit CX and 8-bit CH/CL
+//  views) with independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_ecx (

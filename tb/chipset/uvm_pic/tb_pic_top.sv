@@ -13,6 +13,10 @@
 //  File        : tb_pic_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Top-level testbench for chip_8259_pic UVM environment
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Top-level testbench for chip_8259_pic UVM
+//  environment.
 // ============================================================================
 
 `timescale 1ns / 1ps

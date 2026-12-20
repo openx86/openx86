@@ -16,6 +16,10 @@
 //  File        : cpu_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : 80486 pin-level CPU top with integrated cache and BIU
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  80486 pin-level CPU top integrating the core, cache, BIU and burst bus
+//  protocol wrapper.
 // ============================================================================
 
 module cpu_top (

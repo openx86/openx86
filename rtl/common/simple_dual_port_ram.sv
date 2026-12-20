@@ -16,6 +16,10 @@
 //  File        : simple_dual_port_ram.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : simple_dual_port_ram module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Simple dual-port synchronous RAM with one write port and one independent
+//  read port.
 // ============================================================================
 
 module simple_dual_port_ram #(

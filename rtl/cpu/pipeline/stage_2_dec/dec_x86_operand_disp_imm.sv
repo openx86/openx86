@@ -16,6 +16,10 @@
 //  File        : dec_x86_operand_disp_imm.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_operand_disp_imm module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Extracts displacement and immediate values of the requested sizes from the
+//  instruction byte stream.
 // ============================================================================
 
 /*

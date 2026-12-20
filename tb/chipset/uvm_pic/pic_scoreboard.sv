@@ -13,6 +13,10 @@
 //  File        : pic_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Reference model and scoreboard for chip_8259_pic
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Reference model and scoreboard for
+//  chip_8259_pic.
 // ============================================================================
 
 class pic_scoreboard extends uvm_scoreboard;

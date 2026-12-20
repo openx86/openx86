@@ -16,6 +16,10 @@
 //  File        : exu_shl.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SHL execution unit - shift left logical
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SHL execution unit performing logical left shift with width-correct
+//  masking and flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

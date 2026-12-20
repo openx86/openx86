@@ -16,6 +16,9 @@
 //  File        : eiu_interrupt_delivery_unit_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : INT delivery test with mock IDT gate in memory
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: INT delivery test with mock IDT gate in memory.
 // ============================================================================
 
 `timescale 1ns/1ns

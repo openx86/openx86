@@ -16,6 +16,10 @@
 //  File        : fifo_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : fifo_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for fifo that applies directed stimulus, checks
+//  expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 `timescale 1ns/1ns

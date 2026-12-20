@@ -16,6 +16,10 @@
 //  File        : single_port_ram_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : single_port_ram_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for single_port_ram that applies directed
+//  stimulus, checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 ﻿

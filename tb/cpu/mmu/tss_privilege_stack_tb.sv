@@ -16,6 +16,9 @@
 //  File        : tss_privilege_stack_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : tss_privilege_stack ESP/SS field fetch smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: tss_privilege_stack ESP/SS field fetch smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

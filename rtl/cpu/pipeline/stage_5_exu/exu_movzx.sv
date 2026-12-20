@@ -16,6 +16,10 @@
 //  File        : exu_movzx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MOVZX execution unit - move with zero extension
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  MOVZX execution unit moving a byte or word operand with zero extension to
+//  the destination width.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

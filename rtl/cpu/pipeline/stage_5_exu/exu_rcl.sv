@@ -16,6 +16,10 @@
 //  File        : exu_rcl.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : RCL execution unit - rotate left through carry
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  RCL execution unit performing rotate-left-through-carry with width-correct
+//  masking and flag updates.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

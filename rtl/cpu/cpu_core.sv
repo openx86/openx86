@@ -16,6 +16,10 @@
 //  File        : cpu_core.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : cpu_core module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  CPU core integrating the pipeline, MMU, cache and bus interface unit
+//  behind a unified MMU/code/data request interface.
 // ============================================================================
 
 // ============================================================================

@@ -16,6 +16,10 @@
 //  File        : exu_dispatcher.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Execution unit dispatcher - routes uops to exu_* sub-units
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Execution unit dispatcher routing micro-ops to the parallel exu_*
+//  sub-units and collecting their results.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

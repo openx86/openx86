@@ -16,6 +16,10 @@
 //  File        : rf_x86_gdtr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : rf_x86_gdtr module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Global descriptor table register (GDTR) storing the table limit and linear
+//  base address.
 // ============================================================================
 
 module rf_x86_gdtr (

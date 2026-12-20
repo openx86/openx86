@@ -16,6 +16,10 @@
 //  File        : exu_lsu_access_memory.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Load/store access helper — single-beat memory transaction bridge
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Load/store access helper bridging the stage_4 memory request interface to
+//  a single-beat EXU memory transaction.
 // ============================================================================
 
 // MEM 子模块薄封装：将 stage_4 接口转发到 EXE 阶段 LSU，复用既有 load/store 时序

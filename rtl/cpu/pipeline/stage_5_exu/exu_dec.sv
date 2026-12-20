@@ -16,6 +16,10 @@
 //  File        : exu_dec.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : DEC execution unit - decrement by 1 (does not affect CF)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  DEC execution unit decrementing a 8/16/32-bit operand by one while
+//  preserving CF.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

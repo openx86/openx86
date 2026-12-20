@@ -16,6 +16,10 @@
 //  File        : rf_x86_gpr_ebx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : EBX register module with named read ports (ebx/bx/bh/bl) and separate write enables
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  General-purpose register EBX (32-bit EBX with 16-bit BX and 8-bit BH/BL
+//  views) with independent write enables for each view.
 // ============================================================================
 
 module rf_x86_gpr_ebx (

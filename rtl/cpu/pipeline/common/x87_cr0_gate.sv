@@ -16,6 +16,10 @@
 //  File        : x87_cr0_gate.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Raise #NM when CR0.EM|TS and an x87 operation is attempted
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Raises #NM when an x87 operation is attempted while CR0.EM or CR0.TS is
+//  set.
 // ============================================================================
 
 module x87_cr0_gate (

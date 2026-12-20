@@ -16,6 +16,10 @@
 //  File        : dec_x86_operand_sib.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : dec_x86_operand_sib module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Decodes the SIB byte into scale, index, base and displacement-size
+//  information.
 // ============================================================================
 
 /*

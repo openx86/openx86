@@ -16,6 +16,10 @@
 //  File        : exu_inc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : INC execution unit - increment by 1 (does not affect CF)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  INC execution unit incrementing a 8/16/32-bit operand by one while
+//  preserving CF.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

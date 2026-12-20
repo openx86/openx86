@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr4.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR4 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR4 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_cr4 (

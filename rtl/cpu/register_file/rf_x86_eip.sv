@@ -16,6 +16,9 @@
 //  File        : rf_x86_eip.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : EIP register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Instruction pointer register exposing both 32-bit EIP and 16-bit IP views.
 // ============================================================================
 
 module rf_x86_eip (

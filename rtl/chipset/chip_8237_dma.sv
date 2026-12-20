@@ -16,6 +16,10 @@
 //  File        : chip_8237_dma.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_8237_dma module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Intel 8237-compatible DMA controller register model with a channel 2
+//  bus-master transfer engine for disk and floppy transfers.
 // ============================================================================
 
 // ============================================================================

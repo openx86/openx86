@@ -16,6 +16,10 @@
 //  File        : paging_unit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Two-level paging with PTE/PDE attribute checks and #PF
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Two-level 32-bit paging unit with PDE/PTE attribute checks, accessed/dirty
+//  updates and page-fault generation.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

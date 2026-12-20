@@ -16,6 +16,9 @@
 //  File        : rf_x86_cr6.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR6 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR6 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_cr6 (

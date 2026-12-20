@@ -16,6 +16,10 @@
 //  File        : chip_at24lc32_eeprom.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : models module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Behavioral I2C slave model of the AT24LC32 32-Kbit EEPROM with 7-bit
+//  device addressing, two-byte word address and 32-byte page writes.
 // ============================================================================
 
 // ============================================================================

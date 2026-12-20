@@ -13,6 +13,9 @@
 //  File        : ps2_scoreboard.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Scoreboard for chip_i8042_ps2
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Scoreboard for chip_i8042_ps2.
 // ============================================================================
 
 class ps2_scoreboard extends uvm_scoreboard;

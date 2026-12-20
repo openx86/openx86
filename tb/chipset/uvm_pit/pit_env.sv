@@ -13,6 +13,9 @@
 //  File        : pit_env.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM environment for chip_8254_pit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM environment for chip_8254_pit.
 // ============================================================================
 
 class pit_env extends uvm_env;

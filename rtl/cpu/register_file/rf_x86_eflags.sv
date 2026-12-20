@@ -16,6 +16,10 @@
 //  File        : rf_x86_eflags.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : EFLAGS register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  EFLAGS register exposing arithmetic, control and system flag bits to the
+//  pipeline.
 // ============================================================================
 
 module rf_x86_eflags (

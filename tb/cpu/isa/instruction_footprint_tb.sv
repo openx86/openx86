@@ -16,6 +16,9 @@
 //  File        : instruction_footprint_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Lightweight cpu_core cycle footprint scaffold TB
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Lightweight cpu_core cycle footprint scaffold TB.
 // ============================================================================
 
 `timescale 1ns/1ns

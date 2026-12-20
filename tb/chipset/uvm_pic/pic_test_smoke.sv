@@ -13,6 +13,9 @@
 //  File        : pic_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_8259_pic
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_8259_pic.
 // ============================================================================
 
 class pic_smoke_test extends pic_test_base;

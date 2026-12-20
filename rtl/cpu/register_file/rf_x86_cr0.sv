@@ -16,6 +16,10 @@
 //  File        : rf_x86_cr0.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CR0 control register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Control register CR0 storage exposing the PE, MP, EM, TS and PG
+//  mode-control bits.
 // ============================================================================
 
 module rf_x86_cr0 (

@@ -13,6 +13,9 @@
 //  File        : i2c_driver.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : I2C master driver (bit-banged)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: I2C master driver (bit-banged).
 // ============================================================================
 
 class i2c_driver extends uvm_driver #(i2c_transaction);

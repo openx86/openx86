@@ -16,6 +16,10 @@
 //  File        : exu_flag_ctrl.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : FLAG_CTRL execution unit — EFLAGS subset updates
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  FLAG_CTRL execution unit applying direct EFLAGS subset updates
+//  (CLC/STC/CLD/STD/CLI/STI etc.).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

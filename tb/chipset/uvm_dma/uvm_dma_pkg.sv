@@ -13,6 +13,9 @@
 //  File        : uvm_dma_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM package for chip_8237_dma
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: UVM package for chip_8237_dma.
 // ============================================================================
 
 package uvm_dma_pkg;

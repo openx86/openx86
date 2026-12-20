@@ -16,6 +16,10 @@
 //  File        : cpu_pipeline.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Integrated IFU/DEC/UOP/REG/EXU pipeline with EIU
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Integrated six-stage IFU/DEC/UOP/REG/EXU/WBU pipeline with exception and
+//  interrupt unit.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -16,6 +16,10 @@
 //  File        : ifu_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ifu_stage module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Instruction fetch unit that issues code reads through the MMU, assembles
+//  the instruction byte stream and feeds the decoder.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

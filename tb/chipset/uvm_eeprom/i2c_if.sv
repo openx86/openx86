@@ -13,6 +13,10 @@
 //  File        : i2c_if.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : I2C bus interface (open-drain model with pull-up)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: I2C bus interface (open-drain model with
+//  pull-up).
 // ============================================================================
 
 interface i2c_if (

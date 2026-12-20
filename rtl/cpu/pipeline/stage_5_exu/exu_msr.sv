@@ -16,6 +16,12 @@
 //  File        : exu_msr.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MSR file for RDMSR/WRMSR and SYSENTER/SYSEXIT state
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Minimal model-specific register (MSR) file for RDMSR/WRMSR and the
+//  SYSENTER/SYSEXIT fast system call path. Stores the time-stamp counter,
+//  SYSENTER CS/ESP/EIP, PAT, MTRR capability/def-type and the variable MTRR
+//  base/mask pairs, returning the selected 64-bit value on EDX:EAX.
 // ============================================================================
 
 module exu_msr (

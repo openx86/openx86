@@ -16,6 +16,9 @@
 //  File        : eiu_exception_interrupt_unit_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for exception/interrupt delivery unit
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: Smoke test for exception/interrupt delivery unit.
 // ============================================================================
 
 `timescale 1ns/1ns

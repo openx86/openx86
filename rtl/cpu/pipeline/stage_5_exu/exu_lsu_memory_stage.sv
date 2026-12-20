@@ -16,6 +16,10 @@
 //  File        : exu_lsu_memory_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : LSU memory stage — memory transaction wrapper with busy/done handshake
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  LSU memory stage wrapper managing memory transaction sequencing with
+//  busy/done handshakes.
 // ============================================================================
 
 module exu_lsu_memory_stage (

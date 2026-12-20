@@ -16,6 +16,10 @@
 //  File        : segment_descriptor_encode.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : segment_descriptor_encode module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combinational encoder packing base, limit, type, privilege and flag fields
+//  into a 64-bit segment descriptor.
 // ============================================================================
 
 /*

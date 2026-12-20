@@ -16,6 +16,10 @@
 //  File        : exu_call.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : CALL execution unit - call subroutine
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  CALL execution unit computing the return address push and target branch
+//  displacement for near and far calls.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

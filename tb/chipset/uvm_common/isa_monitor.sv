@@ -16,6 +16,10 @@
 //  File        : isa_monitor.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ISA bus monitor (captures read/write transactions)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: ISA bus monitor (captures read/write
+//  transactions).
 // ============================================================================
 
 class isa_monitor extends uvm_monitor;

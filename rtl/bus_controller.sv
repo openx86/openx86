@@ -16,6 +16,11 @@
 //  File        : bus_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  System bus controller that decodes CPU bus cycles and routes them to BIOS
+//  ROM, chipset, memory and peripheral targets, returning read data and
+//  ready/busy handshakes.
 // ============================================================================
 
 module bus_controller #(

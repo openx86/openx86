@@ -16,6 +16,10 @@
 //  File        : sdcard_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : sdcard_controller module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  SD card controller implementing command/response protocol, block
+//  read/write and sector buffering.
 // ============================================================================
 
 module sdcard_controller #(

@@ -16,6 +16,10 @@
 //  File        : dec_uop_stage.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Combined decode + micro-op stage (dec_stage + uop_stage)
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Combined decode and micro-op stage wrapping dec_stage and uop_stage with
+//  shared pipeline handshakes.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

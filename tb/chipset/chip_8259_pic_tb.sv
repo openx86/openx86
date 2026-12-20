@@ -16,6 +16,10 @@
 //  File        : chip_8259_pic_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_8259_pic_tb module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_8259_pic that applies directed stimulus,
+//  checks expected behavior and reports PASS/FAIL.
 // ============================================================================
 
 // ============================================================================

@@ -16,6 +16,10 @@
 //  File        : chip_ns16550_com.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : chip_ns16550_com module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  NS16550-compatible UART (COM1) implementing THR/RBR, line status, divisor
+//  latch access and internal loopback with simple RX/TX handshakes.
 // ============================================================================
 
 // ============================================================================

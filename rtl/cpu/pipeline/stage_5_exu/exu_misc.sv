@@ -16,6 +16,10 @@
 //  File        : exu_misc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MISC execution unit — CPUID, BSWAP, CBW/CWDE/CDQ, BCD
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  MISC execution unit implementing CPUID, BSWAP, CBW/CWDE/CDQ, BCD
+//  adjustment and miscellaneous system instructions.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

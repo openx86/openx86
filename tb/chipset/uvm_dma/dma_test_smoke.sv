@@ -13,6 +13,9 @@
 //  File        : dma_test_smoke.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for chip_8237_dma
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: Smoke test for chip_8237_dma.
 // ============================================================================
 
 class dma_smoke_test extends dma_test_base;

@@ -18,6 +18,10 @@
 //  Description : IDIV execution unit - signed division
 //                Dividend in EDX:EAX, divisor in operand
 //                Quotient in EAX, remainder in EDX
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  IDIV execution unit performing signed 8/16/32-bit division with quotient
+//  and remainder generation.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

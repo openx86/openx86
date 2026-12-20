@@ -16,6 +16,9 @@
 //  File        : rf_x86_tr6.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : TR6 test register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Test register TR6 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_tr6 (

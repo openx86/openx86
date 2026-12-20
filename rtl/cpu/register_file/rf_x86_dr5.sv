@@ -16,6 +16,9 @@
 //  File        : rf_x86_dr5.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : DR5 debug register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Debug register DR5 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_dr5 (

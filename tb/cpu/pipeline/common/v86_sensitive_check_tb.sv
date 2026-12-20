@@ -16,6 +16,9 @@
 //  File        : v86_sensitive_check_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : v86_sensitive_check IOPL/#GP smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: v86_sensitive_check IOPL/#GP smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns

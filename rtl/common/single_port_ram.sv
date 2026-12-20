@@ -16,6 +16,10 @@
 //  File        : single_port_ram.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : single_port_ram module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Single-port synchronous RAM with read/write access through a shared
+//  address port.
 // ============================================================================
 
 module single_port_ram #(

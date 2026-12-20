@@ -16,6 +16,9 @@
 //  File        : rf_x86_tr3.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : TR3 test register module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Test register TR3 storage register with write-enable control.
 // ============================================================================
 
 module rf_x86_tr3 (

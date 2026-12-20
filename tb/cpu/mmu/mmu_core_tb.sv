@@ -16,6 +16,9 @@
 //  File        : mmu_core_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MMU flat segmentation and paging integration smoke test
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Testbench: MMU flat segmentation and paging integration smoke test.
 // ============================================================================
 
 `timescale 1ns/1ns
