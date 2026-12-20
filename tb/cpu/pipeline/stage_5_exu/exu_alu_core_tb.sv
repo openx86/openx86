@@ -71,48 +71,48 @@ module exu_alu_core_tb;
     logic         div_err;
     logic         idiv_err;
 
-    exu_add u_add (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_add u_add (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .o_result(add_r));
-    exu_adc u_adc (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_adc u_adc (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_cf(cf_in), .i_has_imm(has_imm), .o_result(adc_r));
-    exu_sub u_sub (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_sub u_sub (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .o_result(sub_r));
-    exu_sbb u_sbb (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_sbb u_sbb (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_cf(cf_in), .i_has_imm(has_imm), .o_result(sbb_r));
-    exu_and u_and (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_and u_and (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .o_result(and_r));
-    exu_or u_or (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_or u_or (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                  .i_has_imm(has_imm), .o_result(or_r));
-    exu_xor u_xor (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_xor u_xor (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .o_result(xor_r));
-    exu_nor u_nor (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_nor u_nor (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .o_result(nor_r));
-    exu_not u_not (.i_src1_data(src1), .o_result(not_r));
-    exu_inc u_inc (.i_src1_data(src1), .i_cf(cf_in), .o_result(inc_r));
-    exu_dec u_dec (.i_src1_data(src1), .i_cf(cf_in), .o_result(dec_r));
-    exu_neg u_neg (.i_src1_data(src1), .o_result(neg_r));
-    exu_cmp u_cmp (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_not u_not (.i_src1_data(src1), .o_result(not_r));
+    exu_alu_inc u_inc (.i_src1_data(src1), .i_cf(cf_in), .o_result(inc_r));
+    exu_alu_dec u_dec (.i_src1_data(src1), .i_cf(cf_in), .o_result(dec_r));
+    exu_alu_neg u_neg (.i_src1_data(src1), .o_result(neg_r));
+    exu_alu_cmp u_cmp (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(cmp_r));
-    exu_test u_test (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_test u_test (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                      .i_has_imm(has_imm), .o_result(test_r));
-    exu_mul u_mul (.i_src1_data(src1), .i_src2_data(src2), .o_result(mul_r),
+    exu_alu_mul u_mul (.i_src1_data(src1), .i_src2_data(src2), .o_result(mul_r),
                    .o_result_high(mul_hi));
-    exu_imul u_imul (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_alu_imul u_imul (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                      .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(imul_r),
                      .o_result_high(imul_hi));
-    exu_div u_div (.i_src1_data(src1), .i_dividend(dividend), .i_mem_size(mem_size),
+    exu_alu_div u_div (.i_src1_data(src1), .i_dividend(dividend), .i_mem_size(mem_size),
                    .o_result(div_r), .o_result_high(div_hi), .o_divide_error(div_err));
-    exu_idiv u_idiv (.i_src1_data(src1), .i_dividend(dividend), .i_mem_size(mem_size),
+    exu_alu_idiv u_idiv (.i_src1_data(src1), .i_dividend(dividend), .i_mem_size(mem_size),
                      .o_result(idiv_r), .o_result_high(idiv_hi), .o_divide_error(idiv_err));
-    exu_shl u_shl (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_shift_shl u_shl (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(shl_r));
-    exu_shr u_shr (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_shift_shr u_shr (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(shr_r));
-    exu_sar u_sar (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_shift_sar u_sar (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .o_result(sar_r));
-    exu_rol u_rol (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_shift_rol u_rol (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(rol_r));
-    exu_ror u_ror (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
+    exu_shift_ror u_ror (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(ror_r));
 
     task automatic check32(input string name, input logic [31: 0] got,

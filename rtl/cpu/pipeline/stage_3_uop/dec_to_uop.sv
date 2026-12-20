@@ -1246,8 +1246,8 @@ module dec_to_uop (
             end
 
             // Stack instructions: PUSH, POP
-            // exu_push: src1/imm = value, src2 = ESP, dest = ESP (new ESP)
-            // exu_pop:  src1 = ESP (addr), dest = GPR; ESP:=ESP+4 written in EXU
+            // exu_stack_push: src1/imm = value, src2 = ESP, dest = ESP (new ESP)
+            // exu_stack_pop:  src1 = ESP (addr), dest = GPR; ESP:=ESP+4 written in EXU
             else if (i_opcode_push_reg || i_opcode_push_reg_mem || i_opcode_push_imm) begin
                 uop_next.uop_opcode    = `UOP_PUSH;
                 uop_next.uop_src1_reg  = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
@@ -1383,7 +1383,7 @@ module dec_to_uop (
                                                  i_dec_sib_scale_factor : 2'b0;
                 end
             end else if (i_opcode_call_near_direct || i_opcode_call_near_indirect) begin
-                // exu_call: imm = return EIP, src2 = ESP, dest = ESP
+                // exu_stack_call: imm = return EIP, src2 = ESP, dest = ESP
                 // Direct: disp = absolute target. Indirect reg (FF /2 mod=11):
                 // target in src1 (has_disp=0). Mem-indirect: load later.
                 uop_next.uop_opcode    = `UOP_CALL;
@@ -1414,7 +1414,7 @@ module dec_to_uop (
                     uop_next.uop_sib_scale    = i_dec_sib_scale_factor;
                 end
             end else if (i_opcode_ret_near || i_opcode_ret_near_imm) begin
-                // exu_ret: src1 = ESP (pop addr), dest = ESP (new ESP)
+                // exu_stack_ret: src1 = ESP (pop addr), dest = ESP (new ESP)
                 uop_next.uop_opcode       = `UOP_RET;
                 uop_next.uop_src1_reg     = `index_reg_gpr_ESP;
                 uop_next.uop_dest_reg     = `index_reg_gpr_ESP;

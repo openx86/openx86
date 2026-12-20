@@ -190,7 +190,7 @@ module exu_dispatcher (
         return out;
     endfunction
 
-    exu_add u_add (
+    exu_alu_add u_add (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -198,7 +198,7 @@ module exu_dispatcher (
         .o_result    (add_r)
     );
 
-    exu_sub u_sub (
+    exu_alu_sub u_sub (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -206,7 +206,7 @@ module exu_dispatcher (
         .o_result    (sub_r)
     );
 
-    exu_and u_and (
+    exu_alu_and u_and (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -214,7 +214,7 @@ module exu_dispatcher (
         .o_result    (and_r)
     );
 
-    exu_or u_or (
+    exu_alu_or u_or (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -222,7 +222,7 @@ module exu_dispatcher (
         .o_result    (or_r)
     );
 
-    exu_xor u_xor (
+    exu_alu_xor u_xor (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -230,7 +230,7 @@ module exu_dispatcher (
         .o_result    (xor_r)
     );
 
-    exu_adc u_adc (
+    exu_alu_adc u_adc (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -239,7 +239,7 @@ module exu_dispatcher (
         .o_result    (adc_r)
     );
 
-    exu_sbb u_sbb (
+    exu_alu_sbb u_sbb (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -248,29 +248,29 @@ module exu_dispatcher (
         .o_result    (sbb_r)
     );
 
-    exu_inc u_inc (
+    exu_alu_inc u_inc (
         .i_src1_data (i_src1_data),
         .i_cf        (i_cf),
         .o_result    (inc_r)
     );
 
-    exu_dec u_dec (
+    exu_alu_dec u_dec (
         .i_src1_data (i_src1_data),
         .i_cf        (i_cf),
         .o_result    (dec_r)
     );
 
-    exu_neg u_neg (
+    exu_alu_neg u_neg (
         .i_src1_data (i_src1_data),
         .o_result    (neg_r)
     );
 
-    exu_not u_not (
+    exu_alu_not u_not (
         .i_src1_data (i_src1_data),
         .o_result    (not_r)
     );
 
-    exu_cmp u_cmp (
+    exu_alu_cmp u_cmp (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -279,7 +279,7 @@ module exu_dispatcher (
         .o_result    (cmp_r)
     );
 
-    exu_test u_test (
+    exu_alu_test u_test (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -287,7 +287,7 @@ module exu_dispatcher (
         .o_result    (test_r)
     );
 
-    exu_shl u_shl (
+    exu_shift_shl u_shl (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -296,7 +296,7 @@ module exu_dispatcher (
         .o_result    (shl_r)
     );
 
-    exu_shr u_shr (
+    exu_shift_shr u_shr (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -305,7 +305,7 @@ module exu_dispatcher (
         .o_result    (shr_r)
     );
 
-    exu_sar u_sar (
+    exu_shift_sar u_sar (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -313,7 +313,7 @@ module exu_dispatcher (
         .o_result    (sar_r)
     );
 
-    exu_rol u_rol (
+    exu_shift_rol u_rol (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -322,7 +322,7 @@ module exu_dispatcher (
         .o_result    (rol_r)
     );
 
-    exu_ror u_ror (
+    exu_shift_ror u_ror (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -331,7 +331,7 @@ module exu_dispatcher (
         .o_result    (ror_r)
     );
 
-    exu_rcl u_rcl (
+    exu_shift_rcl u_rcl (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -341,7 +341,7 @@ module exu_dispatcher (
         .o_result    (rcl_r)
     );
 
-    exu_rcr u_rcr (
+    exu_shift_rcr u_rcr (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -351,7 +351,7 @@ module exu_dispatcher (
         .o_result    (rcr_r)
     );
 
-    exu_shld u_shld (
+    exu_shift_shld u_shld (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_ecx       (i_ecx),
@@ -360,7 +360,7 @@ module exu_dispatcher (
         .o_result    (shld_r)
     );
 
-    exu_shrd u_shrd (
+    exu_shift_shrd u_shrd (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_ecx       (i_ecx),
@@ -369,7 +369,7 @@ module exu_dispatcher (
         .o_result    (shrd_r)
     );
 
-    exu_mov u_mov (
+    exu_data_mov u_mov (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -377,7 +377,7 @@ module exu_dispatcher (
         .o_result    (mov_r)
     );
 
-    exu_movsx u_movsx (
+    exu_data_movsx u_movsx (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -385,7 +385,7 @@ module exu_dispatcher (
         .o_result    (movsx_r)
     );
 
-    exu_movzx u_movzx (
+    exu_data_movzx u_movzx (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -393,7 +393,7 @@ module exu_dispatcher (
         .o_result    (movzx_r)
     );
 
-    exu_lea u_lea (
+    exu_data_lea u_lea (
         .i_src1_data    (i_src1_data),
         .i_src2_data    (i_src2_data),
         .i_displacement (i_displacement),
@@ -403,12 +403,12 @@ module exu_dispatcher (
         .o_result       (lea_r)
     );
 
-    exu_xchg u_xchg (
+    exu_data_xchg u_xchg (
         .i_src1_data (i_src1_data),
         .o_result    (xchg_r)
     );
 
-    exu_call u_call (
+    exu_stack_call u_call (
         .i_src1_data    (i_src1_data),
         .i_src2_data    (i_src2_data),
         .i_immediate    (i_immediate),
@@ -419,12 +419,12 @@ module exu_dispatcher (
         .o_result       (call_r)
     );
 
-    exu_ret u_ret (
+    exu_stack_ret u_ret (
         .i_src1_data (i_src1_data),
         .o_result    (ret_r)
     );
 
-    exu_push u_push (
+    exu_stack_push u_push (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -433,7 +433,7 @@ module exu_dispatcher (
         .o_result    (push_r)
     );
 
-    exu_pop u_pop (
+    exu_stack_pop u_pop (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -442,14 +442,14 @@ module exu_dispatcher (
         .o_result    (pop_r)
     );
 
-    exu_mul u_mul (
+    exu_alu_mul u_mul (
         .i_src1_data   ((i_mem_size == 2'b01) ? {16'h0, i_src1_data[15: 0]} : i_src1_data),
         .i_src2_data   ((i_mem_size == 2'b01) ? {16'h0, i_src2_data[15: 0]} : i_src2_data),
         .o_result      (mul_r),
         .o_result_high (mul_hi_r)
     );
 
-    exu_imul u_imul (
+    exu_alu_imul u_imul (
         .i_src1_data   (i_src1_data),
         .i_src2_data   (i_src2_data),
         .i_immediate   (i_immediate),
@@ -462,7 +462,7 @@ module exu_dispatcher (
     logic div_error;
     logic idiv_error;
 
-    exu_div u_div (
+    exu_alu_div u_div (
         .i_src1_data    (i_src1_data),
         .i_dividend     (i_dividend),
         .i_mem_size     (i_mem_size),
@@ -471,7 +471,7 @@ module exu_dispatcher (
         .o_divide_error (div_error)
     );
 
-    exu_idiv u_idiv (
+    exu_alu_idiv u_idiv (
         .i_src1_data    (i_src1_data),
         .i_dividend     (i_dividend),
         .i_mem_size     (i_mem_size),
@@ -483,7 +483,7 @@ module exu_dispatcher (
     assign o_divide_error = ((i_uop_opcode == `UOP_DIV) && div_error) ||
                             ((i_uop_opcode == `UOP_IDIV) && idiv_error);
 
-    exu_bswap u_bswap (
+    exu_data_bswap u_bswap (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -491,7 +491,7 @@ module exu_dispatcher (
         .o_result    (bswap_r)
     );
 
-    exu_cmpxchg u_cmpxchg (
+    exu_data_cmpxchg u_cmpxchg (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -499,7 +499,7 @@ module exu_dispatcher (
         .o_result    (cmpxchg_r)
     );
 
-    exu_xadd u_xadd (
+    exu_data_xadd u_xadd (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -507,7 +507,7 @@ module exu_dispatcher (
         .o_result    (xadd_r)
     );
 
-    exu_bt u_bt (
+    exu_bit_bt u_bt (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -515,7 +515,7 @@ module exu_dispatcher (
         .o_result    (bt_r)
     );
 
-    exu_bts u_bts (
+    exu_bit_bts u_bts (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -523,7 +523,7 @@ module exu_dispatcher (
         .o_result    (bts_r)
     );
 
-    exu_btr u_btr (
+    exu_bit_btr u_btr (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -531,7 +531,7 @@ module exu_dispatcher (
         .o_result    (btr_r)
     );
 
-    exu_btc u_btc (
+    exu_bit_btc u_btc (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -539,7 +539,7 @@ module exu_dispatcher (
         .o_result    (btc_r)
     );
 
-    exu_bsf u_bsf (
+    exu_bit_bsf u_bsf (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -547,7 +547,7 @@ module exu_dispatcher (
         .o_result    (bsf_r)
     );
 
-    exu_bsr u_bsr (
+    exu_bit_bsr u_bsr (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -555,7 +555,7 @@ module exu_dispatcher (
         .o_result    (bsr_r)
     );
 
-    exu_setcc u_setcc (
+    exu_data_setcc u_setcc (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -605,7 +605,7 @@ module exu_dispatcher (
         .o_result    (misc_r)
     );
 
-    exu_nor u_nor (
+    exu_alu_nor u_nor (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
@@ -613,7 +613,7 @@ module exu_dispatcher (
         .o_result    (nor_r)
     );
 
-    exu_cmov u_cmov (
+    exu_data_cmov u_cmov (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
         .i_tttn      (i_tttn),
@@ -625,7 +625,7 @@ module exu_dispatcher (
         .o_result    (cmov_r)
     );
 
-    exu_movbe u_movbe (
+    exu_data_movbe u_movbe (
         .i_src1_data (i_src1_data),
         .i_mem_size  (i_mem_size),
         .o_result    (movbe_r)

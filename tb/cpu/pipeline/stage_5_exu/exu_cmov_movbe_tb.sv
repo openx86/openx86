@@ -18,7 +18,7 @@
 //  Description : CMOVcc and MOVBE execution unit coverage testbench
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Self-checking testbench for exu_cmov and exu_movbe. Verifies condition
+//  Self-checking testbench for exu_data_cmov and exu_data_movbe. Verifies condition
 //  selection for taken/not-taken predicates and byte-swap semantics for both
 //  16-bit and 32-bit operands.
 // ============================================================================
@@ -42,7 +42,7 @@ module exu_cmov_movbe_tb;
     exu_result_t  cmov_r;
     exu_result_t  movbe_r;
 
-    exu_cmov u_cmov (
+    exu_data_cmov u_cmov (
         .i_src1_data (src1),
         .i_src2_data (src2),
         .i_tttn      (tttn),
@@ -54,7 +54,7 @@ module exu_cmov_movbe_tb;
         .o_result    (cmov_r)
     );
 
-    exu_movbe u_movbe (
+    exu_data_movbe u_movbe (
         .i_src1_data (src1),
         .i_mem_size  (mem_size),
         .o_result    (movbe_r)
