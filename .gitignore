@@ -85,3 +85,10 @@ bios.bin
 
 # Python bytecode
 __pycache__/
+
+# Local workspace / agent metadata
+.workbuddy/
+.zcode/
+
+# Quartus generated work directory
+work/

@@ -327,17 +327,6 @@ always_comb begin
     endcase
 end
 
-//logic eee_at_2_5_3;
-//assign eee_at_2_5_3 =
-//i_opcode_x86_MOV_CR_from_reg |
-//i_opcode_x86_MOV_reg_from_CR |
-//i_opcode_x86_MOV_DR_from_reg |
-//i_opcode_x86_MOV_reg_from_DR |
-//i_opcode_x86_MOV_TR_from_reg |
-//i_opcode_x86_MOV_reg_from_TR |
-//0;
-//assign o_eee = i_instruction[2][ 5:  3];
-
 logic reg_1_at_0_2_0;
 assign reg_1_at_0_2_0 =
     i_opcode_x86_DEC_reg |

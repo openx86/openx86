@@ -275,14 +275,6 @@ function automatic logic compute_of_sub (input logic [31: 0] src1,
 endfunction
 
 // Carry flag for addition with carry
-function automatic logic compute_cf_adc (input logic [31: 0] src1,
-                                         input  logic [31: 0] src2,
-                                         input  logic         cf_in);
-    logic [32: 0] result;
-    result = src1 + src2 + {32'h0, cf_in};
-    return result[32];
-endfunction
-
 // Overflow flag for addition with carry
 function automatic logic compute_of_adc (input logic [31: 0] src1,
                                          input  logic [31: 0] src2,
@@ -299,14 +291,6 @@ function automatic logic compute_of_adc (input logic [31: 0] src1,
 endfunction
 
 // Carry flag for subtraction with borrow
-function automatic logic compute_cf_sbb (input logic [31: 0] src1,
-                                         input  logic [31: 0] src2,
-                                         input  logic         cf_in);
-    logic [32: 0] result;
-    result = src1 - src2 - {32'h0, cf_in};
-    return result[32];
-endfunction
-
 // Overflow flag for subtraction with borrow
 function automatic logic compute_of_sbb (input logic [31: 0] src1,
                                          input  logic [31: 0] src2,

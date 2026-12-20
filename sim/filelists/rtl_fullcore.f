@@ -45,7 +45,6 @@ rtl/cpu/mmu/segmentation/segment_descriptor_decode.sv
 rtl/cpu/mmu/segmentation/segment_descriptor_encode.sv
 rtl/cpu/mmu/segmentation/segment_load_unit.sv
 rtl/cpu/mmu/segmentation/segmentation_unit.sv
-rtl/cpu/mmx/mmx_register_file.sv
 rtl/cpu/pipeline/dec_uop.sv
 rtl/cpu/pipeline/common/pipeline_controller.sv
 rtl/cpu/pipeline/stage_1_ifu/ifu.sv

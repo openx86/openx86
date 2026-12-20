@@ -578,7 +578,6 @@ module exu (
     logic         x87_st7_we;
     logic [15: 0] x87_fsw_out;
     logic         x87_fsw_we;
-    exu_result_t  x87_result;
 
     logic [31: 0] cpuid_eax;
     logic [31: 0] cpuid_ebx;
@@ -621,8 +620,6 @@ module exu (
     logic          sse_zf;
     logic          sse_sf;
     logic          sse_of;
-    logic          sse_mem_we;
-    logic [  4: 0] sse_mem_bytes;
     logic          sse_rf_we;
     logic [  2: 0] sse_rf_waddr;
     logic [127: 0] sse_rf_wdata;
@@ -666,10 +663,7 @@ module exu (
     logic          testreg_we;
     logic [  2: 0] testreg_widx;
     logic [ 31: 0] testreg_wdata;
-    logic [ 31: 0] cmpxchg8b_lo;
-    logic [ 31: 0] cmpxchg8b_hi;
-    logic          cmpxchg8b_eq;
-    logic          cmpxchg8b_store_r;
+    logic          cmpxchg8b_eq;    logic          cmpxchg8b_store_r;
     logic          rdtsc_wb;
     logic          rdmsr_wb;
     logic          cmpxchg8b_wb;
@@ -703,13 +697,8 @@ module exu (
                                    (branch_count_dec == 32'd0) : (branch_count_dec[15: 0] == 16'd0);
 
     logic [ 2: 0] string_kind;
-    logic         string_is_movs;
     logic         string_is_str;
-    logic [31: 0] string_elem_bytes;
-    logic [31: 0] string_step;
     assign string_kind    = i_uop.uop_immediate[ 4: 2];
-    assign string_is_movs = (uop_opcode == `UOP_STRING) &
-                            (string_kind == `STRING_KIND_MOVS);
     assign string_is_str  = (uop_opcode == `UOP_STRING);
     // 该类串操作 phase0 访问走 DS 段（MOVS/CMPS/LODS/OUTS 的 load）；其余用 uop 段
     function automatic logic f_str_kind_uses_ds (input logic [ 2: 0] kind);
@@ -798,14 +787,6 @@ module exu (
         mem_op_complete_r     <= 1'b1;
         mem_op_complete_gen_r <= mem_op_gen_eff;
     endtask
-    always_comb begin
-        unique case (i_uop.uop_mem_size)
-            2'b00:   string_elem_bytes = 32'd1;
-            2'b01:   string_elem_bytes = 32'd2;
-            default: string_elem_bytes = 32'd4;
-        endcase
-    end
-    assign string_step = i_df ? (~string_elem_bytes + 32'd1) : string_elem_bytes;
     // EA = base + (index << scale) + disp. Index-only SIB (e.g. jmp *disp(,%ecx,4))
     // uses agu_index + src2; plain [reg] uses agu_base + src1.
     logic [31: 0] agu_addr;
@@ -1186,7 +1167,7 @@ module exu (
         .o_fsw           (x87_fsw_out),
         .o_fsw_we        (x87_fsw_we),
         .o_fpu_exception (o_fpu_exception),
-        .o_result        (x87_result),
+        .o_result        (),
         .clk             (clk),
         .rst_n           (rst_n)
     );
@@ -2528,9 +2509,9 @@ module exu (
         .o_zf         (sse_zf),
         .o_sf         (sse_sf),
         .o_of         (sse_of),
-        .o_mem_we     (sse_mem_we),
+        .o_mem_we     (),
         .o_store_data (sse_store_data),
-        .o_mem_bytes  (sse_mem_bytes)
+        .o_mem_bytes  ()
     );
 
     exu_sse_rf u_sse_rf (
@@ -2577,8 +2558,6 @@ module exu (
         .rst_n           (rst_n)
     );
 
-    assign cmpxchg8b_lo  = wide_rdata_final[31: 0];
-    assign cmpxchg8b_hi  = wide_rdata_final[63: 32];
     assign cmpxchg8b_eq  = ({i_gpr_edx, i_gpr_eax} == wide_rdata_final[63: 0]);
 
     // Segment descriptor cache lookup for LAR/LSL/VERR/VERW. The EXU only sees

@@ -284,12 +284,6 @@ assign o_disp_size_16b = default_operation_size_16 & ((mod_00 & rm_110) | mod_10
 assign o_disp_size_32b = default_operation_size_32 & ((mod_00 & rm_101) | mod_10);
 assign o_disp_present = o_disp_size_8b | o_disp_size_16b | o_disp_size_32b;
 
-//     unique case (1'b1)
-//         displacement_length__8: displacement_length = `length_displacement__8;
-//         displacement_length_16: displacement_length = `length_displacement_16;
-//         displacement_length_32: displacement_length = `length_displacement_32;
-//     endcase
-
 // general purpose register
 assign o_gpr_reg_valid = mod_11;
 assign o_gpr_reg_index = i_rm;

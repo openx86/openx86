@@ -1201,31 +1201,4 @@ module cpu_core (
     logic unused_fpu_exception;
     assign unused_fpu_exception = pipe_fpu_exception;
 
-    // ============================================================
-    // MMX register file (alias-ready, idle until EXU MMX uops drive writes)
-    // ============================================================
-    logic [63: 0] mmx_st_alias [0: 7];
-    logic [63: 0] mmx_read_data;
-
-    assign mmx_st_alias[0] = fpu_st0[63: 0];
-    assign mmx_st_alias[1] = fpu_st1[63: 0];
-    assign mmx_st_alias[2] = fpu_st2[63: 0];
-    assign mmx_st_alias[3] = fpu_st3[63: 0];
-    assign mmx_st_alias[4] = fpu_st4[63: 0];
-    assign mmx_st_alias[5] = fpu_st5[63: 0];
-    assign mmx_st_alias[6] = fpu_st6[63: 0];
-    assign mmx_st_alias[7] = fpu_st7[63: 0];
-
-    mmx_register_file u_mmx_rf (
-        .i_write_enable (1'b0),
-        .i_write_index  (3'b0),
-        .i_write_data   (64'h0),
-        .i_read_index   (3'b0),
-        .o_read_data    (mmx_read_data),
-        .i_st_alias     (mmx_st_alias),
-        .o_st_alias     (),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
 endmodule
