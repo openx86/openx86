@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Embed the INT13/INT10 bring-up stubs into bios.bin.
 
-Placement (SeaBIOS 128KiB image zero-hole, static-layout verified):
-  INT13 ATA stub : PA 0xF8200 (file 0x18200) - target of IVT[0x13]
-  INT10 teletype : PA 0xF8500 (file 0x18500) - target of IVT[0x10]
-The live-tree post.c startBoot plants v13=0xF0008200 / v10=0xF0008500.
-The INT13 blob is 673 bytes (ends PA 0xF84A1); the INT10 stub MUST sit
-past it — the old 0xF8480 placement overlapped the AH=42 'K'-path tail
-(balanced register pops + ah/al clear + CF clear + pop bp + iret) and
-left only `pop ds` before the INT10 entry, so every non-one-shot AH=42
-completion IRET'd into es/di/si garbage (000e:0060 wandering + #UD loop).
-Never place stubs near file 0x19000: the TB historically shadow-planted
-the INT10 stub there, which collided with the INT13 stub (phantom IRET
-byte at the stub dispatch).
+Placement (PC profile, SeaBIOS 128KiB image, hole verified against the
+current build layout):
+  INT13 ATA stub : PA 0xF8400 (file 0x18400) - target of IVT[0x13]
+  INT10 teletype : PA 0xF8700 (file 0x18700) - target of IVT[0x10]
+The live-tree post.c startBoot plants v13=0xF0008400 / v10=0xF0008700.
+
+历史教训：旧 PC 布局把 INT13 桩放在 PA 0xF8200，但编译布局随后增长，
+startBoot 的 bootstrap 数组（PA 0xF82A0）落进了 0xF8200-0xF84A1 的桩
+覆盖区——嵌入把数组字节毁掉，0:0x700 thunk 复制的是桩机器码碎片，
+实模式执行后跑飞，引导扇区从未被正确进入。现行构建的零空洞实测为
+PA 0xF8320-0xF87FF（1248 字节），两个桩都在其中且互不重叠。embed()
+强制校验目标区全零，布局再变时会在构建期响亮报错而非静默破坏。
 """
 from pathlib import Path
 
@@ -26,12 +26,29 @@ INT10_STUB = bytes([
     0xCF,                   # iret
 ])
 
+# PC profile placements（0xF8320-0xF87FF 零空洞内，互不重叠）
+PC_INT13_PA = 0xF8400
+PC_INT10_PA = 0xF8700
+# freedos profile placements（该布局由旧构建验证，保持兼容）
+FD_INT13_PA = 0xF8200
+FD_INT10_PA = 0xF8500
+
 
 def embed(bios_path, pa, blob):
     bios = bytearray(Path(bios_path).read_bytes())
     off = pa - 0xE0000
     if off < 0 or off + len(blob) > len(bios):
         raise SystemExit("stub PA out of range: %#x" % pa)
+    if bytes(bios[off: off + len(blob)]) == blob:
+        print("already embedded PA %#x size %d" % (pa, len(blob)))
+        return
+    hole = bytes(bios[off: off + len(blob)])
+    if any(hole):
+        first = next(i for i, b in enumerate(hole) if b)
+        raise SystemExit(
+            "stub PA %#x not a zero hole (first nonzero %#02x at +%#x); "
+            "compiled layout shifted - re-verify placement" %
+            (pa, hole[first], first))
     bios[off: off + len(blob)] = blob
     Path(bios_path).write_bytes(bios)
     print("embedded PA %#x file %#x size %d first4 %s" %
@@ -44,15 +61,15 @@ if len(sys.argv) > 1:
     # 目标镜像模式：仅嵌入两个桩（供 pc profile 使用——其 startBoot 的
     # 实模式 thunk 自己种植 IVT，无需 unpacker/IVT 二进制迁移补丁）。
     target = sys.argv[1]
-    embed(target, 0xF8200,
-          Path("artifacts/seabios/int13_stub.bin").read_bytes())
-    embed(target, 0xF8500, INT10_STUB)
+    int13_blob = Path("artifacts/seabios/int13_stub.bin").read_bytes()
+    embed(target, PC_INT13_PA, int13_blob)
+    embed(target, PC_INT10_PA, INT10_STUB)
     sys.exit(0)
 
 
-embed("artifacts/seabios/bios.bin", 0xF8200,
+embed("artifacts/seabios/bios.bin", FD_INT13_PA,
       Path("artifacts/seabios/int13_stub.bin").read_bytes())
-embed("artifacts/seabios/bios.bin", 0xF8500, INT10_STUB)
+embed("artifacts/seabios/bios.bin", FD_INT10_PA, INT10_STUB)
 
 
 def patch_startboot_ivt(bios_path):

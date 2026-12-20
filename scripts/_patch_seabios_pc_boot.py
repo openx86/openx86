@@ -18,9 +18,11 @@ startBoot(void)
         0xbc, 0x00, 0x7c,       /* mov sp, 0x7c00 */
         0xb2, 0x80,             /* mov dl, 0x80 */
         0xfc,                   /* cld */
-        /* IVT[0x13] -> INT13 ATA stub at F000:8200（ata_scan 被补丁跳过，
-           引导扇区的内核加载依赖该桩服务 AH=02/AH=42） */
-        0xc7, 0x06, 0x4c, 0x00, 0x00, 0x82, /* mov word [0x004c], 0x8200 */
+        /* IVT[0x13] -> INT13 ATA stub at F000:8400（ata_scan 被补丁跳过，
+           引导扇区的内核加载依赖该桩服务 AH=02/AH=42；桩落在
+           0xF8320-0xF87FF 编译零空洞内，勿放回 0xF8200——旧位置会覆盖
+           本 bootstrap 数组，见 _embed_int13_stub_rom.py 的布局说明） */
+        0xc7, 0x06, 0x4c, 0x00, 0x00, 0x84, /* mov word [0x004c], 0x8400 */
         0xc7, 0x06, 0x4e, 0x00, 0x00, 0xf0, /* mov word [0x004e], 0xf000 */
         0xea, 0x00, 0x7c, 0, 0, /* ljmp 0:0x7c00 */
     };
