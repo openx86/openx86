@@ -1,0 +1,100 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : stage_2_dec_x86_prefix_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Directed decode coverage for stage_2_dec_x86_prefix
+// ============================================================================
+
+`timescale 1ns/1ns
+
+`include "openx86_defs.h.sv"
+
+module stage_2_dec_x86_prefix_tb;
+
+    logic [ 3: 0][ 7: 0] i_instruction;
+    logic o_group_1_lock_bus;
+    logic o_group_1_repeat_not_equal;
+    logic o_group_1_repeat_equal;
+    logic o_group_1_bound;
+    logic o_group_2_segment_override;
+    logic o_group_2_hint_branch_not_taken;
+    logic o_group_2_hint_branch_taken;
+    logic o_group_3_operand_size;
+    logic o_group_4_address_size;
+    logic o_group_1_is_present;
+    logic o_group_2_is_present;
+    logic o_group_3_is_present;
+    logic o_group_4_is_present;
+    logic [ 2: 0] o_segment_override_index;
+    logic o_consume_bytes_prefix_1;
+    logic o_consume_bytes_prefix_2;
+    logic o_consume_bytes_prefix_3;
+    logic o_consume_bytes_prefix_4;
+    logic o_error;
+
+    stage_2_dec_x86_prefix u_dut (
+        .i_instruction                   (i_instruction),
+        .o_group_1_lock_bus              (o_group_1_lock_bus),
+        .o_group_1_repeat_not_equal      (o_group_1_repeat_not_equal),
+        .o_group_1_repeat_equal          (o_group_1_repeat_equal),
+        .o_group_1_bound                 (o_group_1_bound),
+        .o_group_2_segment_override      (o_group_2_segment_override),
+        .o_group_2_hint_branch_not_taken (o_group_2_hint_branch_not_taken),
+        .o_group_2_hint_branch_taken     (o_group_2_hint_branch_taken),
+        .o_group_3_operand_size          (o_group_3_operand_size),
+        .o_group_4_address_size          (o_group_4_address_size),
+        .o_group_1_is_present            (o_group_1_is_present),
+        .o_group_2_is_present            (o_group_2_is_present),
+        .o_group_3_is_present            (o_group_3_is_present),
+        .o_group_4_is_present            (o_group_4_is_present),
+        .o_segment_override_index        (o_segment_override_index),
+        .o_consume_bytes_prefix_1        (o_consume_bytes_prefix_1),
+        .o_consume_bytes_prefix_2        (o_consume_bytes_prefix_2),
+        .o_consume_bytes_prefix_3        (o_consume_bytes_prefix_3),
+        .o_consume_bytes_prefix_4        (o_consume_bytes_prefix_4),
+        .o_error                         (o_error)
+    );
+
+    initial begin
+        for (int i = 0; i < 4; i++) begin
+            i_instruction[i] = 8'h00;
+        end
+        i_instruction[0] = 8'hF0;
+        #1;
+        if (!o_group_1_lock_bus || !o_consume_bytes_prefix_1) begin
+            $display("FAIL single prefix");
+            $finish(1);
+        end
+        i_instruction[0] = 8'hF3;
+        i_instruction[1] = 8'h66;
+        #1;
+        if (!o_group_1_repeat_equal || !o_group_3_operand_size || !o_consume_bytes_prefix_2) begin
+            $display("FAIL two prefixes");
+            $finish(1);
+        end
+        i_instruction[0] = 8'hF2;
+        i_instruction[1] = 8'hF0;
+        #1;
+        if (!o_error) begin
+            $display("FAIL duplicate group-1 prefix");
+            $finish(1);
+        end
+
+        $display("PASS stage_2_dec_x86_prefix_tb");
+        $finish;
+    end
+
+endmodule

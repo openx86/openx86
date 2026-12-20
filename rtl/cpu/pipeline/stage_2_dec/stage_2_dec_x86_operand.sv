@@ -28,6 +28,10 @@ module stage_2_dec_x86_operand (
     input  logic [ 2: 0]        i_default_op_size,
     input  logic                i_opsz_override,
     input  logic                i_adsz_override,
+    input  logic                i_opcode_x86_CMOVcc_conditional_move,
+    input  logic                i_opcode_ext_2byte,
+    input  logic                i_opcode_ext_modrm,
+    input  logic                i_opcode_ext_imm8,
 
     // =========================
     // opcode hit signals (passed through to field module)
@@ -366,6 +370,10 @@ logic        disp_imm_decode_error;
 // Field module instantiation
 stage_2_dec_x86_operand_field u_field (
     .i_instruction                                                           (i_instruction_bytes[ 3: 0]),
+    .i_opcode_x86_CMOVcc_conditional_move                                    (i_opcode_x86_CMOVcc_conditional_move),
+    .i_opcode_ext_2byte                                                      (i_opcode_ext_2byte),
+    .i_opcode_ext_modrm                                                      (i_opcode_ext_modrm),
+    .i_opcode_ext_imm8                                                       (i_opcode_ext_imm8),
     .i_opcode_x86_AAA_ASCII_adjust_after_add                                 (i_opcode_x86_AAA_ASCII_adjust_after_add),
     .i_opcode_x86_AAD_ASCII_AX_before_div                                    (i_opcode_x86_AAD_ASCII_AX_before_div),
     .i_opcode_x86_AAM_ASCII_AX_after_mul                                     (i_opcode_x86_AAM_ASCII_AX_after_mul),

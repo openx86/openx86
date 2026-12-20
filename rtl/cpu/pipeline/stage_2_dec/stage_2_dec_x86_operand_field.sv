@@ -32,6 +32,10 @@ description: decode fileds include w, s, reg, mod_r/m, imm, disp
 module stage_2_dec_x86_operand_field (
     // 4B 指令切片（已与前缀偏移对齐）；配合各 i_opcode_x86_* 命中选择字段布局
     input  logic [ 3: 0][ 7: 0] i_instruction,
+    input  logic                i_opcode_x86_CMOVcc_conditional_move,
+    input  logic                i_opcode_ext_2byte,
+    input  logic                i_opcode_ext_modrm,
+    input  logic                i_opcode_ext_imm8,
     input  logic                i_opcode_x86_AAA_ASCII_adjust_after_add,
     input  logic                i_opcode_x86_AAD_ASCII_AX_before_div,
     input  logic                i_opcode_x86_AAM_ASCII_AX_after_mul,
@@ -288,6 +292,7 @@ logic tttn_at_1_3_0;
 assign tttn_at_1_3_0 =
     i_opcode_x86_SETcc_byte_set_on_condition |
     i_opcode_x86_Jcc_jump_if_cond_is_met_full_disp |
+    i_opcode_x86_CMOVcc_conditional_move |
     1'b0;
 // Short Jcc: 7t → tttn in opcode[3:0]; near Jcc/SETcc: 0F 8t/9t → byte1[3:0]
 assign o_tttn = tttn_at_1_3_0 ? i_instruction[1][ 3: 0] :
@@ -634,6 +639,7 @@ assign o_modrm_present =
     i_opcode_x86_XOR_reg_to_reg_mem |
     i_opcode_x86_XOR_reg_mem_to_reg |
     i_opcode_x86_XOR_imm_to_reg_mem |
+    i_opcode_ext_modrm |
     1'b0;
 logic [ 7: 0] mod_rm_instruction;
 assign {o_mod, o_rm} = {mod_rm_instruction[ 7: 6], mod_rm_instruction[ 2: 0]};
@@ -700,6 +706,7 @@ assign o_imm_size_8b =
     i_opcode_x86_SHL_reg_mem_by_imm |
     i_opcode_x86_SHR_reg_mem_by_imm |
     i_opcode_x86_SHRD_reg_mem_by_imm |
+    i_opcode_ext_imm8 |
     1'b0;
 assign o_imm_present =
     o_imm_size_full |
@@ -1153,8 +1160,10 @@ assign o_opcode_byte_2 =
     i_opcode_x86_VERW_verify_a_segment_for_writing |
     i_opcode_x86_WBINVD_writeback_and_invalidate_data_cache |
     i_opcode_x86_WRMSR_write_to_model_specific_register |
-    i_opcode_x86_XADD_exchange_and_add |
+    i_opcode_x86_SHRD_reg_mem_by_CL |
+    i_opcode_ext_2byte |
     1'b0;
+
 assign o_opcode_byte_3 =
     i_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size |
     i_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg |

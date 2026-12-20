@@ -236,6 +236,12 @@ module stage_2_dec_x86_opcode (
     output logic                o_opcode_x86_XOR_reg_mem_to_reg,
     output logic                o_opcode_x86_XOR_imm_to_reg_mem,
     output logic                o_opcode_x86_XOR_imm_to_acc,
+    output logic                o_opcode_x86_CMOVcc_conditional_move,
+    output logic                o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes,
+    output logic                o_opcode_x86_SYSENTER_fast_system_call,
+    output logic                o_opcode_x86_SYSEXIT_fast_system_return,
+    output logic                o_opcode_x86_FXSAVE_save_FPU_SSE_state,
+    output logic                o_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
 
@@ -481,6 +487,16 @@ stage_2_dec_x86_opcode_686 u_686 (
     .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg        (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg),
     .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem        (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem),
     .o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size)
+);
+
+stage_2_dec_x86_opcode_p6 u_p6 (
+    .i_instruction                                                           (i_instruction),
+    .o_opcode_x86_CMOVcc_conditional_move                (o_opcode_x86_CMOVcc_conditional_move),
+    .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
+    .o_opcode_x86_SYSENTER_fast_system_call              (o_opcode_x86_SYSENTER_fast_system_call),
+    .o_opcode_x86_SYSEXIT_fast_system_return             (o_opcode_x86_SYSEXIT_fast_system_return),
+    .o_opcode_x86_FXSAVE_save_FPU_SSE_state              (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
+    .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state          (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state)
 );
 
 endmodule

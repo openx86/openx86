@@ -51,13 +51,6 @@ rtl/cpu/pipeline/common/pipeline_controller.sv
 rtl/cpu/pipeline/stage_1_ifu/stage_1_ifu.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_arith.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_compare.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_convert.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_data.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_logical.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_shift.sv
-rtl/cpu/pipeline/stage_2_dec/stage_2_dec_mmx_opcode_state.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_sse_opcode.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode_186.sv
@@ -66,6 +59,7 @@ rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode_386.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode_486.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode_586.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode_686.sv
+rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_opcode_p6.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_operand.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_operand_disp_imm.sv
 rtl/cpu/pipeline/stage_2_dec/stage_2_dec_x86_operand_field.sv

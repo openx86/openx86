@@ -276,6 +276,134 @@ module stage_2_dec (
     output logic         o_opcode_mmx_any,
     output logic         o_opcode_mmx_emms,
     output logic         o_opcode_sse_any,
+    output logic         o_opcode_mmx_MOVQ_move_64_bit,
+    output logic         o_opcode_mmx_MOVD_move_32_bit,
+    output logic         o_opcode_mmx_PADDB_add_packed_8_bit,
+    output logic         o_opcode_mmx_PADDW_add_packed_16_bit,
+    output logic         o_opcode_mmx_PADDD_add_packed_32_bit,
+    output logic         o_opcode_mmx_PADDQ_add_packed_64_bit,
+    output logic         o_opcode_mmx_PSUBB_subtract_packed_8_bit,
+    output logic         o_opcode_mmx_PSUBW_subtract_packed_16_bit,
+    output logic         o_opcode_mmx_PSUBD_subtract_packed_32_bit,
+    output logic         o_opcode_mmx_PSUBQ_subtract_packed_64_bit,
+    output logic         o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation,
+    output logic         o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation,
+    output logic         o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation,
+    output logic         o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation,
+    output logic         o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation,
+    output logic         o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation,
+    output logic         o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation,
+    output logic         o_opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation,
+    output logic         o_opcode_mmx_PMULLW_multiply_packed_16_bit_low,
+    output logic         o_opcode_mmx_PMULHW_multiply_packed_16_bit_high,
+    output logic         o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit,
+    output logic         o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal,
+    output logic         o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal,
+    output logic         o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal,
+    output logic         o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater,
+    output logic         o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater,
+    output logic         o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater,
+    output logic         o_opcode_mmx_PAND_bitwise_and,
+    output logic         o_opcode_mmx_PANDN_bitwise_and_not,
+    output logic         o_opcode_mmx_POR_bitwise_or,
+    output logic         o_opcode_mmx_PXOR_bitwise_xor,
+    output logic         o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit,
+    output logic         o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit,
+    output logic         o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit,
+    output logic         o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit,
+    output logic         o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit,
+    output logic         o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit,
+    output logic         o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit,
+    output logic         o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit,
+    output logic         o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm,
+    output logic         o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm,
+    output logic         o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm,
+    output logic         o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm,
+    output logic         o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm,
+    output logic         o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm,
+    output logic         o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm,
+    output logic         o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm,
+    output logic         o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8,
+    output logic         o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16,
+    output logic         o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8,
+    output logic         o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16,
+    output logic         o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32,
+    output logic         o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64,
+    output logic         o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16,
+    output logic         o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32,
+    output logic         o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64,
+    output logic         o_opcode_mmx_EMMS_empty_MMX_state,
+    output logic         o_opcode_sse_MOVAPS,
+    output logic         o_opcode_sse_MOVUPS,
+    output logic         o_opcode_sse_MOVSS,
+    output logic         o_opcode_sse_MOVLPS,
+    output logic         o_opcode_sse_MOVHPS,
+    output logic         o_opcode_sse_MOVHLPS,
+    output logic         o_opcode_sse_MOVLHPS,
+    output logic         o_opcode_sse_MOVNTPS,
+    output logic         o_opcode_sse_MOVMSKPS,
+    output logic         o_opcode_sse_ADDPS,
+    output logic         o_opcode_sse_ADDSS,
+    output logic         o_opcode_sse_SUBPS,
+    output logic         o_opcode_sse_SUBSS,
+    output logic         o_opcode_sse_MULPS,
+    output logic         o_opcode_sse_MULSS,
+    output logic         o_opcode_sse_DIVPS,
+    output logic         o_opcode_sse_DIVSS,
+    output logic         o_opcode_sse_SQRTPS,
+    output logic         o_opcode_sse_SQRTSS,
+    output logic         o_opcode_sse_RCPPS,
+    output logic         o_opcode_sse_RCPSS,
+    output logic         o_opcode_sse_RSQRTPS,
+    output logic         o_opcode_sse_RSQRTSS,
+    output logic         o_opcode_sse_MAXPS,
+    output logic         o_opcode_sse_MAXSS,
+    output logic         o_opcode_sse_MINPS,
+    output logic         o_opcode_sse_MINSS,
+    output logic         o_opcode_sse_CMPPS,
+    output logic         o_opcode_sse_CMPSS,
+    output logic         o_opcode_sse_COMISS,
+    output logic         o_opcode_sse_UCOMISS,
+    output logic         o_opcode_sse_ANDPS,
+    output logic         o_opcode_sse_ANDNPS,
+    output logic         o_opcode_sse_ORPS,
+    output logic         o_opcode_sse_XORPS,
+    output logic         o_opcode_sse_UNPCKLPS,
+    output logic         o_opcode_sse_UNPCKHPS,
+    output logic         o_opcode_sse_SHUFPS,
+    output logic         o_opcode_sse_CVTPI2PS,
+    output logic         o_opcode_sse_CVTSI2SS,
+    output logic         o_opcode_sse_CVTTPS2PI,
+    output logic         o_opcode_sse_CVTTSS2SI,
+    output logic         o_opcode_sse_CVTPS2PI,
+    output logic         o_opcode_sse_CVTSS2SI,
+    output logic         o_opcode_sse_PAVGB,
+    output logic         o_opcode_sse_PAVGW,
+    output logic         o_opcode_sse_PEXTRW,
+    output logic         o_opcode_sse_PINSRW,
+    output logic         o_opcode_sse_PMINUB,
+    output logic         o_opcode_sse_PMINSW,
+    output logic         o_opcode_sse_PMAXUB,
+    output logic         o_opcode_sse_PMAXSW,
+    output logic         o_opcode_sse_PMOVMSKB,
+    output logic         o_opcode_sse_PMULHUW,
+    output logic         o_opcode_sse_PSADBW,
+    output logic         o_opcode_sse_MASKMOVQ,
+    output logic         o_opcode_sse_PSHUFW,
+    output logic         o_opcode_sse_MOVNTQ,
+    output logic         o_opcode_sse_SFENCE,
+    output logic         o_opcode_sse_LDMXCSR,
+    output logic         o_opcode_sse_STMXCSR,
+    output logic         o_opcode_sse_PREFETCHNTA,
+    output logic         o_opcode_sse_PREFETCHT0,
+    output logic         o_opcode_sse_PREFETCHT1,
+    output logic         o_opcode_sse_PREFETCHT2,
+    output logic         o_opcode_x86_CMOVcc_conditional_move,
+    output logic         o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes,
+    output logic         o_opcode_x86_SYSENTER_fast_system_call,
+    output logic         o_opcode_x86_SYSEXIT_fast_system_return,
+    output logic         o_opcode_x86_FXSAVE_save_FPU_SSE_state,
+    output logic         o_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
     output logic [ 3: 0] o_tttn,
     output logic [ 2: 0] o_eee,
 
@@ -623,6 +751,137 @@ module stage_2_dec (
     logic                     opcode_mmx_any;
     logic                     opcode_mmx_emms;
     logic                     opcode_sse_any;
+    logic                     opcode_ext_2byte;
+    logic                     opcode_ext_modrm;
+    logic                     opcode_ext_imm8;
+    logic                     opcode_mmx_MOVQ_move_64_bit;
+    logic                     opcode_mmx_MOVD_move_32_bit;
+    logic                     opcode_mmx_PADDB_add_packed_8_bit;
+    logic                     opcode_mmx_PADDW_add_packed_16_bit;
+    logic                     opcode_mmx_PADDD_add_packed_32_bit;
+    logic                     opcode_mmx_PADDQ_add_packed_64_bit;
+    logic                     opcode_mmx_PSUBB_subtract_packed_8_bit;
+    logic                     opcode_mmx_PSUBW_subtract_packed_16_bit;
+    logic                     opcode_mmx_PSUBD_subtract_packed_32_bit;
+    logic                     opcode_mmx_PSUBQ_subtract_packed_64_bit;
+    logic                     opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation;
+    logic                     opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation;
+    logic                     opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation;
+    logic                     opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation;
+    logic                     opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation;
+    logic                     opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation;
+    logic                     opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation;
+    logic                     opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation;
+    logic                     opcode_mmx_PMULLW_multiply_packed_16_bit_low;
+    logic                     opcode_mmx_PMULHW_multiply_packed_16_bit_high;
+    logic                     opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit;
+    logic                     opcode_mmx_PCMPEQB_compare_packed_8_bit_equal;
+    logic                     opcode_mmx_PCMPEQW_compare_packed_16_bit_equal;
+    logic                     opcode_mmx_PCMPEQD_compare_packed_32_bit_equal;
+    logic                     opcode_mmx_PCMPGTB_compare_packed_8_bit_greater;
+    logic                     opcode_mmx_PCMPGTW_compare_packed_16_bit_greater;
+    logic                     opcode_mmx_PCMPGTD_compare_packed_32_bit_greater;
+    logic                     opcode_mmx_PAND_bitwise_and;
+    logic                     opcode_mmx_PANDN_bitwise_and_not;
+    logic                     opcode_mmx_POR_bitwise_or;
+    logic                     opcode_mmx_PXOR_bitwise_xor;
+    logic                     opcode_mmx_PSLLW_shift_left_logical_packed_16_bit;
+    logic                     opcode_mmx_PSLLD_shift_left_logical_packed_32_bit;
+    logic                     opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit;
+    logic                     opcode_mmx_PSRLW_shift_right_logical_packed_16_bit;
+    logic                     opcode_mmx_PSRLD_shift_right_logical_packed_32_bit;
+    logic                     opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit;
+    logic                     opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit;
+    logic                     opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit;
+    logic                     opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm;
+    logic                     opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm;
+    logic                     opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm;
+    logic                     opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm;
+    logic                     opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm;
+    logic                     opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm;
+    logic                     opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm;
+    logic                     opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm;
+    logic                     opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8;
+    logic                     opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16;
+    logic                     opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8;
+    logic                     opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16;
+    logic                     opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32;
+    logic                     opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64;
+    logic                     opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16;
+    logic                     opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
+    logic                     opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
+    logic                     opcode_mmx_EMMS_empty_MMX_state;
+    logic                     opcode_sse_MOVAPS;
+    logic                     opcode_sse_MOVUPS;
+    logic                     opcode_sse_MOVSS;
+    logic                     opcode_sse_MOVLPS;
+    logic                     opcode_sse_MOVHPS;
+    logic                     opcode_sse_MOVHLPS;
+    logic                     opcode_sse_MOVLHPS;
+    logic                     opcode_sse_MOVNTPS;
+    logic                     opcode_sse_MOVMSKPS;
+    logic                     opcode_sse_ADDPS;
+    logic                     opcode_sse_ADDSS;
+    logic                     opcode_sse_SUBPS;
+    logic                     opcode_sse_SUBSS;
+    logic                     opcode_sse_MULPS;
+    logic                     opcode_sse_MULSS;
+    logic                     opcode_sse_DIVPS;
+    logic                     opcode_sse_DIVSS;
+    logic                     opcode_sse_SQRTPS;
+    logic                     opcode_sse_SQRTSS;
+    logic                     opcode_sse_RCPPS;
+    logic                     opcode_sse_RCPSS;
+    logic                     opcode_sse_RSQRTPS;
+    logic                     opcode_sse_RSQRTSS;
+    logic                     opcode_sse_MAXPS;
+    logic                     opcode_sse_MAXSS;
+    logic                     opcode_sse_MINPS;
+    logic                     opcode_sse_MINSS;
+    logic                     opcode_sse_CMPPS;
+    logic                     opcode_sse_CMPSS;
+    logic                     opcode_sse_COMISS;
+    logic                     opcode_sse_UCOMISS;
+    logic                     opcode_sse_ANDPS;
+    logic                     opcode_sse_ANDNPS;
+    logic                     opcode_sse_ORPS;
+    logic                     opcode_sse_XORPS;
+    logic                     opcode_sse_UNPCKLPS;
+    logic                     opcode_sse_UNPCKHPS;
+    logic                     opcode_sse_SHUFPS;
+    logic                     opcode_sse_CVTPI2PS;
+    logic                     opcode_sse_CVTSI2SS;
+    logic                     opcode_sse_CVTTPS2PI;
+    logic                     opcode_sse_CVTTSS2SI;
+    logic                     opcode_sse_CVTPS2PI;
+    logic                     opcode_sse_CVTSS2SI;
+    logic                     opcode_sse_PAVGB;
+    logic                     opcode_sse_PAVGW;
+    logic                     opcode_sse_PEXTRW;
+    logic                     opcode_sse_PINSRW;
+    logic                     opcode_sse_PMINUB;
+    logic                     opcode_sse_PMINSW;
+    logic                     opcode_sse_PMAXUB;
+    logic                     opcode_sse_PMAXSW;
+    logic                     opcode_sse_PMOVMSKB;
+    logic                     opcode_sse_PMULHUW;
+    logic                     opcode_sse_PSADBW;
+    logic                     opcode_sse_MASKMOVQ;
+    logic                     opcode_sse_PSHUFW;
+    logic                     opcode_sse_MOVNTQ;
+    logic                     opcode_sse_SFENCE;
+    logic                     opcode_sse_LDMXCSR;
+    logic                     opcode_sse_STMXCSR;
+    logic                     opcode_sse_PREFETCHNTA;
+    logic                     opcode_sse_PREFETCHT0;
+    logic                     opcode_sse_PREFETCHT1;
+    logic                     opcode_sse_PREFETCHT2;
+    logic                     opcode_x86_CMOVcc_conditional_move;
+    logic                     opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
+    logic                     opcode_x86_SYSENTER_fast_system_call;
+    logic                     opcode_x86_SYSEXIT_fast_system_return;
+    logic                     opcode_x86_FXSAVE_save_FPU_SSE_state;
+    logic                     opcode_x86_FXRSTOR_restore_FPU_SSE_state;
 
     // ============================================================
     // Operand module outputs
@@ -1057,6 +1316,163 @@ module stage_2_dec (
     assign o_opcode_mmx_any             = opcode_mmx_any;
     assign o_opcode_mmx_emms            = opcode_mmx_emms;
     assign o_opcode_sse_any             = opcode_sse_any;
+
+    // Extension opcode geometry: all MMX/SSE/P6 encodings are 0F two-byte forms.
+    assign opcode_ext_2byte = opcode_mmx_any | opcode_sse_any |
+                              opcode_x86_CMOVcc_conditional_move |
+                              opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes |
+                              opcode_x86_SYSENTER_fast_system_call |
+                              opcode_x86_SYSEXIT_fast_system_return |
+                              opcode_x86_FXSAVE_save_FPU_SSE_state |
+                              opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    assign opcode_ext_modrm = (opcode_mmx_any & ~opcode_mmx_emms) |
+                              opcode_sse_any |
+                              opcode_x86_CMOVcc_conditional_move |
+                              opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes |
+                              opcode_x86_FXSAVE_save_FPU_SSE_state |
+                              opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    assign opcode_ext_imm8  = opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm |
+                              opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm |
+                              opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm |
+                              opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm |
+                              opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm |
+                              opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm |
+                              opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm |
+                              opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm |
+                              opcode_sse_CMPPS |
+                              opcode_sse_CMPSS |
+                              opcode_sse_SHUFPS |
+                              opcode_sse_PSHUFW |
+                              opcode_sse_PINSRW |
+                              opcode_sse_PEXTRW;
+    assign o_opcode_mmx_MOVQ_move_64_bit            = opcode_mmx_MOVQ_move_64_bit;
+    assign o_opcode_mmx_MOVD_move_32_bit            = opcode_mmx_MOVD_move_32_bit;
+    assign o_opcode_mmx_PADDB_add_packed_8_bit      = opcode_mmx_PADDB_add_packed_8_bit;
+    assign o_opcode_mmx_PADDW_add_packed_16_bit     = opcode_mmx_PADDW_add_packed_16_bit;
+    assign o_opcode_mmx_PADDD_add_packed_32_bit     = opcode_mmx_PADDD_add_packed_32_bit;
+    assign o_opcode_mmx_PADDQ_add_packed_64_bit     = opcode_mmx_PADDQ_add_packed_64_bit;
+    assign o_opcode_mmx_PSUBB_subtract_packed_8_bit = opcode_mmx_PSUBB_subtract_packed_8_bit;
+    assign o_opcode_mmx_PSUBW_subtract_packed_16_bit = opcode_mmx_PSUBW_subtract_packed_16_bit;
+    assign o_opcode_mmx_PSUBD_subtract_packed_32_bit = opcode_mmx_PSUBD_subtract_packed_32_bit;
+    assign o_opcode_mmx_PSUBQ_subtract_packed_64_bit = opcode_mmx_PSUBQ_subtract_packed_64_bit;
+    assign o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation = opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation;
+    assign o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation = opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation;
+    assign o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation = opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation;
+    assign o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation = opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation;
+    assign o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation = opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation;
+    assign o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation = opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation;
+    assign o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation = opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation;
+    assign o_opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation = opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation;
+    assign o_opcode_mmx_PMULLW_multiply_packed_16_bit_low = opcode_mmx_PMULLW_multiply_packed_16_bit_low;
+    assign o_opcode_mmx_PMULHW_multiply_packed_16_bit_high = opcode_mmx_PMULHW_multiply_packed_16_bit_high;
+    assign o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit = opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit;
+    assign o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal = opcode_mmx_PCMPEQB_compare_packed_8_bit_equal;
+    assign o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal = opcode_mmx_PCMPEQW_compare_packed_16_bit_equal;
+    assign o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal = opcode_mmx_PCMPEQD_compare_packed_32_bit_equal;
+    assign o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater = opcode_mmx_PCMPGTB_compare_packed_8_bit_greater;
+    assign o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater = opcode_mmx_PCMPGTW_compare_packed_16_bit_greater;
+    assign o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater = opcode_mmx_PCMPGTD_compare_packed_32_bit_greater;
+    assign o_opcode_mmx_PAND_bitwise_and            = opcode_mmx_PAND_bitwise_and;
+    assign o_opcode_mmx_PANDN_bitwise_and_not       = opcode_mmx_PANDN_bitwise_and_not;
+    assign o_opcode_mmx_POR_bitwise_or              = opcode_mmx_POR_bitwise_or;
+    assign o_opcode_mmx_PXOR_bitwise_xor            = opcode_mmx_PXOR_bitwise_xor;
+    assign o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit = opcode_mmx_PSLLW_shift_left_logical_packed_16_bit;
+    assign o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit = opcode_mmx_PSLLD_shift_left_logical_packed_32_bit;
+    assign o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit = opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit;
+    assign o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit = opcode_mmx_PSRLW_shift_right_logical_packed_16_bit;
+    assign o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit = opcode_mmx_PSRLD_shift_right_logical_packed_32_bit;
+    assign o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit = opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit;
+    assign o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit = opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit;
+    assign o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit = opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit;
+    assign o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm = opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm;
+    assign o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm = opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm;
+    assign o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm = opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm;
+    assign o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm = opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm;
+    assign o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm = opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm;
+    assign o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm = opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm;
+    assign o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm = opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm;
+    assign o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm = opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm;
+    assign o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8 = opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8;
+    assign o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16 = opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16;
+    assign o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8 = opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8;
+    assign o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16 = opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16;
+    assign o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32 = opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32;
+    assign o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64 = opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64;
+    assign o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16 = opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16;
+    assign o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32 = opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
+    assign o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64 = opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
+    assign o_opcode_mmx_EMMS_empty_MMX_state        = opcode_mmx_EMMS_empty_MMX_state;
+    assign o_opcode_sse_MOVAPS                      = opcode_sse_MOVAPS;
+    assign o_opcode_sse_MOVUPS                      = opcode_sse_MOVUPS;
+    assign o_opcode_sse_MOVSS                       = opcode_sse_MOVSS;
+    assign o_opcode_sse_MOVLPS                      = opcode_sse_MOVLPS;
+    assign o_opcode_sse_MOVHPS                      = opcode_sse_MOVHPS;
+    assign o_opcode_sse_MOVHLPS                     = opcode_sse_MOVHLPS;
+    assign o_opcode_sse_MOVLHPS                     = opcode_sse_MOVLHPS;
+    assign o_opcode_sse_MOVNTPS                     = opcode_sse_MOVNTPS;
+    assign o_opcode_sse_MOVMSKPS                    = opcode_sse_MOVMSKPS;
+    assign o_opcode_sse_ADDPS                       = opcode_sse_ADDPS;
+    assign o_opcode_sse_ADDSS                       = opcode_sse_ADDSS;
+    assign o_opcode_sse_SUBPS                       = opcode_sse_SUBPS;
+    assign o_opcode_sse_SUBSS                       = opcode_sse_SUBSS;
+    assign o_opcode_sse_MULPS                       = opcode_sse_MULPS;
+    assign o_opcode_sse_MULSS                       = opcode_sse_MULSS;
+    assign o_opcode_sse_DIVPS                       = opcode_sse_DIVPS;
+    assign o_opcode_sse_DIVSS                       = opcode_sse_DIVSS;
+    assign o_opcode_sse_SQRTPS                      = opcode_sse_SQRTPS;
+    assign o_opcode_sse_SQRTSS                      = opcode_sse_SQRTSS;
+    assign o_opcode_sse_RCPPS                       = opcode_sse_RCPPS;
+    assign o_opcode_sse_RCPSS                       = opcode_sse_RCPSS;
+    assign o_opcode_sse_RSQRTPS                     = opcode_sse_RSQRTPS;
+    assign o_opcode_sse_RSQRTSS                     = opcode_sse_RSQRTSS;
+    assign o_opcode_sse_MAXPS                       = opcode_sse_MAXPS;
+    assign o_opcode_sse_MAXSS                       = opcode_sse_MAXSS;
+    assign o_opcode_sse_MINPS                       = opcode_sse_MINPS;
+    assign o_opcode_sse_MINSS                       = opcode_sse_MINSS;
+    assign o_opcode_sse_CMPPS                       = opcode_sse_CMPPS;
+    assign o_opcode_sse_CMPSS                       = opcode_sse_CMPSS;
+    assign o_opcode_sse_COMISS                      = opcode_sse_COMISS;
+    assign o_opcode_sse_UCOMISS                     = opcode_sse_UCOMISS;
+    assign o_opcode_sse_ANDPS                       = opcode_sse_ANDPS;
+    assign o_opcode_sse_ANDNPS                      = opcode_sse_ANDNPS;
+    assign o_opcode_sse_ORPS                        = opcode_sse_ORPS;
+    assign o_opcode_sse_XORPS                       = opcode_sse_XORPS;
+    assign o_opcode_sse_UNPCKLPS                    = opcode_sse_UNPCKLPS;
+    assign o_opcode_sse_UNPCKHPS                    = opcode_sse_UNPCKHPS;
+    assign o_opcode_sse_SHUFPS                      = opcode_sse_SHUFPS;
+    assign o_opcode_sse_CVTPI2PS                    = opcode_sse_CVTPI2PS;
+    assign o_opcode_sse_CVTSI2SS                    = opcode_sse_CVTSI2SS;
+    assign o_opcode_sse_CVTTPS2PI                   = opcode_sse_CVTTPS2PI;
+    assign o_opcode_sse_CVTTSS2SI                   = opcode_sse_CVTTSS2SI;
+    assign o_opcode_sse_CVTPS2PI                    = opcode_sse_CVTPS2PI;
+    assign o_opcode_sse_CVTSS2SI                    = opcode_sse_CVTSS2SI;
+    assign o_opcode_sse_PAVGB                       = opcode_sse_PAVGB;
+    assign o_opcode_sse_PAVGW                       = opcode_sse_PAVGW;
+    assign o_opcode_sse_PEXTRW                      = opcode_sse_PEXTRW;
+    assign o_opcode_sse_PINSRW                      = opcode_sse_PINSRW;
+    assign o_opcode_sse_PMINUB                      = opcode_sse_PMINUB;
+    assign o_opcode_sse_PMINSW                      = opcode_sse_PMINSW;
+    assign o_opcode_sse_PMAXUB                      = opcode_sse_PMAXUB;
+    assign o_opcode_sse_PMAXSW                      = opcode_sse_PMAXSW;
+    assign o_opcode_sse_PMOVMSKB                    = opcode_sse_PMOVMSKB;
+    assign o_opcode_sse_PMULHUW                     = opcode_sse_PMULHUW;
+    assign o_opcode_sse_PSADBW                      = opcode_sse_PSADBW;
+    assign o_opcode_sse_MASKMOVQ                    = opcode_sse_MASKMOVQ;
+    assign o_opcode_sse_PSHUFW                      = opcode_sse_PSHUFW;
+    assign o_opcode_sse_MOVNTQ                      = opcode_sse_MOVNTQ;
+    assign o_opcode_sse_SFENCE                      = opcode_sse_SFENCE;
+    assign o_opcode_sse_LDMXCSR                     = opcode_sse_LDMXCSR;
+    assign o_opcode_sse_STMXCSR                     = opcode_sse_STMXCSR;
+    assign o_opcode_sse_PREFETCHNTA                 = opcode_sse_PREFETCHNTA;
+    assign o_opcode_sse_PREFETCHT0                  = opcode_sse_PREFETCHT0;
+    assign o_opcode_sse_PREFETCHT1                  = opcode_sse_PREFETCHT1;
+    assign o_opcode_sse_PREFETCHT2                  = opcode_sse_PREFETCHT2;
+    assign o_opcode_x86_CMOVcc_conditional_move     = opcode_x86_CMOVcc_conditional_move;
+    assign o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes = opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
+    assign o_opcode_x86_SYSENTER_fast_system_call   = opcode_x86_SYSENTER_fast_system_call;
+    assign o_opcode_x86_SYSEXIT_fast_system_return  = opcode_x86_SYSEXIT_fast_system_return;
+    assign o_opcode_x86_FXSAVE_save_FPU_SSE_state   = opcode_x86_FXSAVE_save_FPU_SSE_state;
+    assign o_opcode_x86_FXRSTOR_restore_FPU_SSE_state = opcode_x86_FXRSTOR_restore_FPU_SSE_state;
     assign o_tttn                       = operand_tttn;
     assign o_eee                        = operand_eee;
 
@@ -1445,72 +1861,148 @@ module stage_2_dec (
          (opcode_instruction_bytes[0][ 3: 0] >= 4'h8));
 
     stage_2_dec_mmx_opcode u_mmx_opcode (
-        .i_instruction                                                   (opcode_instruction_bytes),
-        .o_opcode_mmx_any                                                (opcode_mmx_any),
+        .o_opcode_mmx_MOVQ_move_64_bit                                   (opcode_mmx_MOVQ_move_64_bit),
+        .o_opcode_mmx_MOVD_move_32_bit                                   (opcode_mmx_MOVD_move_32_bit),
+        .o_opcode_mmx_PADDB_add_packed_8_bit                             (opcode_mmx_PADDB_add_packed_8_bit),
+        .o_opcode_mmx_PADDW_add_packed_16_bit                            (opcode_mmx_PADDW_add_packed_16_bit),
+        .o_opcode_mmx_PADDD_add_packed_32_bit                            (opcode_mmx_PADDD_add_packed_32_bit),
+        .o_opcode_mmx_PADDQ_add_packed_64_bit                            (opcode_mmx_PADDQ_add_packed_64_bit),
+        .o_opcode_mmx_PSUBB_subtract_packed_8_bit                        (opcode_mmx_PSUBB_subtract_packed_8_bit),
+        .o_opcode_mmx_PSUBW_subtract_packed_16_bit                       (opcode_mmx_PSUBW_subtract_packed_16_bit),
+        .o_opcode_mmx_PSUBD_subtract_packed_32_bit                       (opcode_mmx_PSUBD_subtract_packed_32_bit),
+        .o_opcode_mmx_PSUBQ_subtract_packed_64_bit                       (opcode_mmx_PSUBQ_subtract_packed_64_bit),
+        .o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation          (opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation),
+        .o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation         (opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation),
+        .o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation       (opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation),
+        .o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation      (opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation),
+        .o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation     (opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation),
+        .o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation    (opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation),
+        .o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation  (opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation),
+        .o_opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation (opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation),
+        .o_opcode_mmx_PMULLW_multiply_packed_16_bit_low                  (opcode_mmx_PMULLW_multiply_packed_16_bit_low),
+        .o_opcode_mmx_PMULHW_multiply_packed_16_bit_high                 (opcode_mmx_PMULHW_multiply_packed_16_bit_high),
+        .o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit             (opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit),
+        .o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal                 (opcode_mmx_PCMPEQB_compare_packed_8_bit_equal),
+        .o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal                (opcode_mmx_PCMPEQW_compare_packed_16_bit_equal),
+        .o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal                (opcode_mmx_PCMPEQD_compare_packed_32_bit_equal),
+        .o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater               (opcode_mmx_PCMPGTB_compare_packed_8_bit_greater),
+        .o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater              (opcode_mmx_PCMPGTW_compare_packed_16_bit_greater),
+        .o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater              (opcode_mmx_PCMPGTD_compare_packed_32_bit_greater),
+        .o_opcode_mmx_PAND_bitwise_and                                   (opcode_mmx_PAND_bitwise_and),
+        .o_opcode_mmx_PANDN_bitwise_and_not                              (opcode_mmx_PANDN_bitwise_and_not),
+        .o_opcode_mmx_POR_bitwise_or                                     (opcode_mmx_POR_bitwise_or),
+        .o_opcode_mmx_PXOR_bitwise_xor                                   (opcode_mmx_PXOR_bitwise_xor),
+        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit             (opcode_mmx_PSLLW_shift_left_logical_packed_16_bit),
+        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit             (opcode_mmx_PSLLD_shift_left_logical_packed_32_bit),
+        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit             (opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit),
+        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit            (opcode_mmx_PSRLW_shift_right_logical_packed_16_bit),
+        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit            (opcode_mmx_PSRLD_shift_right_logical_packed_32_bit),
+        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit            (opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit),
+        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit         (opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit),
+        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit         (opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit),
+        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm         (opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm),
+        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm         (opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm),
+        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm         (opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm),
+        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm        (opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm),
+        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm        (opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm),
+        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm        (opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm),
+        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm     (opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm),
+        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm     (opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm),
+        .o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8              (opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8),
+        .o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16             (opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16),
+        .o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8            (opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8),
+        .o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16               (opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16),
+        .o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32              (opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32),
+        .o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64              (opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64),
+        .o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16                (opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16),
+        .o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32               (opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32),
+        .o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64               (opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64),
         .o_opcode_mmx_EMMS_empty_MMX_state                               (opcode_mmx_emms),
-        .o_opcode_mmx_MOVQ_move_64_bit                                   (),
-        .o_opcode_mmx_MOVD_move_32_bit                                   (),
-        .o_opcode_mmx_PADDB_add_packed_8_bit                             (),
-        .o_opcode_mmx_PADDW_add_packed_16_bit                            (),
-        .o_opcode_mmx_PADDD_add_packed_32_bit                            (),
-        .o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation          (),
-        .o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation         (),
-        .o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation       (),
-        .o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation      (),
-        .o_opcode_mmx_PSUBB_subtract_packed_8_bit                        (),
-        .o_opcode_mmx_PSUBW_subtract_packed_16_bit                       (),
-        .o_opcode_mmx_PSUBD_subtract_packed_32_bit                       (),
-        .o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation     (),
-        .o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation    (),
-        .o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation  (),
-        .o_opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation (),
-        .o_opcode_mmx_PMULLW_multiply_packed_16_bit_low                  (),
-        .o_opcode_mmx_PMULHW_multiply_packed_16_bit_high                 (),
-        .o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit             (),
-        .o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal                 (),
-        .o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal                (),
-        .o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal                (),
-        .o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater               (),
-        .o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater              (),
-        .o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater              (),
-        .o_opcode_mmx_PAND_bitwise_and                                   (),
-        .o_opcode_mmx_PANDN_bitwise_and_not                              (),
-        .o_opcode_mmx_POR_bitwise_or                                     (),
-        .o_opcode_mmx_PXOR_bitwise_xor                                   (),
-        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit             (),
-        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit             (),
-        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit             (),
-        .o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm         (),
-        .o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm         (),
-        .o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm         (),
-        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit            (),
-        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit            (),
-        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit            (),
-        .o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm        (),
-        .o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm        (),
-        .o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm        (),
-        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit         (),
-        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit         (),
-        .o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm     (),
-        .o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm     (),
-        .o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8              (),
-        .o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16             (),
-        .o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8            (),
-        .o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16               (),
-        .o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32              (),
-        .o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64              (),
-        .o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16                (),
-        .o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32               (),
-        .o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64               ()
+        .o_opcode_mmx_any                                                (opcode_mmx_any),
+        .i_instruction                                                   (opcode_instruction_bytes)
     );
 
     stage_2_dec_sse_opcode u_sse_opcode (
-        .i_instruction       (opcode_instruction_bytes),
-        .o_opcode_sse_any    (opcode_sse_any),
-        .o_opcode_sse_ADDSS  (),
-        .o_opcode_sse_MULSS  (),
-        .o_opcode_sse_MOVSS  (),
-        .o_opcode_sse_MOVAPS ()
+        .o_opcode_sse_any         (opcode_sse_any),
+        .o_opcode_sse_MOVAPS      (opcode_sse_MOVAPS),
+        .o_opcode_sse_MOVUPS      (opcode_sse_MOVUPS),
+        .o_opcode_sse_MOVSS       (opcode_sse_MOVSS),
+        .o_opcode_sse_MOVLPS      (opcode_sse_MOVLPS),
+        .o_opcode_sse_MOVHPS      (opcode_sse_MOVHPS),
+        .o_opcode_sse_MOVHLPS     (opcode_sse_MOVHLPS),
+        .o_opcode_sse_MOVLHPS     (opcode_sse_MOVLHPS),
+        .o_opcode_sse_MOVNTPS     (opcode_sse_MOVNTPS),
+        .o_opcode_sse_MOVMSKPS    (opcode_sse_MOVMSKPS),
+        .o_opcode_sse_ADDPS       (opcode_sse_ADDPS),
+        .o_opcode_sse_ADDSS       (opcode_sse_ADDSS),
+        .o_opcode_sse_SUBPS       (opcode_sse_SUBPS),
+        .o_opcode_sse_SUBSS       (opcode_sse_SUBSS),
+        .o_opcode_sse_MULPS       (opcode_sse_MULPS),
+        .o_opcode_sse_MULSS       (opcode_sse_MULSS),
+        .o_opcode_sse_DIVPS       (opcode_sse_DIVPS),
+        .o_opcode_sse_DIVSS       (opcode_sse_DIVSS),
+        .o_opcode_sse_SQRTPS      (opcode_sse_SQRTPS),
+        .o_opcode_sse_SQRTSS      (opcode_sse_SQRTSS),
+        .o_opcode_sse_RCPPS       (opcode_sse_RCPPS),
+        .o_opcode_sse_RCPSS       (opcode_sse_RCPSS),
+        .o_opcode_sse_RSQRTPS     (opcode_sse_RSQRTPS),
+        .o_opcode_sse_RSQRTSS     (opcode_sse_RSQRTSS),
+        .o_opcode_sse_MAXPS       (opcode_sse_MAXPS),
+        .o_opcode_sse_MAXSS       (opcode_sse_MAXSS),
+        .o_opcode_sse_MINPS       (opcode_sse_MINPS),
+        .o_opcode_sse_MINSS       (opcode_sse_MINSS),
+        .o_opcode_sse_CMPPS       (opcode_sse_CMPPS),
+        .o_opcode_sse_CMPSS       (opcode_sse_CMPSS),
+        .o_opcode_sse_COMISS      (opcode_sse_COMISS),
+        .o_opcode_sse_UCOMISS     (opcode_sse_UCOMISS),
+        .o_opcode_sse_ANDPS       (opcode_sse_ANDPS),
+        .o_opcode_sse_ANDNPS      (opcode_sse_ANDNPS),
+        .o_opcode_sse_ORPS        (opcode_sse_ORPS),
+        .o_opcode_sse_XORPS       (opcode_sse_XORPS),
+        .o_opcode_sse_UNPCKLPS    (opcode_sse_UNPCKLPS),
+        .o_opcode_sse_UNPCKHPS    (opcode_sse_UNPCKHPS),
+        .o_opcode_sse_SHUFPS      (opcode_sse_SHUFPS),
+        .o_opcode_sse_CVTPI2PS    (opcode_sse_CVTPI2PS),
+        .o_opcode_sse_CVTSI2SS    (opcode_sse_CVTSI2SS),
+        .o_opcode_sse_CVTTPS2PI   (opcode_sse_CVTTPS2PI),
+        .o_opcode_sse_CVTTSS2SI   (opcode_sse_CVTTSS2SI),
+        .o_opcode_sse_CVTPS2PI    (opcode_sse_CVTPS2PI),
+        .o_opcode_sse_CVTSS2SI    (opcode_sse_CVTSS2SI),
+        .o_opcode_sse_PAVGB       (opcode_sse_PAVGB),
+        .o_opcode_sse_PAVGW       (opcode_sse_PAVGW),
+        .o_opcode_sse_PEXTRW      (opcode_sse_PEXTRW),
+        .o_opcode_sse_PINSRW      (opcode_sse_PINSRW),
+        .o_opcode_sse_PMINUB      (opcode_sse_PMINUB),
+        .o_opcode_sse_PMINSW      (opcode_sse_PMINSW),
+        .o_opcode_sse_PMAXUB      (opcode_sse_PMAXUB),
+        .o_opcode_sse_PMAXSW      (opcode_sse_PMAXSW),
+        .o_opcode_sse_PMOVMSKB    (opcode_sse_PMOVMSKB),
+        .o_opcode_sse_PMULHUW     (opcode_sse_PMULHUW),
+        .o_opcode_sse_PSADBW      (opcode_sse_PSADBW),
+        .o_opcode_sse_MASKMOVQ    (opcode_sse_MASKMOVQ),
+        .o_opcode_sse_PSHUFW      (opcode_sse_PSHUFW),
+        .o_opcode_sse_MOVNTQ      (opcode_sse_MOVNTQ),
+        .o_opcode_sse_SFENCE      (opcode_sse_SFENCE),
+        .o_opcode_sse_LDMXCSR     (opcode_sse_LDMXCSR),
+        .o_opcode_sse_STMXCSR     (opcode_sse_STMXCSR),
+        .o_opcode_sse_PREFETCHNTA (opcode_sse_PREFETCHNTA),
+        .o_opcode_sse_PREFETCHT0  (opcode_sse_PREFETCHT0),
+        .o_opcode_sse_PREFETCHT1  (opcode_sse_PREFETCHT1),
+        .o_opcode_sse_PREFETCHT2  (opcode_sse_PREFETCHT2),
+        .i_prefix_f2          (prefix_group_1_repeat_not_equal),
+        .i_prefix_f3          (prefix_group_1_repeat_equal),
+        .i_prefix_66          (prefix_group_3_operand_size),
+        .i_instruction        (opcode_instruction_bytes)
+    );
+
+    stage_2_dec_x86_opcode_p6 u_x86_opcode_p6 (
+        .i_instruction                                                           (opcode_instruction_bytes),
+        .o_opcode_x86_CMOVcc_conditional_move                (opcode_x86_CMOVcc_conditional_move),
+        .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes (opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
+        .o_opcode_x86_SYSENTER_fast_system_call              (opcode_x86_SYSENTER_fast_system_call),
+        .o_opcode_x86_SYSEXIT_fast_system_return             (opcode_x86_SYSEXIT_fast_system_return),
+        .o_opcode_x86_FXSAVE_save_FPU_SSE_state              (opcode_x86_FXSAVE_save_FPU_SSE_state),
+        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state          (opcode_x86_FXRSTOR_restore_FPU_SSE_state)
     );
 
     // ============================================================
@@ -1535,6 +2027,10 @@ module stage_2_dec (
         .i_default_op_size                                                       ({2'b0, i_default_size_32}),
         .i_opsz_override                                                         (stage2_group_3_operand_size_r),
         .i_adsz_override                                                         (stage2_group_4_address_size_r),
+        .i_opcode_x86_CMOVcc_conditional_move                                    (opcode_x86_CMOVcc_conditional_move),
+        .i_opcode_ext_2byte                                                      (opcode_ext_2byte),
+        .i_opcode_ext_modrm                                                      (opcode_ext_modrm),
+        .i_opcode_ext_imm8                                                       (opcode_ext_imm8),
         .o_tttn                                                                  (operand_tttn),
         .o_gpr_reg_index_valid                                                   (operand_field_gpr_valid),
         .o_gpr_reg_index                                                         (operand_field_gpr_index),
