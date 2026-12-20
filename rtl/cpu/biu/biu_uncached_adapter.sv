@@ -177,12 +177,14 @@ module biu_uncached_adapter (
             code_ready_r <= 1'b0;
             data_ready_r <= 1'b0;
 
-            // 孤儿事务处理：请求方（IFU/EXU/SLU/EIU）在事务完成前撤回 valid
-            // （典型场景：far jump/异常冲刷杀死取指批次，而在途请求已被本模块
-            // 接收）。此时完成脉冲不得外发，否则会被下一个请求误领为它自己的
-            // 响应（实测：ljmp CS 重载当拍接收的取指响应被新批次 word0 误领，
-            // 取指字节流错位 → 解码出错 → #NP 死循环）。请求方契约是 valid
-            // 保持到 ready，因此 busy 期间 valid 撤回即孤儿。
+            // 孤儿事务处理（仅代码端口）：IFU 的 far jump/异常冲刷会杀死取指
+            // 批次，而在途请求已被本模块接收——其完成脉冲若外发会被新批次的
+            // word0 误领（实测导致取指字节流错位 → 解码出错 → #NP 死循环），
+            // 因此 code 请求在途期间请求方撤回 valid 即孤儿，完成时吞掉脉冲。
+            // 数据端口不做孤儿吞脉冲：流水线 mux 会在 EIU/SLU 抢占时暂时隐藏
+            // EXU 的在途请求（合法行为，EXU 稍后重发），若在此吞掉完成脉冲会
+            // 永久丢失 pusha/INT 等序列的最后一拍完成（实测导致 SP 更新丢失、
+            // 栈帧错位、FreeDOS 引导扇区读到全零 DAP）。
             if (accept_code) begin
                 busy_r      <= 1'b1;
                 req_code_r  <= 1'b1;
@@ -212,24 +214,24 @@ module biu_uncached_adapter (
                     busy_r       <= 1'b0;
                 end else if (req_io_r) begin
                     data_rdata_r <= i_mem_rdata;
-                    data_ready_r <= ~orphan_r;
+                    data_ready_r <= 1'b1;
                     busy_r       <= 1'b0;
                 end else if (~req_write_r) begin
                     if (~req_crosses) begin
                         data_rdata_r <= i_mem_rdata;
-                        data_ready_r <= ~orphan_r;
+                        data_ready_r <= 1'b1;
                         busy_r       <= 1'b0;
                     end else if (beat_idx_r == 3'd0) begin
                         first_dword_r <= i_mem_rdata;
                         beat_idx_r    <= 3'd1;
                     end else begin
                         data_rdata_r <= cross_read_data;
-                        data_ready_r <= ~orphan_r;
+                        data_ready_r <= 1'b1;
                         busy_r       <= 1'b0;
                     end
                 end else begin
                     if (~req_crosses | last_cross_beat) begin
-                        data_ready_r <= ~orphan_r;
+                        data_ready_r <= 1'b1;
                         busy_r       <= 1'b0;
                     end else begin
                         beat_idx_r <= beat_idx_r + 3'd1;
@@ -239,8 +241,6 @@ module biu_uncached_adapter (
                 if (req_code_r) begin
                     if (~i_code_valid)
                         orphan_r <= 1'b1;
-                end else if (~i_data_valid) begin
-                    orphan_r <= 1'b1;
                 end
             end
         end
