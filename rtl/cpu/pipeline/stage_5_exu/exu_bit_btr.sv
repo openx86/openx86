@@ -35,7 +35,7 @@ module exu_bit_btr (
 
     logic [ 4: 0] bit_index;
 
-    assign bit_index = i_has_imm ? i_immediate[ 4: 0] : i_src2_data[ 4: 0];
+    assign bit_index = exu_select_count(i_has_imm, i_immediate, i_src2_data);
 
     assign o_result.result           = i_src1_data & ~(32'b1 << bit_index);
     assign o_result.cf               = i_src1_data[bit_index];

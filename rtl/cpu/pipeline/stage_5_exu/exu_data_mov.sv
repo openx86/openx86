@@ -35,7 +35,7 @@ module exu_data_mov (
 
     logic [31: 0] src_data;
 
-    assign src_data = i_has_imm ? i_immediate : i_src2_data;
+    assign src_data = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
 
     assign o_result.result           = src_data;
     assign o_result.cf               = 1'b0;

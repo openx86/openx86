@@ -160,6 +160,20 @@ function automatic logic [31: 0] pack_eflags_status (
     return r;
 endfunction
 
+// Rotate count reduction for ROL/ROR: modulo operand width (8/16/32).
+function automatic logic [ 5: 0] exu_rotate_count (
+    input logic [ 4: 0] count,
+    input logic [ 1: 0] size
+);
+    if (count == 5'd0)
+        return 6'd0;
+    unique case (size)
+        2'b00:   return {1'b0, count} % 6'd8;
+        2'b01:   return {1'b0, count} % 6'd16;
+        default: return {1'b0, count};
+    endcase
+endfunction
+
 // The five-bit x86 count is reduced modulo the carry-inclusive width.
 function automatic logic [ 4: 0] carry_rotate_count (
     input  logic [ 4: 0] count,
@@ -198,6 +212,47 @@ function automatic exu_result_t rotate_through_carry (
     result.of     = rotated_ring[operand_width - 6'd1] ^
                     (rotate_right ? rotated_ring[operand_width - 6'd2] : result.cf);
     return result;
+endfunction
+
+// ============================================================
+// Shared execution-unit operand helpers
+// ============================================================
+
+// Second ALU/bit operand: immediate form uses imm, register form uses src2.
+function automatic logic [31: 0] exu_select_src2 (
+    input logic         has_imm,
+    input logic [31: 0] imm,
+    input logic [31: 0] src2
+);
+    return has_imm ? imm : src2;
+endfunction
+
+// Shift/bit count (CL or imm8 low five bits).
+function automatic logic [ 4: 0] exu_select_count (
+    input logic         has_imm,
+    input logic [31: 0] imm,
+    input logic [31: 0] src
+);
+    return has_imm ? imm[4: 0] : src[4: 0];
+endfunction
+
+// Width-mask an operand by mem_size: 2'b00=byte, 2'b01=word, 2'b10=dword.
+function automatic logic [31: 0] exu_width_mask (
+    input logic [31: 0] data,
+    input logic [ 1: 0] size
+);
+    unique case (size)
+        2'b00:   return {24'h0, data[ 7: 0]};
+        2'b01:   return {16'h0, data[15: 0]};
+        default: return data;
+    endcase
+endfunction
+
+// Stack slot size: 16-bit operand uses 2 bytes, otherwise 4 bytes.
+function automatic logic [31: 0] exu_stack_slot_bytes (
+    input logic [ 1: 0] size
+);
+    return (size == 2'b01) ? 32'd2 : 32'd4;
 endfunction
 
 // Parity flag: even parity of low 8 bits
@@ -246,86 +301,85 @@ function automatic logic compute_cf_sub (input logic [31: 0] src1,
     return (src1 < src2);
 endfunction
 
+// Shared arithmetic overflow predicate for add/sub and carry/borrow forms.
+function automatic logic f_arith_overflow (
+    input logic src1_sign,
+    input logic src2_sign,
+    input logic result_sign,
+    input logic is_sub
+);
+    if (is_sub)
+        return (~src1_sign & src2_sign & result_sign) |
+               (src1_sign & ~src2_sign & ~result_sign);
+    return (~src1_sign & ~src2_sign & result_sign) |
+           (src1_sign & src2_sign & ~result_sign);
+endfunction
+
+// Bit scan helpers: index of lowest/highest set bit (0 when operand is zero).
+function automatic logic [ 4: 0] exu_bit_scan_lsb (input logic [31: 0] data);
+    logic [ 4: 0] idx;
+    idx = 5'd0;
+    for (int i = 31; i >= 0; i--)
+        if (data[i])
+            idx = i[4: 0];
+    return idx;
+endfunction
+
+function automatic logic [ 4: 0] exu_bit_scan_msb (input logic [31: 0] data);
+    logic [ 4: 0] idx;
+    idx = 5'd0;
+    for (int i = 0; i < 32; i++)
+        if (data[i])
+            idx = i[4: 0];
+    return idx;
+endfunction
+
 // Overflow flag for addition
 function automatic logic compute_of_add (input logic [31: 0] src1,
                                          input logic [31: 0] src2);
-    logic         src1_sign;
-    logic         src2_sign;
     logic [31: 0] result;
-    logic         result_sign;
-    src1_sign   = src1[31];
-    src2_sign   = src2[31];
-    result      = src1 + src2;
-    result_sign = result[31];
-    return (~src1_sign & ~src2_sign & result_sign) | (src1_sign & src2_sign & ~result_sign);
+    result = src1 + src2;
+    return f_arith_overflow(src1[31], src2[31], result[31], 1'b0);
 endfunction
 
 // Overflow flag for subtraction
 function automatic logic compute_of_sub (input logic [31: 0] src1,
                                          input logic [31: 0] src2);
-    logic         src1_sign;
-    logic         src2_sign;
     logic [31: 0] result;
-    logic         result_sign;
-    src1_sign   = src1[31];
-    src2_sign   = src2[31];
-    result      = src1 - src2;
-    result_sign = result[31];
-    return (~src1_sign & src2_sign & result_sign) | (src1_sign & ~src2_sign & ~result_sign);
+    result = src1 - src2;
+    return f_arith_overflow(src1[31], src2[31], result[31], 1'b1);
 endfunction
 
-// Carry flag for addition with carry
 // Overflow flag for addition with carry
 function automatic logic compute_of_adc (input logic [31: 0] src1,
-                                         input  logic [31: 0] src2,
-                                         input  logic         cf_in);
-    logic         src1_sign;
-    logic         src2_sign;
+                                         input logic [31: 0] src2,
+                                         input logic         cf_in);
     logic [31: 0] result;
-    logic         result_sign;
-    src1_sign   = src1[31];
-    src2_sign   = src2[31];
-    result      = src1 + src2 + {31'h0, cf_in};
-    result_sign = result[31];
-    return (~src1_sign & ~src2_sign & result_sign) | (src1_sign & src2_sign & ~result_sign);
+    result = src1 + src2 + {31'h0, cf_in};
+    return f_arith_overflow(src1[31], src2[31], result[31], 1'b0);
 endfunction
 
-// Carry flag for subtraction with borrow
 // Overflow flag for subtraction with borrow
 function automatic logic compute_of_sbb (input logic [31: 0] src1,
-                                         input  logic [31: 0] src2,
-                                         input  logic         cf_in);
-    logic         src1_sign;
-    logic         src2_sign;
+                                         input logic [31: 0] src2,
+                                         input logic         cf_in);
     logic [31: 0] result;
-    logic         result_sign;
-    src1_sign   = src1[31];
-    src2_sign   = src2[31];
-    result      = src1 - src2 - {31'h0, cf_in};
-    result_sign = result[31];
-    return (~src1_sign & src2_sign & result_sign) | (src1_sign & ~src2_sign & ~result_sign);
+    result = src1 - src2 - {31'h0, cf_in};
+    return f_arith_overflow(src1[31], src2[31], result[31], 1'b1);
 endfunction
 
 // Overflow flag for increment
 function automatic logic compute_of_inc (input logic [31: 0] src1);
-    logic         src1_sign;
     logic [31: 0] result;
-    logic         result_sign;
-    src1_sign   = src1[31];
-    result      = src1 + 32'd1;
-    result_sign = result[31];
-    return ~src1_sign & result_sign;
+    result = src1 + 32'd1;
+    return f_arith_overflow(src1[31], 1'b0, result[31], 1'b0);
 endfunction
 
 // Overflow flag for decrement
 function automatic logic compute_of_dec (input logic [31: 0] src1);
-    logic         src1_sign;
     logic [31: 0] result;
-    logic         result_sign;
-    src1_sign   = src1[31];
-    result      = src1 - 32'd1;
-    result_sign = result[31];
-    return src1_sign & ~result_sign;
+    result = src1 - 32'd1;
+    return f_arith_overflow(src1[31], 1'b0, result[31], 1'b1);
 endfunction
 
 // ============================================================

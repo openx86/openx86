@@ -42,18 +42,25 @@ module exu_alu_imul (
     logic signed [63: 0] product;
     logic               overflow;
 
-    assign right_data = i_has_imm ? i_immediate : i_src2_data;
-    assign left_operand = (i_mem_size == 2'b00) ? $signed({{24{i_src1_data[ 7]}}, i_src1_data[ 7: 0]}) :
-                          (i_mem_size == 2'b01) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
+    logic         mem_size_is_byte;
+    logic         mem_size_is_word;
+    logic         mem_size_is_dword;
+    assign mem_size_is_byte  = (i_mem_size == 2'b00);
+    assign mem_size_is_word  = (i_mem_size == 2'b01);
+    assign mem_size_is_dword = (i_mem_size == 2'b10);
+
+    assign right_data = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
+    assign left_operand = (mem_size_is_byte) ? $signed({{24{i_src1_data[ 7]}}, i_src1_data[ 7: 0]}) :
+                          (mem_size_is_word) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
                                                   $signed(i_src1_data);
-    assign right_operand = (i_mem_size == 2'b00) ? $signed({{24{right_data[ 7]}}, right_data[ 7: 0]}) :
-                           (i_mem_size == 2'b01) ? $signed({{16{right_data[15]}}, right_data[15: 0]}) :
+    assign right_operand = (mem_size_is_byte) ? $signed({{24{right_data[ 7]}}, right_data[ 7: 0]}) :
+                           (mem_size_is_word) ? $signed({{16{right_data[15]}}, right_data[15: 0]}) :
                                                    $signed(right_data);
     assign product       = left_operand * right_operand;
-    assign overflow      = (i_mem_size == 2'b00) ? (product[63: 8]  != {56{product[ 7]}}) :
-                           (i_mem_size == 2'b01) ? (product[63: 16] != {48{product[15]}}) :
+    assign overflow      = (mem_size_is_byte) ? (product[63: 8]  != {56{product[ 7]}}) :
+                           (mem_size_is_word) ? (product[63: 16] != {48{product[15]}}) :
                                                    (product[63: 32] != {32{product[31]}});
     assign o_result      = '{result: product[31: 0], cf: overflow, of: overflow, default: '0};
-    assign o_result_high = (i_mem_size == 2'b01) ? {16'd0, product[31: 16]} : product[63: 32];
+    assign o_result_high = (mem_size_is_word) ? {16'd0, product[31: 16]} : product[63: 32];
 
 endmodule

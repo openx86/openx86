@@ -42,16 +42,23 @@ module exu_alu_div (
     logic         quotient_fits;
     logic [31: 0] quotient_result;
 
-    assign divisor         = (i_mem_size == 2'b00) ? {56'h0, i_src1_data[7: 0]} :
-                             (i_mem_size == 2'b01) ? {48'h0, i_src1_data[15: 0]} :
+    logic         mem_size_is_byte;
+    logic         mem_size_is_word;
+    logic         mem_size_is_dword;
+    assign mem_size_is_byte  = (i_mem_size == 2'b00);
+    assign mem_size_is_word  = (i_mem_size == 2'b01);
+    assign mem_size_is_dword = (i_mem_size == 2'b10);
+
+    assign divisor         = (mem_size_is_byte) ? {56'h0, i_src1_data[7: 0]} :
+                             (mem_size_is_word) ? {48'h0, i_src1_data[15: 0]} :
                                                       {32'h0, i_src1_data};
     assign quotient        = (divisor != 64'd0) ? i_dividend / divisor : 64'd0;
     assign remainder       = (divisor != 64'd0) ? i_dividend % divisor : 64'd0;
-    assign quotient_fits   = (i_mem_size == 2'b00) ? (quotient[63: 8] == 56'd0) :
-                             (i_mem_size == 2'b01) ? (quotient[63: 16] == 48'd0) :
+    assign quotient_fits   = (mem_size_is_byte) ? (quotient[63: 8] == 56'd0) :
+                             (mem_size_is_word) ? (quotient[63: 16] == 48'd0) :
                                                       (quotient[63: 32] == 32'd0);
     assign o_divide_error  = (divisor == 64'd0) || !quotient_fits;
-    assign quotient_result = (i_mem_size == 2'b00) ?
+    assign quotient_result = (mem_size_is_byte) ?
                              {16'h0, remainder[7: 0], quotient[7: 0]} : quotient[31: 0];
     assign o_result        = '{result: quotient_result, default: '0};
     assign o_result_high   = remainder[31: 0];

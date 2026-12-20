@@ -33,22 +33,24 @@ module exu_shift_sar (
     output exu_result_t   o_result
 );
 
-    logic signed [31: 0] operand;
+    logic signed [31: 0] shift_operand;
     logic [ 4: 0] shift_count;
     logic signed [31: 0] result;
     logic [31: 0] result_unsigned;
+    logic         result_flags_valid;
 
-    assign operand = $signed(i_src1_data);
-    assign shift_count = i_has_imm ? i_immediate[4: 0] : i_src2_data[4: 0];
-    assign result = operand >>> shift_count;
-    assign result_unsigned = result;
+    assign shift_operand      = $signed(i_src1_data);
+    assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_src2_data);
+    assign result             = shift_operand >>> shift_count;
+    assign result_unsigned    = result;
+    assign result_flags_valid = (shift_count != 5'd0);
 
     assign o_result.result           = result_unsigned;
-    assign o_result.cf               = (shift_count != 5'd0) ? i_src1_data[shift_count - 1'b1] : 1'b0;
-    assign o_result.pf               = (shift_count != 5'd0) ? compute_pf(result_unsigned) : 1'b0;
+    assign o_result.cf               = result_flags_valid ? i_src1_data[shift_count - 1'b1] : 1'b0;
+    assign o_result.pf               = result_flags_valid ? compute_pf(result_unsigned) : 1'b0;
     assign o_result.af               = 1'b0;
-    assign o_result.zf               = (shift_count != 5'd0) ? compute_zf(result_unsigned) : 1'b0;
-    assign o_result.sf               = (shift_count != 5'd0) ? compute_sf(result_unsigned) : 1'b0;
+    assign o_result.zf               = result_flags_valid ? compute_zf(result_unsigned) : 1'b0;
+    assign o_result.sf               = result_flags_valid ? compute_sf(result_unsigned) : 1'b0;
     assign o_result.of               = 1'b0;
     assign o_result.mem_valid        = 1'b0;
     assign o_result.mem_write_enable = 1'b0;

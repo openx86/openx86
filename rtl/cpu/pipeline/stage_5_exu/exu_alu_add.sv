@@ -38,7 +38,7 @@ module exu_alu_add (
     logic [31: 0] sum;
 
     assign src1 = i_src1_data;
-    assign src2 = i_has_imm ? i_immediate : i_src2_data;
+    assign src2 = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
     assign sum = src1 + src2;
 
     assign o_result.result           = sum;

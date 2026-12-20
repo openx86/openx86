@@ -38,7 +38,7 @@ module exu_alu_sub (
     logic [31: 0] result;
 
     assign operand1 = i_src1_data;
-    assign operand2 = i_has_imm ? i_immediate : i_src2_data;
+    assign operand2 = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
     assign result = operand1 - operand2;
 
     assign o_result.result           = result;

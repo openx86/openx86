@@ -38,7 +38,7 @@ module exu_shift_rcl (
     logic [ 4: 0] masked_count;
     logic [ 4: 0] rotate_count;
 
-    assign masked_count = i_has_imm ? i_immediate[ 4: 0] : i_src2_data[ 4: 0];
+    assign masked_count = exu_select_count(i_has_imm, i_immediate, i_src2_data);
     assign rotate_count = carry_rotate_count(masked_count, i_mem_size);
     assign o_result     = rotate_through_carry(i_src1_data, rotate_count, i_mem_size, i_cf, 1'b0);
 

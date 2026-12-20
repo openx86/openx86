@@ -40,22 +40,30 @@ module exu_shift_shld (
     logic [63: 0] combined;
     logic [63: 0] shifted;
     logic [31: 0] result;
+    logic         result_flags_valid;
+    logic         carry_out_bit;
+    logic         result_msb;
+    logic         dest_msb;
 
-    assign dest = i_src1_data;
-    assign src = i_src2_data;
+    assign dest               = i_src1_data;
+    assign src                = i_src2_data;
     // Imm form: count in immediate; CL form: count in CL (not fill reg)
-    assign shift_count = i_has_imm ? i_immediate[4: 0] : i_ecx[4: 0];
-    assign combined = {src, dest};
-    assign shifted = combined << shift_count;
-    assign result = shifted[31: 0];
+    assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_ecx);
+    assign combined           = {src, dest};
+    assign shifted            = combined << shift_count;
+    assign result             = shifted[31: 0];
+    assign result_flags_valid = (shift_count != 5'd0);
+    assign carry_out_bit      = combined[32 - shift_count];
+    assign result_msb         = result[31];
+    assign dest_msb           = dest[31];
 
     assign o_result.result           = result;
-    assign o_result.cf               = (shift_count != 5'd0) ? (combined[32 - shift_count]) : 1'b0;
-    assign o_result.pf               = (shift_count != 5'd0) ? compute_pf(result) : 1'b0;
+    assign o_result.cf               = result_flags_valid ? carry_out_bit : 1'b0;
+    assign o_result.pf               = result_flags_valid ? compute_pf(result) : 1'b0;
     assign o_result.af               = 1'b0;
-    assign o_result.zf               = (shift_count != 5'd0) ? compute_zf(result) : 1'b0;
-    assign o_result.sf               = (shift_count != 5'd0) ? compute_sf(result) : 1'b0;
-    assign o_result.of               = (shift_count == 5'd1) ? (result[31] ^ dest[31]) : 1'b0;
+    assign o_result.zf               = result_flags_valid ? compute_zf(result) : 1'b0;
+    assign o_result.sf               = result_flags_valid ? compute_sf(result) : 1'b0;
+    assign o_result.of               = (shift_count == 5'd1) ? (result_msb ^ dest_msb) : 1'b0;
     assign o_result.mem_valid        = 1'b0;
     assign o_result.mem_write_enable = 1'b0;
     assign o_result.mem_address      = 32'd0;

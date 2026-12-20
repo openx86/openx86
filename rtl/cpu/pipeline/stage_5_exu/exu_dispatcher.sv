@@ -123,6 +123,11 @@ module exu_dispatcher (
     logic         mov_mem_access;
     logic         mov_ext_mem_access;
     logic         branch_mem_access;
+    logic         uop_is_mov;
+    logic         uop_is_xchg;
+    logic         uop_is_cmov;
+    logic         uop_is_movbe;
+    logic         mem_size_is_word;
     logic         movbe_mem_access;
     logic         cmov_mem_access;
 
@@ -140,7 +145,12 @@ module exu_dispatcher (
     logic [31: 0] branch_target;
     logic [31: 0] call_target;
 
-    assign reg_mov_only = (i_uop_opcode == `UOP_MOV) & ~i_mem_access;
+    assign uop_is_mov      = (i_uop_opcode == `UOP_MOV);
+    assign uop_is_xchg     = (i_uop_opcode == `UOP_XCHG);
+    assign uop_is_cmov     = (i_uop_opcode == `UOP_CMOV);
+    assign uop_is_movbe    = (i_uop_opcode == `UOP_MOVBE);
+    assign mem_size_is_word = (i_mem_size == 2'b01);
+    assign reg_mov_only = uop_is_mov & ~i_mem_access;
     assign misc_simple  = (i_uop_opcode == `UOP_MISC) &
                           exu_opcode_is_misc_simple(i_immediate[ 7: 0]);
     assign branch_target = i_has_disp ? i_displacement : i_src1_data;
@@ -450,8 +460,8 @@ module exu_dispatcher (
         .o_result    (pop_r)
     );
 
-    assign mul_src1_data = (i_mem_size == 2'b01) ? {16'h0, i_src1_data[15: 0]} : i_src1_data;
-    assign mul_src2_data = (i_mem_size == 2'b01) ? {16'h0, i_src2_data[15: 0]} : i_src2_data;
+    assign mul_src1_data = mem_size_is_word ? {16'h0, i_src1_data[15: 0]} : i_src1_data;
+    assign mul_src2_data = mem_size_is_word ? {16'h0, i_src2_data[15: 0]} : i_src2_data;
     exu_alu_mul u_mul (
         .i_src1_data   (mul_src1_data),
         .i_src2_data   (mul_src2_data),
@@ -645,7 +655,7 @@ module exu_dispatcher (
         logic [ 4: 0] masked_count;
         logic [ 4: 0] rotate_count;
         exu_dispatch_out_t dispatch;
-        masked_count         = i_has_imm ? i_immediate[ 4: 0] : i_src2_data[ 4: 0];
+        masked_count         = exu_select_count(i_has_imm, i_immediate, i_src2_data);
         rotate_count         = carry_rotate_count(masked_count, i_mem_size);
         dispatch             = pack_gpr_flags(data);
         dispatch.write_flags = (rotate_count != 5'd0);
@@ -821,7 +831,7 @@ module exu_dispatcher (
         .o_selected (mux_out)
     );
 
-    assign o_dispatch = (i_uop_opcode == `UOP_XCHG) ? xchg_entry : mux_out;
+    assign o_dispatch = uop_is_xchg ? xchg_entry : mux_out;
 
     // High half for MUL/IMUL/DIV/IDIV → EDX writeback in EXU.
     always_comb begin
@@ -831,7 +841,7 @@ module exu_dispatcher (
                 // Dword: EDX = mul_hi_r.
                 if (i_mem_size == 2'b00)
                     o_result_high = 32'h0;
-                else if (i_mem_size == 2'b01)
+                else if (mem_size_is_word)
                     o_result_high = {16'h0, mul_r.result[31: 16]};
                 else
                     o_result_high = mul_hi_r;
@@ -845,16 +855,16 @@ module exu_dispatcher (
 
     assign handled_opcode = exu_opcode_dispatched(i_uop_opcode) |
                             misc_simple |
-                            (i_uop_opcode == `UOP_XCHG) |
+                            uop_is_xchg |
                             (i_uop_opcode == `UOP_NOR) |
-                            (i_uop_opcode == `UOP_CMOV) |
-                            (i_uop_opcode == `UOP_MOVBE);
-    assign mov_mem_access     = (i_uop_opcode == `UOP_MOV) & i_mem_access;
+                            uop_is_cmov |
+                            uop_is_movbe;
+    assign mov_mem_access     = uop_is_mov & i_mem_access;
     assign mov_ext_mem_access = ((i_uop_opcode == `UOP_MOVZX) |
                                  (i_uop_opcode == `UOP_MOVSX)) & i_mem_access;
     assign branch_mem_access  = (i_uop_opcode == `UOP_BRANCH) & i_mem_access;
-    assign movbe_mem_access   = (i_uop_opcode == `UOP_MOVBE) & i_mem_access;
-    assign cmov_mem_access    = (i_uop_opcode == `UOP_CMOV) & i_mem_access;
+    assign movbe_mem_access   = uop_is_movbe & i_mem_access;
+    assign cmov_mem_access    = uop_is_cmov & i_mem_access;
     assign o_handled = i_valid & handled_opcode &
                        ~(mov_mem_access | mov_ext_mem_access | branch_mem_access |
                          movbe_mem_access | cmov_mem_access);

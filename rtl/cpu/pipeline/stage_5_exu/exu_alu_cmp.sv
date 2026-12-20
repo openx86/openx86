@@ -41,7 +41,7 @@ module exu_alu_cmp (
     logic [31: 0] result;
 
     assign operand1_raw = i_src1_data;
-    assign operand2_raw = i_has_imm ? i_immediate : i_src2_data;
+    assign operand2_raw = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
 
     always_comb begin
         unique case (i_mem_size)

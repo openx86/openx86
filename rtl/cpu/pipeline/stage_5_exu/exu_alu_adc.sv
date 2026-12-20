@@ -40,7 +40,7 @@ module exu_alu_adc (
     logic [32: 0] add_result;
 
     assign operand1   = i_src1_data;
-    assign operand2   = i_has_imm ? i_immediate : i_src2_data;
+    assign operand2   = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
     assign add_result = operand1 + operand2 + {32'h0, i_cf};
     assign result     = add_result[31: 0];
 

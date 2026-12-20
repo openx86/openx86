@@ -38,21 +38,23 @@ module exu_alu_mul (
     logic [63: 0] result;
     logic [31: 0] result_low;
     logic [31: 0] result_high;
+    logic         result_high_nonzero;
 
     assign operand1 = i_src1_data;
     assign operand2 = i_src2_data;
     assign result = operand1 * operand2;
     assign result_low  = result[31: 0];
     assign result_high = result[63: 32];
+    assign result_high_nonzero = (result_high != 32'd0);
 
     assign o_result.result           = result_low;
     assign o_result_high              = result_high;
-    assign o_result.cf               = (result_high != 32'd0);
+    assign o_result.cf               = result_high_nonzero;
     assign o_result.pf               = 1'b0;
     assign o_result.af               = 1'b0;
     assign o_result.zf               = 1'b0;
     assign o_result.sf               = 1'b0;
-    assign o_result.of               = (result_high != 32'd0);
+    assign o_result.of               = result_high_nonzero;
     assign o_result.mem_valid        = 1'b0;
     assign o_result.mem_write_enable = 1'b0;
     assign o_result.mem_address      = 32'd0;
