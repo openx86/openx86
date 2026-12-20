@@ -327,12 +327,13 @@ assign hit_fdc_ctrl           = (chip_io_addr == 16'h03F7);
 assign io_chipset_fdc_hit     = hit_fdc_range | hit_fdc_ctrl;
 assign io_chipset_sysport_hit = (chip_io_addr == 16'h0061) ||
                                 (chip_io_addr == 16'h0092);
+assign io_chipset_dbgcon_hit  = (chip_io_addr == 16'h0402);
 assign io_chipset_pci_hit     = (chip_io_addr >= 16'h0CF8) &&
                                 (chip_io_addr <= 16'h0CFF);
 assign io_chipset_system_hit = io_chipset_low_hit | io_chipset_dma_hit |
                                io_chipset_pic_hit | io_chipset_pit_hit |
                                io_chipset_kbd_hit | io_chipset_rtc_hit |
-                               io_chipset_sysport_hit;
+                               io_chipset_sysport_hit | io_chipset_dbgcon_hit;
 assign io_chipset_periph_hit = io_chipset_ide_hit | io_chipset_lpt_hit |
                                io_chipset_fdc_hit | io_chipset_pci_hit;
 assign io_chipset_serial_hit = io_chipset_uart_hit;
@@ -548,6 +549,26 @@ assign wr_ide_n = !(chip_wr_gate & hit_ide);
 assign cs_pci_n = !(chip_sel_gate & hit_pci);
 assign rd_pci_n = !(chip_rd_gate & hit_pci);
 assign wr_pci_n = !(chip_wr_gate & hit_pci);
+
+// ISA debug console（端口 0x402）：SeaBIOS/QEMU debugcon 输出吸收口。
+// 写立即完成（io_ready_internal 覆盖全部非 VGA IO），数据锁存供仿真观测；
+// 一次事务只产生一个脉冲（valid 多拍时用 hit_r 边沿保护去重）。
+logic         dbgcon_write_pulse_r;
+logic [ 7: 0] dbgcon_write_data_r;
+logic         dbgcon_hit_r;
+
+always_ff @(posedge clk or negedge rst_n) begin : ff_debugcon
+    if (~rst_n) begin
+        dbgcon_write_pulse_r <= 1'b0;
+        dbgcon_write_data_r  <= 8'h00;
+        dbgcon_hit_r         <= 1'b0;
+    end else begin
+        dbgcon_write_pulse_r <= 1'b0;
+        dbgcon_hit_r         <= chip_wr_gate & io_chipset_dbgcon_hit;
+        if (chip_wr_gate & io_chipset_dbgcon_hit & ~dbgcon_hit_r)
+            dbgcon_write_data_r <= i_bus_data_write[ 7: 0];
+    end
+end
 
 logic pit_out0;   // PIT 通道 0 OUT → IRQ0
 logic pit_out2;   // PIT 通道 2 OUT → 扬声器（系统端口 0x61）

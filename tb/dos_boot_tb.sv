@@ -45,10 +45,13 @@ module dos_boot_tb;
     logic [15: 0] boot_signature;
     logic        uart_write;
     logic [ 7: 0] uart_data;
+    logic        dbgcon_write;
+    logic [ 7: 0] dbgcon_data;
     int unsigned cycle_count;
     int unsigned max_cycles;
     int unsigned dir_uart_offset;
     string       uart_output;
+    string       dbgcon_output;
     string       vga_text;
     string       vga_before_dir;
 
@@ -92,8 +95,12 @@ module dos_boot_tb;
     assign cs_selector    = dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector;
     assign fetch_eip      = dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip;
     assign boot_signature = dut.u_sdram.behav_mem[LP_BOOT_SECTOR_WORD][31: 16];
-    assign uart_write     = dut.u_bus_controller.u_chip_com1.thr_write_pulse;
-    assign uart_data      = dut.u_bus_controller.u_chip_com1.thr_shadow;
+    assign uart_write = dut.u_bus_controller.chip_wr_gate &
+                        (dut.u_bus_controller.chip_io_addr == 16'h03F8) &
+                        ~dut.u_bus_controller.u_chip_com1.dlab;
+    assign uart_data  = dut.u_bus_controller.i_bus_data_write[ 7: 0];
+    assign dbgcon_write   = dut.u_bus_controller.dbgcon_write_pulse_r;
+    assign dbgcon_data    = dut.u_bus_controller.dbgcon_write_data_r;
 
     function automatic logic contains_text(input string haystack, input string needle);
         for (int index = 0; index + needle.len() <= haystack.len(); index++) begin
@@ -191,6 +198,33 @@ module dos_boot_tb;
         end
     end
 
+    // SeaBIOS/QEMU debugcon（端口 0x402）输出：BIOS panic/调试消息走这里
+    always @(posedge clk) begin
+        if (rst_n && dbgcon_write) begin
+            if ((dbgcon_data >= 8'h20) && (dbgcon_data <= 8'h7E))
+                dbgcon_output = {dbgcon_output, string'(dbgcon_data)};
+            else if (dbgcon_data == 8'h0A) begin
+                dbgcon_output = {dbgcon_output, "\n"};
+                $display("DBGCON: %s", dbgcon_output);
+                dbgcon_output = "";
+            end
+        end
+    end
+
+    `ifndef SYNTHESIS
+    // 临时调试：总线级 IO 写监视（COM1 全寄存器 / 0x402），验证 panic 输出路径
+    always @(posedge clk) begin
+        if (rst_n && dut.u_bus_controller.chip_wr_gate &&
+            (dut.u_bus_controller.chip_io_addr >= 16'h03F8) &&
+            (dut.u_bus_controller.chip_io_addr <= 16'h03FF))
+            $display("[IOBUS %0t] port=%04x data=%02x dlab=%b cs=%04x eip=%08h",
+                     $time, dut.u_bus_controller.chip_io_addr,
+                     dut.u_bus_controller.i_bus_data_write[ 7: 0],
+                     dut.u_bus_controller.u_chip_com1.dlab,
+                     cs_selector, fetch_eip);
+    end
+    `endif
+
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             boot_sector_executed <= 1'b0;
@@ -245,6 +279,7 @@ module dos_boot_tb;
         end
         if (!directory_listing_seen) begin
             $display("UART: %s", uart_output);
+            $display("DBGCON: %s", dbgcon_output);
             $display("VGA: %s", read_vga_text());
             $fatal(1, "FreeDOS timed out after %0d cycles at %04h:%08h (BIOS=%b boot=%b shell=%b DIR sent=%b)",
                    cycle_count, cs_selector, fetch_eip, bios_banner_seen, boot_sector_executed,
