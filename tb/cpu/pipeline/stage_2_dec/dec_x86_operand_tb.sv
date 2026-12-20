@@ -118,15 +118,15 @@ module dec_x86_operand_tb;
     logic i_opcode_x86_LAHF_load_flags_to_ah;
     logic i_opcode_x86_LAR_load_access_rights_byte;
     logic i_opcode_x86_LDS_load_pointer_to_DS;
-    logic i_opcode_x86_LEA_load_effective_adddress_to_reg;
+    logic i_opcode_x86_LEA_load_effective_address_to_reg;
     logic i_opcode_x86_ENTER_enter_procedure;
     logic i_opcode_x86_LEAVE_high_level_procedure_exit;
     logic i_opcode_x86_LES_load_pointer_to_ES;
     logic i_opcode_x86_LFS_load_pointer_to_FS;
-    logic i_opcode_x86_LGDT_load_global_desciptor_table_reg;
+    logic i_opcode_x86_LGDT_load_global_descriptor_table_reg;
     logic i_opcode_x86_LGS_load_pointer_to_GS;
-    logic i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg;
-    logic i_opcode_x86_LLDT_load_local_desciptor_table_reg;
+    logic i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg;
+    logic i_opcode_x86_LLDT_load_local_descriptor_table_reg;
     logic i_opcode_x86_LMSW_load_status_word;
     logic i_opcode_x86_LODS_load_string_operand;
     logic i_opcode_x86_LOOP_count;
@@ -210,7 +210,6 @@ module dec_x86_operand_tb;
     logic i_opcode_x86_SBB_imm_to_acc;
     logic i_opcode_x86_SCAS_scan_string;
     logic i_opcode_x86_SETcc_byte_set_on_condition;
-    logic i_opcode_x86_SLDT_store_local_desciptor_table_register_register;
     logic i_opcode_x86_SHL_reg_mem_by_1;
     logic i_opcode_x86_SHL_reg_mem_by_CL;
     logic i_opcode_x86_SHL_reg_mem_by_imm;
@@ -221,8 +220,8 @@ module dec_x86_operand_tb;
     logic i_opcode_x86_SHR_reg_mem_by_imm;
     logic i_opcode_x86_SHRD_reg_mem_by_imm;
     logic i_opcode_x86_SHRD_reg_mem_by_CL;
-    logic i_opcode_x86_SIDT_store_interrupt_desciptor_table_register;
-    logic i_opcode_x86_SLDT_store_local_desciptor_table_register;
+    logic i_opcode_x86_SIDT_store_interrupt_descriptor_table_register;
+    logic i_opcode_x86_SLDT_store_local_descriptor_table_register;
     logic i_opcode_x86_SMSW_store_machine_status_word;
     logic i_opcode_x86_STC_set_carry_flag;
     logic i_opcode_x86_STD_set_direction_flag;
@@ -393,15 +392,15 @@ module dec_x86_operand_tb;
         .i_opcode_x86_LAHF_load_flags_to_ah                                      (i_opcode_x86_LAHF_load_flags_to_ah),
         .i_opcode_x86_LAR_load_access_rights_byte                                (i_opcode_x86_LAR_load_access_rights_byte),
         .i_opcode_x86_LDS_load_pointer_to_DS                                     (i_opcode_x86_LDS_load_pointer_to_DS),
-        .i_opcode_x86_LEA_load_effective_adddress_to_reg                         (i_opcode_x86_LEA_load_effective_adddress_to_reg),
+        .i_opcode_x86_LEA_load_effective_address_to_reg                          (i_opcode_x86_LEA_load_effective_address_to_reg),
         .i_opcode_x86_ENTER_enter_procedure                                      (i_opcode_x86_ENTER_enter_procedure),
         .i_opcode_x86_LEAVE_high_level_procedure_exit                            (i_opcode_x86_LEAVE_high_level_procedure_exit),
         .i_opcode_x86_LES_load_pointer_to_ES                                     (i_opcode_x86_LES_load_pointer_to_ES),
         .i_opcode_x86_LFS_load_pointer_to_FS                                     (i_opcode_x86_LFS_load_pointer_to_FS),
-        .i_opcode_x86_LGDT_load_global_desciptor_table_reg                       (i_opcode_x86_LGDT_load_global_desciptor_table_reg),
+        .i_opcode_x86_LGDT_load_global_descriptor_table_reg                      (i_opcode_x86_LGDT_load_global_descriptor_table_reg),
         .i_opcode_x86_LGS_load_pointer_to_GS                                     (i_opcode_x86_LGS_load_pointer_to_GS),
-        .i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg                    (i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg),
-        .i_opcode_x86_LLDT_load_local_desciptor_table_reg                        (i_opcode_x86_LLDT_load_local_desciptor_table_reg),
+        .i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg                   (i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg),
+        .i_opcode_x86_LLDT_load_local_descriptor_table_reg                       (i_opcode_x86_LLDT_load_local_descriptor_table_reg),
         .i_opcode_x86_LMSW_load_status_word                                      (i_opcode_x86_LMSW_load_status_word),
         .i_opcode_x86_LODS_load_string_operand                                   (i_opcode_x86_LODS_load_string_operand),
         .i_opcode_x86_LOOP_count                                                 (i_opcode_x86_LOOP_count),
@@ -485,7 +484,6 @@ module dec_x86_operand_tb;
         .i_opcode_x86_SBB_imm_to_acc                                             (i_opcode_x86_SBB_imm_to_acc),
         .i_opcode_x86_SCAS_scan_string                                           (i_opcode_x86_SCAS_scan_string),
         .i_opcode_x86_SETcc_byte_set_on_condition                                (i_opcode_x86_SETcc_byte_set_on_condition),
-        .i_opcode_x86_SLDT_store_local_desciptor_table_register_register         (i_opcode_x86_SLDT_store_local_desciptor_table_register_register),
         .i_opcode_x86_SHL_reg_mem_by_1                                           (i_opcode_x86_SHL_reg_mem_by_1),
         .i_opcode_x86_SHL_reg_mem_by_CL                                          (i_opcode_x86_SHL_reg_mem_by_CL),
         .i_opcode_x86_SHL_reg_mem_by_imm                                         (i_opcode_x86_SHL_reg_mem_by_imm),
@@ -496,8 +494,8 @@ module dec_x86_operand_tb;
         .i_opcode_x86_SHR_reg_mem_by_imm                                         (i_opcode_x86_SHR_reg_mem_by_imm),
         .i_opcode_x86_SHRD_reg_mem_by_imm                                        (i_opcode_x86_SHRD_reg_mem_by_imm),
         .i_opcode_x86_SHRD_reg_mem_by_CL                                         (i_opcode_x86_SHRD_reg_mem_by_CL),
-        .i_opcode_x86_SIDT_store_interrupt_desciptor_table_register              (i_opcode_x86_SIDT_store_interrupt_desciptor_table_register),
-        .i_opcode_x86_SLDT_store_local_desciptor_table_register                  (i_opcode_x86_SLDT_store_local_desciptor_table_register),
+        .i_opcode_x86_SIDT_store_interrupt_descriptor_table_register             (i_opcode_x86_SIDT_store_interrupt_descriptor_table_register),
+        .i_opcode_x86_SLDT_store_local_descriptor_table_register                 (i_opcode_x86_SLDT_store_local_descriptor_table_register),
         .i_opcode_x86_SMSW_store_machine_status_word                             (i_opcode_x86_SMSW_store_machine_status_word),
         .i_opcode_x86_STC_set_carry_flag                                         (i_opcode_x86_STC_set_carry_flag),
         .i_opcode_x86_STD_set_direction_flag                                     (i_opcode_x86_STD_set_direction_flag),
@@ -670,15 +668,15 @@ module dec_x86_operand_tb;
         i_opcode_x86_LAHF_load_flags_to_ah = 1'b0;
         i_opcode_x86_LAR_load_access_rights_byte = 1'b0;
         i_opcode_x86_LDS_load_pointer_to_DS = 1'b0;
-        i_opcode_x86_LEA_load_effective_adddress_to_reg = 1'b0;
+        i_opcode_x86_LEA_load_effective_address_to_reg = 1'b0;
         i_opcode_x86_ENTER_enter_procedure = 1'b0;
         i_opcode_x86_LEAVE_high_level_procedure_exit = 1'b0;
         i_opcode_x86_LES_load_pointer_to_ES = 1'b0;
         i_opcode_x86_LFS_load_pointer_to_FS = 1'b0;
-        i_opcode_x86_LGDT_load_global_desciptor_table_reg = 1'b0;
+        i_opcode_x86_LGDT_load_global_descriptor_table_reg = 1'b0;
         i_opcode_x86_LGS_load_pointer_to_GS = 1'b0;
-        i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg = 1'b0;
-        i_opcode_x86_LLDT_load_local_desciptor_table_reg = 1'b0;
+        i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg = 1'b0;
+        i_opcode_x86_LLDT_load_local_descriptor_table_reg = 1'b0;
         i_opcode_x86_LMSW_load_status_word = 1'b0;
         i_opcode_x86_LODS_load_string_operand = 1'b0;
         i_opcode_x86_LOOP_count = 1'b0;
@@ -762,7 +760,6 @@ module dec_x86_operand_tb;
         i_opcode_x86_SBB_imm_to_acc = 1'b0;
         i_opcode_x86_SCAS_scan_string = 1'b0;
         i_opcode_x86_SETcc_byte_set_on_condition = 1'b0;
-        i_opcode_x86_SLDT_store_local_desciptor_table_register_register = 1'b0;
         i_opcode_x86_SHL_reg_mem_by_1 = 1'b0;
         i_opcode_x86_SHL_reg_mem_by_CL = 1'b0;
         i_opcode_x86_SHL_reg_mem_by_imm = 1'b0;
@@ -773,8 +770,8 @@ module dec_x86_operand_tb;
         i_opcode_x86_SHR_reg_mem_by_imm = 1'b0;
         i_opcode_x86_SHRD_reg_mem_by_imm = 1'b0;
         i_opcode_x86_SHRD_reg_mem_by_CL = 1'b0;
-        i_opcode_x86_SIDT_store_interrupt_desciptor_table_register = 1'b0;
-        i_opcode_x86_SLDT_store_local_desciptor_table_register = 1'b0;
+        i_opcode_x86_SIDT_store_interrupt_descriptor_table_register = 1'b0;
+        i_opcode_x86_SLDT_store_local_descriptor_table_register = 1'b0;
         i_opcode_x86_SMSW_store_machine_status_word = 1'b0;
         i_opcode_x86_STC_set_carry_flag = 1'b0;
         i_opcode_x86_STD_set_direction_flag = 1'b0;

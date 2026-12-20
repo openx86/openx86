@@ -90,7 +90,7 @@ module dec_x86_opcode_186_tb;
     logic o_opcode_x86_JMP_to_other_segment_indirect;
     logic o_opcode_x86_LAHF_load_flags_to_ah;
     logic o_opcode_x86_LDS_load_pointer_to_DS;
-    logic o_opcode_x86_LEA_load_effective_adddress_to_reg;
+    logic o_opcode_x86_LEA_load_effective_address_to_reg;
     logic o_opcode_x86_LEAVE_high_level_procedure_exit;
     logic o_opcode_x86_LES_load_pointer_to_ES;
     logic o_opcode_x86_LODS_load_string_operand;
@@ -241,7 +241,7 @@ module dec_x86_opcode_186_tb;
         .o_opcode_x86_JMP_to_other_segment_indirect        (o_opcode_x86_JMP_to_other_segment_indirect),
         .o_opcode_x86_LAHF_load_flags_to_ah                (o_opcode_x86_LAHF_load_flags_to_ah),
         .o_opcode_x86_LDS_load_pointer_to_DS               (o_opcode_x86_LDS_load_pointer_to_DS),
-        .o_opcode_x86_LEA_load_effective_adddress_to_reg   (o_opcode_x86_LEA_load_effective_adddress_to_reg),
+        .o_opcode_x86_LEA_load_effective_address_to_reg    (o_opcode_x86_LEA_load_effective_address_to_reg),
         .o_opcode_x86_LEAVE_high_level_procedure_exit      (o_opcode_x86_LEAVE_high_level_procedure_exit),
         .o_opcode_x86_LES_load_pointer_to_ES               (o_opcode_x86_LES_load_pointer_to_ES),
         .o_opcode_x86_LODS_load_string_operand             (o_opcode_x86_LODS_load_string_operand),
@@ -405,7 +405,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -562,7 +562,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -719,7 +719,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -876,7 +876,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1033,7 +1033,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1190,7 +1190,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1347,7 +1347,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1504,7 +1504,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1661,7 +1661,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1818,7 +1818,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -1975,7 +1975,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -2132,7 +2132,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -2289,7 +2289,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -2446,7 +2446,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -2603,7 +2603,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -2760,7 +2760,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -2917,7 +2917,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -3074,7 +3074,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -3231,7 +3231,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -3388,7 +3388,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -3545,7 +3545,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -3702,7 +3702,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -3859,7 +3859,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4016,7 +4016,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4173,7 +4173,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4330,7 +4330,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4487,7 +4487,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4644,7 +4644,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4801,7 +4801,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -4958,7 +4958,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -5115,7 +5115,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -5272,7 +5272,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -5429,7 +5429,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -5586,7 +5586,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -5743,7 +5743,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -5900,7 +5900,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6057,7 +6057,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6214,7 +6214,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6371,7 +6371,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6528,7 +6528,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6685,7 +6685,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6842,7 +6842,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -6999,7 +6999,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -7156,7 +7156,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -7313,7 +7313,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -7470,7 +7470,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -7627,7 +7627,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b1) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -7784,7 +7784,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b1) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -7875,7 +7875,7 @@ module dec_x86_opcode_186_tb;
             $display("FAIL dec_x86_opcode_186 vector 48 (o_opcode_x86_LDS_load_pointer_to_DS)");
             $finish(1);
         end
-        // Vector 49: o_opcode_x86_LEA_load_effective_adddress_to_reg
+        // Vector 49: o_opcode_x86_LEA_load_effective_address_to_reg
         i_instruction[0] = 8'h8D;
         i_instruction[1] = 8'h00;
         i_instruction[2] = 8'h00;
@@ -7941,7 +7941,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b1) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b1) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -8029,7 +8029,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_XOR_imm_to_reg_mem !== 1'b0) ||
             (o_opcode_x86_XOR_imm_to_acc !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_186 vector 49 (o_opcode_x86_LEA_load_effective_adddress_to_reg)");
+            $display("FAIL dec_x86_opcode_186 vector 49 (o_opcode_x86_LEA_load_effective_address_to_reg)");
             $finish(1);
         end
         // Vector 50: o_opcode_x86_LEAVE_high_level_procedure_exit
@@ -8098,7 +8098,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b1) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -8255,7 +8255,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b1) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -8412,7 +8412,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b1) ||
@@ -8569,7 +8569,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -8726,7 +8726,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -8883,7 +8883,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9040,7 +9040,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9197,7 +9197,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9354,7 +9354,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9511,7 +9511,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9668,7 +9668,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9825,7 +9825,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -9982,7 +9982,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -10139,7 +10139,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -10296,7 +10296,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -10453,7 +10453,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -10610,7 +10610,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -10767,7 +10767,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -10924,7 +10924,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -11081,7 +11081,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -11238,7 +11238,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -11395,7 +11395,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -11552,7 +11552,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -11709,7 +11709,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -11866,7 +11866,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12023,7 +12023,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12180,7 +12180,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12337,7 +12337,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12494,7 +12494,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12651,7 +12651,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12808,7 +12808,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -12965,7 +12965,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -13122,7 +13122,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -13279,7 +13279,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -13436,7 +13436,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -13593,7 +13593,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -13750,7 +13750,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -13907,7 +13907,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -14064,7 +14064,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -14221,7 +14221,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -14378,7 +14378,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -14535,7 +14535,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -14692,7 +14692,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -14849,7 +14849,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15006,7 +15006,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15163,7 +15163,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15320,7 +15320,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15477,7 +15477,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15634,7 +15634,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15791,7 +15791,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -15948,7 +15948,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -16105,7 +16105,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -16262,7 +16262,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -16419,7 +16419,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -16576,7 +16576,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -16733,7 +16733,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -16890,7 +16890,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17047,7 +17047,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17204,7 +17204,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17361,7 +17361,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17518,7 +17518,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17675,7 +17675,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17832,7 +17832,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||
@@ -17989,7 +17989,7 @@ module dec_x86_opcode_186_tb;
             (o_opcode_x86_JMP_to_other_segment_indirect !== 1'b0) ||
             (o_opcode_x86_LAHF_load_flags_to_ah !== 1'b0) ||
             (o_opcode_x86_LDS_load_pointer_to_DS !== 1'b0) ||
-            (o_opcode_x86_LEA_load_effective_adddress_to_reg !== 1'b0) ||
+            (o_opcode_x86_LEA_load_effective_address_to_reg !== 1'b0) ||
             (o_opcode_x86_LEAVE_high_level_procedure_exit !== 1'b0) ||
             (o_opcode_x86_LES_load_pointer_to_ES !== 1'b0) ||
             (o_opcode_x86_LODS_load_string_operand !== 1'b0) ||

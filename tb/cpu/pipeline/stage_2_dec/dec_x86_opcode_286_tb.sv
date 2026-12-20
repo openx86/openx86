@@ -31,12 +31,12 @@ module dec_x86_opcode_286_tb;
     logic [ 3: 0][ 7: 0] i_instruction;
     logic o_opcode_x86_ARPL_adjust_RPL_field_of_selector;
     logic o_opcode_x86_CLTS_clear_task_switched_flag;
-    logic o_opcode_x86_LGDT_load_global_desciptor_table_reg;
+    logic o_opcode_x86_LGDT_load_global_descriptor_table_reg;
     logic o_opcode_x86_SGDT_store_global_descriptor_table_register;
-    logic o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg;
-    logic o_opcode_x86_SIDT_store_interrupt_desciptor_table_register;
-    logic o_opcode_x86_LLDT_load_local_desciptor_table_reg;
-    logic o_opcode_x86_SLDT_store_local_desciptor_table_register;
+    logic o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg;
+    logic o_opcode_x86_SIDT_store_interrupt_descriptor_table_register;
+    logic o_opcode_x86_LLDT_load_local_descriptor_table_reg;
+    logic o_opcode_x86_SLDT_store_local_descriptor_table_register;
     logic o_opcode_x86_LMSW_load_status_word;
     logic o_opcode_x86_SMSW_store_machine_status_word;
     logic o_opcode_x86_LTR_load_task_register;
@@ -47,23 +47,23 @@ module dec_x86_opcode_286_tb;
     logic o_opcode_x86_VERW_verify_a_segment_for_writing;
 
     dec_x86_opcode_286 u_dut (
-        .o_opcode_x86_ARPL_adjust_RPL_field_of_selector             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector),
-        .o_opcode_x86_CLTS_clear_task_switched_flag                 (o_opcode_x86_CLTS_clear_task_switched_flag),
-        .o_opcode_x86_LGDT_load_global_desciptor_table_reg          (o_opcode_x86_LGDT_load_global_desciptor_table_reg),
-        .o_opcode_x86_SGDT_store_global_descriptor_table_register   (o_opcode_x86_SGDT_store_global_descriptor_table_register),
-        .o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg       (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg),
-        .o_opcode_x86_SIDT_store_interrupt_desciptor_table_register (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register),
-        .o_opcode_x86_LLDT_load_local_desciptor_table_reg           (o_opcode_x86_LLDT_load_local_desciptor_table_reg),
-        .o_opcode_x86_SLDT_store_local_desciptor_table_register     (o_opcode_x86_SLDT_store_local_desciptor_table_register),
-        .o_opcode_x86_LMSW_load_status_word                         (o_opcode_x86_LMSW_load_status_word),
-        .o_opcode_x86_SMSW_store_machine_status_word                (o_opcode_x86_SMSW_store_machine_status_word),
-        .o_opcode_x86_LTR_load_task_register                        (o_opcode_x86_LTR_load_task_register),
-        .o_opcode_x86_STR_store_task_register                       (o_opcode_x86_STR_store_task_register),
-        .o_opcode_x86_LAR_load_access_rights_byte                   (o_opcode_x86_LAR_load_access_rights_byte),
-        .o_opcode_x86_LSL_load_segment_limit                        (o_opcode_x86_LSL_load_segment_limit),
-        .o_opcode_x86_VERR_verify_a_segment_for_reading             (o_opcode_x86_VERR_verify_a_segment_for_reading),
-        .o_opcode_x86_VERW_verify_a_segment_for_writing             (o_opcode_x86_VERW_verify_a_segment_for_writing),
-        .i_instruction                                              (i_instruction)
+        .o_opcode_x86_ARPL_adjust_RPL_field_of_selector              (o_opcode_x86_ARPL_adjust_RPL_field_of_selector),
+        .o_opcode_x86_CLTS_clear_task_switched_flag                  (o_opcode_x86_CLTS_clear_task_switched_flag),
+        .o_opcode_x86_LGDT_load_global_descriptor_table_reg          (o_opcode_x86_LGDT_load_global_descriptor_table_reg),
+        .o_opcode_x86_SGDT_store_global_descriptor_table_register    (o_opcode_x86_SGDT_store_global_descriptor_table_register),
+        .o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg       (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg),
+        .o_opcode_x86_SIDT_store_interrupt_descriptor_table_register (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register),
+        .o_opcode_x86_LLDT_load_local_descriptor_table_reg           (o_opcode_x86_LLDT_load_local_descriptor_table_reg),
+        .o_opcode_x86_SLDT_store_local_descriptor_table_register     (o_opcode_x86_SLDT_store_local_descriptor_table_register),
+        .o_opcode_x86_LMSW_load_status_word                          (o_opcode_x86_LMSW_load_status_word),
+        .o_opcode_x86_SMSW_store_machine_status_word                 (o_opcode_x86_SMSW_store_machine_status_word),
+        .o_opcode_x86_LTR_load_task_register                         (o_opcode_x86_LTR_load_task_register),
+        .o_opcode_x86_STR_store_task_register                        (o_opcode_x86_STR_store_task_register),
+        .o_opcode_x86_LAR_load_access_rights_byte                    (o_opcode_x86_LAR_load_access_rights_byte),
+        .o_opcode_x86_LSL_load_segment_limit                         (o_opcode_x86_LSL_load_segment_limit),
+        .o_opcode_x86_VERR_verify_a_segment_for_reading              (o_opcode_x86_VERR_verify_a_segment_for_reading),
+        .o_opcode_x86_VERW_verify_a_segment_for_writing              (o_opcode_x86_VERW_verify_a_segment_for_writing),
+        .i_instruction                                               (i_instruction)
     );
 
     initial begin
@@ -82,12 +82,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b1) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -109,12 +109,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b1) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -136,12 +136,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b1) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -154,7 +154,7 @@ module dec_x86_opcode_286_tb;
             $display("FAIL dec_x86_opcode_286 vector 3 (o_opcode_x86_SGDT_store_global_descriptor_table_register)");
             $finish(1);
         end
-        // Vector 4: o_opcode_x86_SIDT_store_interrupt_desciptor_table_register
+        // Vector 4: o_opcode_x86_SIDT_store_interrupt_descriptor_table_register
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h01;
         i_instruction[2] = 8'h08;
@@ -163,12 +163,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b1) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b1) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -178,10 +178,10 @@ module dec_x86_opcode_286_tb;
             (o_opcode_x86_VERR_verify_a_segment_for_reading !== 1'b0) ||
             (o_opcode_x86_VERW_verify_a_segment_for_writing !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_286 vector 4 (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register)");
+            $display("FAIL dec_x86_opcode_286 vector 4 (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register)");
             $finish(1);
         end
-        // Vector 5: o_opcode_x86_SLDT_store_local_desciptor_table_register
+        // Vector 5: o_opcode_x86_SLDT_store_local_descriptor_table_register
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h00;
         i_instruction[2] = 8'h00;
@@ -190,12 +190,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b1) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b1) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -205,7 +205,7 @@ module dec_x86_opcode_286_tb;
             (o_opcode_x86_VERR_verify_a_segment_for_reading !== 1'b0) ||
             (o_opcode_x86_VERW_verify_a_segment_for_writing !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_286 vector 5 (o_opcode_x86_SLDT_store_local_desciptor_table_register)");
+            $display("FAIL dec_x86_opcode_286 vector 5 (o_opcode_x86_SLDT_store_local_descriptor_table_register)");
             $finish(1);
         end
         // Vector 6: o_opcode_x86_SMSW_store_machine_status_word
@@ -217,12 +217,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b1) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -244,12 +244,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -271,12 +271,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -298,12 +298,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||
@@ -325,12 +325,12 @@ module dec_x86_opcode_286_tb;
         if (
             (o_opcode_x86_ARPL_adjust_RPL_field_of_selector !== 1'b0) ||
             (o_opcode_x86_CLTS_clear_task_switched_flag !== 1'b0) ||
-            (o_opcode_x86_LGDT_load_global_desciptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_LGDT_load_global_descriptor_table_reg !== 1'b0) ||
             (o_opcode_x86_SGDT_store_global_descriptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LIDT_load_interrupt_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SIDT_store_interrupt_desciptor_table_register !== 1'b0) ||
-            (o_opcode_x86_LLDT_load_local_desciptor_table_reg !== 1'b0) ||
-            (o_opcode_x86_SLDT_store_local_desciptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SIDT_store_interrupt_descriptor_table_register !== 1'b0) ||
+            (o_opcode_x86_LLDT_load_local_descriptor_table_reg !== 1'b0) ||
+            (o_opcode_x86_SLDT_store_local_descriptor_table_register !== 1'b0) ||
             (o_opcode_x86_LMSW_load_status_word !== 1'b0) ||
             (o_opcode_x86_SMSW_store_machine_status_word !== 1'b0) ||
             (o_opcode_x86_LTR_load_task_register !== 1'b0) ||

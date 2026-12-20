@@ -122,15 +122,15 @@ module dec_x86_operand_field (
     input  logic                i_opcode_x86_LAHF_load_flags_to_ah,
     input  logic                i_opcode_x86_LAR_load_access_rights_byte,
     input  logic                i_opcode_x86_LDS_load_pointer_to_DS,
-    input  logic                i_opcode_x86_LEA_load_effective_adddress_to_reg,
+    input  logic                i_opcode_x86_LEA_load_effective_address_to_reg,
     input  logic                i_opcode_x86_ENTER_enter_procedure,
     input  logic                i_opcode_x86_LEAVE_high_level_procedure_exit,
     input  logic                i_opcode_x86_LES_load_pointer_to_ES,
     input  logic                i_opcode_x86_LFS_load_pointer_to_FS,
-    input  logic                i_opcode_x86_LGDT_load_global_desciptor_table_reg,
+    input  logic                i_opcode_x86_LGDT_load_global_descriptor_table_reg,
     input  logic                i_opcode_x86_LGS_load_pointer_to_GS,
-    input  logic                i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg,
-    input  logic                i_opcode_x86_LLDT_load_local_desciptor_table_reg,
+    input  logic                i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg,
+    input  logic                i_opcode_x86_LLDT_load_local_descriptor_table_reg,
     input  logic                i_opcode_x86_LMSW_load_status_word,
     input  logic                i_opcode_x86_LODS_load_string_operand,
     input  logic                i_opcode_x86_LOOP_count,
@@ -214,7 +214,6 @@ module dec_x86_operand_field (
     input  logic                i_opcode_x86_SBB_imm_to_acc,
     input  logic                i_opcode_x86_SCAS_scan_string,
     input  logic                i_opcode_x86_SETcc_byte_set_on_condition,
-    input  logic                i_opcode_x86_SLDT_store_local_desciptor_table_register_register,
     input  logic                i_opcode_x86_SHL_reg_mem_by_1,
     input  logic                i_opcode_x86_SHL_reg_mem_by_CL,
     input  logic                i_opcode_x86_SHL_reg_mem_by_imm,
@@ -225,8 +224,8 @@ module dec_x86_operand_field (
     input  logic                i_opcode_x86_SHR_reg_mem_by_imm,
     input  logic                i_opcode_x86_SHRD_reg_mem_by_imm,
     input  logic                i_opcode_x86_SHRD_reg_mem_by_CL,
-    input  logic                i_opcode_x86_SIDT_store_interrupt_desciptor_table_register,
-    input  logic                i_opcode_x86_SLDT_store_local_desciptor_table_register,
+    input  logic                i_opcode_x86_SIDT_store_interrupt_descriptor_table_register,
+    input  logic                i_opcode_x86_SLDT_store_local_descriptor_table_register,
     input  logic                i_opcode_x86_SMSW_store_machine_status_word,
     input  logic                i_opcode_x86_STC_set_carry_flag,
     input  logic                i_opcode_x86_STD_set_direction_flag,
@@ -550,13 +549,13 @@ assign o_modrm_present =
     i_opcode_x86_JMP_to_other_segment_indirect |
     i_opcode_x86_LAR_load_access_rights_byte |
     i_opcode_x86_LDS_load_pointer_to_DS |
-    i_opcode_x86_LEA_load_effective_adddress_to_reg |
+    i_opcode_x86_LEA_load_effective_address_to_reg |
     i_opcode_x86_LES_load_pointer_to_ES |
     i_opcode_x86_LFS_load_pointer_to_FS |
-    i_opcode_x86_LGDT_load_global_desciptor_table_reg |
+    i_opcode_x86_LGDT_load_global_descriptor_table_reg |
     i_opcode_x86_LGS_load_pointer_to_GS |
-    i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg |
-    i_opcode_x86_LLDT_load_local_desciptor_table_reg |
+    i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg |
+    i_opcode_x86_LLDT_load_local_descriptor_table_reg |
     i_opcode_x86_LMSW_load_status_word |
     i_opcode_x86_LSL_load_segment_limit |
     i_opcode_x86_LSS_load_pointer_to_SS |
@@ -604,7 +603,6 @@ assign o_modrm_present =
     i_opcode_x86_SBB_reg_mem_to_reg |
     i_opcode_x86_SBB_imm_to_reg_mem |
     i_opcode_x86_SETcc_byte_set_on_condition |
-    i_opcode_x86_SLDT_store_local_desciptor_table_register_register |
     i_opcode_x86_SHL_reg_mem_by_1 |
     i_opcode_x86_SHL_reg_mem_by_CL |
     i_opcode_x86_SHL_reg_mem_by_imm |
@@ -615,8 +613,8 @@ assign o_modrm_present =
     i_opcode_x86_SHR_reg_mem_by_imm |
     i_opcode_x86_SHRD_reg_mem_by_imm |
     i_opcode_x86_SHRD_reg_mem_by_CL |
-    i_opcode_x86_SIDT_store_interrupt_desciptor_table_register |
-    i_opcode_x86_SLDT_store_local_desciptor_table_register |
+    i_opcode_x86_SIDT_store_interrupt_descriptor_table_register |
+    i_opcode_x86_SLDT_store_local_descriptor_table_register |
     i_opcode_x86_SMSW_store_machine_status_word |
     i_opcode_x86_STR_store_task_register |
     i_opcode_x86_SUB_reg_to_reg_mem |
@@ -787,7 +785,7 @@ assign o_disp_present =
 // i_opcode_x86_JMP_to_other_segment_indirect |
 // i_opcode_x86_LAHF_load_flags_to_ah |
 // i_opcode_x86_LDS_load_pointer_to_DS |
-// i_opcode_x86_LEA_load_effective_adddress_to_reg |
+// i_opcode_x86_LEA_load_effective_address_to_reg |
 // i_opcode_x86_LES_load_pointer_to_ES |
 // i_opcode_x86_LEAVE_high_level_procedure_exit |
 // i_opcode_x86_LODS_load_string_operand |
@@ -891,10 +889,10 @@ assign o_disp_present =
 // i_opcode_x86_LAR_load_access_rights_byte |
 // i_opcode_x86_LES_load_pointer_to_ES |
 // i_opcode_x86_LFS_load_pointer_to_FS |
-// i_opcode_x86_LGDT_load_global_desciptor_table_reg |
+// i_opcode_x86_LGDT_load_global_descriptor_table_reg |
 // i_opcode_x86_LGS_load_pointer_to_GS |
-// i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg |
-// i_opcode_x86_LLDT_load_local_desciptor_table_reg |
+// i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg |
+// i_opcode_x86_LLDT_load_local_descriptor_table_reg |
 // i_opcode_x86_LMSW_load_status_word |
 // i_opcode_x86_LSL_load_segment_limit |
 // i_opcode_x86_LSS_load_pointer_to_SS |
@@ -909,13 +907,12 @@ assign o_disp_present =
 // i_opcode_x86_RDTSC_read_time_stamp_counter |
 // i_opcode_x86_RSM_resume_from_system_management_mode |
 // i_opcode_x86_SETcc_byte_set_on_condition |
-// i_opcode_x86_SLDT_store_local_desciptor_table_register_register |
 // i_opcode_x86_SHLD_reg_mem_by_imm |
 // i_opcode_x86_SHLD_reg_mem_by_CL |
 // i_opcode_x86_SHRD_reg_mem_by_imm |
 // i_opcode_x86_SHRD_reg_mem_by_CL |
-// i_opcode_x86_SIDT_store_interrupt_desciptor_table_register |
-// i_opcode_x86_SLDT_store_local_desciptor_table_register |
+// i_opcode_x86_SIDT_store_interrupt_descriptor_table_register |
+// i_opcode_x86_SLDT_store_local_descriptor_table_register |
 // i_opcode_x86_SMSW_store_machine_status_word |
 // i_opcode_x86_STR_store_task_register |
 // i_opcode_x86_UD0_undefined_instruction |
@@ -999,7 +996,7 @@ assign o_opcode_byte_1 =
     i_opcode_x86_JMP_to_other_segment_indirect   |
     i_opcode_x86_LAHF_load_flags_to_ah          |
     i_opcode_x86_LDS_load_pointer_to_DS          |
-    i_opcode_x86_LEA_load_effective_adddress_to_reg |
+    i_opcode_x86_LEA_load_effective_address_to_reg |
     i_opcode_x86_LEAVE_high_level_procedure_exit |
     i_opcode_x86_LES_load_pointer_to_ES          |
     i_opcode_x86_LODS_load_string_operand        |
@@ -1113,10 +1110,10 @@ assign o_opcode_byte_2 =
     i_opcode_x86_Jcc_jump_if_cond_is_met_full_disp |
     i_opcode_x86_LAR_load_access_rights_byte |
     i_opcode_x86_LFS_load_pointer_to_FS |
-    i_opcode_x86_LGDT_load_global_desciptor_table_reg |
+    i_opcode_x86_LGDT_load_global_descriptor_table_reg |
     i_opcode_x86_LGS_load_pointer_to_GS |
-    i_opcode_x86_LIDT_load_interrupt_desciptor_table_reg |
-    i_opcode_x86_LLDT_load_local_desciptor_table_reg |
+    i_opcode_x86_LIDT_load_interrupt_descriptor_table_reg |
+    i_opcode_x86_LLDT_load_local_descriptor_table_reg |
     i_opcode_x86_LMSW_load_status_word |
     i_opcode_x86_LSL_load_segment_limit |
     i_opcode_x86_LSS_load_pointer_to_SS |
@@ -1137,13 +1134,12 @@ assign o_opcode_byte_2 =
     i_opcode_x86_RDTSC_read_time_stamp_counter |
     i_opcode_x86_RSM_resume_from_system_management_mode |
     i_opcode_x86_SETcc_byte_set_on_condition |
-    i_opcode_x86_SLDT_store_local_desciptor_table_register_register |
     i_opcode_x86_SHLD_reg_mem_by_imm |
     i_opcode_x86_SHLD_reg_mem_by_CL |
     i_opcode_x86_SHRD_reg_mem_by_imm |
     i_opcode_x86_SHRD_reg_mem_by_CL |
-    i_opcode_x86_SIDT_store_interrupt_desciptor_table_register |
-    i_opcode_x86_SLDT_store_local_desciptor_table_register |
+    i_opcode_x86_SIDT_store_interrupt_descriptor_table_register |
+    i_opcode_x86_SLDT_store_local_descriptor_table_register |
     i_opcode_x86_SMSW_store_machine_status_word |
     i_opcode_x86_STR_store_task_register |
     i_opcode_x86_UD0_undefined_instruction |

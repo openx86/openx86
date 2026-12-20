@@ -83,7 +83,7 @@ module dec_x86_opcode_186 (
     output logic                o_opcode_x86_JMP_to_other_segment_indirect,
     output logic                o_opcode_x86_LAHF_load_flags_to_ah,
     output logic                o_opcode_x86_LDS_load_pointer_to_DS,
-    output logic                o_opcode_x86_LEA_load_effective_adddress_to_reg,
+    output logic                o_opcode_x86_LEA_load_effective_address_to_reg,
     output logic                o_opcode_x86_LEAVE_high_level_procedure_exit,
     output logic                o_opcode_x86_LES_load_pointer_to_ES,
     output logic                o_opcode_x86_LODS_load_string_operand,
@@ -294,7 +294,7 @@ assign o_opcode_x86_JMP_to_other_segment_indirect      = (is_ff_group) & (modrm_
 assign o_opcode_x86_LAHF_load_flags_to_ah            = (i_instruction[0][ 7: 0] == 8'b1001_1111);
 
 assign o_opcode_x86_LDS_load_pointer_to_DS            = (i_instruction[0][ 7: 0] == 8'b1100_0101);
-assign o_opcode_x86_LEA_load_effective_adddress_to_reg = (i_instruction[0][ 7: 0] == 8'b1000_1101);
+assign o_opcode_x86_LEA_load_effective_address_to_reg = (i_instruction[0][ 7: 0] == 8'b1000_1101);
 assign o_opcode_x86_LEAVE_high_level_procedure_exit    = (i_instruction[0][ 7: 0] == 8'b1100_1001);
 assign o_opcode_x86_LES_load_pointer_to_ES            = (i_instruction[0][ 7: 0] == 8'b1100_0100);
 
