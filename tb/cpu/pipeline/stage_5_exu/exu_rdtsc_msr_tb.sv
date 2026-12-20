@@ -1,0 +1,128 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_rdtsc_msr_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : RDTSC counter and MSR file coverage testbench
+// ============================================================================
+
+`timescale 1ns/1ns
+
+module exu_rdtsc_msr_tb;
+
+    logic         clk;
+    logic         rst_n;
+    logic         tsc_en;
+    logic [63: 0] tsc;
+    logic         msr_valid;
+    logic         msr_write;
+    logic [31: 0] msr_addr;
+    logic [31: 0] msr_eax_in;
+    logic [31: 0] msr_edx_in;
+    logic [31: 0] msr_eax_out;
+    logic [31: 0] msr_edx_out;
+    logic [31: 0] sysenter_cs;
+    logic [31: 0] sysenter_esp;
+    logic [31: 0] sysenter_eip;
+
+    exu_rdtsc u_rdtsc (
+        .i_enable (tsc_en),
+        .o_tsc    (tsc),
+        .clk      (clk),
+        .rst_n    (rst_n)
+    );
+
+    exu_msr u_msr (
+        .i_valid         (msr_valid),
+        .i_write         (msr_write),
+        .i_address       (msr_addr),
+        .i_eax           (msr_eax_in),
+        .i_edx           (msr_edx_in),
+        .i_tsc           (tsc),
+        .o_eax           (msr_eax_out),
+        .o_edx           (msr_edx_out),
+        .o_sysenter_cs   (sysenter_cs),
+        .o_sysenter_esp  (sysenter_esp),
+        .o_sysenter_eip  (sysenter_eip),
+        .clk             (clk),
+        .rst_n           (rst_n)
+    );
+
+    always #5 clk = ~clk;
+
+    initial begin
+        clk         = 1'b0;
+        rst_n       = 1'b0;
+        tsc_en      = 1'b0;
+        msr_valid   = 1'b0;
+        msr_write   = 1'b0;
+        msr_addr    = 32'h0;
+        msr_eax_in  = 32'h0;
+        msr_edx_in  = 32'h0;
+        #12;
+        rst_n  = 1'b1;
+        tsc_en = 1'b1;
+        repeat (5) @(posedge clk);
+        #1;
+        if (tsc < 64'd4) begin
+            $display("FAIL TSC did not advance: %0d", tsc);
+            $finish(1);
+        end
+
+        msr_valid  = 1'b1;
+        msr_write  = 1'b1;
+        msr_addr   = 32'h0000_0174;
+        msr_eax_in = 32'h0000_0010;
+        msr_edx_in = 32'h0;
+        @(posedge clk);
+        #1;
+        msr_addr   = 32'h0000_0175;
+        msr_eax_in = 32'h0000_8000;
+        @(posedge clk);
+        #1;
+        msr_addr   = 32'h0000_0176;
+        msr_eax_in = 32'h0000_9000;
+        @(posedge clk);
+        #1;
+        msr_valid = 1'b0;
+        if (sysenter_cs !== 32'h0000_0010 || sysenter_esp !== 32'h0000_8000 ||
+            sysenter_eip !== 32'h0000_9000) begin
+            $display("FAIL SYSENTER MSRs: %h %h %h", sysenter_cs, sysenter_esp, sysenter_eip);
+            $finish(1);
+        end
+
+        msr_addr = 32'h0000_00FE;
+        #1;
+        if (msr_eax_out !== 32'h0000_0508) begin
+            $display("FAIL MTRRCAP: %h", msr_eax_out);
+            $finish(1);
+        end
+        msr_addr = 32'h0000_0277;
+        #1;
+        if (msr_eax_out !== 32'h0007_0406 || msr_edx_out !== 32'h0007_0406) begin
+            $display("FAIL PAT: %h %h", msr_edx_out, msr_eax_out);
+            $finish(1);
+        end
+        msr_addr = 32'h0000_0010;
+        #1;
+        if ({msr_edx_out, msr_eax_out} !== tsc) begin
+            $display("FAIL MSR TSC read: %h vs %h", {msr_edx_out, msr_eax_out}, tsc);
+            $finish(1);
+        end
+        $display("PASS exu_rdtsc_msr_tb");
+        $finish;
+    end
+
+endmodule

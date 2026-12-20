@@ -1,0 +1,93 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_cmov_movbe_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : CMOVcc and MOVBE execution unit coverage testbench
+// ============================================================================
+
+`timescale 1ns/1ns
+
+`include "openx86_defs.h.sv"
+`include "exu_common.h.sv"
+
+module exu_cmov_movbe_tb;
+
+    logic [31: 0] src1;
+    logic [31: 0] src2;
+    logic [ 3: 0] tttn;
+    logic         cf;
+    logic         pf;
+    logic         zf;
+    logic         sf;
+    logic         of;
+    logic [ 1: 0] mem_size;
+    exu_result_t  cmov_r;
+    exu_result_t  movbe_r;
+
+    exu_cmov u_cmov (
+        .i_src1_data (src1),
+        .i_src2_data (src2),
+        .i_tttn      (tttn),
+        .i_cf        (cf),
+        .i_pf        (pf),
+        .i_zf        (zf),
+        .i_sf        (sf),
+        .i_of        (of),
+        .o_result    (cmov_r)
+    );
+
+    exu_movbe u_movbe (
+        .i_src1_data (src1),
+        .i_mem_size  (mem_size),
+        .o_result    (movbe_r)
+    );
+
+    initial begin
+        src1     = 32'hDEAD_BEEF;
+        src2     = 32'h1234_5678;
+        tttn     = 4'h4; // E / Z
+        cf       = 1'b0;
+        pf       = 1'b0;
+        zf       = 1'b1;
+        sf       = 1'b0;
+        of       = 1'b0;
+        mem_size = 2'b10;
+        #1;
+        if (cmov_r.result !== src1) begin
+            $display("FAIL CMOV E taken: %h", cmov_r.result);
+            $finish(1);
+        end
+        tttn = 4'h5; // NE
+        #1;
+        if (cmov_r.result !== src2) begin
+            $display("FAIL CMOV NE not taken: %h", cmov_r.result);
+            $finish(1);
+        end
+        if (movbe_r.result !== 32'hEFBE_ADDE) begin
+            $display("FAIL MOVBE32: %h", movbe_r.result);
+            $finish(1);
+        end
+        mem_size = 2'b01;
+        #1;
+        if (movbe_r.result !== 32'h0000_EFBE) begin
+            $display("FAIL MOVBE16: %h", movbe_r.result);
+            $finish(1);
+        end
+        $display("PASS exu_cmov_movbe_tb");
+        $finish;
+    end
+
+endmodule
