@@ -12,6 +12,7 @@ proc add_sv_files {dir} {
 }
 
 add_sv_files "../../../rtl"
+add_sv_files "../../../include"
 
 execute_flow -analysis_and_elaboration
 # execute_flow -eda_synthesis

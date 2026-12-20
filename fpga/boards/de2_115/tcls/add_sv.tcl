@@ -12,3 +12,4 @@ proc add_sv_files {dir} {
 }
 
 add_sv_files "../../../rtl"
+add_sv_files "../../../include"
