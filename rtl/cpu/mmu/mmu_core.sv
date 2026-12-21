@@ -152,6 +152,7 @@ module mmu_core #(
     assign o_fault_present        = fault_present_r;
     assign o_fault_linear_address = fault_linear_r;
 
+    // Functional block: MMU FSM: sequence segmentation and paging translation, latch fault details, and present the physical address.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state              <= STATE_IDLE;

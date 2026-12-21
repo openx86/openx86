@@ -266,6 +266,7 @@ module segment_load_unit (
         .o_conforming_privilege (cache_unused[9])
     );
 
+    // Functional block: Check selector bounds and privilege for a segment load, reporting SS or GP faults.
     function automatic void check_selector_faults(
         input  logic [15: 0] sel,
         input  logic [ 2: 0] target,
@@ -365,6 +366,7 @@ module segment_load_unit (
                               entry_selector_fault_ss, entry_selector_fault_gp);
     end
 
+    // Functional block: Validate the decoded descriptor against the requested segment operation and report NP/SS/GP faults.
     always_comb begin
         descriptor_fault_np = 1'b0;
         descriptor_fault_ss = 1'b0;
@@ -402,6 +404,7 @@ module segment_load_unit (
         end
     end
 
+    // Functional block: Drive bus requests to read descriptor halves and far-return offsets according to the FSM state.
     always_comb begin
         o_bus_write_enable = 1'b0;
         o_bus_data_write   = 32'h0;
@@ -441,6 +444,7 @@ module segment_load_unit (
     assign o_stack_segment_fault  = fault_ss_r;
     assign o_segment_fault        = fault_gp_r;
 
+    // Functional block: Segment-load FSM: fetch descriptors and far pointers, validate access rights, and latch faults.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state                    <= STATE_IDLE;

@@ -68,6 +68,7 @@ module tlb_simple #(
     assign fill_tag   = i_fill_linear[31: 12];
     assign inv_tag    = i_invlpg_linear[31: 12];
 
+    // Functional block: Search the TLB for the lookup and fill tags, returning hit data, permissions, and the victim slot.
     always_comb begin
         hit_comb    = 1'b0;
         hit_phys    = 32'h0;
@@ -94,6 +95,7 @@ module tlb_simple #(
     assign o_hit_rw         = hit_rw_comb;
     assign o_hit_us         = hit_us_comb;
 
+    // Functional block: Update TLB entries on fill/invalidate and advance the round-robin replacement pointer.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             for (int i = 0; i < P_ENTRIES; i++) begin

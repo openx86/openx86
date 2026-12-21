@@ -43,6 +43,7 @@ module rf_x86_gpr_edx (
 
 logic [31: 0] register;
 
+// Functional block: Update EDX from the 32-bit, 16-bit, or byte write enables; reset clears the register to zero.
 always_ff @(posedge clk or negedge rst_n) begin : ff_register
     if (~rst_n) begin
         register <= 32'h0;

@@ -58,6 +58,7 @@ module tss_privilege_stack (
     logic [31: 0] esp_addr;
     logic [31: 0] ss_addr;
 
+    // Functional block: Select the TSS ESP and SS field addresses for the target privilege level.
     always_comb begin
         unique case (i_target_cpl)
             2'd0: begin
@@ -81,6 +82,7 @@ module tss_privilege_stack (
     assign o_new_esp          = esp_r;
     assign o_new_ss           = ss_r;
 
+    // Functional block: Privilege-stack FSM: read ESP and SS from the TSS and present them to the exception delivery path.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state       <= S_IDLE;

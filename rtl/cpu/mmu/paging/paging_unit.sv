@@ -130,6 +130,7 @@ module paging_unit (
         end
     end
 
+    // Functional block: Drive page-table walk bus requests and the translated physical address for the current walk state.
     always_comb begin
         o_physical_address     = tlb_hit_done_r ?
                                  (tlb_phys_latched_r + 32'(page_frame_offset)) :
@@ -155,6 +156,7 @@ module paging_unit (
         endcase
     end
 
+    // Functional block: Page-table walk FSM: read PDE/PTE entries, check protection, and fill the TLB with the resolved mapping.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state                  <= STATE_IDLE;

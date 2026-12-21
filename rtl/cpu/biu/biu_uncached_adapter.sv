@@ -93,6 +93,7 @@ module biu_uncached_adapter (
     logic         accept_code;
     logic         last_cross_beat;
 
+    // Functional block: Extract one byte lane from a 32-bit word by index.
     function automatic logic [ 7: 0] f_byte_lane (
         input logic [31: 0] word,
         input logic [ 2: 0] index
@@ -156,6 +157,7 @@ module biu_uncached_adapter (
                          (~i_code_valid | prefer_data_r);
     assign accept_code = can_accept & i_code_valid & ~accept_data;
 
+    // Functional block: Uncached adapter FSM: sequence code/data beats, buffer wide accesses, and discard orphan completions.
     always_ff @(posedge clk or negedge rst_n) begin : ff_adapter
         if (~rst_n) begin
             busy_r       <= 1'b0;

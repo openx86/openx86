@@ -71,6 +71,7 @@ module soc_bus_bridge (
 
     assign o_data_in = latched_rdata;
 
+    // Functional block: Bridge handshake FSM: latch a CPU bus request, drive the downstream bus, and register read data with bready.
     always_ff @(posedge clk or negedge rst_n) begin : ff_bridge
         if (~rst_n) begin
             state             <= S_IDLE;

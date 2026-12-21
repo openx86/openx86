@@ -117,6 +117,7 @@ module biu_burst_controller (
         end
     end
 
+    // Functional block: Align write data to byte lanes for I/O and memory requests based on transfer size and address offset.
     always_comb begin
         if (i_req_io) begin
             unique case (i_req_size)
@@ -135,6 +136,7 @@ module biu_burst_controller (
 
     assign o_hlda = i_hold;
 
+    // Functional block: Burst FSM: drive ADS and beat sequencing, byte enables, and completion handshake for code/data requests.
     always_ff @(posedge clk or negedge rst_n) begin : ff_burst_fsm
         if (~rst_n) begin
             state         <= S_IDLE;

@@ -108,6 +108,7 @@ module lsu_mmu_translate (
     assign o_busy    = active_r & ~o_done;
     assign o_done    = active_r & mmu_ready;
 
+    // Functional block: Latch an MMU translation request and its attributes, clearing the active flag on completion.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             active_r          <= 1'b0;
