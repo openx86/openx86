@@ -218,6 +218,7 @@ module bus_controller #(
     logic io_chipset_uart_hit;
     logic io_chipset_fdc_hit;
     logic io_chipset_sysport_hit;
+    logic io_chipset_dbgcon_hit;
     logic io_chipset_pci_hit;
     logic io_chipset_system_hit;
     logic io_chipset_periph_hit;
