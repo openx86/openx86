@@ -80,6 +80,7 @@ module ide_controller_tb;
         .rst_n          (rst_n)
     );
 
+    // Functional block: Drive a 16-bit IDE I/O write cycle.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1'b1;
@@ -90,6 +91,7 @@ module ide_controller_tb;
         io_valid = 1'b0;
     endtask
 
+    // Functional block: Drive a 16-bit IDE I/O read cycle and capture the returned word.
     task automatic rd(input logic [15: 0] a, output logic [15: 0] d);
         @(negedge clk);
         io_valid = 1'b1;
@@ -101,6 +103,7 @@ module ide_controller_tb;
     endtask
 
     logic [15: 0] rb;
+    // Functional block: Program a disk read and verify data returned from the IDE model.
     initial begin
         clk                               = 1'b0;
         rst_n                             = 1'b0;

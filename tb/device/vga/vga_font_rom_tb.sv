@@ -56,6 +56,7 @@ module vga_font_rom_tb;
     // clock generation (25.175 MHz, standard VGA pixel clock)
     always #19.86 clk = ~clk;
 
+    // Functional block: Load the font ROM hex image and verify glyph data for several characters.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.font_rom_inst.rom);
         clk       = 0;

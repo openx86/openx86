@@ -80,6 +80,7 @@ module vga_graphics_adapter_tb;
 
     always #20 clk = ~clk;
 
+    // Functional block: Verify mode-13 palette readback and RGB expansion.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.font_rom_inst.font_rom_inst.rom);
         clk            = 1'b0;

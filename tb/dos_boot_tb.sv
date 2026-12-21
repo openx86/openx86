@@ -113,6 +113,7 @@ module dos_boot_tb;
     assign dbgcon_write   = dut.u_bus_controller.dbgcon_write_pulse_r;
     assign dbgcon_data    = dut.u_bus_controller.dbgcon_write_data_r;
 
+    // Functional block: Check whether a substring occurs within a captured UART or VGA text buffer.
     function automatic logic contains_text(input string haystack, input string needle);
         for (int index = 0; index + needle.len() <= haystack.len(); index++) begin
             if (haystack.substr(index, index + needle.len() - 1) == needle)
@@ -130,6 +131,7 @@ module dos_boot_tb;
         return contains_text(screen_text, "KERNEL") && contains_text(screen_text, "bytes free");
     endfunction
 
+    // Functional block: Reconstruct printable VGA text-mode screen content from VRAM.
     function automatic string read_vga_text();
         string        screen_text;
         logic [ 7: 0] character;
@@ -142,6 +144,7 @@ module dos_boot_tb;
         return screen_text;
     endfunction
 
+    // Functional block: Load the SeaBIOS ROM and FreeDOS disk image into the simulated memories.
     task automatic load_boot_artifacts(input string bios_path, input string disk_path);
         int file_handle;
         int bytes_read;
@@ -162,6 +165,7 @@ module dos_boot_tb;
         $display("Loaded SeaBIOS %s and FreeDOS disk %s (%0d bytes)", bios_path, disk_path, bytes_read);
     endtask
 
+    // Functional block: Type one PS/2 scancode as a make/break pair using the bit-level clock protocol.
     task automatic send_ps2_byte(input logic [ 7: 0] scancode);
         logic [10: 0] frame;
         frame = {1'b1, ~^scancode, scancode, 1'b0};
@@ -182,6 +186,7 @@ module dos_boot_tb;
         forever #5 clk = ~clk;
     end
 
+    // Functional block: Type DIR into the shell once the prompt appears.
     initial begin
         ps2_kbd_clk_in = 1'b1;
         ps2_kbd_dat_in = 1'b1;
@@ -331,6 +336,7 @@ module dos_boot_tb;
         end
     end
 
+    // Functional block: Full boot stimulus: load artifacts, run the CPU, and check BIOS, shell, and DIR checkpoints.
     initial begin
         string bios_path;
         string disk_path;

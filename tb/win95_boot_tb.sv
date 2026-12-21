@@ -92,6 +92,7 @@ module win95_boot_tb #(
         .rst_n             (rst_n)
     );
 
+    // Functional block: Load and validate an exact 128 KiB SeaBIOS binary.
     task automatic tb_load_bin_to_bios(input string path);
         int fh, n, extra;
         fh = $fopen(path, "rb");
@@ -105,6 +106,7 @@ module win95_boot_tb #(
         $display("win95_boot_tb: SEABIOS_BIN loaded %0d bytes", n);
     endtask
 
+    // Functional block: Load and validate a sector-aligned disk image within the IDE model's capacity.
     task automatic tb_load_bin_to_disk(input string path);
         int fh, n, extra;
         fh = $fopen(path, "rb");
@@ -119,6 +121,7 @@ module win95_boot_tb #(
         $display("win95_boot_tb: DISK_IMG loaded %0d bytes", n);
     endtask
 
+    // Functional block: Write a minimal PC boot stub into the BIOS ROM for fallback runs.
     task automatic tb_apply_default_pc_bootstub();
         // Reset vector F000:FFF0 in the upper 64 KiB of the ROM.
         int unsigned base;
@@ -143,6 +146,7 @@ module win95_boot_tb #(
 
     logic [11: 0] pixels [ 0: 1][0: LP_FRAME_PIXELS - 1];
 
+    // Functional block: Dump the captured frame buffer to a PPM image file.
     task automatic tb_save_frame(input string path, input bit frame_bank);
         logic [11: 0] rgb;
         int fh;
@@ -159,6 +163,7 @@ module win95_boot_tb #(
 
     always #5 clk = ~clk;
 
+    // Functional block: Full boot stimulus: load artifacts, track boot checkpoints, and capture frames.
     initial begin : boot
         bit          has_bios, has_disk, has_expected_hash;
         bit          post_seen, boot_sector_seen, paging_seen, desktop_seen;

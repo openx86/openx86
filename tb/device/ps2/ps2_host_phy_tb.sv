@@ -103,6 +103,7 @@ module ps2_host_phy_tb;
     logic        cap_tx_err;
     logic        cap_rx_err;
 
+    // Functional block: Capture PS/2 receive, transmit-complete, and error events from the PHY.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cap_rx_stb  <= 1'b0;
@@ -129,9 +130,11 @@ module ps2_host_phy_tb;
         $fatal(1, "FAIL PS/2 PHY test timed out");
     end
 
+    // Functional block: Initialize clock and data lines for the manual PS/2 bit-bang model.
     initial clk = 1'b0;
     always #(CLK_HALF_NS) clk = ~clk;
 
+    // Functional block: Send one byte from device to host using the PS/2 clock/data protocol.
     task automatic device_send_to_host(input logic [ 7: 0] payload);
         automatic logic        odd_par = ~(^payload);
         automatic logic [10: 0] frame = { 1'b1, odd_par, payload, 1'b0 };
@@ -185,6 +188,7 @@ module ps2_host_phy_tb;
         repeat (100) @(posedge clk);
     endtask
 
+    // Functional block: Main stimulus: verify device-to-host and host-to-device transfers and error paths.
     initial begin
         rst_n           = 1'b0;
         tx_req          = 1'b0;

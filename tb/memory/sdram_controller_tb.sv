@@ -89,6 +89,7 @@ module sdram_controller_tb;
         .i_sdram_dq_in  (phy_dq_in)
     );
 
+    // Functional block: Wait for the SDRAM controller to assert ready within a bounded cycle count.
     task automatic wait_ready;
         begin
             cycles = 0;
@@ -105,6 +106,7 @@ module sdram_controller_tb;
         end
     endtask
 
+    // Functional block: Drive one masked write transaction and wait for completion.
     task automatic do_write (
         input  logic [23: 0] a,
         input  logic [31: 0] d,
@@ -122,6 +124,7 @@ module sdram_controller_tb;
         end
     endtask
 
+    // Functional block: Drive one read transaction and capture the returned dword.
     task automatic do_read (
         input  logic [23: 0] a,
         output logic [31: 0] d
@@ -140,6 +143,7 @@ module sdram_controller_tb;
 
     logic [31: 0] got;
 
+    // Functional block: Verify aligned and byte-masked writes, reads, and adjacent-word integrity.
     initial begin
         clk       = 1'b0;
         rst_n     = 1'b0;

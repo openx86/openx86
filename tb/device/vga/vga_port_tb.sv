@@ -101,6 +101,7 @@ module vga_port_tb;
         $fatal(1, "VGA frame watchdog expired");
     end
 
+    // Functional block: Verify VGA timing parameters and sync pulse generation over a full frame.
     initial begin
         clk   = 0;
         rst_n = 1'b0;

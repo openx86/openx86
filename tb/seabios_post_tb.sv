@@ -93,6 +93,7 @@ module seabios_post_tb;
         .io_sdram_dq       (sdram_dq)
     );
 
+    // Functional block: Load a SeaBIOS binary into the 128 KiB ROM model and display the reset vector.
     task automatic tb_load_bin_to_bios(input string path);
         integer fh, n;
         fh = $fopen(path, "rb");
@@ -112,6 +113,7 @@ module seabios_post_tb;
                  dut.u_bios_24lc32.mem[17'h1FFF4]);
     endtask
 
+    // Functional block: Write a minimal POST-capable boot stub into the ROM when no image is supplied.
     task automatic tb_apply_default_pc_bootstub();
         // Reset vector at F000:FFF0 → ROM offset 0x1FFF0
         int unsigned base = 17'h1FFF0;
@@ -133,6 +135,7 @@ module seabios_post_tb;
         dut.u_bios_24lc32.mem[base+15] = 8'h90;
     endtask
 
+    // Functional block: Load an optional SeaBIOS binary or fall back to the default boot stub.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_vga.font_rom_inst.font_rom_inst.rom);
         has_seabios = 1'b0;
@@ -228,6 +231,7 @@ module seabios_post_tb;
         end
     end
 
+    // Functional block: Run until the POST checkpoint or cycle limit and report PASS/FAIL.
     initial begin
         $display("=== seabios_post_tb ===");
         uart_buf     = "";

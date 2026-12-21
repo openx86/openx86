@@ -95,6 +95,7 @@ module vga_text_intense_tb;
     logic [ 9: 0] h_cnt;
     logic [ 9: 0] v_cnt;
 
+    // Functional block: Model a 640x480 VGA raster with 8x16 character cells.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             h_cnt        <= '0;
@@ -136,6 +137,7 @@ module vga_text_intense_tb;
     // clock generation (25.175 MHz, standard VGA pixel clock)
     always #19.86 clk = ~clk;
 
+    // Functional block: Verify high-intensity foreground color decoding.
     initial begin
         clk   = 0;
         rst_n = 1'b0;

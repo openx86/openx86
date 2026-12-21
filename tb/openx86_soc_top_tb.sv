@@ -107,6 +107,7 @@ module openx86_soc_top_tb;
         $display("soc_top_tb: SEABIOS_BIN loaded %0d bytes", n);
     endtask
 
+    // Functional block: Load a binary disk image into the IDE model's BRAM.
     task automatic tb_load_bin_to_disk(input string path);
         integer fh, n;
         fh = $fopen(path, "rb");
@@ -119,6 +120,7 @@ module openx86_soc_top_tb;
         $display("soc_top_tb: DISK_IMG loaded %0d bytes into IDE BRAM", n);
     endtask
 
+    // Functional block: Write a minimal PC boot stub into the BIOS ROM when no image is supplied.
     task automatic tb_apply_default_pc_bootstub();
         int unsigned base = 16'h0FF0;
         dut.u_bios_24lc32.mem[base+0]  = 8'h66;
@@ -139,6 +141,7 @@ module openx86_soc_top_tb;
         dut.u_bios_24lc32.mem[base+15] = 8'h90;
     endtask
 
+    // Functional block: Load optional BIOS and disk images, falling back to the built-in boot stub.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_vga.font_rom_inst.font_rom_inst.rom);
 
@@ -168,6 +171,7 @@ module openx86_soc_top_tb;
         forever #5 clk = ~clk;
     end
 
+    // Functional block: Run the SoC for a bounded number of cycles and report PASS.
     initial begin
         $display("=== soc_top_tb ===");
         rst_n = 1'b0;
