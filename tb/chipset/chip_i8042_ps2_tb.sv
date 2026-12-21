@@ -48,7 +48,6 @@ module chip_i8042_ps2_tb;
     logic        io_valid;
     logic        io_we;
     logic [15: 0] io_addr;
-    logic [ 7: 0] io_wdata;
     logic [ 7: 0] io_rdata;
     logic        kbd_push;
     logic [ 7: 0]  kbd_data;
@@ -75,7 +74,7 @@ module chip_i8042_ps2_tb;
         .i_rd_n            (rd_n),
         .i_wr_n            (wr_n),
         .i_a0              (io_addr[2]),
-        .i_d               (io_wdata),
+        .i_d               (8'h00),
         .o_d               (io_rdata),
         .i_kbd_push        (kbd_push),
         .i_kbd_data        (kbd_data),
