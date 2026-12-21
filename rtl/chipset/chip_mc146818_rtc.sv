@@ -173,6 +173,7 @@ module chip_mc146818_rtc #(
         u8_to_bcd = {4'(t / 10), 4'(t % 10)};
     endfunction
 
+    // Functional block: Encode a 6-bit binary value (0-59) as two packed BCD digits, saturating at 59.
     function automatic logic [ 7: 0] u6_to_bcd(input logic [ 5: 0] v);
         logic [ 5: 0] t;
         t = v > 6'd59 ? 6'd59 : v;
@@ -186,6 +187,7 @@ module chip_mc146818_rtc #(
         u5_to_bcd_hour = {1'b0, 3'(t / 10), 4'(t % 10)};
     endfunction
 
+    // Functional block: Decode a packed BCD byte into an 8-bit binary value, returning zero for invalid digits.
     function automatic logic [ 7: 0] bcd_to_u8(input logic [ 7: 0] b);
         logic [ 3: 0] hi, lo;
         hi = b[ 7:  4];
@@ -196,6 +198,7 @@ module chip_mc146818_rtc #(
             bcd_to_u8 = 8'(hi * 4'd10 + lo);
     endfunction
 
+    // Functional block: Decode a packed BCD byte into a 6-bit binary value, returning zero for invalid digits.
     function automatic logic [ 5: 0] bcd_to_u6(input logic [ 7: 0] b);
         logic [ 3: 0] hi, lo;
         hi = b[ 7:  4];
@@ -206,6 +209,7 @@ module chip_mc146818_rtc #(
             bcd_to_u6 = 6'(hi * 4'd10 + lo);
     endfunction
 
+    // Functional block: Decode a BCD hour byte into a 5-bit 24-hour value, clamping out-of-range values to 23.
     function automatic logic [ 4: 0] bcd_to_u5_hour(input logic [ 7: 0] b);
         logic [ 3: 0] hi, lo;
         hi = b[ 7:  4];
@@ -230,6 +234,7 @@ module chip_mc146818_rtc #(
         leap_y = (y % 4 == 0) && ((y % 100 != 0) || (y % 400 == 0));
     endfunction
 
+    // Functional block: Return the number of days in a month, accounting for leap years.
     function automatic int dim(input int m, input int y);
         unique case (m)
             1, 3, 5, 7, 8, 10, 12: dim = 31;
@@ -239,6 +244,7 @@ module chip_mc146818_rtc #(
         endcase
     endfunction
 
+    // Functional block: Encode a seconds or minutes value in binary or BCD format according to register B.
     function automatic logic [ 7: 0] enc_sec_min(
         input  logic [ 5: 0] binv,
         input  logic bin_mode
@@ -246,6 +252,7 @@ module chip_mc146818_rtc #(
         enc_sec_min = bin_mode ? {2'b0, binv} : u6_to_bcd(binv);
     endfunction
 
+    // Functional block: Encode a 24-hour value into the RTC hour register in either 12-hour (with PM bit) or 24-hour format.
     function automatic logic [ 7: 0] enc_hour(
         input  logic [ 4: 0] h24,
         input  logic bin_mode,
@@ -276,6 +283,7 @@ module chip_mc146818_rtc #(
         end
     endfunction
 
+    // Functional block: Decode the RTC hour register into a 5-bit 24-hour value, honoring the PM bit for 12-hour mode.
     function automatic logic [ 4: 0] dec_hour(
         input  logic [ 7: 0] raw,
         input  logic bin_mode,
@@ -310,6 +318,7 @@ module chip_mc146818_rtc #(
         end
     endfunction
 
+    // Functional block: Increment the BCD century byte, wrapping to zero after 99.
     function automatic logic [ 7: 0] century_bcd_inc(input logic [ 7: 0] b);
         logic [ 7: 0] v;
         v = bcd_to_u8(b);
@@ -341,6 +350,7 @@ module chip_mc146818_rtc #(
         endcase
     end
 
+    // Functional block: Check whether an alarm byte matches the current time byte or is a wildcard (bit 7 set).
     function automatic logic alarm_field_ok(
         input  logic [ 7: 0] alarm_byte,
         input  logic [ 7: 0] time_byte

@@ -143,6 +143,7 @@ module vga_graphics_adapter (
     assign vram_scan_addr   = (vga_mode == MODE_13H) ?
                               VRAM_ADDR_WIDTH'(mode13_vram_addr) : vram_rd_addr;
 
+    // Functional block: Expand the 8-bit mode-13 palette index into 4-4-4 RGB outputs on the readback path.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             mode13_read_active <= 1'b0;

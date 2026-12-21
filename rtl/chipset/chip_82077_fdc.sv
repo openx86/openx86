@@ -92,6 +92,7 @@ module chip_82077_fdc (
         end
     end
 
+    // Functional block: Write the DOR and tape registers from the data bus when the decoded port is addressed.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             dor  <= 8'h00;

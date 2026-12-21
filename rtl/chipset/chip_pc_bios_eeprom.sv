@@ -63,6 +63,7 @@ module chip_pc_bios_eeprom #(
     logic [16: 0] sys_a2;
     logic [16: 0] sys_a3;
 
+    // Functional block: Assemble four consecutive ROM bytes into each 32-bit BIOS read word for the extended and system windows.
     always_comb begin : comb_address_mapping
         ext_a0           = i_ext_bios_byte_off;
         ext_a1           = i_ext_bios_byte_off + 17'd1;
@@ -89,6 +90,7 @@ module chip_pc_bios_eeprom #(
             $readmemh(P_ROM_INIT_FILE, mem);
     end
 
+    // Functional block: Write four bytes of system BIOS data into shadow RAM and mark those addresses valid.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             // One validity bit per shadow byte keeps unwritten bytes mapped to ROM.

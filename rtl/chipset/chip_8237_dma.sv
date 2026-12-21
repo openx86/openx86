@@ -267,6 +267,7 @@ module chip_8237_dma (
     assign dma_active    = reg_request[LP_CH_DISK] & ~reg_mask[LP_CH_DISK] &
                            (ch_curr_count[LP_CH_DISK] != 16'h0);
 
+    // Functional block: DMA transfer FSM: read a source beat, latch it, write the destination beat, and retire the channel count.
     always_ff @(posedge clk or negedge rst_n) begin : ff_dma_engine
         if (~rst_n) begin
             dma_state     <= DMA_IDLE;
@@ -312,6 +313,7 @@ module chip_8237_dma (
 
     assign dma_mem_addr = {page_reg[LP_CH2_PAGE_IDX], ch_curr_addr[LP_CH_DISK], 8'h00};
 
+    // Functional block: Drive master bus signals for the current DMA read or write phase and transfer direction.
     always_comb begin
         o_master_valid = 1'b0;
         o_master_we    = 1'b0;

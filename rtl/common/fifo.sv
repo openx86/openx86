@@ -84,6 +84,7 @@ module fifo #(
     logic                         do_push;
     logic                         do_pop;
 
+    // Functional block: Wrap a base index plus offset around the FIFO depth to yield a valid ring address.
     function automatic logic [LP_ADDR_WIDTH - 1: 0] f_wrap_index (
         input  logic [LP_ADDR_WIDTH - 1: 0]  i_base,
         input  logic [LP_COUNT_WIDTH - 1: 0] i_offset

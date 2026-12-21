@@ -558,6 +558,7 @@ logic         dbgcon_write_pulse_r;
 logic [ 7: 0] dbgcon_write_data_r;
 logic         dbgcon_hit_r;
 
+// Functional block: Detect a fresh debug-control port write and latch the captured data byte.
 always_ff @(posedge clk or negedge rst_n) begin : ff_debugcon
     if (~rst_n) begin
         dbgcon_write_pulse_r <= 1'b0;
@@ -996,6 +997,7 @@ end
 // 总线就绪：SDRAM 多周期就绪，其余 I/O/ROM 组合就绪。
 logic bus_ready_internal;
 
+// Functional block: Select the ready signal from the addressed slave region (main memory, VRAM, BIOS, or I/O).
 always_comb begin
     if (is_main_mem_access) begin
         bus_ready_internal = sdram_ready_internal;

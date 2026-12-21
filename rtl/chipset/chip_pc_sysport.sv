@@ -98,6 +98,7 @@ module chip_pc_sysport (
             o_d = {6'h00, port_a92_latch};
     end
 
+    // Functional block: Latch Port B and Port 0x92 writes; toggle the refresh state on each Port B read.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             port_b_latch   <= 8'h00;

@@ -103,6 +103,7 @@ module chip_8254_pit (
     assign o_out1 = out_r[1];
     assign o_out2 = out_r[2];
 
+    // Functional block: Map the 3-bit programming mode to the internal mode encoding, folding legacy aliases onto modes 2 and 3.
     function automatic logic [ 2: 0] f_decode_mode(input logic [ 2: 0] i_mode_raw);
         unique case (i_mode_raw)
             3'b000: f_decode_mode = LP_MODE0;
@@ -117,6 +118,7 @@ module chip_8254_pit (
         endcase
     endfunction
 
+    // Functional block: Convert four BCD digits into a 17-bit binary count; map an all-zero BCD value to 10000.
     function automatic logic [16: 0] f_bcd_to_count(input logic [15: 0] i_raw);
         int unsigned d0;
         int unsigned d1;
@@ -135,6 +137,7 @@ module chip_8254_pit (
             f_bcd_to_count = v[16: 0];
     endfunction
 
+    // Functional block: Resolve the effective reload value from the raw count, BCD flag, and channel mode, clamping modes 2/3 to at least 2.
     function automatic logic [16: 0] f_effective_reload(
         input logic [15: 0] i_raw,
         input logic [ 2: 0] i_mode,
@@ -160,6 +163,7 @@ module chip_8254_pit (
         f_mode3_low_ticks = i_reload >> 1;
     endfunction
 
+    // Functional block: Convert a 17-bit binary count into four packed BCD digits for the counter read path.
     function automatic logic [15: 0] f_count_to_bcd(input logic [16: 0] i_count);
         int unsigned v;
         int unsigned d0;
@@ -178,6 +182,7 @@ module chip_8254_pit (
         f_count_to_bcd = { d3[3: 0], d2[3: 0], d1[3: 0], d0[3: 0] };
     endfunction
 
+    // Functional block: Format a counter value for the CPU data bus, encoding the 65536 terminal count as zero in binary mode.
     function automatic logic [15: 0] f_count_to_bus(
         input logic [16: 0] i_count,
         input logic         i_bcd
@@ -190,6 +195,7 @@ module chip_8254_pit (
             f_count_to_bus = i_count[15: 0];
     endfunction
 
+    // Functional block: Select the low or high byte of a counter value according to the programmed read/write format and MSB phase.
     function automatic logic [ 7: 0] f_pick_read_byte(
         input logic [15: 0] i_value,
         input logic [ 1: 0] i_rw,

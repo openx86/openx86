@@ -69,6 +69,7 @@ module chip_8259_pic (
         ST_READY   // running state: data port writes OCW1(IMR)
     } pic_state_e;
 
+    // Functional block: Return the index of the lowest-numbered asserted interrupt request line.
     function automatic logic [ 2: 0] f_highest_prio_idx(input logic [ 7: 0] i_vec);
         logic found;
         integer i;

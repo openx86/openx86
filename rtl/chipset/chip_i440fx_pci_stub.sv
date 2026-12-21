@@ -47,6 +47,7 @@ module chip_i440fx_pci_stub (
     assign host_sel = cfg_addr[31] && (cfg_addr[23: 16] == 8'h00) && (cfg_addr[15: 8] == 8'h00);
     assign cfg_off  = {cfg_addr[7: 2], 2'b00};
 
+    // Functional block: Decode PCI configuration reads for the host bridge: vendor/device, class, subsystem, and PAM registers.
     always_comb begin
         cfg_dword = 32'hFFFF_FFFF;
         if (host_sel) begin
@@ -62,6 +63,7 @@ module chip_i440fx_pci_stub (
         end
     end
 
+    // Functional block: Capture the configuration address and PAM register writes on host-bridge PCI cycles.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cfg_addr <= 32'h0;
