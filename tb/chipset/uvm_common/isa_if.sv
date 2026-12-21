@@ -60,6 +60,7 @@ interface isa_if (
         request_wdata   = 8'd0;
     end
 
+    // Functional block: Drive chip-select, read/write strobes, address, and write data from the request fields.
     always_ff @(negedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cs_n <= 1'b1;
@@ -76,6 +77,7 @@ interface isa_if (
         end
     end
 
+    // Functional block: Perform one complete ISA bus transfer and return the sampled read data.
     task automatic transfer(input logic [15: 0] address,
                             input logic read_cycle,
                             input logic [ 7: 0] write_data,

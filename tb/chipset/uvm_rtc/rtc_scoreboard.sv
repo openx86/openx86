@@ -44,6 +44,7 @@ class rtc_scoreboard extends uvm_scoreboard;
         mon_export = new("mon_export", this);
     endfunction
 
+    // Functional block: Reset the CMOS RAM model and restore register A, B, and century defaults.
     function void reset();
         index_reg = 8'h00;
         for (int i = 0; i < 128; i++)
@@ -53,6 +54,7 @@ class rtc_scoreboard extends uvm_scoreboard;
         cmos_ram[50] = 8'h19;  // century default
     endfunction
 
+    // Functional block: Track index/data writes and verify CMOS register readback.
     function void write(isa_transaction tr);
         if (tr.read) begin
             if (tr.addr[0] == 1'b0) begin

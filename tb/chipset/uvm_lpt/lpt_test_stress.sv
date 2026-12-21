@@ -37,6 +37,7 @@ class lpt_stress_test extends lpt_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Stress test: run 200 random bus cycles plus randomized write-read-check sequences.
     task run_phase(uvm_phase phase);
         random_stress_seq sseq;
         write_read_check_seq wrc;

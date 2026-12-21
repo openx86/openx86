@@ -50,6 +50,7 @@ interface bios_if (
         end
     end
 
+    // Functional block: Drive one BIOS window read and sample the returned word.
     task automatic read_window(input logic ext_window,
                                input logic [16: 0] address,
                                output logic [31: 0] data);

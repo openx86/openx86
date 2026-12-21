@@ -37,6 +37,7 @@ class dma_stress_test extends dma_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Stress test: drive 300 randomized DMA register cycles.
     task run_phase(uvm_phase phase);
         random_stress_seq sseq;
 

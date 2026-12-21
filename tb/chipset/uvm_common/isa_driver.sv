@@ -48,6 +48,7 @@ class isa_driver extends uvm_driver #(isa_transaction);
             `uvm_fatal("NOVIF", "isa_if not set via uvm_config_db")
     endfunction
 
+    // Functional block: Fetch queued ISA transactions and drive them one at a time.
     task run_phase(uvm_phase phase);
         forever begin
             seq_item_port.get_next_item(req);
@@ -56,6 +57,7 @@ class isa_driver extends uvm_driver #(isa_transaction);
         end
     endtask
 
+    // Functional block: Apply the programmed delay, execute the bus transfer, and write back read data.
     task drive_transaction(isa_transaction tr);
         logic [ 7: 0] read_data;
         repeat (tr.delay) @(negedge vif.clk);

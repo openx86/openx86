@@ -41,6 +41,7 @@ class dma_env extends uvm_env;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Build the ISA agent, DMA scoreboard, and coverage collector.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         agt = isa_agent::type_id::create("agt", this);

@@ -65,6 +65,7 @@ module tb_bios_top;
         .rst_n               ( rst_n )
     );
 
+    // Functional block: Preload the ROM image, publish the virtual interface, and start the UVM test.
     initial begin
         u_dut.mem[0]      = 8'h11;
         u_dut.mem[1]      = 8'h22;

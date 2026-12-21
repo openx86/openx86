@@ -40,6 +40,7 @@ class dma_test_base extends uvm_test;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Build the DMA env and retrieve the virtual interface from the config DB.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         env = dma_env::type_id::create("env", this);
@@ -52,6 +53,7 @@ class dma_test_base extends uvm_test;
         uvm_top.print_topology();
     endfunction
 
+    // Functional block: Reset the environment and wait for the interface to come out of reset.
     task run_phase(uvm_phase phase);
         phase.raise_objection(this);
         env.reset();
@@ -60,6 +62,7 @@ class dma_test_base extends uvm_test;
         phase.drop_objection(this);
     endtask
 
+    // Functional block: Report TEST PASSED/FAILED based on the UVM error count.
     function void report_phase(uvm_phase phase);
         uvm_report_server svr;
         svr = uvm_report_server::get_server();

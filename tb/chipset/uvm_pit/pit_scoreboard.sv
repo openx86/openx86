@@ -58,6 +58,7 @@ class pit_scoreboard extends uvm_scoreboard;
         mon_export = new("mon_export", this);
     endfunction
 
+    // Functional block: Reset the three PIT channel models to their architectural defaults.
     function void reset();
         for (int i = 0; i < 3; i++) begin
             cnt[i].reload          = 16'd65536;
@@ -75,6 +76,7 @@ class pit_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
+    // Functional block: Update the PIT channel model and check counter readback against it.
     function void write(isa_transaction tr);
         if (tr.read) begin
             if (tr.addr[1:0] != 2'b11) begin

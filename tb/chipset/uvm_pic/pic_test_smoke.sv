@@ -37,6 +37,7 @@ class pic_smoke_test extends pic_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Smoke test: program the PIC initialization words and verify masking and vector behavior.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

@@ -61,6 +61,7 @@ class uart_scoreboard extends uvm_scoreboard;
         mon_export = new("mon_export", this);
     endfunction
 
+    // Functional block: Reset the UART register model, FIFOs, and interrupt state.
     function void reset();
         rbr       = 8'h00;
         rbr_valid = 1'b0;
@@ -82,6 +83,7 @@ class uart_scoreboard extends uvm_scoreboard;
         return lcr[7];
     endfunction
 
+    // Functional block: Update the UART model and check register readback and IIR encoding.
     function void write(isa_transaction tr);
         bit [2:0] off = tr.addr[2:0];
 

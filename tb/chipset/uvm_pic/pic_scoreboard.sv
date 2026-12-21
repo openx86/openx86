@@ -61,6 +61,7 @@ class pic_scoreboard extends uvm_scoreboard;
         mon_export = new("mon_export", this);
     endfunction
 
+    // Functional block: Reset the PIC reference model to its post-init state.
     function void reset();
         state     = ST_RESET;
         need_icw3 = 1'b0;
@@ -83,6 +84,7 @@ class pic_scoreboard extends uvm_scoreboard;
         return 3'd0;
     endfunction
 
+    // Functional block: Track ICW/OCW programming and verify IRR/ISR/IMR readback.
     function void write(isa_transaction tr);
         if (tr.read) begin
             bit [7:0] expected;

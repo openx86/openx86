@@ -37,6 +37,7 @@ class pit_smoke_test extends pit_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Smoke test: program a PIT channel and verify mode, count load, and readback.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

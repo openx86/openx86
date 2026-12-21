@@ -51,6 +51,7 @@ class lpt_scoreboard extends uvm_scoreboard;
         ctrl_reg = 8'h0C;
     endfunction
 
+    // Functional block: Update the LPT model and check read data for the addressed register.
     function void write(isa_transaction tr);
         if (tr.read) begin
             case (tr.addr[2:0])
@@ -68,6 +69,7 @@ class lpt_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
+    // Functional block: Compare an LPT read against the model and report a mismatch.
     function void check_read(isa_transaction tr, bit [7:0] expected, string regname);
         if (tr.data !== expected)
             `uvm_error("LPT_MISMATCH",

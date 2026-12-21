@@ -40,6 +40,7 @@ class bios_test_base extends uvm_test;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Build the BIOS env and retrieve the virtual interface from the config DB.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         env = bios_env::type_id::create("env", this);
@@ -51,6 +52,7 @@ class bios_test_base extends uvm_test;
         uvm_top.print_topology();
     endfunction
 
+    // Functional block: Report TEST PASSED/FAILED based on the UVM error count.
     function void report_phase(uvm_phase phase);
         uvm_report_server svr;
         svr = uvm_report_server::get_server();

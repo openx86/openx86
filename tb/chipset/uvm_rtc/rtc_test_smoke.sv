@@ -37,6 +37,7 @@ class rtc_smoke_test extends rtc_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Smoke test: verify index/data access, register defaults, and BCD time writes.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

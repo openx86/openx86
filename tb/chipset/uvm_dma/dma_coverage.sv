@@ -59,6 +59,7 @@ class dma_coverage extends uvm_subscriber #(isa_transaction);
         cg_dma_window = new();
     endfunction
 
+    // Functional block: Bin a DMA register address into its functional coverage window.
     function int get_window(bit [15:0] a);
         if (a <= 16'h000F) return (a[3:0] <= 4'h7) ? 0 : 1;
         else if (a >= 16'h0080 && a <= 16'h008F) return 2;

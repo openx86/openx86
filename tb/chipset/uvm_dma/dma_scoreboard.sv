@@ -58,6 +58,7 @@ class dma_scoreboard extends uvm_scoreboard;
         mon_export = new("mon_export", this);
     endfunction
 
+    // Functional block: Reset the DMA scoreboard model to its architectural reset values.
     function void reset();
         for (int i = 0; i < 4; i++) begin
             ch_addr[i]  = 16'h0000;
@@ -73,6 +74,7 @@ class dma_scoreboard extends uvm_scoreboard;
         for (int k = 0; k < 32; k++) dma16_stub[k] = 8'h00;
     endfunction
 
+    // Functional block: Update the DMA reference model for a transaction and check read data against it.
     function void write(isa_transaction tr);
         bit [15:0] a = tr.addr;
 

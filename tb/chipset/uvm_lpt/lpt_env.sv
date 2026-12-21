@@ -41,6 +41,7 @@ class lpt_env extends uvm_env;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Build the ISA agent, LPT scoreboard and coverage, and set the default stress sequence.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         agt = isa_agent::type_id::create("agt", this);

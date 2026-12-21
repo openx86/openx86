@@ -67,6 +67,7 @@ class ps2_scoreboard extends uvm_scoreboard;
         mon_export = new("mon_export", this);
     endfunction
 
+    // Functional block: Reset the PS/2 scoreboard FIFOs and command state.
     function void reset();
         kbd_wptr      = '0;
         kbd_rptr      = '0;
@@ -100,6 +101,7 @@ class ps2_scoreboard extends uvm_scoreboard;
     function bit [7:0] kbd_head(); return kbd_fifo[kbd_rptr]; endfunction
     function bit [7:0] aux_head(); return aux_fifo[aux_rptr]; endfunction
 
+    // Functional block: Compose the expected PS/2 status byte from the model state.
     function bit [7:0] expected_status();
         return {
             kbd_parity_err | aux_parity_err,
@@ -113,6 +115,7 @@ class ps2_scoreboard extends uvm_scoreboard;
         };
     endfunction
 
+    // Functional block: Select the next data byte from the auxiliary or keyboard output FIFO.
     function bit [7:0] expected_data();
         if (obf_from_aux() && aux_obf())
             return aux_head();
@@ -122,6 +125,7 @@ class ps2_scoreboard extends uvm_scoreboard;
             return 8'h00;
     endfunction
 
+    // Functional block: Enqueue a keyboard byte into the model FIFO.
     function void push_kbd(bit [7:0] data);
         if (kbd_count < 5'd16) begin
             kbd_fifo[kbd_wptr] = data;
@@ -132,6 +136,7 @@ class ps2_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
+    // Functional block: Enqueue an auxiliary byte into the model FIFO.
     function void push_aux(bit [7:0] data);
         if (aux_count < 5'd16) begin
             aux_fifo[aux_wptr] = data;
@@ -142,6 +147,7 @@ class ps2_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
+    // Functional block: Update the PS/2 model on each transaction and check status/data readback.
     function void write(isa_transaction tr);
         if (tr.read) begin
             if (tr.addr[0] == 1'b0) begin

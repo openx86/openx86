@@ -46,6 +46,7 @@ class write_byte_seq extends uvm_sequence #(isa_transaction);
         super.new(name);
     endfunction
 
+    // Functional block: Generate one byte write transaction to the given address.
     task body();
         isa_transaction tr;
         tr = isa_transaction::type_id::create("tr");
@@ -74,6 +75,7 @@ class read_byte_seq extends uvm_sequence #(isa_transaction);
         super.new(name);
     endfunction
 
+    // Functional block: Generate one byte read transaction and capture the returned data.
     task body();
         isa_transaction tr;
         tr = isa_transaction::type_id::create("tr");
@@ -103,6 +105,7 @@ class write_read_check_seq extends uvm_sequence #(isa_transaction);
         super.new(name);
     endfunction
 
+    // Functional block: Write a byte then read it back and flag a mismatch.
     task body();
         isa_transaction tr_w, tr_r;
         // write
@@ -147,6 +150,7 @@ class burst_write_seq extends uvm_sequence #(isa_transaction);
         super.new(name);
     endfunction
 
+    // Functional block: Write a run of random bytes to consecutive addresses and record expectations.
     task body();
         isa_transaction tr;
         data_q = {};
@@ -185,6 +189,7 @@ class burst_read_check_seq extends uvm_sequence #(isa_transaction);
         super.new(name);
     endfunction
 
+    // Functional block: Read back the burst range and compare each byte against the recorded expectation.
     task body();
         isa_transaction tr;
         for (int i = 0; i < num_bytes; i++) begin
@@ -224,6 +229,7 @@ class random_stress_seq extends uvm_sequence #(isa_transaction);
         super.new(name);
     endfunction
 
+    // Functional block: Generate randomized read/write cycles with random addresses, data, and delays.
     task body();
         isa_transaction tr;
         repeat (num_cycles) begin

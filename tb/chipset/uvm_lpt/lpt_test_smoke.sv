@@ -37,6 +37,7 @@ class lpt_smoke_test extends lpt_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Smoke test: verify LPT data readback, status defaults, and control register behavior.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

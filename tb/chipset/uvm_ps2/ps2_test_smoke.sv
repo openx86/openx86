@@ -37,6 +37,7 @@ class ps2_smoke_test extends ps2_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Smoke test: read status, toggle the keyboard interface, and exercise FIFO behavior.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

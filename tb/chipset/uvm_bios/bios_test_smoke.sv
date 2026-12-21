@@ -37,6 +37,7 @@ class bios_smoke_test extends bios_test_base;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Smoke test: preload ROM patterns and verify reads at both window boundaries.
     task run_phase(uvm_phase phase);
         logic [31: 0] observed_data;
 

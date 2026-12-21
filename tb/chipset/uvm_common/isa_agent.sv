@@ -43,6 +43,7 @@ class isa_agent extends uvm_agent;
         super.new(name, parent);
     endfunction
 
+    // Functional block: Build the monitor and, in active mode, the driver and sequencer.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         mon = isa_monitor::type_id::create("mon", this);

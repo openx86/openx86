@@ -51,6 +51,7 @@ class isa_monitor extends uvm_monitor;
             `uvm_fatal("NOVIF", "isa_if not set via uvm_config_db")
     endfunction
 
+    // Functional block: Sample bus activity on the monitor clocking block and publish ISA transactions.
     task run_phase(uvm_phase phase);
         isa_transaction tr;
         forever begin
