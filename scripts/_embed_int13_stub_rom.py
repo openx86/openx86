@@ -29,6 +29,14 @@ INT10_STUB = bytes([
 # PC profile placements（0xF8320-0xF87FF 零空洞内，互不重叠）
 PC_INT13_PA = 0xF8400
 PC_INT10_PA = 0xF8700
+# 标准 1.2MB/15 扇区道软盘参数表（IBM PC AT DPT）：内核 InitDisk 从
+# IVT[0x1E] 读 DPT 建立软盘几何（扇区数在 [4]=0x0F），AH=08 软盘查询的
+# ES:DI 也指向这里。SeaBIOS 补丁版 ivt_init 不设置 0x1E，内核会拿默认
+# iret 桩的机器码当 DPT——几何参数全是垃圾。thunk 种植 IVT[0x1E]=F000:8700。
+PC_DPT_PA = 0xF8700
+FLOPPY_DPT = bytes([
+    0xDF, 0x02, 0x25, 0x02, 0x0F, 0x1B, 0xFF, 0x54, 0xF6, 0x0F, 0x08,
+])
 # freedos profile placements（该布局由旧构建验证，保持兼容）
 FD_INT13_PA = 0xF8200
 FD_INT10_PA = 0xF8500
@@ -58,12 +66,16 @@ def embed(bios_path, pa, blob):
 import sys
 
 if len(sys.argv) > 1:
-    # 目标镜像模式：仅嵌入两个桩（供 pc profile 使用——其 startBoot 的
-    # 实模式 thunk 自己种植 IVT，无需 unpacker/IVT 二进制迁移补丁）。
+    # 目标镜像模式：嵌入 INT13 桩 + 软盘 DPT（供 pc profile 使用——其
+    # startBoot 的实模式 thunk 种植 IVT[0x13]=F000:8400 与
+    # IVT[0x1E]=F000:8700（DPT）；桩的 AH=08 软盘查询把 ES:DI 指到
+    # F000:8700，固定盘查询返回 CF=1（无固定盘）。INT10 由 SeaBIOS
+    # ivt_init 的完整处理器（F000:F065）接管，不嵌入 teletype 桩——
+    # 重种会劫持内核控制台（AH=03/0F 查询无返回、banner 被吞）。
     target = sys.argv[1]
     int13_blob = Path("artifacts/seabios/int13_stub.bin").read_bytes()
     embed(target, PC_INT13_PA, int13_blob)
-    embed(target, PC_INT10_PA, INT10_STUB)
+    embed(target, PC_DPT_PA, FLOPPY_DPT)
     sys.exit(0)
 
 

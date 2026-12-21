@@ -27,12 +27,15 @@ def patch_rel16(off, target):
     code[off + 1] = (disp >> 8) & 0xFF
 
 # ---- dispatch ----
+# AH=41（扩展安装检查）不再单独分支：默认路径返回 AH=1 + CF=1 = "不支持"，
+# 引导扇区与 FreeDOS 内核都会回落到本桩实现正确的 AH=02 CHS 路径。此前
+# 声称支持 LBA 会让内核走 AH=42——而本桩的 AH=42 是按 FD13 引导扇区的
+# 非标准偏移 DAP（LBA@+8）定制的，内核用标准 DAP（LBA@+4）调进来只会
+# 读错盘、数据被污染（cylinder > 1023 错误循环）。CHS 路径对两者都正确。
 emit(0x55)                          # push bp
 emit(0x89, 0xE5)                    # mov bp, sp
 emit(0x80, 0xFC, 0x00)              # cmp ah, 0
 emit(0x74, 0x00); je_ok = len(code) - 1
-emit(0x80, 0xFC, 0x41)
-emit(0x74, 0x00); je_41 = len(code) - 1
 emit(0x80, 0xFC, 0x08)
 emit(0x74, 0x00); je_08 = len(code) - 1
 emit(0x80, 0xFC, 0x02)
@@ -51,23 +54,34 @@ emit(0x83, 0x66, 0x06, 0xFE)
 emit(0x5D)
 emit(0xCF)
 
-L41 = len(code)
-patch_rel8(je_41, L41)
-emit(0xBB), code.extend(le16(0xAA55))
-# CX bit0 = packet API. AL=1 so after caller SHR AX,1 CF=1 and
-# SBB BX,0xAA54 yields 0 → FreeDOS takes AH=42 path (skips broken CHS).
-emit(0xB9), code.extend(le16(0x0001))
-emit(0xB8), code.extend(le16(0x2101))  # mov ax, 0x2101 (AH=21, AL=1)
-emit(0x83, 0x66, 0x06, 0xFE)
-emit(0x5D)
-emit(0xCF)
-
 L08 = len(code)
 patch_rel8(je_08, L08)
-emit(0xB9), code.extend(le16(0x4F0F))   # 80 cyl, SPT=15
-emit(0xBA), code.extend(le16(0x0100))   # 2 heads
-emit(0xB4, 0x00)
-emit(0x83, 0x66, 0x06, 0xFE)
+# 软盘查询（DL<0x80）：CF=0，CX/DX/ES:DI 返回 1.2MB 几何 + DPT 指针，
+# DL=1（驱动器数）——返回 DL=0 会让内核认为没有软驱。
+# 固定盘查询（DL>=0x80）：CF=1 = 无固定盘。介质是 FAT12 软盘卷（无
+# MBR），若谎报固定盘存在，内核 InitDisk 会枚举 0x80 并把 FAT 引导扇区
+# 当 MBR 解析出幽灵分区（start LBA 0x63A0BE57 ≈ 17 亿），所有后续读都
+# cylinder > 1023，shell 也去不存在的 C: 找 COMMAND.COM。
+emit(0x80, 0xFE, 0x80)                  # cmp dl, 0x80
+emit(0x83, 0x00); jae_08err = len(code) - 1   # jae：仅 DL>=0x80（固定盘）报错
+emit(0xB9), code.extend(le16(0x4F0F))   # CX: cyl=79, spt=15
+emit(0xBA), code.extend(le16(0x0101))   # DX: DH=1（2 头），DL=1（1 驱动器）
+emit(0xB4, 0x00)                        # AH=0
+emit(0xB3, 0x02)                        # BL=2（1.2MB 5.25" 类型码）——内核
+                                        # init_getdriveparm 用 BL-1 查
+                                        # floppy_bpbs[type&7] 静态 BPB 表，
+                                        # 该表仅 5 项，垃圾 BL 会越界取到
+                                        # 内存垃圾当 BPB（cylinder > 1023）
+emit(0xBF), code.extend(le16(0x8700))   # DI → 软盘 DPT (F000:8700)
+emit(0xB8), code.extend(le16(0xF000))
+emit(0x8E, 0xC0)                        # ES = F000
+emit(0x83, 0x66, 0x06, 0xFE)            # 清 CF
+emit(0x5D)
+emit(0xCF)
+L08err = len(code)
+patch_rel8(jae_08err, L08err)
+emit(0xB4, 0x01)                        # AH=1（无效命令）
+emit(0x83, 0x4E, 0x06, 0x01)            # 置 CF
 emit(0x5D)
 emit(0xCF)
 
@@ -123,6 +137,29 @@ emit(0x06)
 emit(0xB0, 0x52)
 emit(0xBA), code.extend(le16(0x03F8))
 emit(0xEE)
+# 观测：输出 CHS 参数（CL/CH/DH/DL）供 TB [UART] 归因。纯 AL 读写
+# （AL 稍后从 [bp-2] 重载，DX 由 read_one 重设），无栈操作——绝不能
+# 再引入未配对的 push（曾导致 IRET 帧移位野跳，见 memory 2026-12-21）。
+emit(0x8A, 0x46, 0xFA)                # al = CL (sector)
+emit(0xEE)
+emit(0x8A, 0x46, 0xFB)                # al = CH (cyl low)
+emit(0xEE)
+emit(0x8A, 0x46, 0xF9)                # al = DH (head)
+emit(0xEE)
+emit(0x8A, 0x46, 0xF8)                # al = DL (drive)
+emit(0xEE)
+# 观测：调用者返回地址（IRET 帧 [bp+2]=IP、[bp+4]=CS）。push/pop 配对，
+# BP 相对读取不影响栈平衡（前次事故源于另一个未配对的 push，已删）。
+emit(0x50)                            # push ax
+emit(0x8B, 0x46, 0x02)                # ax = caller IP
+emit(0xEE)                            # out IP low
+emit(0x8A, 0xC4)                      # al = ah (IP high)
+emit(0xEE)
+emit(0x8B, 0x46, 0x04)                # ax = caller CS
+emit(0xEE)                            # out CS low
+emit(0x8A, 0xC4)                      # al = ah (CS high)
+emit(0xEE)
+emit(0x58)                            # pop ax
 # count = AL
 emit(0x8B, 0x46, 0xFE)
 emit(0x25), code.extend(le16(0x00FF))
@@ -332,14 +369,12 @@ emit(0xB8), code.extend(le16(0x0060))
 emit(0x8E, 0xD0)                      # ss = 0060
 emit(0xBC), code.extend(le16(0xFFFE)) # sp
 emit(0x31, 0xC0)
-emit(0x8E, 0xC0)                      # es = 0000 for the IVT replant
-# Re-plant INT10 teletype (kernel banner) before entering the kernel.
-# INT10 stub lives at PA 0xF8500 — past the 673-byte INT13 blob (ends
-# 0xF84A1); the old 0xF8480 overlapped this blob's 'K'-path pops.
-emit(0x26, 0xC7, 0x06), code.extend(le16(0x0040)), code.extend(le16(0x8500))
-emit(0x26, 0xC7, 0x06), code.extend(le16(0x0042)), code.extend(le16(0xF000))
+emit(0x8E, 0xC0)                      # es = 0000
+# 不再重种 IVT[0x10]：SeaBIOS ivt_init 已把 INT10 指到完整 VGA+串口镜像
+# 处理器（F000:F065），重种 teletype 桩反而劫持内核控制台——内核的
+# AH=03/0F 查询拿不到光标/模式返回值，banner 输出被静默吞掉，init 走偏。
 # FD kernel entry contract (mirrors the proven B9 'ok' path): DS=0065,
-# ES=0788 — clobbers the es=0000 above, so it must come after the replant.
+# ES=0788 — clobbers the es=0000 above.
 emit(0xB8), code.extend(le16(0x0065))
 emit(0x8E, 0xD8)                      # ds = 0065
 emit(0xB8), code.extend(le16(0x0788))

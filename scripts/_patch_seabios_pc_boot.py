@@ -16,7 +16,10 @@ startBoot(void)
         0x8e, 0xc0,             /* mov es, ax */
         0x8e, 0xd0,             /* mov ss, ax */
         0xbc, 0x00, 0x7c,       /* mov sp, 0x7c00 */
-        0xb2, 0x80,             /* mov dl, 0x80 */
+        0xb2, 0x00,             /* mov dl, 0x00 —— 按软盘移交！介质是 FAT12
+                                   软盘卷（无 MBR/分区表），DL=0x80 会让内核
+                                   InitDisk 走硬盘路径解析不存在的分区表，
+                                   几何参数变成垃圾（cylinder > 1023 循环） */
         0xfc,                   /* cld */
         /* IVT[0x13] -> INT13 ATA stub at F000:8400（ata_scan 被补丁跳过，
            引导扇区的内核加载依赖该桩服务 AH=02/AH=42；桩落在
@@ -24,6 +27,11 @@ startBoot(void)
            本 bootstrap 数组，见 _embed_int13_stub_rom.py 的布局说明） */
         0xc7, 0x06, 0x4c, 0x00, 0x00, 0x84, /* mov word [0x004c], 0x8400 */
         0xc7, 0x06, 0x4e, 0x00, 0x00, 0xf0, /* mov word [0x004e], 0xf000 */
+        /* IVT[0x1E] -> 软盘参数表 at F000:8700。内核 InitDisk 从 0x1E 读
+           DPT 建立软盘几何；SeaBIOS 补丁版 ivt_init 不设置 0x1E，缺省
+           iret 桩的机器码会被当成 DPT，几何全是垃圾。 */
+        0xc7, 0x06, 0x78, 0x00, 0x00, 0x87, /* mov word [0x0078], 0x8700 */
+        0xc7, 0x06, 0x7a, 0x00, 0x00, 0xf0, /* mov word [0x007a], 0xf000 */
         0xea, 0x00, 0x7c, 0, 0, /* ljmp 0:0x7c00 */
     };
     static volatile u16 idt[] = {0x03ff, 0, 0};
