@@ -101,12 +101,16 @@ fi
 verilator --version
 # shellcheck disable=SC2086
 # Compile the testbench into a standalone simulation binary.
+# BLKSEQ is a false positive for TB clock generators and procedural stimulus.
 verilator \
   --binary \
   --assert \
+  --timescale 1ns/1ps \
   -Wall \
   -Wno-fatal \
   -Wno-DECLFILENAME \
+  -Wno-PINCONNECTEMPTY \
+  -Wno-BLKSEQ \
   -Wno-UNUSEDSIGNAL \
   -Wno-UNUSEDPARAM \
   -Wno-SYNCASYNCNET \

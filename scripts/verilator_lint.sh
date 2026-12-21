@@ -54,6 +54,7 @@ echo "Info: temporary lint objdir = $LINT_OBJDIR"
 # -Wno-fatal: whole-tree -Wall emits many warnings that would exit nonzero at the warning cap;
 verilator \
   --lint-only \
+  --timescale 1ns/1ps \
   -Wall \
   -Wno-PINCONNECTEMPTY \
   -Wno-DECLFILENAME \
