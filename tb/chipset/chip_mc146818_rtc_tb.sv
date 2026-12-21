@@ -20,10 +20,21 @@
 //  Module Overview:
 //  Self-checking testbench for chip_mc146818_rtc that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify MC146818 RTC time/date registers and BCD encoding
+//    - Verify NMI masking, SET freeze, periodic interrupt, and flag clearing
+//  Test Flow:
+//    1. Access index/data registers via set_index/io_write/io_read
+//    2. Check NMI mask set/clear, BCD seconds/year/century, and one-second advance in sequence
+//    3. Verify SET freeze, UIE expiry generating IRQ, RegC flag set, and flag clearing
+//  Key Checkpoints:
+//    - Time registers advance correctly per BCD rules
+//    - NMI masking and interrupt flag behavior meet the specification
 // ============================================================================
 
 // ============================================================================
-// chip_mc146818_rtc 仿真：小 CLK_HZ 加速秒进位、SET、BCD 年、读 Reg C 清中断
+// chip_mc146818_rtc simulation: small CLK_HZ to accelerate second rollover, SET, BCD year, reading Reg C clears IRQ
 // ============================================================================
 `timescale 1ns/1ps
 
@@ -123,16 +134,16 @@ module chip_mc146818_rtc_tb;
         rst_n = 1;
         @(posedge clk);
 
-        // 复位默认 NMI 允许（0x70 bit7 = 0）
+        // reset default: NMI enabled (0x70 bit7 = 0)
         if (nmi_mask !== 1'b0)
             $fatal(1, "FAIL reset nmi_mask got %b", nmi_mask);
 
-        // 写 0x70 bit7=1 → NMI 屏蔽
+        // write 0x70 bit7=1 -> NMI masked
         io_write(16'h0070, 8'h80);
         if (nmi_mask !== 1'b1)
             $fatal(1, "FAIL nmi_mask set got %b", nmi_mask);
 
-        // 恢复 NMI 允许
+        // restore NMI enable
         io_write(16'h0070, 8'h00);
         if (nmi_mask !== 1'b0)
             $fatal(1, "FAIL nmi_mask clear got %b", nmi_mask);

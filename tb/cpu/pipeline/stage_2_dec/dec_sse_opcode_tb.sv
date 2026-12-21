@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_sse_opcode, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of SSE opcode decode: MOV family and arithmetic instructions
+//    - Verify decode of ADD/SUB/MUL packed and scalar instructions
+//  Test Flow:
+//    1. Apply SSE instruction byte vectors one at a time
+//    2. Compare hit flags for MOVAPS/MOVSS/ADDPS/ADDSS and others
+//    3. Summarize decode results for all vectors
+//  Key Checkpoints:
+//    - Each vector hits the expected SSE opcode
+//    - The o_opcode_sse_any summary signal is correct
 // ============================================================================
 
 `timescale 1ns/1ns

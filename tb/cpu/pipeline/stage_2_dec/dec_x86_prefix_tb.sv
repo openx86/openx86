@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_prefix, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify prefix sequence handling: single, double, and repeated prefixes of the same group
+//    - Verify prefix-group coverage and duplicate suppression
+//  Test Flow:
+//    1. Apply single-prefix and multi-prefix byte sequences
+//    2. Check prefix consumption and retention behavior
+//    3. Verify handling of duplicate prefixes from the same group
+//  Key Checkpoints:
+//    - Multi-prefix combinations are recognized correctly
+//    - Duplicate prefixes do not cause misdecoding
 // ============================================================================
 
 `timescale 1ns/1ns

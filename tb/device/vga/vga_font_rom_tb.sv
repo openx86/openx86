@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for vga_font_rom that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify readback of character bitmaps from the VGA font ROM
+//    - Verify multi-character, per-row, and boundary-address reads
+//  Test Flow:
+//    1. Read all rows of characters A/0/@
+//    2. Read row 0 of different characters
+//    3. Check character-code and row-index boundaries
+//  Key Checkpoints:
+//    - Bitmap data for each character is correct
+//    - Boundary-address reads produce no errors
 // ============================================================================
 
 ﻿
@@ -42,7 +53,7 @@ module vga_font_rom_tb;
         .rst_n     (rst_n)
     );
 
-    // 时钟生成（25.175MHz，VGA标准像素时钟）
+    // clock generation (25.175 MHz, standard VGA pixel clock)
     always #19.86 clk = ~clk;
 
     initial begin
@@ -52,7 +63,7 @@ module vga_font_rom_tb;
         char_code = '0;
         row_index = '0;
 
-        // 复位
+        // reset
         #40;
         rst_n = 1'b1;
         #40;
@@ -87,35 +98,35 @@ module vga_font_rom_tb;
             $display("  char '@' row %2d: data=0x%02h", i, font_data);
         end
 
-        // Test 4: 读取不同字符的同一行
+        // Test 4: read the same row of different characters
         $display("\nTest 4: read row 0 for different characters");
         row_index = 4'h0;
         for (int i = 0; i < 10; i++) begin
-            char_code = 8'h30 + i;  // '0' 到 '9'
+            char_code = 8'h30 + i;  // '0' to '9'
             #40;
             $display("  char '%c' (0x%02h) row 0: data=0x%02h", 8'h30 + i, char_code, font_data);
         end
 
-        // Test 5: Boundary test - 字符码0和255
+        // Test 5: boundary test - character codes 0 and 255
         $display("\nTest 5: Boundary test");
-        char_code = 8'h00;  // 字符码0
+        char_code = 8'h00;  // character code 0
         row_index = 4'h0;
         #40;
         $display("  char code 0x00 row 0: data=0x%02h", font_data);
 
-        char_code = 8'hFF;  // 字符码255
+        char_code = 8'hFF;  // character code 255
         row_index = 4'h0;
         #40;
         $display("  char code 0xFF row 0: data=0x%02h", font_data);
 
-        // Test 6: 行索引Boundary test
+        // Test 6: row-index boundary test
         $display("\nTest 6: row index boundary");
         char_code = 8'h41;  // 'A'
         row_index = 4'h0;
         #40;
         $display("  char 'A' row 0: data=0x%02h", font_data);
 
-        row_index = 4'hF;  // 第15行
+        row_index = 4'hF;  // row 15
         #40;
         $display("  char 'A' row 15: data=0x%02h", font_data);
 
@@ -135,7 +146,7 @@ module vga_font_rom_tb;
         // Test 8: Fast char/row switching
         $display("\nTest 8: Fast char/row switching");
         for (int c = 0; c < 5; c++) begin
-            char_code = 8'h41 + c;  // 'A' 到 'E'
+            char_code = 8'h41 + c;  // 'A' to 'E'
             for (int r = 0; r < 3; r++) begin
                 row_index = r[ 3: 0];
                 #40;

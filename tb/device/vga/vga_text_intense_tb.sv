@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for vga_text_intense that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify high-intensity foreground color output in VGA text mode
+//    - Verify background color, reset, and blanking-region behavior
+//  Test Flow:
+//    1. Check character positions and high-intensity foreground color
+//    2. Sweep all high-intensity foreground colors and compare RGB
+//    3. Verify background color, RGB=0 during reset, and blanking output
+//  Key Checkpoints:
+//    - High-intensity foreground colors are correct
+//    - RGB behavior during reset and blanking meets expectations
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -43,19 +54,19 @@ module vga_text_intense_tb;
     assign v_count = v_cnt[$clog2(525)-1:0];
     logic                    video_active;
 
-    // 模拟文本VRAM（80x25 = 2000字符 = 4000字节）
+    // emulated text VRAM (80x25 = 2000 characters = 4000 bytes)
     logic [ 7: 0] text_vram [ 0: 3999];
 
     initial begin
-        // 初始化文本VRAM
-        // 第一行：字符'A' (0x41) 带不同属性
+        // initialize text VRAM
+        // first row: character 'A' (0x41) with various attributes
         for (int i = 0; i < 80; i++) begin
-            text_vram[i * 2]     = 8'h41 + (i % 26);  // 字符码：'A' 到 'Z'
-            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // 属性：不同前景色
+            text_vram[i * 2]     = 8'h41 + (i % 26);  // character code: 'A' to 'Z'
+            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // attribute: various foreground colors
         end
     end
 
-    // VRAM读取模拟
+    // VRAM read emulation
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             if (vram_rd_addr < 4000) begin
@@ -71,7 +82,7 @@ module vga_text_intense_tb;
         end
     end
 
-    // 模拟字体ROM
+    // emulated font ROM
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             font_data <= font_char_code;
@@ -80,7 +91,7 @@ module vga_text_intense_tb;
         end
     end
 
-    // 模拟时序生成器
+    // emulated timing generator
     logic [ 9: 0] h_cnt;
     logic [ 9: 0] v_cnt;
 
@@ -122,14 +133,14 @@ module vga_text_intense_tb;
         .rst_n          (rst_n)
     );
 
-    // 时钟生成（25.175MHz，VGA标准像素时钟）
+    // clock generation (25.175 MHz, standard VGA pixel clock)
     always #19.86 clk = ~clk;
 
     initial begin
         clk   = 0;
         rst_n = 1'b0;
 
-        // 复位
+        // reset
         #100;
         rst_n = 1'b1;
         #100;
@@ -162,7 +173,7 @@ module vga_text_intense_tb;
             $display("  High-intensity FG %0d: RGB=(%1d,%1d,%1d)", i, vga_r, vga_g, vga_b);
         end
 
-        // Test 4: Background color（应该与标准模式相同）
+        // Test 4: background color (should be the same as standard mode)
         $display("\nTest 4: Background color");
         h_cnt = 0;
         v_cnt = 0;

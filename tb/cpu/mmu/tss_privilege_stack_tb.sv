@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: tss_privilege_stack ESP/SS field fetch smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify extraction of ESP/SS fields from the TSS
+//    - Verify loading of stack pointer/segment selector required for privilege switches
+//  Test Flow:
+//    1. Preload TSS data and trigger field reads
+//    2. Observe ESP/SS outputs
+//    3. Compare against expected field values
+//  Key Checkpoints:
+//    - ESP/SS fields are extracted correctly
+//    - No field extraction errors
 // ============================================================================
 
 `timescale 1ns/1ns

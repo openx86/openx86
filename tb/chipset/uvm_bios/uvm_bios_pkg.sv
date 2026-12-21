@@ -16,6 +16,16 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: UVM package for chip_pc_bios_eeprom.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Centralize the packages and files required by the chip_pc_bios_eeprom UVM platform
+//    - Import uvm_pkg and include components in dependency order
+//  Test Flow:
+//    1. import uvm_pkg and the relevant common/device packages
+//    2. Include source files in interface, transaction, component, then test order
+//  Key Checkpoints:
+//    - Package types are visible to the top level
+//    - Include order satisfies compilation dependencies
 // ============================================================================
 
 package uvm_bios_pkg;

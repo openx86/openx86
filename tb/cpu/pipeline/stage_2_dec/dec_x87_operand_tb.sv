@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x87_operand, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify decode of x87 operand types (memory/register stack, STi, real32/64, int16/64)
+//    - Verify each operand-format flag
+//  Test Flow:
+//    1. Apply vectors with different operand encodings
+//    2. Compare o_op_x87_is_memory/is_reg_stack/sti and other flags
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Operand-type flags match the encoding
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

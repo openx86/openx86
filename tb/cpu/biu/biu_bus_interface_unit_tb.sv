@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for biu_bus_interface_unit that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify the basic address/data datapath of the bus interface unit
+//    - Verify BIU top-level handshake behavior under directed stimulus
+//  Test Flow:
+//    1. Apply directed bus stimulus and drive clock/reset
+//    2. Observe request and acknowledge signals
+//    3. Compare against expected behavior and report results
+//  Key Checkpoints:
+//    - Bus transactions complete correctly
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

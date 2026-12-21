@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_operand_field, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify operand-field valid bits and field decode
+//    - Cover GPR register index, S bit, ModRM presence, 8-bit immediate, and opcode bytes 1/2
+//  Test Flow:
+//    1. Apply vectors representing different field combinations
+//    2. Compare o_gpr_reg_index_valid/o_s_valid/o_modrm_present and other outputs
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected field flags
+//    - Opcode byte fields are extracted correctly
 // ============================================================================
 
 `timescale 1ns/1ns

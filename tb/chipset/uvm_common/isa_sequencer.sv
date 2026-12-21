@@ -19,6 +19,16 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: ISA bus sequencer.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Provide transaction arbitration and scheduling for ISA bus verification
+//    - Deliver test-generated transactions to the driver in order
+//  Test Flow:
+//    1. Extend uvm_sequencer and register with the factory
+//    2. Instantiated by the agent and connected to the driver seq_item_port
+//  Key Checkpoints:
+//    - Sequences start and issue transactions normally
+//    - Transaction order and priority meet expectations
 // ============================================================================
 
 class isa_sequencer extends uvm_sequencer #(isa_transaction);

@@ -20,10 +20,21 @@
 //  Module Overview:
 //  Self-checking testbench for chip_8259_pic that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify initialization and interrupt request response of the 8259 PIC
+//    - Verify interrupt output and masking/priority behavior
+//  Test Flow:
+//    1. Write initialization and operation command words via the wr task
+//    2. Assert interrupt requests and observe the interrupt output
+//    3. Check the pic intr signal against expectations
+//  Key Checkpoints:
+//    - Interrupt requests are acknowledged correctly
+//    - The interrupt output signal is asserted
 // ============================================================================
 
 // ============================================================================
-// chip_8259_pic testbench — 单主片初始化 + IMR + 中断线（ISA 并行口）
+// chip_8259_pic testbench -- single master initialization + IMR + interrupt lines (ISA parallel port)
 // ============================================================================
 module chip_8259_pic_tb;
 

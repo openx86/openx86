@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_operand_disp_imm, exercising its
 //  opcode and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify extraction of displacement and immediate fields in x86 operand decode
+//    - Verify disp/imm values for different operand widths
+//  Test Flow:
+//    1. Apply instruction bytes carrying displacement/immediate values
+//    2. Observe displacement and immediate decode outputs
+//    3. Compare extracted values and summarize results
+//  Key Checkpoints:
+//    - Displacement and immediate fields are extracted correctly
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

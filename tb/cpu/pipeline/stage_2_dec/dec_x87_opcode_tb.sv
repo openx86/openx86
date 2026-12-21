@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x87_opcode, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of x87 opcode decode (FLD/FST/FSTP/FILD/FIST and arithmetic)
+//    - Verify hit flags for the FADD/FMUL/FCOM/FSUB/FDIV families
+//  Test Flow:
+//    1. Apply x87 instruction vectors one at a time
+//    2. Compare hit flags for opcodes from FLD through FDIVR
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected x87 opcode
+//    - No omissions or false positives
 // ============================================================================
 
 `timescale 1ns/1ns

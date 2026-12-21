@@ -20,11 +20,22 @@
 //  Module Overview:
 //  Self-checking testbench for chip_i440fx_pci_stub that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify read/write behavior of i440fx PCI stub configuration space registers
+//    - Verify vendor/device ID and command/status configuration fields
+//  Test Flow:
+//    1. Read and write configuration space items via wr_cfg/rd_cfg
+//    2. Compare readback values using check/check_eq
+//    3. Count failures and report a conclusion
+//  Key Checkpoints:
+//    - Configuration register readback values match expectations
+//    - Failure count is zero
 // ============================================================================
 
 // ============================================================================
-// chip_i440fx_pci_stub testbench：CF8 地址寄存器、CFC 数据窗口（VID/DID、
-// 类别码、Subsys ID、PAM0-6 回读）、host bridge 设备过滤与未映射行为
+// chip_i440fx_pci_stub testbench: CF8 address register, CFC data window (VID/DID,
+// class code, Subsys ID, PAM0-6 readback), host-bridge device filtering, and unmapped behavior
 // ============================================================================
 `timescale 1ns/1ps
 module chip_i440fx_pci_stub_tb;
@@ -126,11 +137,11 @@ module chip_i440fx_pci_stub_tb;
         rst_n = 1;
         repeat (2) @(posedge clk);
 
-        // 复位默认 cfg_addr = 0：CFC 读 host_sel=0 → 0xFFFFFFFF
+        // reset default cfg_addr = 0: CFC read with host_sel=0 -> 0xFFFFFFFF
         rd_cfg(1, v);
         check_eq(v, 32'hFFFF_FFFF, "reset: CFC read with addr[31]=0 returns 0xFFFFFFFF");
 
-        // CF8 地址寄存器写读回
+        // CF8 address register write/readback
         wr_cfg(0, 32'h8000_0000);
         rd_cfg(0, v);
         check_eq(v, 32'h8000_0000, "CF8 address register readback");
@@ -139,7 +150,7 @@ module chip_i440fx_pci_stub_tb;
         rd_cfg(1, v);
         check_eq(v, 32'h1237_8086, "VID/DID = 8086:1237 (i440FX)");
 
-        // 类别码（host bridge 0600h）
+        // class code (host bridge 0600h)
         wr_cfg(0, 32'h8000_0008);
         rd_cfg(1, v);
         check_eq(v, 32'h0600_0000, "class code 060000 host bridge");
@@ -154,17 +165,17 @@ module chip_i440fx_pci_stub_tb;
         rd_cfg(1, v);
         check_eq(v, 32'h1100_1AF4, "subsystem VID/DID = 1AF4:1100");
 
-        // PAM0-2 复位默认（PAM0=0x10, PAM1/2=0x11）
+        // PAM0-2 reset defaults (PAM0=0x10, PAM1/2=0x11)
         wr_cfg(0, 32'h8000_0058);
         rd_cfg(1, v);
         check_eq(v, 32'h1111_1000, "PAM0-2 reset defaults");
 
-        // PAM3-6 复位默认（全 0x11）
+        // PAM3-6 reset defaults (all 0x11)
         wr_cfg(0, 32'h8000_005C);
         rd_cfg(1, v);
         check_eq(v, 32'h1111_1111, "PAM3-6 reset defaults");
 
-        // PAM 写回读（0x58: byte1=PAM0, byte2=PAM1, byte3=PAM2）
+        // PAM write/readback (0x58: byte1=PAM0, byte2=PAM1, byte3=PAM2)
         wr_cfg(0, 32'h8000_0058);
         wr_cfg(1, 32'h3322_1100);
         rd_cfg(1, v);
@@ -176,12 +187,12 @@ module chip_i440fx_pci_stub_tb;
         rd_cfg(1, v);
         check_eq(v, 32'h0403_0201, "PAM3-6 write/readback");
 
-        // 未映射偏移读 0x0000_0000（QEMU i440FX 行为）
+        // Unmapped offset read returns 0x0000_0000 (QEMU i440FX behavior)
         wr_cfg(0, 32'h8000_0010);
         rd_cfg(1, v);
         check_eq(v, 32'h0000_0000, "unmapped offset reads 0x00000000");
 
-        // 非 host bridge 设备（dev1）不响应
+        // non-host-bridge device (dev1) does not respond
         wr_cfg(0, 32'h8000_0800);
         rd_cfg(1, v);
         check_eq(v, 32'hFFFF_FFFF, "dev1 config space returns 0xFFFFFFFF");

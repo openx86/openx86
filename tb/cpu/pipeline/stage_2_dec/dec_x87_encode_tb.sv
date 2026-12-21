@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x87_encode, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify x87 instruction encoding: FADD arithmetic encoding and FST store encoding
+//    - Verify x87 sub-opcode and any summary signals
+//  Test Flow:
+//    1. Apply FADD instruction bytes and check the sub-opcode
+//    2. Apply FST store instruction bytes and check the encoding
+//    3. Summarize decode results
+//  Key Checkpoints:
+//    - FADD/FST encoding and sub-opcodes are correct
+//    - The o_x87_any summary signal is correct
 // ============================================================================
 
 `timescale 1ns/1ns

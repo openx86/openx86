@@ -22,6 +22,17 @@
 //  (AND, OR, XOR, NOR, NOT, ADD, ADC, SUB, SBB, INC, DEC, NEG, CMP, TEST,
 //  MUL, IMUL, DIV, IDIV and the shift/rotate units), validating datapath
 //  results and status flags against x86 reference behavior.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify combinational ALU units: bitwise logic, add/sub, increment/decrement, negate, compare, test
+//    - Verify multiply/divide and shift/rotate units with results and x86 reference flags
+//  Test Flow:
+//    1. Apply 32-bit operand vectors via check32 and compare results
+//    2. Verify single-bit flag outputs via check1
+//    3. Check add/sub carry/borrow, multiply/divide, and shift flags item by item
+//  Key Checkpoints:
+//    - All arithmetic results match x86 reference behavior
+//    - Status flags are correct and the error count is zero
 // ============================================================================
 
 `timescale 1ns/1ns

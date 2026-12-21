@@ -20,10 +20,21 @@
 //  Module Overview:
 //  Self-checking testbench for chip_ns16550_com that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify NS16550 UART line/Modem control and status registers
+//    - Verify loopback mode, baud-rate divisor, and receive data injection
+//  Test Flow:
+//    1. Write and read back control/status registers via wr/rd
+//    2. Compare masked fields using check_eq/check_mask_eq
+//    3. Inject receive data with inject_rx and verify MSR delta bits
+//  Key Checkpoints:
+//    - Register readback and masked comparisons are correct
+//    - Loopback and receive datapath behavior meet expectations
 // ============================================================================
 
 // ============================================================================
-// chip_ns16550_com testbench — 写 THR + 回环读 RBR，读 LSR（ISA 并行口）
+// chip_ns16550_com testbench -- write THR + loopback read RBR, read LSR (ISA parallel port)
 // ============================================================================
 `timescale 1ns/1ps
 

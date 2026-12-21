@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: exu_x87_core reg-stack FADD/FXCH smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify x87 core register-stack FADD and FXCH operations
+//    - Verify st0/st1 contents and top-of-stack behavior
+//  Test Flow:
+//    1. Reset the register stack, apply FADD, and check st0
+//    2. Apply FXCH and check st0/st1 swap
+//    3. Compare packed data
+//  Key Checkpoints:
+//    - FADD result matches expectations
+//    - FXCH correctly swaps the top two stack entries
 // ============================================================================
 
 `timescale 1ns/1ns

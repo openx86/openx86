@@ -19,6 +19,18 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Windows 9x guest boot and VGA desktop verification.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify Windows 9x guest boot from SeaBIOS, paging enablement, and entry to the graphical desktop
+//    - Verify VGA framebuffer output and frame hash (currently paused, retained in tree)
+//  Test Flow:
+//    1. Load ROM/disk images via tb_load_bin_to_bios/tb_load_bin_to_disk and validate sizes
+//    2. Release reset and trace the CP1 banner, CP2 boot-sector fetch, and CP3 paging enable
+//    3. Run to the desktop stage, capture a VGA frame via tb_save_frame, and compute the hash
+//    4. Reach all checkpoints within MAX_CYCLES
+//  Key Checkpoints:
+//    - CP1/CP2/CP3 are reached in order
+//    - The reset ROM halts within the cycle limit and the frame is saved correctly
 // ============================================================================
 
 module win95_boot_tb #(

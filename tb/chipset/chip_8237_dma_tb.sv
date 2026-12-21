@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for chip_8237_dma that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify programming and readback of 8237 DMA controller channel registers
+//    - Verify address/count loading and DMA request/acknowledge behavior
+//  Test Flow:
+//    1. Write and read back each channel register via io_write/io_read
+//    2. Compare readback values against expectations item by item
+//    3. Summarize results with expect_eq and report PASS/FAIL
+//  Key Checkpoints:
+//    - Channel register readback values are correct
+//    - No failing items
 // ============================================================================
 
 // ============================================================================

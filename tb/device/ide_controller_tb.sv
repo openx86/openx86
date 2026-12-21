@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for ide_controller that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify IDE controller sector reads and LBA addressing
+//    - Verify out-of-range, zero-count, and recovery after a rejected command
+//  Test Flow:
+//    1. Configure LBA and sector count and issue read commands via wr/rd
+//    2. Check the first word and that the high LBA nibble is not aliased
+//    3. Verify out-of-range errors, zero count treated as 256 sectors, and recovery after rejection
+//  Key Checkpoints:
+//    - Sector data is correct and LBA addressing has no aliasing
+//    - Abnormal commands report errors and recover correctly
 // ============================================================================
 
 // ============================================================================

@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for true_dual_port_ram that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify independent read/write on both ports of a true dual-port RAM
+//    - Verify cross-port visibility for port A write/port B read and vice versa
+//  Test Flow:
+//    1. Write from port A and read back from both port A and port B
+//    2. Write from port B and read back from both port A and port B
+//    3. Compare read data from both ports item by item
+//  Key Checkpoints:
+//    - Data written from either port is visible on both ports
+//    - Reads and writes are conflict-free and data is consistent
 // ============================================================================
 
 ﻿
@@ -91,7 +102,7 @@ module true_dual_port_ram_tb;
         addrb  = '0;
         wdatab = '0;
 
-        // 复位
+        // reset
         #20;
         rst_n = 1'b1;
         #10;
@@ -155,7 +166,7 @@ module true_dual_port_ram_tb;
         $display("  Port B write: addr=0x%03h, data=0x%02h", addrb, wdatab);
         if (rdataa != 8'hCC) $error("  error: port A read mismatch!");
 
-        // Test 4: concurrent read/write same addr（写优先，但这里我们测试读取旧值）
+        // Test 4: concurrent read/write same addr (write wins, but here we test reading the old value)
         $display("\nTest 4: concurrent read/write same addr");
         wea    = 1;
         addra  = 10'h060;
@@ -175,12 +186,12 @@ module true_dual_port_ram_tb;
         // Test 5: boundary address test
         $display("\nTest 5: boundary address test");
         wea    = 1;
-        addra  = 10'h000;  // 最小地址
+        addra  = 10'h000;  // minimum address
         wdataa = 8'h11;
         #10;
         $display("  Port A write: addr=0x%03h (min addr), data=0x%02h", addra, wdataa);
 
-        addra  = DEPTH - 1;  // 最大地址
+        addra  = DEPTH - 1;  // maximum address
         wdataa = 8'hFF;
         #10;
         $display("  Port A write: addr=0x%03h (max addr), data=0x%02h", addra, wdataa);

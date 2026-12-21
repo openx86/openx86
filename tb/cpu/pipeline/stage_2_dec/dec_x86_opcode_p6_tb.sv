@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode_p6, exercising its core and
 //  extended opcode decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of P6-level x86 core and extended opcode decode
+//    - Verify hit flags for CMOVcc/CMPXCHG8B/SYSENTER/SYSEXIT/FXSAVE/MOVBE/UD0/UD1 and others
+//  Test Flow:
+//    1. Apply P6 core and extended instruction vectors one at a time
+//    2. Compare hit flags for each instruction
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected opcode
+//    - Decode under extended prefixes is correct
 // ============================================================================
 
 `timescale 1ns/1ns

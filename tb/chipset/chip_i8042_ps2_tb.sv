@@ -20,11 +20,22 @@
 //  Module Overview:
 //  Self-checking testbench for chip_i8042_ps2 that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify access to the i8042 keyboard/mouse controller data and status registers
+//    - Verify PS/2 FIFO read/write and status bits
+//  Test Flow:
+//    1. Access the data/status registers through I/O reads and writes
+//    2. Check the data value read from the FIFO
+//    3. Verify key status register bits
+//  Key Checkpoints:
+//    - FIFO readback equals the expected value 5A
+//    - Status bits match expectations
 // ============================================================================
 
 ﻿
 // ============================================================================
-// TB: chip_i8042_ps2（ISA 并行口）
+// TB: chip_i8042_ps2 (ISA parallel port)
 // ============================================================================
 
 module chip_i8042_ps2_tb;

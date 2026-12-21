@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: paging_unit PTE/PDE attribute and page fault smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify PDE/PTE attribute decoding and legal translation in the paging unit
+//    - Verify page faults, CR2 latching, and write-protection exceptions
+//  Test Flow:
+//    1. Apply page tables and linear addresses via do_translate
+//    2. Check physical addresses for legal translations
+//    3. Verify not-present, CR2, and write-protection faults
+//  Key Checkpoints:
+//    - Legal translation returns the correct physical address with no fault
+//    - Fault flags and CR2 are correct on page/write-protection faults
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Smoke test for chip_pc_bios_eeprom.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Run a smoke test on chip_pc_bios_eeprom to verify the basic read/write datapath
+//    - Covers both the sys and ext read windows and address wrap-around at the ROM tail
+//  Test Flow:
+//    1. run_phase raises an objection, calls env.reset, and waits for reset release
+//    2. Issue a representative set of read/write transactions through the virtual interface
+//    3. Compare readback data against scoreboard expectations and report each item
+//  Key Checkpoints:
+//    - All representative read/write transactions return correct data
+//    - The test drops its objection and terminates normally
 // ============================================================================
 
 class bios_smoke_test extends bios_test_base;

@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_mmx_opcode, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of MMX opcode decode: MOVQ/MOVD, packed add/sub, saturating arithmetic
+//    - Verify decode of MMX compare, logical, shift, pack/unpack, and EMMS instructions
+//  Test Flow:
+//    1. Apply MMX instruction byte vectors one at a time and observe hit flags
+//    2. Compare vectors for MOVQ/PADDB/PADDW/PADDSB and others
+//    3. Summarize decode results for all vectors
+//  Key Checkpoints:
+//    - Each vector hits the expected MMX opcode
+//    - The o_opcode_mmx_any summary signal is correct
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -19,6 +19,18 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Boot FreeDOS through ATA and verify interactive PS/2 commands.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify the complete boot chain on the SoC from SeaBIOS through ATA to a FreeDOS interactive prompt
+//    - Verify PS/2 keyboard input of the DIR command and UART/debug output
+//  Test Flow:
+//    1. Load the SeaBIOS ROM and FreeDOS disk image via load_boot_artifacts and check capacities
+//    2. Release reset, run the CPU, and trace fetches, IDE data, UART, and boot-sector checkpoints
+//    3. Capture the CP1 SeaBIOS banner, then type the DIR command via send_ps2_byte
+//    4. Monitor debug console output and verify boot-stage flags
+//  Key Checkpoints:
+//    - The CP1 banner and DIR keystrokes are observed
+//    - Images load completely and the boot chain has no fatal errors
 // ============================================================================
 
 module dos_boot_tb;
@@ -199,7 +211,7 @@ module dos_boot_tb;
 
 
 
-    // SeaBIOS/QEMU debugcon（端口 0x402）输出：BIOS panic/调试消息走这里
+    // SeaBIOS/QEMU debugcon (port 0x402) output: BIOS panic/debug messages go here
     always @(posedge clk) begin
         if (rst_n && dbgcon_write) begin
             if ((dbgcon_data >= 8'h20) && (dbgcon_data <= 8'h7E))
@@ -221,10 +233,10 @@ module dos_boot_tb;
             boot_sector_executed <= 1'b1;
     end
 
-    // 引导窗口诊断（+BOOT_TRACE=1 启用）：UART 字节 CS:IP 归因 + thunk/引导扇区/
-    // INT13 桩取指 + IVT[0x13] 变化 + EIU 交付目标。CI 默认关闭保持日志干净。
-    // IDE 数据端口读捕获（+BOOT_TRACE=1 启用）：每 256 词（1 扇区）打
-    // (LBA, 词累加和, 执行者 CS:IP)，与镜像离线比对验证磁盘数据路径。
+    // Boot-window diagnostics (enabled with +BOOT_TRACE=1): UART byte CS:IP attribution + thunk/boot sector/
+    // INT13 stub fetches + IVT[0x13] changes + EIU delivery targets. Disabled by default in CI to keep logs clean.
+    // IDE data-port read capture (enabled with +BOOT_TRACE=1): print every 256 words (1 sector)
+    // (LBA, word checksum, executor CS:IP), compared offline against the image to verify the disk data path.
     int unsigned ide_capture_cnt;
     logic [31: 0] ide_capture_sum;
     always @(posedge clk) begin
@@ -250,13 +262,13 @@ module dos_boot_tb;
     int unsigned  boot_trace_count;
     always @(posedge clk) begin
         if (rst_n && boot_trace_on) begin
-            // 每个串口字节记录写入时的 CS:IP（归因 "."Error!" 等输出来源）
+            // Record the CS:IP at which each UART byte was written (to attribute outputs such as "."Error!")
             if (uart_write)
                 $display("[UART %0d] byte %02h '%s' at %04h:%08h",
                          cycle_count, uart_data,
                          (uart_data >= 8'h20 && uart_data < 8'h7F) ? string'(uart_data) : " ",
                          cs_selector, fetch_eip);
-            // 低地址实模式取指：0:0x700 thunk 与 0:0x7c00 引导扇区，及 0x1FE0 重定位体
+            // Low-address real-mode fetches: 0:0x700 thunk and 0:0x7c00 boot sector, plus the 0x1FE0 relocated copy
             if (((cs_selector == 16'h0000) && (fetch_eip >= 32'h0000_0600) && (fetch_eip < 32'h0000_8000)) ||
                 ((cs_selector == 16'h1FE0) && (fetch_eip >= 32'h0000_7C00) && (fetch_eip < 32'h0000_7F00)) ||
                 ((cs_selector == 16'h12CE) && (fetch_eip < 32'h0000_0400))) begin
@@ -268,13 +280,13 @@ module dos_boot_tb;
                         $display("[BOOTWIN %0d] fetch %04h:%08h", cycle_count, cs_selector, fetch_eip);
                     end
                 end
-                // 首次进入 0:0x700 thunk 时转储 RAM 0x700-0x73F 实际内容
+                // On first entry into the 0:0x700 thunk, dump the actual RAM contents at 0x700-0x73F
                 if ((cs_selector == 16'h0000) && (fetch_eip == 32'h0000_0700) && !boot_dump700_done) begin
                     boot_dump700_done = 1'b1;
                     for (int wi = 0; wi < 16; wi++)
                         $display("[THUNK %0d] ram[%03x] = %08h", cycle_count,
                                  32'h700 + wi * 4, dut.u_sdram.behav_mem[32'h700 / 4 + wi]);
-                    // 引导扇区头部与全 RAM 扫描 bootstrap 特征字（判定存储丢失/错址）
+                    // Boot-sector header and whole-RAM scan for the bootstrap signature (to detect lost/misplaced storage)
                     for (int wi = 0; wi < 4; wi++)
                         $display("[BSECT %0d] ram[%05x] = %08h", cycle_count,
                                  32'h7c00 + wi * 4, dut.u_sdram.behav_mem[32'h7c00 / 4 + wi]);
@@ -284,7 +296,7 @@ module dos_boot_tb;
                                      cycle_count, wi, wi * 4);
                 end
             end
-            // INT13 两条服务路径取指：F000:8400 stub 与 F000:E3FE handle_13
+            // Fetches along the two INT13 service paths: F000:8400 stub and F000:E3FE handle_13
             if ((cs_selector == 16'hF000) &&
                 (((fetch_eip >= 32'h0000_8400) && (fetch_eip < 32'h0000_86B0)) ||
                  ((fetch_eip >= 32'h0000_E3FE) && (fetch_eip < 32'h0000_E520)))) begin
@@ -297,18 +309,18 @@ module dos_boot_tb;
                     end
                 end
             end
-            // IVT[0x13]（RAM 字 0x13 = 字节 0x4C..0x4F）变化：thunk 补丁是否生效
+            // IVT[0x13] (RAM word 0x13 = bytes 0x4C..0x4F) changes: whether the thunk patch took effect
             if (dut.u_sdram.behav_mem[16'h13] !== ivt13_trace) begin
                 ivt13_trace = dut.u_sdram.behav_mem[16'h13];
                 $display("[IVT13 %0d] %08h", cycle_count, ivt13_trace);
             end
-            // IVT[0x10]（RAM 字 0x10 = 字节 0x40..0x43）变化：INT10 向量被谁改写
+            // IVT[0x10] (RAM word 0x10 = bytes 0x40..0x43) changes: which agent rewrote the INT10 vector
             if (dut.u_sdram.behav_mem[16'h10] !== ivt10_trace) begin
                 ivt10_trace = dut.u_sdram.behav_mem[16'h10];
                 $display("[IVT10 %0d] %08h at %04h:%08h", cycle_count, ivt10_trace,
                          cs_selector, fetch_eip);
             end
-            // EIU 中断交付提交：每次交付的向量与目标 CS:IP
+            // EIU interrupt-delivery commit: vector and target CS:IP for each delivery
             if (dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_cs_valid &&
                 dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_eip_valid)
                 $display("[DLV %0d] vec=%02h -> %04h:%08h",
@@ -373,14 +385,14 @@ module dos_boot_tb;
             for (int wi = 0; wi < 8; wi++)
                 $display("[FIN700 %0d] ram[%03x] = %08h", cycle_count,
                          32'h700 + wi * 4, dut.u_sdram.behav_mem[32'h700 / 4 + wi]);
-            // 内核执行区域转储（12ce:0x00-0x140 与 1060:0xff00-0x1000）
+            // Kernel execution region dump (12ce:0x00-0x140 and 1060:0xff00-0x1000)
             for (int wi = 0; wi < 80; wi++)
                 $display("[K12CE %0d] ram[%05x] = %08h", cycle_count,
                          32'h12CE0 + wi * 4, dut.u_sdram.behav_mem[(32'h12CE0 / 4) + wi]);
             for (int wi = 0; wi < 64; wi++)
                 $display("[K1060 %0d] ram[%05x] = %08h", cycle_count,
                          32'h20500 + wi * 4, dut.u_sdram.behav_mem[(32'h20500 / 4) + wi]);
-            // 内核阶段 GPR 采样：定位装载循环的工作状态
+            // Kernel-phase GPR sampling: locate the working state of the load loop
             $display("[GPR %0d] ax=%08h bx=%08h cx=%08h dx=%08h si=%08h di=%08h bp=%08h sp=%08h",
                      cycle_count,
                      dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX,
@@ -391,30 +403,30 @@ module dos_boot_tb;
                      dut.u_cpu.cpu_core_0.u_rf_gpr_edi.o_EDI,
                      dut.u_cpu.cpu_core_0.u_rf_gpr_ebp.o_EBP,
                      dut.u_cpu.cpu_core_0.u_rf_gpr_esp.o_ESP);
-            // 解压输出校验：内核头（0x600-0x63F）+ 全 RAM 扫描 FreeDOS 标识串
+            // Decompression output check: kernel header (0x600-0x63F) + whole-RAM scan for the FreeDOS signature string
             for (int wi = 0; wi < 16; wi++)
                 $display("[KHDR %0d] ram[%05x] = %08h", cycle_count,
                          32'h600 + wi * 4, dut.u_sdram.behav_mem[(32'h600 / 4) + wi]);
-            // 定位内核的 "cylind" 错误串与 "KERNEL  SYS" 结构，供反汇编检查代码
-            // BDA 关键字段：设备字（软驱数在 bits 7:6）与固定盘数 hdcount
+            // locate the kernel's "cylind" error string and "KERNEL  SYS" structure for disassembly inspection
+            // BDA key fields: equipment word (floppy count in bits 7:6) and fixed-disk count hdcount
             $display("[BDA %0d] equip=%04h hdcount=%02h", cycle_count,
                      dut.u_sdram.behav_mem[32'h410 / 4][15: 0],
                      dut.u_sdram.behav_mem[32'h470 / 4][31: 24]);
-            // 幽灵分区偏移 0x63A0BE57（FAT 引导扇区 0x1BE 代码字节被当分区表）
+            // Ghost partition offset 0x63A0BE57 (FAT boot-sector code bytes at 0x1BE treated as a partition table)
             for (int wi = 0; wi < 16 * 1024 * 1024 / 4 - 1; wi++)
                 if ({dut.u_sdram.behav_mem[wi][7: 0], dut.u_sdram.behav_mem[wi][15: 8],
                      dut.u_sdram.behav_mem[wi][23: 16], dut.u_sdram.behav_mem[wi][31: 24]} ==
                     32'h63a0be57)
                     $display("[GHOST %0d] fake partition offset at byte %08x",
                              cycle_count, wi * 4);
-            // 引导扇区全 RAM 副本扫描：BIOS 拷贝在 0x7c00，内核自建的副本
-            // 若数据被污染（bpb_nsecs 字节错），LBA→CHS 的 hs 会变小
+            // Boot-sector whole-RAM copy scan: BIOS copy at 0x7c00 and the kernel's own copy
+            // If data is corrupted (bad bpb_nsecs byte), the LBA->CHS heads/sectors value becomes smaller
             for (int wi = 0; wi < 16 * 1024 * 1024 / 4 - 1; wi++)
                 if ({dut.u_sdram.behav_mem[wi][31: 24], dut.u_sdram.behav_mem[wi + 1][7: 0],
                      dut.u_sdram.behav_mem[wi + 1][15: 8], dut.u_sdram.behav_mem[wi + 1][23: 16]} ==
                     {8'heb, 8'h3c, 8'h90, 8'h46}) begin
                     $display("[BSCOPY %0d] bootsector copy at byte %08x:", cycle_count, wi * 4);
-                    // 转储 BPB 关键字段区（0x18-0x27 相对偏移 = 扇区数/头数/总数）
+                    // Dump the BPB key-field region (relative offsets 0x18-0x27 = sectors/heads/total)
                     for (int dj = 0; dj < 4; dj++)
                         $display("[BSCPYD %0d] +%02x = %08h", cycle_count,
                                  32'h18 + dj * 4,
@@ -436,11 +448,11 @@ module dos_boot_tb;
                     $display("[FSTR %0d] 'FreeDO' at byte %08x", cycle_count, wi * 4 + 1);
             end
             $display("UART: %s", uart_output);
-            // 内核媒体检测重试循环（调用者 05e7:5959 = 线性 0xBDC9）区域转储
+            // Kernel media-detect retry loop (caller 05e7:5959 = linear 0xBDC9) region dump
             for (int wi = 0; wi < 1536 / 4; wi++)
                 $display("[LOOPD %0d] %08x = %08h", cycle_count,
                          32'hbd00 + wi * 4, dut.u_sdram.behav_mem[32'hbd00 / 4 + wi]);
-            // DOSDATA 段（05e7 → 线性 0x5E70）前 4KB：内核 ddt/BPB 驱动表所在
+            // DOSDATA segment (05e7 -> linear 0x5E70), first 4 KB: location of kernel ddt/BPB drive tables
             for (int wi = 0; wi < 4096 / 4; wi++)
                 $display("[DDTA %0d] %08x = %08h", cycle_count,
                          32'h5e70 + wi * 4, dut.u_sdram.behav_mem[32'h5e70 / 4 + wi]);

@@ -21,6 +21,17 @@
 //  Self-checking testbench for exu_rdtsc and exu_msr. Verifies free-running
 //  time-stamp counter increment behavior and RDMSR/WRMSR storage for TSC,
 //  SYSENTER registers, PAT and MTRR capability/default-type registers.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify free-running increment behavior of the RDTSC time-stamp counter
+//    - Verify RDMSR/WRMSR of TSC, SYSENTER, PAT, and MTRR registers
+//  Test Flow:
+//    1. Read the TSC after reset and verify it increments
+//    2. Perform write/read round-trips of SYSENTER MSRs
+//    3. Verify read/write values of MTRRCAP/PAT and the TSC MSR
+//  Key Checkpoints:
+//    - The TSC increments monotonically
+//    - All MSR readback values are correct
 // ============================================================================
 
 `timescale 1ns/1ns

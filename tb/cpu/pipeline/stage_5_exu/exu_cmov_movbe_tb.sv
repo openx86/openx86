@@ -21,6 +21,17 @@
 //  Self-checking testbench for exu_data_cmov and exu_data_movbe. Verifies condition
 //  selection for taken/not-taken predicates and byte-swap semantics for both
 //  16-bit and 32-bit operands.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify conditional move CMOV for taken and not-taken conditions
+//    - Verify byte-swap semantics of MOVBE for 16-bit and 32-bit operands
+//  Test Flow:
+//    1. Apply taken and not-taken CMOV conditions
+//    2. Apply MOVBE16 and MOVBE32 byte-swap stimuli
+//    3. Compare output data against expectations
+//  Key Checkpoints:
+//    - CMOV selects the source based on the condition
+//    - MOVBE byte-swap results are correct
 // ============================================================================
 
 `timescale 1ns/1ns

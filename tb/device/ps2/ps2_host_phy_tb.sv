@@ -20,12 +20,23 @@
 //  Module Overview:
 //  Self-checking testbench for ps2_host_phy that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify bidirectional transfer of the PS/2 host PHY: device-to-host and host-to-device
+//    - Verify stop-bit error detection and request-to-send timing
+//  Test Flow:
+//    1. Send 0x5A via device_send_to_host and check captured data
+//    2. Inject a bad stop bit and verify rx_err
+//    3. Complete host-to-device 0xEE via wait_host_request_to_send and device_provide_host_tx_clocks
+//  Key Checkpoints:
+//    - Data bytes are correct in both directions
+//    - Bad stop bits are detected correctly
 // ============================================================================
 
 // ============================================================================
 // ps2_host_phy testbench
-// - 设备→主机：空闲时直接驱动 DUT 输入（模拟设备位带）
-// - 主机→设备：开漏线或 + 设备 BFM 产生 CLK 与 ACK
+// - Device-to-host: directly drive DUT inputs while idle (emulating device bit-banging)
+// - Host-to-device: open-drain wired-OR, with the device BFM generating CLK and ACK
 // ============================================================================
 `timescale 1ns / 1ps
 
@@ -33,7 +44,7 @@ module ps2_host_phy_tb;
 
     localparam int CLK_HZ          = 50_000_000;
     localparam int CLK_HALF_NS     = 10; // 50MHz
-    localparam int PS2_HALF_CYCLES = 40;    // 缩短仿真用半周期（时钟块周期数）
+    localparam int PS2_HALF_CYCLES = 40;    // shortened half-cycle for simulation (in clock-block periods)
 
     logic clk;
     logic rst_n;
@@ -85,7 +96,7 @@ module ps2_host_phy_tb;
         .o_rx_err      (rx_err)
     );
 
-    // 单周期脉冲捕获（便于在任务结束后检查）
+    // single-cycle pulse capture (for inspection after the task ends)
     logic        cap_rx_stb;
     logic [ 7: 0]  cap_rx_data;
     logic        cap_tx_done;
@@ -145,13 +156,13 @@ module ps2_host_phy_tb;
         repeat (40) @(posedge clk);
     endtask
 
-    // 等待「请求发送」：CLK 已被上拉为高，DATA 被主机拉低
+    // wait for "request-to-send": CLK is pulled high, DATA driven low by the host
     task automatic wait_host_request_to_send;
         while (!(bus_clk == 1'b1 && bus_dat == 1'b0))
             @(posedge clk);
     endtask
 
-    // 11 个主机数据位时钟 + 简单 ACK（再拉低 DATA 一拍）
+    // 11 host data-bit clocks + simple ACK (DATA pulled low for one more cycle)
     task automatic device_provide_host_tx_clocks;
         int n;
         dev_pull_clk = 1'b0;
@@ -187,7 +198,7 @@ module ps2_host_phy_tb;
         rst_n = 1'b1;
         @(posedge clk);
 
-        // --- TB1：设备 → 主机 0x5A ---
+        // --- TB1: device -> host 0x5A ---
         device_send_to_host(8'h5A);
         if (!cap_rx_stb || cap_rx_data !== 8'h5A)
             $display("FAIL TB1 expect 0x5A, cap strobe=%b data=%h", cap_rx_stb, cap_rx_data);
@@ -196,7 +207,7 @@ module ps2_host_phy_tb;
 
         repeat (100) @(posedge clk);
 
-        // --- TB2：停止位非法，应产生 rx_err ---
+        // --- TB2: illegal stop bit, should produce rx_err ---
         rst_n = 1'b0;
         repeat (3) @(posedge clk);
         rst_n = 1'b1;
@@ -230,7 +241,7 @@ module ps2_host_phy_tb;
 
         repeat (200) @(posedge clk);
 
-        // --- TB3：主机 → 设备（复位 DUT 以清状态）---
+        // --- TB3: host -> device (reset DUT to clear state) ---
         rst_n = 1'b0;
         repeat (4) @(posedge clk);
         rst_n           = 1'b1;

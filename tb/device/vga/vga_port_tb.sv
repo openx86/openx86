@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for vga_port that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify VGA port timing parameters and frame synchronization
+//    - Verify 640x480@60Hz horizontal/vertical sync and visible region
+//  Test Flow:
+//    1. Check 800 total horizontal pixels, 525 total vertical lines, and 640x480 visible
+//    2. Wait for a full frame and observe VSYNC/HSYNC
+//    3. Count HSYNC pulses and check frame completion
+//  Key Checkpoints:
+//    - Timing parameters and sync pulses meet the specification
+//    - The frame watchdog does not time out
 // ============================================================================
 
 ﻿
@@ -46,17 +57,17 @@ module vga_port_tb;
     integer                  visible_pixels;
     integer                  non_visible_pixels;
 
-    // 模拟VRAM数据
+    // emulated VRAM data
     logic [ 7: 0] vram_mem [ 0: 255];
 
     initial begin
-        // 初始化VRAM数据
+        // initialize VRAM data
         for (int i = 0; i < 256; i++) begin
             vram_mem[i] = i[ 7: 0];
         end
     end
 
-    // VRAM读取模拟
+    // VRAM read emulation
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             vram_rd_data <= vram_mem[vram_rd_addr];
@@ -82,7 +93,7 @@ module vga_port_tb;
         .rst_n        (rst_n)
     );
 
-    // 时钟生成（25.175MHz，VGA标准像素时钟）
+    // clock generation (25.175 MHz, standard VGA pixel clock)
     always #19.86 clk = ~clk;
 
     initial begin
@@ -94,7 +105,7 @@ module vga_port_tb;
         clk   = 0;
         rst_n = 1'b0;
 
-        // 复位
+        // reset
         #100;
         rst_n = 1'b1;
         #100;
@@ -127,7 +138,7 @@ module vga_port_tb;
         $display("\nTest 3: Check horizontal sync");
         hsync_count = 0;
 
-        // 等待几个HSYNC周期
+        // wait for several HSYNC cycles
         for (int i = 0; i < 10; i++) begin
             @(negedge vga_hsync);
             hsync_count++;
@@ -139,11 +150,11 @@ module vga_port_tb;
         visible_pixels     = 0;
         non_visible_pixels = 0;
 
-        // 等待进入可见区域
+        // wait until entering the visible region
         wait(video_active == 1);
         $display("  Enter visible (h_count=%0d, v_count=%0d)", h_count, v_count);
 
-        // 统计可见像素
+        // count visible pixels
         for (int i = 0; i < 1000; i++) begin
             @(posedge clk);
             if (video_active) begin
@@ -159,7 +170,7 @@ module vga_port_tb;
         wait(video_active == 1);
         $display("  VRAM addr at visible start: 0x%02h", vram_rd_addr);
 
-        // 等待一些时钟周期
+        // wait for a few clock cycles
         #2000;
         $display("  VRAM addr after 2000ns: 0x%02h", vram_rd_addr);
 
@@ -193,19 +204,19 @@ module vga_port_tb;
         #100;
         rst_n = 1'b1;
 
-        // 等待一帧
+        // wait for one frame
         wait(v_count == 0 && h_count == 0);
         $display("  Frame start: h_count=0, v_count=0");
 
-        // 等待到可见区域
+        // wait until the visible region
         wait(video_active == 1);
         $display("  Enter visible: h_count=%0d, v_count=%0d", h_count, v_count);
 
-        // 等待到可见区域结束
+        // wait until the end of the visible region
         wait(video_active == 0);
         $display("  Leave visible: h_count=%0d, v_count=%0d", h_count, v_count);
 
-        // 等待帧结束
+        // wait for frame end
         wait(v_count == 524 && h_count == 799);
         $display("  Frame end: h_count=799, v_count=524");
 

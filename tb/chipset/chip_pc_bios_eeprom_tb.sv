@@ -20,11 +20,22 @@
 //  Module Overview:
 //  Self-checking testbench for chip_pc_bios_eeprom that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify read-only data access through the PC BIOS EEPROM system window
+//    - Verify byte-offset addressing and preloaded data content
+//  Test Flow:
+//    1. Issue accesses via wr_sys and related tasks
+//    2. Compare read data using check/check_eq
+//    3. Count failures and report a conclusion
+//  Key Checkpoints:
+//    - Read data matches the preloaded ROM content
+//    - Failure count is zero
 // ============================================================================
 
 // ============================================================================
-// chip_pc_bios_eeprom testbench：系统 BIOS 窗口（E0000–FFFFF，17 位偏移）
-// 32 位写读、扩展 ROM 窗口（C0000–DFFFF）别名读、复位期间写被忽略
+// chip_pc_bios_eeprom testbench: system BIOS window (E0000-FFFFF, 17-bit offset)
+// 32-bit write/read, extended ROM window (C0000-DFFFF) alias reads, writes ignored during reset
 // ============================================================================
 `timescale 1ns/1ps
 module chip_pc_bios_eeprom_tb;
@@ -69,7 +80,7 @@ module chip_pc_bios_eeprom_tb;
     // tasks
     // ============================================================
     task automatic wr_sys(input logic [16: 0] off, input logic [31: 0] d);
-        // 激励在 negedge 驱动、negedge 撤销，避免与 DUT 采样沿竞争
+        // Stimulus is driven and removed on negedge to avoid racing the DUT sampling edge
         @(negedge clk);
         sys_off   = off;
         sys_wdata = d;
@@ -110,18 +121,18 @@ module chip_pc_bios_eeprom_tb;
         rst_n = 1;
         repeat (2) @(posedge clk);
 
-        // 复位向量区写读（SeaBIOS 影子写路径）
+        // reset-vector region write/read (SeaBIOS shadow write path)
         wr_sys(17'h1FFF0, 32'h12AB_CD34);
         sys_off = 17'h1FFF0;
         @(negedge clk);
         check_eq(sys_rdata, 32'h12AB_CD34, "sys window write/readback at 0x1FFF0");
 
-        // 扩展 ROM 窗口别名读同一映像（低 17 位偏移）
+        // extended ROM window aliases reads of the same image (low 17-bit offset)
         ext_off = 17'h1FFF0;
         @(negedge clk);
         check_eq(ext_rdata, 32'h12AB_CD34, "ext window aliases same image at 0x1FFF0");
 
-        // 低地址窗口写读
+        // low-address window write/read
         wr_sys(17'h00010, 32'hAA55_1234);
         sys_off = 17'h00010;
         @(negedge clk);
@@ -130,7 +141,7 @@ module chip_pc_bios_eeprom_tb;
         @(negedge clk);
         check_eq(ext_rdata, 32'hAA55_1234, "ext window alias at 0x00010");
 
-        // 连续多字写读
+        // consecutive multi-word write/read
         wr_sys(17'h00200, 32'h1122_3344);
         wr_sys(17'h00204, 32'h5566_7788);
         wr_sys(17'h00208, 32'h99AA_BBCC);

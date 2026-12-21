@@ -20,10 +20,21 @@
 //  Module Overview:
 //  Self-checking testbench for chip_pc_sysport that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify read/write and bit semantics of PC system port registers
+//    - Verify port readback and control bit behavior
+//  Test Flow:
+//    1. Read and write each system port via wr/rd
+//    2. Compare readback values using check/check_eq
+//    3. Count failures and report a conclusion
+//  Key Checkpoints:
+//    - Port readback values match expectations
+//    - Failure count is zero
 // ============================================================================
 
 // ============================================================================
-// chip_pc_sysport testbench：0x92 A20/fast reset、0x61 Port B 扬声器/refresh
+// chip_pc_sysport testbench: 0x92 A20/fast reset, 0x61 Port B speaker/refresh
 // ============================================================================
 `timescale 1ns/1ps
 module chip_pc_sysport_tb;
@@ -138,19 +149,19 @@ module chip_pc_sysport_tb;
         rst_n = 1;
         repeat (2) @(posedge clk);
 
-        // 复位默认：A20 启用，fast reset 无效
+        // reset default: A20 enabled, fast reset inactive
         check(a20_en === 1'b1, "reset: A20 enabled");
         check(fast_reset === 1'b0, "reset: fast_reset inactive");
         rd(16'h0092, v);
         check_eq(v, 8'h02, "reset: read 0x92 = 0x02");
 
-        // 0x92 bit1 关闭 A20 → decode 门控输入变 0
+        // 0x92 bit1 disables A20 -> decode gate input goes to 0
         wr(16'h0092, 8'h00);
         check(a20_en === 1'b0, "0x92 bit1=0: A20 disabled");
         rd(16'h0092, v);
         check_eq(v, 8'h00, "0x92 readback after disable");
 
-        // fast reset 为锁存电平，可写 1/写 0
+        // fast reset is a latched level and can be written 1 or 0
         wr(16'h0092, 8'h02);
         check(a20_en === 1'b1, "0x92 bit1=1: A20 re-enabled");
         wr(16'h0092, 8'h03);
@@ -160,24 +171,24 @@ module chip_pc_sysport_tb;
         wr(16'h0092, 8'h02);
         check(fast_reset === 1'b0, "0x92 bit0=0: fast_reset deasserted");
 
-        // 仅 bit1:0 可写（QEMU 行为），高位写忽略
+        // only bits 1:0 are writable (QEMU behavior); high-bit writes are ignored
         wr(16'h0092, 8'hFE);
         rd(16'h0092, v);
         check_eq(v, 8'h02, "0x92 upper bits ignored");
         check(a20_en === 1'b1, "0x92 0xFE keeps A20 enabled");
 
-        // 0x61：写入锁存回读（bit4/bit5 为合成位）
+        // 0x61: write-latch readback (bits 4/5 are synthesized)
         wr(16'h0061, 8'h03);
         rd(16'h0061, v);
         check_eq(v[ 3: 0], 4'h3, "0x61 latch bits3:0 readback");
-        // bit4 refresh 每读翻转一次：连续两次读必然相反（相位无关）
+        // bit4 refresh toggles on each read: two consecutive reads are always opposite (phase-independent)
         rd(16'h0061, v);
         rd(16'h0061, v1);
         check(v1[4] !== v[4], "0x61 refresh bit4 alternates on consecutive reads");
         rd(16'h0061, v);
         check(v[4] !== v1[4], "0x61 refresh bit4 keeps flipping");
 
-        // bit5 回读 PIT T2 OUT；o_speaker = T2 OUT & bit1
+        // bit5 reads back PIT T2 OUT; o_speaker = T2 OUT & bit1
         pit_out2 = 1'b1;
         rd(16'h0061, v);
         check(v[5] === 1'b1, "0x61 bit5 reflects T2 OUT");
@@ -190,7 +201,7 @@ module chip_pc_sysport_tb;
         #1;
         check(speaker === 1'b0, "speaker off: bit1=0 gate closed");
 
-        // 未命中端口（0x62 无片选）读返回 0xFF
+        // Unmatched port (0x62, no chip select) read returns 0xFF
         rd(16'h0062, v);
         check_eq(v, 8'hFF, "non-decoded port returns 0xFF");
 

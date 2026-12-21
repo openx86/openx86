@@ -20,6 +20,16 @@
 //  Module Overview:
 //  UVM verification component: ISA bus transaction (read/write sequence
 //  item).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Define the bus transaction item for ISA bus
+//    - Encapsulate address, read/write direction, data, and delay attributes
+//  Test Flow:
+//    1. Extend uvm_sequence_item and register with the factory
+//    2. Initialize fields in new and add constraints as needed
+//  Key Checkpoints:
+//    - Fields cover all essential elements of the bus protocol
+//    - Transactions can be serialized correctly by driver and monitor
 // ============================================================================
 
 class isa_transaction extends uvm_sequence_item;

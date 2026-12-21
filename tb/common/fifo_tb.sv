@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for fifo that applies directed stimulus, checks
 //  expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify FIFO behavior across reset, full-write, read, and wrap-around scenarios
+//    - Verify push/pop byte counts, window data, and full/empty flags
+//  Test Flow:
+//    1. Confirm the FIFO is empty after reset
+//    2. Push 16 bytes to verify full status and window data
+//    3. Verify pop-3, pop-5, wrap-around push, and empty state after pop-16
+//  Key Checkpoints:
+//    - Flags are correct at each full/empty and wrap-around stage
+//    - Window data and pop behavior match item by item
 // ============================================================================
 
 `timescale 1ns/1ns

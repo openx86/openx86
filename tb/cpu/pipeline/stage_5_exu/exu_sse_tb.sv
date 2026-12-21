@@ -21,6 +21,17 @@
 //  Self-checking testbench for exu_sse covering packed/scalar floating-point
 //  arithmetic, logical and shuffle operations, comparisons, conversions and
 //  integer SSE instructions on MMX registers.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify SSE execution unit packed/scalar floating-point arithmetic, logic, and shuffle
+//    - Verify comparisons, conversions, integer SSE, and MOVAPS store
+//  Test Flow:
+//    1. Apply ADDPS/SUBPS/MULPS/DIVPS/SQRTPS vectors
+//    2. Verify ANDPS/SHUFPS/COMISS/CVT and PAVGB/PSHUFW
+//    3. Verify MOVAPS store write-enable and byte count
+//  Key Checkpoints:
+//    - All floating-point/integer SSE results are correct
+//    - Comparison flags and store behavior meet expectations
 // ============================================================================
 
 `timescale 1ns/1ns

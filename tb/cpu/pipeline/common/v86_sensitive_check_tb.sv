@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: v86_sensitive_check IOPL/#GP smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify IOPL checking of sensitive instructions in v86 mode
+//    - Verify general-protection fault (#GP) on violations
+//  Test Flow:
+//    1. Set v86/IOPL conditions and execute sensitive instructions
+//    2. Observe #GP and related flags
+//    3. Compare against expected results
+//  Key Checkpoints:
+//    - Legal accesses produce no #GP
+//    - Violations correctly trigger #GP
 // ============================================================================
 
 `timescale 1ns/1ns

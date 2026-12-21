@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: segment_load_unit MOV DS + GDT descriptor load smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify segment load unit handling of MOV DS, FAR JMP, and FAR RET
+//    - Verify GDT descriptor loading, selector writeback, and exception detection
+//  Test Flow:
+//    1. Verify MOV DS descriptor loading via do_mov_ds
+//    2. Verify far jumps and far returns via do_far_op
+//    3. Check segment-not-present/stack-segment/general-protection exceptions and real-mode behavior
+//  Key Checkpoints:
+//    - Written selector, index, and descriptor are correct
+//    - Exception flags are set correctly on illegal segment operations
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -20,6 +20,16 @@
 //  Module Overview:
 //  UVM verification component: ISA-style CPU bus interface (common for
 //  chipset UVM agents).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Define the signal interface between ISA bus and the UVM verification platform
+//    - Encapsulate bus transfer tasks for direct use by the driver and tests
+//  Test Flow:
+//    1. Declare clock, reset, and address/data/control interface signals
+//    2. Drive and sample the bus in transfer/read_window tasks per the chip protocol
+//  Key Checkpoints:
+//    - Interface signals map one-to-one to the ISA bus ports
+//    - Timing tasks satisfy the setup/hold requirements of the bus protocol
 // ============================================================================
 
 interface isa_if (

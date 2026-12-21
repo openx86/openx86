@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Register-level scoreboard for chip_8254_pit.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Build a reference model for chip_8254_pit and compare actual read data against expected values
+//    - Maintain a shadow state of registers/memory as the oracle for transaction correctness
+//  Test Flow:
+//    1. reset restores the reference state to its reset value
+//    2. write/expected_read entry points update the shadow state and return expected read data
+//    3. Tests or the environment invoke the comparison entry point for transactions captured by the monitor
+//  Key Checkpoints:
+//    - The shadow state matches the DUT after each write
+//    - No data mismatches occur across all compared transactions
 // ============================================================================
 
 class pit_scoreboard extends uvm_scoreboard;

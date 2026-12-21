@@ -19,6 +19,18 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: SeaBIOS POST SoC TB with UART capture and CP1 checkpoint.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify SeaBIOS POST on the SoC reaches the CP1 checkpoint
+//    - Verify the reset vector, code relocation, UART output, and EIP advancement
+//  Test Flow:
+//    1. Load the 128 KiB SeaBIOS ROM via tb_load_bin_to_bios and print the reset vector
+//    2. Write the default PC boot stub via tb_apply_default_pc_bootstub and release reset
+//    3. Run the CPU and record EIP/CS/DS/ESP with the UART-captured banner
+//    4. Check that EIP is not stuck at FFF0 and CP1 is reached
+//  Key Checkpoints:
+//    - EIP advances continuously and CP1 is reached
+//    - The SeaBIOS banner is captured on UART
 // ============================================================================
 
 module seabios_post_tb;

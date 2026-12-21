@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for vga_graphics_adapter that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify VGA graphics adapter register readback and mode 13h pixel output
+//    - Verify sync signals and RGB zeroing during reset
+//  Test Flow:
+//    1. Read MISC and other registers and check readback
+//    2. Wait for VSYNC/HSYNC falling edges to complete synchronization
+//    3. Check the RGB value of the last pixel in mode 13h and the reset output
+//  Key Checkpoints:
+//    - Register readback and pixel output are correct
+//    - RGB is zero during reset
 // ============================================================================
 
 `timescale 1ns/1ns

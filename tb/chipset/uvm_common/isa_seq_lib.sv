@@ -19,6 +19,16 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Common ISA bus sequences.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Provide a reusable library of ISA bus transaction sequences
+//    - Cover single read/write and combined scenarios for direct use by device tests
+//  Test Flow:
+//    1. Define multiple sequence classes that generate transactions in body
+//    2. Execute them on a given sequencer via start
+//  Key Checkpoints:
+//    - Each sequence body generates valid bus transactions
+//    - Sequences can be reused by tests for different devices
 // ============================================================================
 
 // ------------------------------------------------

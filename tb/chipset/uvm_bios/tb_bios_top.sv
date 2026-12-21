@@ -17,6 +17,17 @@
 //  Module Overview:
 //  UVM verification component: Top-level testbench for chip_pc_bios_eeprom
 //  UVM environment.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Serve as the top level for chip_pc_bios_eeprom UVM verification, connecting clocks, reset, the DUT, and the virtual interface
+//    - Load the ROM/data required by the test and launch the UVM test
+//  Test Flow:
+//    1. Generate the clock and apply a deterministic reset sequence
+//    2. Instantiate the interface and DUT and set the virtual interface through the config DB
+//    3. Initialize DUT ROM/memory and call run_test to start the selected test
+//  Key Checkpoints:
+//    - Clock, reset, and interface connections are correct
+//    - The test selected by run_test terminates normally
 // ============================================================================
 
 `timescale 1ns / 1ps

@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_operand_sib, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify decode of the SIB byte (scale/index/base)
+//    - Verify SIB-related operand-field outputs
+//  Test Flow:
+//    1. Apply SIB byte vectors
+//    2. Observe SIB decode outputs
+//    3. Compare and summarize results
+//  Key Checkpoints:
+//    - SIB decode results match expectations
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

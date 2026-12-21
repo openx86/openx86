@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: ROM-driven instruction matrix smoke test for exu_dispatcher.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify EXU dispatcher using a ROM-driven instruction matrix
+//    - Cover handled flag, result, CF/ZF, IP writeback, and memory access attributes
+//  Test Flow:
+//    1. Load the test-case matrix via init_rom
+//    2. Execute each case via run_case and compare handled/result/flags/IP/memory signals
+//    3. Summarize results for all cases
+//  Key Checkpoints:
+//    - Handled flag and result match expectations for every case
+//    - Flags and writeback signals all match
 // ============================================================================
 
 `include "openx86_defs.h.sv"

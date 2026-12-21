@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Stress test for chip_centronics_lpt.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Run a stress test on chip_centronics_lpt to verify stability under continuous random traffic
+//    - Increase transaction count and address range to expose state-machine corner cases
+//  Test Flow:
+//    1. run_phase resets the DUT and waits for reset release
+//    2. Create a random sequence, set the transaction count and address range, and start it on the sequencer
+//    3. The scoreboard checks continuously; results are summarized after the sequence ends
+//  Key Checkpoints:
+//    - No comparison errors occur throughout the large random transaction run
+//    - The DUT does not degrade under sustained stress
 // ============================================================================
 
 class lpt_stress_test extends lpt_test_base;

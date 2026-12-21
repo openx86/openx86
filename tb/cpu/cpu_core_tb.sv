@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Smoke and fetch activity test for cpu_core.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify that cpu_core fetches instructions continuously and advances the pipeline after reset
+//    - Verify CR2 and vector capture on the protected-mode page fault path
+//  Test Flow:
+//    1. Load a flat code-segment descriptor and release reset
+//    2. Set up protected paging via setup_protected_paging
+//    3. Count fetch activity and check page-fault flags and the PF vector
+//  Key Checkpoints:
+//    - The instruction fetch count is greater than zero
+//    - CR2 and the vector are captured correctly on a page fault
 // ============================================================================
 
 `timescale 1ns/1ns

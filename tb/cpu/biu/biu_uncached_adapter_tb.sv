@@ -21,6 +21,17 @@
 //  Module Overview:
 //  Testbench: verifies direct code/data transactions, I/O pass-through and
 //  unaligned/crossing memory read/write splitting of biu_uncached_adapter.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify direct forwarding of code/data transactions by the uncached adapter
+//    - Verify I/O pass-through and splitting of unaligned/crossing reads and writes
+//  Test Flow:
+//    1. Issue code and data read transactions and wait for completion
+//    2. Verify byte/word/dword reads and crossing split beat counts
+//    3. Verify aligned/unaligned write splitting and I/O write pass-through
+//  Key Checkpoints:
+//    - Split byte order and data are correct
+//    - Code/data/I/O transactions have no timeouts
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -21,6 +21,17 @@
 //  Self-checking testbench for the SSE register file and MXCSR storage,
 //  exercising dual read ports and synchronous writes of XMM registers and
 //  the MXCSR control/status register.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify dual read ports and synchronous writes of the SSE register file
+//    - Verify MXCSR reset value and write retention
+//  Test Flow:
+//    1. Write XMM registers and read them back through both ports
+//    2. Check the MXCSR reset value
+//    3. Write MXCSR and read it back for comparison
+//  Key Checkpoints:
+//    - Written XMM data is readable from both ports
+//    - MXCSR reset and written values are correct
 // ============================================================================
 
 `timescale 1ns/1ns

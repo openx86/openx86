@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Byte-enable RMW and aligned dword write for sdram_controller.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify byte-enable RMW and aligned dword writes of the SDRAM controller
+//    - Verify adjacent-dword and extended-RAM read/write correctness
+//  Test Flow:
+//    1. Perform aligned dword write/read round-trips via do_write/do_read
+//    2. Perform byte-0/halfword RMW and check adjacent dwords are not corrupted
+//    3. Verify readback of the extended RAM tail and the last word
+//  Key Checkpoints:
+//    - RMW does not corrupt adjacent bytes/dwords
+//    - All readback values match written values
 // ============================================================================
 
 `timescale 1ns/1ns

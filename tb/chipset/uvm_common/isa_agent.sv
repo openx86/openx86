@@ -19,6 +19,16 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: ISA bus agent (driver + sequencer + monitor).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Encapsulate the driver, sequencer, and monitor for the ISA bus bus
+//    - Provide a unified transaction stimulus and capture entry point for tests
+//  Test Flow:
+//    1. build_phase creates the driver, sequencer, and monitor
+//    2. connect_phase connects driver.seq_item_port to the sequencer
+//  Key Checkpoints:
+//    - Driver and monitor are attached to the virtual interface
+//    - Transactions flow from the sequencer to the driver
 // ============================================================================
 
 class isa_agent extends uvm_agent;

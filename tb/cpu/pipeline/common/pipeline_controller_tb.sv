@@ -22,6 +22,17 @@
 //  Self-checking testbench for pipeline_controller that verifies stall,
 //  flush and halt generation for memory stalls, multi-cycle stalls, branches,
 //  exceptions and HLT, reporting PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify generation of stall, flush, and halt by the pipeline controller
+//    - Cover memory stalls, multi-cycle stalls, branches, exceptions, and HLT
+//  Test Flow:
+//    1. Apply input conditions via check_cond
+//    2. Check stall/flush/halt outputs item by item
+//    3. Summarize failures
+//  Key Checkpoints:
+//    - Control signals match expectations in every scenario
+//    - Failure count is zero and the test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ps

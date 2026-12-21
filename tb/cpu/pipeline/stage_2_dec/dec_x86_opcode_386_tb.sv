@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode_386, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of 386-generation x86 opcode decode (bit operations and conversion)
+//    - Verify decode of BSF/BSR/BT/BTC/BTR/BTS, CDQ/CWDE, Jcc, and LFS/LGS/LSS
+//  Test Flow:
+//    1. Apply 386 instruction vectors one at a time
+//    2. Compare hit flags for each extended instruction
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected opcode
+//    - No omissions or false positives
 // ============================================================================
 
 `timescale 1ns/1ns

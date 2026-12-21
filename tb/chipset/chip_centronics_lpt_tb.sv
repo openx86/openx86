@@ -20,10 +20,21 @@
 //  Module Overview:
 //  Self-checking testbench for chip_centronics_lpt that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify read/write of the Centronics parallel port data and status registers
+//    - Verify data readback and idle status encoding
+//  Test Flow:
+//    1. Write the data register via wr and read it back
+//    2. Read the status register and check the idle status value
+//    3. Compare readback values against expectations
+//  Key Checkpoints:
+//    - Data readback equals the written value A5
+//    - Idle status readback equals 7B
 // ============================================================================
 
 // ============================================================================
-// chip_centronics_lpt testbench — 写数据口、读状态/控制（ISA 并行口）
+// chip_centronics_lpt testbench -- write data port, read status/control (ISA parallel port)
 // ============================================================================
 `timescale 1ns/1ps
 

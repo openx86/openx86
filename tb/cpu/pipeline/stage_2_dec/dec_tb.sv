@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec, exercising its opcode and operand
 //  decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify recognition of multiple instruction classes by the top-level decoder and byte consumption
+//    - Verify hit flags for NOP, MMX PADDB, SSE ADDSS, CMOVcc, and others
+//  Test Flow:
+//    1. Apply instruction bytes one at a time via drive_instruction
+//    2. Check opcode hit flags and the any summary signals
+//    3. Verify the IFU byte-consumption count
+//  Key Checkpoints:
+//    - Each instruction hits the correct opcode without crosstalk
+//    - NOP byte consumption and summary signals are correct
 // ============================================================================
 
 `timescale 1ns/1ns

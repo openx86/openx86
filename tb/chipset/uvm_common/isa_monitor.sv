@@ -20,6 +20,17 @@
 //  Module Overview:
 //  UVM verification component: ISA bus monitor (captures read/write
 //  transactions).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Passively sample read/write transactions on the ISA bus bus
+//    - Publish captured transactions through an analysis port to the scoreboard/coverage model
+//  Test Flow:
+//    1. build_phase obtains the virtual interface
+//    2. run_phase continuously monitors bus valid cycles and assembles transactions
+//    3. Broadcast captured results through the analysis port
+//  Key Checkpoints:
+//    - Bus transactions are captured completely
+//    - Analysis port output matches bus activity
 // ============================================================================
 
 class isa_monitor extends uvm_monitor;

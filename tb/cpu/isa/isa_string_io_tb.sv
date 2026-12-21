@@ -21,6 +21,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: End-to-end ISA test for the string family through.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify end-to-end string instructions and I/O accesses
+//    - Verify 16-bit effective address wrap-around, REP prefixes, and direction flag
+//  Test Flow:
+//    1. Load and run programs via run_prog
+//    2. Trace CAPT/UOPX/MEM/SUOP/SFSM events
+//    3. Compare results via check32 and check address wrap-around
+//  Key Checkpoints:
+//    - 16-bit effective addresses wrap correctly
+//    - All string operation results match expectations
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -49,7 +60,7 @@ module isa_string_io_tb;
 
     logic [31: 0] code_mem [ 0: 255];
     logic [31: 0] data_mem [ 0: 1023];
-    // IO 模型：0x1F0 读返回顺序字流（INSW）；写记录到日志（OUTS 逐字节）
+    // IO model: 0x1F0 reads return a sequential word stream (INSW); writes are logged (OUTS byte by byte)
     logic [15: 0] io_rd_fifo [ 0: 15];
     logic [ 7: 0] io_wr_log  [ 0: 15];
     int           io_rd_ptr;
@@ -155,7 +166,7 @@ module isa_string_io_tb;
                      dut.u_pipeline.u_ifu.fetch_instruction[5]);
     end
 
-    // STRING FSM 逐拍探针（+TRACE）：kind/相位/指针/计数与发射握手
+    // STRING FSM per-cycle probes (+TRACE): kind/phase/pointer/count and issue handshake
     always @(posedge clk) begin
         if (rst_n && trace_en && dut.u_pipeline.u_exu.movs_active_r)
             $display("SFSM t=%0t kind=%0d ph=%b si=%08h di=%08h cx=%0d lp=%b mv=%b hwe=%b hio=%b ha=%08h done=%b uv=%b mce=%b",
@@ -200,7 +211,7 @@ module isa_string_io_tb;
     assign code_data_read = code_mem[code_address[ 9: 2]];
     assign data_ready     = data_valid;
 
-    // 数据内存：写按 size+lane 合并，读返回自然通道对齐的双字
+    // Data memory: writes merged by size+lane, reads return the naturally lane-aligned dword
     always_ff @(posedge clk) begin
         if (rst_n && data_valid && data_ready && data_write_enable &&
             ~data_io_access) begin
@@ -224,7 +235,7 @@ module isa_string_io_tb;
         end
     end
 
-    // IO：读出顺序字流（低 16 位载荷，BIU 约定）；写记录逐字节日志
+    // IO: reads return a sequential word stream (low 16-bit payload, BIU convention); writes are logged byte by byte
     logic [15: 0] io_rd_word;
     assign io_rd_word = (io_rd_ptr < 16) ? io_rd_fifo[io_rd_ptr] : 16'h0;
     always_ff @(posedge clk) begin
@@ -306,10 +317,10 @@ module isa_string_io_tb;
         end
         fail_count = 0;
         trace_en   = $test$plusargs("TRACE");
-        // FFF0 跳板：E9 0D 00 → 0x10000（16 位 IP 回绕到 0x0000）
+        // FFF0 jump stub: E9 0D 00 -> 0x10000 (16-bit IP wraps to 0x0000)
         code_mem[8'hFC] = 32'h9000_0DE9;
 
-        // ---- 程序 E：REP STOSB（多元素填充，指针逐步推进）----
+        // ---- Program E: REP STOSB (multi-element fill, pointer advances step by step) ----
         //   B8 AA BB      mov ax,0xBBAA
         //   BF 00 02      mov di,0x0200
         //   B9 04 00      mov cx,4
@@ -328,7 +339,7 @@ module isa_string_io_tb;
         check32("stosb_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0204);
         check32("stosb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0000);
 
-        // ---- 程序 F：REP LODSB（多元素读入，AL=最后一个元素）----
+        // ---- Program F: REP LODSB (multi-element load, AL=last element) ----
         //   BE 00 02      mov si,0x0200
         //   B9 05 00      mov cx,5
         //   FC            cld
@@ -344,13 +355,13 @@ module isa_string_io_tb;
         check32("lodsb_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0205);
         check32("lodsb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0000);
 
-        // ---- 程序 G：REPNE SCASB（命中即停，DI 越过命中元素）----
-        //   区域 [0x200]=AA BB CC 30 EE；目标 AL=0x30（索引 3）
+        // ---- Program G: REPNE SCASB (stop on match, DI advances past the matched element) ----
+        //   region [0x200]=AA BB CC 30 EE; target AL=0x30 (index 3)
         //   B8 30 CC      mov ax,0xCC30
         //   BF 00 02      mov di,0x0200
         //   B9 08 00      mov cx,8
         //   FC            cld
-        //   F2 AE         repne scasb    ; 命中于 0x203 → DI=0x204, CX=4
+        //   F2 AE         repne scasb    ; match at 0x203 -> DI=0x204, CX=4
         //   EB FE         jmp $
         code_mem[8'h00] = 32'hBFCC_30B8;
         code_mem[8'h01] = 32'h08B9_0200;
@@ -363,12 +374,12 @@ module isa_string_io_tb;
         check32("scasb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0004);
         check32("scasb_ZF",   dut.u_rf_eflags.flags_reg & 32'h40, 32'h40);
 
-        // ---- 程序 H：REP INSW（FreeDOS INT13 扇区读路径）----
+        // ---- Program H: REP INSW (FreeDOS INT13 sector-read path) ----
         //   BA F0 01      mov dx,0x01F0
         //   BF 00 02      mov di,0x0200
         //   B9 04 00      mov cx,4
         //   FC            cld
-        //   F3 6D         rep insw       ; 4 字：[0x200..0x207]
+        //   F3 6D         rep insw       ; 4 words: [0x200..0x207]
         //   A1 00 02      mov ax,[0x0200]
         //   EB FE         jmp $
         code_mem[8'h00] = 32'hBF01_F0BA;
@@ -388,12 +399,12 @@ module isa_string_io_tb;
         check32("insw_DI",    dut.u_rf_gpr_edi.register,  32'h0000_0208);
         check32("insw_CX",    dut.u_rf_gpr_ecx.register,  32'h0000_0000);
 
-        // ---- 程序 I：REP OUTSB（逐字节写端口，[DS:SI] 数据）----
-        //   BE 00 02      mov si,0x0200      ; 字节 11 22
+        // ---- Program I: REP OUTSB (byte-by-byte port writes, data from [DS:SI]) ----
+        //   BE 00 02      mov si,0x0200      ; bytes 11 22
         //   BA F0 01      mov dx,0x01F0
         //   B9 02 00      mov cx,2
         //   FC            cld
-        //   F3 6E         rep outsb      ; 端口写 0x11, 0x22
+        //   F3 6E         rep outsb      ; port writes 0x11, 0x22
         //   EB FE         jmp $
         code_mem[8'h00] = 32'hBA02_00BE;
         code_mem[8'h01] = 32'h02B9_01F0;
@@ -407,13 +418,13 @@ module isa_string_io_tb;
         check32("outsb_b1",   {24'h0, io_wr_log[1]},      32'h0000_0022);
         check32("outsb_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0202);
 
-        // ---- 程序 J：REPE CMPSW（失配即停，ZF=0）----
+        // ---- Program J: REPE CMPSW (stop on mismatch, ZF=0) ----
         //   [0x200]=1111 2222 3333 4444 vs [0x220]=1111 2222 9999 4444
         //   BE 00 02      mov si,0x0200
         //   BF 20 02      mov di,0x0220
         //   B9 04 00      mov cx,4
         //   FC            cld
-        //   F3 A7         repe cmpsw     ; 第 3 字失配 → CX=1
+        //   F3 A7         repe cmpsw     ; mismatch at 3rd word -> CX=1
         //   EB FE         jmp $
         code_mem[8'h00] = 32'hBF02_00BE;
         code_mem[8'h01] = 32'h04B9_0220;
@@ -429,24 +440,24 @@ module isa_string_io_tb;
         check32("cmpsw_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0226);
         check32("cmpsw_ZF",   dut.u_rf_eflags.flags_reg & 32'h40, 32'h0000_0000);
 
-        // ---- 程序 K：单发 STOSW（非 REP：指针推进 2，按字 lane 落位）----
+        // ---- Program K: single STOSW (no REP: pointer advances by 2, word-lane placement) ----
         //   B8 EE FF      mov ax,0xFFEE
         //   BF 00 02      mov di,0x0200
         //   FC            cld
-        //   AB            stosw          ; [0x200] 高半字 = 0xFFEE
+        //   AB            stosw          ; [0x200] high halfword = 0xFFEE
         //   EB FE         jmp $
         code_mem[8'h00] = 32'hBFFF_EEB8;
         code_mem[8'h01] = 32'hABFC_0200;
         code_mem[8'h02] = 32'h9090_FEEB;
         run_prog();
-        // 只查低字（高字为前面程序残留）；store 落在 [0x200] 低半字
+        // check only the low word (high word is residue from a previous program); store lands in the low halfword of [0x200]
         check32("stosw_mem",  data_mem[8'h80] & 32'h0000_FFFF, 32'h0000_FFEE);
         check32("stosw_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0202);
 
-        // ---- 程序 L：66 前缀 imm32 长度 + E9 rel16 目标（SeaBIOS C 代码依赖）----
-        //   66 B8 78 56 34 12   mov eax,0x12345678（66 前缀 imm32，共 6 字节）
+        // ---- Program L: 66-prefix imm32 length + E9 rel16 target (relied on by SeaBIOS C code) ----
+        //   66 B8 78 56 34 12   mov eax,0x12345678 (66 prefix imm32, 6 bytes total)
         //   E9 03 00            jmp +3（rel16 → 0x000C）
-        //   90 90 90            （跳过的陷阱区）
+        //   90 90 90            (skipped trap region)
         //   EB FE               jmp $
         code_mem[8'h00] = 32'h5678_B866;
         code_mem[8'h01] = 32'h03E9_1234;
@@ -456,8 +467,8 @@ module isa_string_io_tb;
         check32("imm32_EAX",  dut.u_rf_gpr_eax.register,  32'h1234_5678);
         check32("e9rel16_EIP", dut.u_pipeline.u_ifu.o_eip[15: 0], 16'h000C);
 
-        // ---- 程序 M：66 68 imm32（PUSH imm32，SeaBIOS C 序言依赖）----
-        //   66 68 78 56 34 12   push 0x12345678（ESP-4，落 [SS:SP]=0x12345678）
+        // ---- Program M: 66 68 imm32 (PUSH imm32, relied on by SeaBIOS C prologues) ----
+        //   66 68 78 56 34 12   push 0x12345678 (ESP-4, lands [SS:SP]=0x12345678)
         //   EB FE               jmp $
         code_mem[8'h00] = 32'h5678_6866;
         code_mem[8'h01] = 32'hFEEB_1234;
@@ -465,33 +476,33 @@ module isa_string_io_tb;
         check32("push32_ESP",  dut.u_rf_gpr_esp.register & 32'h0000_FFFF, 32'h0000_FFFC);
         check32("push32_mem",  data_mem[32'h3FF],          32'h1234_5678);
 
-        // ---- 程序 N：A3/66 A3 acc-store（mov [disp32], eAX）----
+        // ---- Program N: A3/66 A3 acc-store (mov [disp32], eAX) ----
         //   66 B8 2E E8 0F 00   mov eax,0x000FE82E
-        //   A3 58 00 00 00      mov [0x00000058],eax（地址=disp32，与 EAX 无关！）
+        //   A3 58 00 00 00      mov [0x00000058],eax (address=disp32, independent of EAX!)
         //   EB FE               jmp $
         code_mem[8'h00] = 32'hE82E_B866;
         code_mem[8'h01] = 32'hA366_000F;
         code_mem[8'h02] = 32'h0000_0058;
         code_mem[8'h03] = 32'h9090_FEEB;
-        data_mem[8'h16] = 32'hA5A5_5A5A; // [0x58] 预填，观察覆盖
+        data_mem[8'h16] = 32'hA5A5_5A5A; // [0x58] prefilled to observe overwrite
         run_prog();
         check32("accstore_mem", data_mem[8'h16], 32'h000F_E82E);
 
-        // ---- 程序 O：66 A1 disp16（实模式 66 前缀 moffs，位移跟地址尺寸）----
-        //   66 A1 58 00   mov eax,[0x0058]（dword load，位移 16 位，共 4 字节）
+        // ---- Program O: 66 A1 disp16 (real-mode 66-prefix moffs, displacement follows address size) ----
+        //   66 A1 58 00   mov eax,[0x0058] (dword load, 16-bit displacement, 4 bytes total)
         //   EB FE         jmp $
-        // 修复前：disp 错跟操作数尺寸(66→32 位)消费 disp32 → 脱轨
+        // Before the fix: disp incorrectly followed operand size (66 -> 32-bit) and consumed disp32 -> derailment
         code_mem[8'h00] = 32'h0058_A166;
         code_mem[8'h01] = 32'h9090_FEEB;
         data_mem[8'h16] = 32'h1234_5678; // [0x58] dword
         run_prog();
         check32("moffs66_EAX", dut.u_rf_gpr_eax.register,  32'h1234_5678);
 
-        // ---- 程序 P：0F 84 Jcc rel16（INT13 stub AH=02 dispatch 依赖）----
+        // ---- Program P: 0F 84 Jcc rel16 (relied on by INT13 stub AH=02 dispatch) ----
         //   B4 02        mov ah,2
         //   80 FC 02     cmp ah,2        → ZF=1
-        //   0F 84 08 00  je +8           → 应跳到 target
-        //   B0 01        mov al,1        （未中路径）
+        //   0F 84 08 00  je +8           -> should branch to target
+        //   B0 01        mov al,1        (not-taken path)
         //   EB FE        jmp $
         //   target(0x13): B0 02  mov al,2
         //   EB FE        jmp $
@@ -504,11 +515,11 @@ module isa_string_io_tb;
         run_prog();
         check32("jcc16_AL", dut.u_rf_gpr_eax.register & 32'h0000_00FF, 32'h0000_0002);
 
-        // ---- 程序 Q：复刻 read_one——IN 循环 + CLC + RET + JC ----
+        // ---- Program Q: replica of read_one -- IN loop + CLC + RET + JC ----
         //   BB 00 02     mov bx,0x200
         //   B9 03 00     mov cx,3
         //   E8 0C 00     call 0x15 (sub)
-        //   72 06        jc fail(0x11)   ; CLC 生效则不跳 → AL=0x4B
+        //   72 06        jc fail(0x11)   ; if CLC took effect, no branch -> AL=0x4B
         //   B0 4B        mov al,0x4B
         //   EB FE        jmp $
         //   90 90
@@ -530,13 +541,13 @@ module isa_string_io_tb;
         run_prog();
         check32("clc_ret_jc_AL", dut.u_rf_gpr_eax.register & 32'h0000_00FF, 32'h0000_004B);
 
-        // ---- 程序 R：36 8A 47 01 + 36 8A 67 01（SS 前缀 byte load [bx+disp8]，
-        // INT13 stub 的 LBA 字节抽取形态）。ModRM 0x47 reg=000→AL（低 lane），
-        // ModRM 0x67 reg=100→AH（高 lane，reg_high 写回通道）——两 lane 背靠背
-        // 验证 AH 写不冲 AL。SS base=0（实模式）→ linear 0x201。
+        // ---- Program R: 36 8A 47 01 + 36 8A 67 01 (SS-prefix byte load [bx+disp8],
+        // LBA byte-extraction pattern of the INT13 stub). ModRM 0x47 reg=000 -> AL (low lane),
+        // ModRM 0x67 reg=100 -> AH (high lane, reg_high writeback path) -- two lanes back-to-back
+        // Verify that an AH write does not clobber AL. SS base=0 (real mode) -> linear 0x201.
         //   BB 00 02     mov bx,0x200
         //   36 8A 47 01  mov al, ss:[bx+1]   ; AL=mem[0x201]=0x22
-        //   36 8A 67 01  mov ah, ss:[bx+1]   ; AH=0x22（不得冲 AL）
+        //   36 8A 67 01  mov ah, ss:[bx+1]   ; AH=0x22 (must not clobber AL)
         //   EB FE        jmp $
         code_mem[8'h00] = 32'h8A02_00BB;
         code_mem[8'h01] = 32'h678A_0147;

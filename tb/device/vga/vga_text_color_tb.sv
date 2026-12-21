@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for vga_text_color that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify character positioning and attribute decoding in VGA text mode
+//    - Verify foreground/background color output and sweeps
+//  Test Flow:
+//    1. Check character positions and VRAM address mapping
+//    2. Decode foreground/background fields of the attribute byte
+//    3. Sweep all foreground/background colors and compare RGB
+//  Key Checkpoints:
+//    - Character positions and address mapping are correct
+//    - RGB output is correct for each color combination
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -43,34 +54,34 @@ module vga_text_color_tb;
     assign v_count = v_cnt[$clog2(525)-1:0];
     logic                    video_active;
 
-    // 模拟文本VRAM（80x25 = 2000字符 = 4000字节）
-    // 偶数地址：字符码，奇数地址：属性字节
+    // emulated text VRAM (80x25 = 2000 characters = 4000 bytes)
+    // even address: character code; odd address: attribute byte
     logic [ 7: 0] text_vram [ 0: 3999];
 
     initial begin
-        // 初始化文本VRAM
-        // 第一行：字符'A' (0x41) 带不同属性
+        // initialize text VRAM
+        // first row: character 'A' (0x41) with various attributes
         for (int i = 0; i < 80; i++) begin
-            text_vram[i * 2]     = 8'h41 + (i % 26);  // 字符码：'A' 到 'Z'
-            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // 属性：不同前景色
+            text_vram[i * 2]     = 8'h41 + (i % 26);  // character code: 'A' to 'Z'
+            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // attribute: various foreground colors
         end
 
-        // 第二行：字符'0' (0x30) 带背景色
+        // second row: character '0' (0x30) with a background color
         for (int i = 0; i < 80; i++) begin
-            text_vram[160 + i * 2]     = 8'h30 + (i % 10);  // 字符码：'0' 到 '9'
-            text_vram[160 + i * 2 + 1] = {1'b0, 3'h1 + (i % 7), 4'hF};  // 属性：不同背景色
+            text_vram[160 + i * 2]     = 8'h30 + (i % 10);  // character code: '0' to '9'
+            text_vram[160 + i * 2 + 1] = {1'b0, 3'h1 + (i % 7), 4'hF};  // attribute: various background colors
         end
     end
 
-    // VRAM读取模拟（需要根据地址返回字符或属性）
+    // VRAM read emulation (must return character or attribute based on address)
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             if (vram_rd_addr < 4000) begin
                 if (vram_rd_addr[0] == 1'b0) begin
-                    // 偶数地址：字符码
+                    // even address: character code
                     vram_char_data <= text_vram[vram_rd_addr];
                 end else begin
-                    // 奇数地址：属性字节
+                    // odd address: attribute byte
                     vram_attr_data <= text_vram[vram_rd_addr];
                 end
             end
@@ -80,17 +91,17 @@ module vga_text_color_tb;
         end
     end
 
-    // 模拟字体ROM（简化：返回字符码作为测试数据）
+    // emulated font ROM (simplified: returns the character code as test data)
     always_ff @(posedge clk) begin
         if (!rst_n) begin
-            // 简化：返回字符码的低8位作为字体数据（仅用于测试）
+            // simplified: return the low 8 bits of the character code as font data (test only)
             font_data <= font_char_code;
         end else begin
             font_data <= 8'h00;
         end
     end
 
-    // 模拟时序生成器
+    // emulated timing generator
     logic [ 9: 0] h_cnt;
     logic [ 9: 0] v_cnt;
 
@@ -132,14 +143,14 @@ module vga_text_color_tb;
         .rst_n          (rst_n)
     );
 
-    // 时钟生成（25.175MHz，VGA标准像素时钟）
+    // clock generation (25.175 MHz, standard VGA pixel clock)
     always #19.86 clk = ~clk;
 
     initial begin
         clk   = 0;
         rst_n = 1'b0;
 
-        // 复位
+        // reset
         #100;
         rst_n = 1'b1;
         #100;
@@ -149,14 +160,14 @@ module vga_text_color_tb;
 
         // Test 1: Check character position
         $display("\nTest 1: Check character position");
-        // 设置到第一行第一列
+        // set to row 1, column 1
         h_cnt = 0;
         v_cnt = 0;
         #100;
         $display("  Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h",
                  h_cnt[ 9: 3], v_cnt[ 8: 4], vram_rd_addr);
 
-        // 设置到第一行第二列
+        // set to row 1, column 2
         h_cnt = 8;
         v_cnt = 0;
         #100;
@@ -168,7 +179,7 @@ module vga_text_color_tb;
         h_cnt        = 0;
         v_cnt        = 0;
         video_active = 1;
-        #200;  // 等待流水线
+        #200;  // wait for the pipeline
         $display("  Char code: 0x%02h, attr: 0x%02h", vram_char_data, vram_attr_data);
         $display("  Foreground: %0d, Background: %0d",
                  vram_attr_data[ 3: 0], vram_attr_data[ 6: 4]);
@@ -178,7 +189,7 @@ module vga_text_color_tb;
         h_cnt        = 0;
         v_cnt        = 0;
         video_active = 1;
-        #300;  // 等待流水线完成
+        #300;  // wait for the pipeline to complete
         $display("  Pixel color: RGB=(%1d,%1d,%1d)", vga_r, vga_g, vga_b);
 
         // Test 4: Sweep foreground colors
@@ -193,11 +204,11 @@ module vga_text_color_tb;
         // Test 5: Sweep background colors
         $display("\nTest 5: Sweep background colors");
         h_cnt = 0;
-        v_cnt = 16;  // 第二行
+        v_cnt = 16;  // second row
         #200;
         $display("  Background sweep: RGB=(%1d,%1d,%1d)", vga_r, vga_g, vga_b);
 
-        // Test 6: Character pixel on/off（字符前景/背景）
+        // Test 6: character pixel on/off (character foreground/background)
         $display("\nTest 6: Character pixel on/off");
         h_cnt = 0;
         v_cnt = 0;
@@ -217,7 +228,7 @@ module vga_text_color_tb;
 
         // Test 8: Blanking region
         $display("\nTest 8: Blanking region");
-        h_cnt        = 700;  // 超出可见区域
+        h_cnt        = 700;  // outside the visible region
         v_cnt        = 0;
         video_active = 0;
         #100;

@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: ISA regression for back-to-back RAW dependency correctness.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify correctness of back-to-back read-after-write (RAW) dependencies
+//    - Verify forwarding/stalling prevents reading stale values
+//  Test Flow:
+//    1. Load an instruction sequence with RAW dependencies
+//    2. Run to steady state and probe EAX/EBX
+//    3. Compare the RAW_PROBE observations
+//  Key Checkpoints:
+//    - EAX and EBX both equal the expected value 5
+//    - No incorrect results caused by RAW hazards
 // ============================================================================
 
 `timescale 1ns/1ns

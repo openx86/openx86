@@ -22,6 +22,17 @@
 //  Self-checking testbench for ifu that verifies instruction prefetch
 //  through a mock MMU/code bus, FIFO refill and pop behavior, EIP reload,
 //  fault capture and 16-bit EIP wrap, reporting PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify IFU instruction prefetch through a mock MMU/code bus
+//    - Verify FIFO refill/pop, EIP reload, fault capture, and 16-bit EIP wrap-around
+//  Test Flow:
+//    1. Drive clock/reset and trigger prefetch via do_reload
+//    2. Validate the fetch window via wait_instruction_valid and check_window
+//    3. Apply EIP reload, fault, and wrap-around scenarios and compare item by item
+//  Key Checkpoints:
+//    - Fetch window bytes match memory contents
+//    - Fault capture and EIP wrap-around behave correctly
 // ============================================================================
 
 `timescale 1ns/1ps

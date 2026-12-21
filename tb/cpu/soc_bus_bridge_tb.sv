@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Smoke test for 80486 to SoC bus bridge.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify bridging of 80486 CPU bus transactions to the SoC bus
+//    - Verify that the bus valid signal deasserts promptly after a transaction completes
+//  Test Flow:
+//    1. Issue a bridged bus transaction and wait for completion
+//    2. Observe transitions of bus_valid
+//    3. Confirm bus_valid does not remain asserted after the transaction
+//  Key Checkpoints:
+//    - The transaction is bridged and completes correctly
+//    - bus_valid is not stuck high after completion
 // ============================================================================
 
 `timescale 1ns/1ns

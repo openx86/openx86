@@ -16,6 +16,16 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Interface for chip_pc_bios_eeprom read ports.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Define the signal interface between chip_pc_bios_eeprom and the UVM verification platform
+//    - Encapsulate bus transfer tasks for direct use by the driver and tests
+//  Test Flow:
+//    1. Declare clock, reset, and address/data/control interface signals
+//    2. Drive and sample the bus in transfer/read_window tasks per the chip protocol
+//  Key Checkpoints:
+//    - Interface signals map one-to-one to the chip_pc_bios_eeprom ports
+//    - Timing tasks satisfy the setup/hold requirements of the bus protocol
 // ============================================================================
 
 interface bios_if (

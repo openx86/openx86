@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Smoke test for chip_ns16550_com.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Run a smoke test on chip_ns16550_com to verify the basic read/write datapath
+//    - Covers line/Modem control and status registers and basic transmit/receive
+//  Test Flow:
+//    1. run_phase raises an objection, calls env.reset, and waits for reset release
+//    2. Issue a representative set of read/write transactions through the virtual interface
+//    3. Compare readback data against scoreboard expectations and report each item
+//  Key Checkpoints:
+//    - All representative read/write transactions return correct data
+//    - The test drops its objection and terminates normally
 // ============================================================================
 
 class uart_smoke_test extends uart_test_base;

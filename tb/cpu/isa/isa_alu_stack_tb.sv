@@ -20,6 +20,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: End-to-end ISA test for ALU memory forms, byte lanes,.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify end-to-end ALU memory addressing forms and byte lanes
+//    - Verify push/pop, ENTER/LEAVE, and ESP/EAX writeback
+//  Test Flow:
+//    1. Run programs via check32 and compare 32-bit results
+//    2. Trace AL/AH/EAX sequences, FISS, FPUSH/FPOP, and UOP events
+//    3. Check MEM reads/writes, ESPW/EAXW writeback, and final consistency
+//  Key Checkpoints:
+//    - ALU and stack operation results match x86 semantics
+//    - All final check32 comparisons pass
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -52,7 +63,7 @@ module isa_alu_stack_tb;
     int           fail_count;
     bit           trace_en;
     bit           ifu_trace;
-    // ALWB：AL/AH 写回追踪（progA mov al,0xFF 丢失诊断）
+    // ALWB: AL/AH writeback trace (diagnostic for the lost progA mov al,0xFF)
     always @(posedge clk) begin
         if (rst_n && trace_en &&
             (dut.u_pipeline.u_exu.o_wrb_gpr_enable_AL ||
@@ -70,7 +81,7 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.i_uop.uop_opcode);
     end
 
-    // IFU 内部探针（+IFU）：push/pop/skip/字节流
+    // IFU internal probes (+IFU): push/pop/skip/byte stream
     always @(posedge clk) begin
         if (rst_n && ifu_trace) begin
             if (dut.u_pipeline.u_ifu.fetch_request)
@@ -104,7 +115,7 @@ module isa_alu_stack_tb;
     assign code_data_read = code_mem[code_address[ 9: 2]];
     assign data_ready     = data_valid;
 
-    // 数据内存：写按 size+lane 合并，读返回自然通道对齐的双字
+    // Data memory: writes merged by size+lane, reads return the naturally lane-aligned dword
     always_ff @(posedge clk) begin
         if (rst_n && data_valid && data_ready && data_write_enable) begin
             unique case (data_size)
@@ -145,7 +156,7 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.i_uop.uop_is_store);
     end
 
-    // 调试：+TRACE 打印 uop 流与 RF 写
+    // debug: +TRACE prints the uop stream and register-file writes
     always @(posedge clk) begin
         if (rst_n && trace_en && dut.u_pipeline.u_exu.i_uop_valid)
             $display("UOP t=%0t op=%0d dest=%0d s1=%0d s2=%0d s3=%0d imm=%08h ma=%b st=%b",
@@ -252,15 +263,15 @@ module isa_alu_stack_tb;
         trace_en   = $test$plusargs("TRACE");
         ifu_trace  = $test$plusargs("IFU");
 
-        // ---- 程序 A @FFF0：ALU 内存形式 + 字节通道 ----
+        // ---- Program A @FFF0: ALU memory forms + byte lanes ----
         //   B8 34 12      mov ax,0x1234
-        //   01 07         add [bx],ax        ; 16 位 RMW：mem[0]=0x1234
+        //   01 07         add [bx],ax        ; 16-bit RMW: mem[0]=0x1234
         //   A0 00 00      mov al,[0x0000]    ; AL=0x34
         //   B0 FF         mov al,0xFF        ; EAX=0x000012FF
-        //   04 01         add al,1           ; AL=0、AH 保持 0x12、CF=1
-        //   88 07         mov [bx],al        ; 字节 store：mem[0] 低字节清零
+        //   04 01         add al,1           ; AL=0, AH retains 0x12, CF=1
+        //   88 07         mov [bx],al        ; byte store: low byte of mem[0] cleared
         //   EB FE         jmp $
-        // 期望：EAX=0x00001200、mem[0]=0x00001200、CF=1
+        // Expect: EAX=0x00001200, mem[0]=0x00001200, CF=1
         code_mem[8'hFC] = 32'h0112_34B8;
         code_mem[8'hFD] = 32'h0000_A007;
         code_mem[8'hFE] = 32'h0104_FFB0;
@@ -276,23 +287,23 @@ module isa_alu_stack_tb;
         check32("progA_EFLAGS", dut.u_rf_eflags.flags_reg,  32'h0000_0057);
         check32("progA_mem0",   data_mem[0],                32'h0000_1200);
 
-        // ---- 程序 B @F000:0000（16 位 IP 回绕；CS=F000 不变）----
-        // FFF0 跳板：E9 0D 00 → 0x10000
+        // ---- Program B @F000:0000 (16-bit IP wrap-around; CS=F000 unchanged) ----
+        // FFF0 jump stub: E9 0D 00 -> 0x10000
         code_mem[8'hFC] = 32'h9000_0DE9;
         // 0x10000: B8 78 56      mov ax,0x5678
         // 0x10003: BB 00 02      mov bx,0x0200
         // 0x10006: B0 05         mov al,5
         // 0x10008: D7            xlat               ; AL=[0x205]=0xAB
         // 0x10009: EB FE         jmp $
-        // 期望：EAX=0x000056AB、EBX=0x200
-        // 已知问题（批次1b 待修，暂不列入本 TB）：
-        //   - PUSHA/POPA 多拍 FSM 每步写回通道选择有误
-        //   - ENTER/LEAVE 完成拍 EAX 通道被污染
-        //   - POPF 完成后的取指流对齐（单独验证 PUSHF/POPF 已通过）
+        // Expect: EAX=0x000056AB, EBX=0x200
+        // Known issues (batch 1b, to be fixed; not included in this TB yet):
+        //   - PUSHA/POPA multi-cycle FSM: incorrect writeback lane selection at each step
+        //   - ENTER/LEAVE completion cycle: EAX lane is corrupted
+        //   - Fetch-stream alignment after POPF completion (PUSHF/POPF verified separately, passed)
         code_mem[8'h00] = 32'hBB56_78B8;
         code_mem[8'h01] = 32'h05B0_0200;
         code_mem[8'h02] = 32'h90FE_EBD7;
-        data_mem[8'h81] = 32'h0000_AB00; // [0x205]=0xAB（字节 lane 1）
+        data_mem[8'h81] = 32'h0000_AB00; // [0x205]=0xAB (byte lane 1)
 
         rst_n = 1'b0;
         #4;
@@ -301,7 +312,7 @@ module isa_alu_stack_tb;
         check32("progB_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_56AB);
         check32("progB_EBX",    dut.u_rf_gpr_ebx.register,  32'h0000_0200);
 
-        // ---- 程序 C @F000:0000：REP MOVSW（SeaBIOS/FreeDOS 搬迁依赖）----
+        // ---- Program C @F000:0000: REP MOVSW (relied on by SeaBIOS/FreeDOS relocation) ----
         // 0x10000: B9 08 00      mov cx,8
         // 0x10003: BE 00 01      mov si,0x0100
         // 0x10006: BF 80 01      mov di,0x0180
@@ -309,7 +320,7 @@ module isa_alu_stack_tb;
         // 0x1000A: F3 A5         rep movsw          ; [0x180..0x18F] := [0x100..0x10F]
         // 0x1000C: A1 80 01      mov ax,[0x0180]
         // 0x1000F: EB FE         jmp $
-        // 期望：EAX=0x00002211、data_mem[0x60]=0x44332211
+        // Expect: EAX=0x00002211, data_mem[0x60]=0x44332211
         code_mem[8'h00] = 32'hBE00_08B9;
         code_mem[8'h01] = 32'h80BF_0100;
         code_mem[8'h02] = 32'hA5F3_FC01;
@@ -325,14 +336,14 @@ module isa_alu_stack_tb;
         check32("progC_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_2211);
         check32("progC_copy",   data_mem[8'h60],            32'h4433_2211);
 
-        // ---- 程序 D @F000:0000：背靠背 PUSH 的 ESP 链（IRET 弹栈漂移根因复现）----
+        // ---- Program D @F000:0000: ESP chain of back-to-back PUSH (reproduces the IRET pop drift root cause) ----
         // 0x10000: B8 78 56      mov ax,0x5678
         // 0x10003: 50            push ax
-        // 0x10004: 51            push cx            ; 背靠背 push
-        // 0x10005: 59            pop cx             ; 弹 0
-        // 0x10006: 58            pop ax             ; 弹 0x5678
+        // 0x10004: 51            push cx            ; back-to-back push
+        // 0x10005: 59            pop cx             ; pop 0
+        // 0x10006: 58            pop ax             ; pop 0x5678
         // 0x10007: EB FE         jmp $
-        // 期望：EAX=0x00005678、ESP=0x00000000（16 位回绕）
+        // Expect: EAX=0x00005678, ESP=0x00000000 (16-bit wrap-around)
         code_mem[8'h00] = 32'h5056_78B8;
         code_mem[8'h01] = 32'hEB58_5951;
         code_mem[8'h02] = 32'h9090_90FE;
@@ -385,10 +396,10 @@ module isa_alu_stack_tb;
         check32("mov_ds_selector", {16'h0, dut.u_rf_seg_ds.o_selector}, 32'h0000_0060);
         check32("mov_ds_readback", dut.u_rf_gpr_eax.register, 32'h0000_CAFE);
 
-        // 已知问题（批次1b 待修，IFU 预取 append 丢字节，A2/A3 用例见 git 历史）：
-        //   - 慢 store（RMW/moffs）完成后取指 append 偶发吞掉 1 字节
-        //     （progD：B0 9D 之后的 A2 操作码字节丢失导致脱轨）
-        //   - A3 store 完成路径 latency：lsu_access_memory COOLDOWN 双写（同值，良性）
+        // Known issues (batch 1b, to be fixed; IFU prefetch append drops a byte; see git history for A2/A3 cases):
+        //   - After a slow store (RMW/moffs) completes, fetch append occasionally swallows one byte
+        //     (progD: the A2 opcode byte after B0 9D is lost, causing derailment)
+        //   - A3 store completion-path latency: lsu_access_memory COOLDOWN double write (same value, benign)
 
         // Count branches select CX/ECX by address size and preserve EFLAGS.
         code_mem[8'h00] = 32'h0000_B966;

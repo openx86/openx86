@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: tlb_simple lookup / fill / INVLPG / invall smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify TLB lookup, fill, and invalidation behavior
+//    - Verify INVLPG and invalidate-all operations
+//  Test Flow:
+//    1. Insert entries and perform lookup hit tests
+//    2. Verify miss fill and entry update
+//    3. Perform INVLPG and invall and check entry invalidation
+//  Key Checkpoints:
+//    - Hit/miss and fill results are correct
+//    - Entries no longer hit after invalidation
 // ============================================================================
 
 `timescale 1ns/1ns

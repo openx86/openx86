@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_operand, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify overall behavior of top-level operand decode
+//    - Verify consistency of operand fields under combined stimulus
+//  Test Flow:
+//    1. Apply combined instruction bytes
+//    2. Observe the operand decode bus
+//    3. Compare and summarize results
+//  Key Checkpoints:
+//    - Operand decode outputs are correct
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

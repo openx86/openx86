@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: x87_cr0_gate #NM when EM|TS smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify #NM gating of x87 instructions when CR0.EM|TS is set
+//    - Verify x87 instructions pass once the gating condition is cleared
+//  Test Flow:
+//    1. Set CR0 EM/TS bits and apply an x87 access
+//    2. Check whether #NM is generated
+//    3. Clear the control bits and re-check the datapath
+//  Key Checkpoints:
+//    - #NM is generated correctly when EM|TS is set
+//    - No exception occurs after the control bits are cleared
 // ============================================================================
 
 `timescale 1ns/1ns

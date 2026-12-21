@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: MMU flat segmentation and paging integration smoke test.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify MMU address translation in flat segmentation and paging modes
+//    - Verify correct segment/page exception flags
+//  Test Flow:
+//    1. Issue flat-mode translations via do_translate and check physical addresses
+//    2. Switch to paging mode and translate again
+//    3. Check segment-fault and page-fault flags
+//  Key Checkpoints:
+//    - Flat translation has no segment fault
+//    - Paged translation has no exception and the physical address is correct
 // ============================================================================
 
 `timescale 1ns/1ns

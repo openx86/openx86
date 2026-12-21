@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for reg_read, exercising its behavior and
 //  reporting PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify register-read stage reads two source operands from the GPR file
+//    - Verify source-1/source-2 data for different register combinations
+//  Test Flow:
+//    1. After reset test EAX/ECX, EDX/EBX, and ESP/EBP combinations in sequence
+//    2. Observe o_src1_data/o_src2_data outputs
+//    3. Compare against expected values item by item
+//  Key Checkpoints:
+//    - Source operands are read correctly for each combination
+//    - No register-read crosstalk
 // ============================================================================
 
 `timescale 1ns/1ps

@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode_p5, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of Pentium-level x86 opcode decode
+//    - Verify hit flags for RDTSC/RDMSR/WRMSR/RSM
+//  Test Flow:
+//    1. Apply P5 instruction vectors one at a time
+//    2. Compare hit flags for each instruction
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected opcode
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

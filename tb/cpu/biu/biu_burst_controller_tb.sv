@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Verify each BIU I/O request issues one bus read.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify that each BIU I/O request issues exactly one bus read
+//    - Verify I/O address decoding and readback data correctness
+//  Test Flow:
+//    1. Issue an I/O read request via read_port
+//    2. Monitor the bus address and read count
+//    3. Check the address and read count for the first and repeated requests
+//  Key Checkpoints:
+//    - The I/O address points to the expected 0x60
+//    - Each request triggers exactly one bus read with no timeout
 // ============================================================================
 
 `timescale 1ns/1ns

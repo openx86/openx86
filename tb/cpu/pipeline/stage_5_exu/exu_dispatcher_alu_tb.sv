@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Smoke test for exu_dispatcher ALU/MOV datapath.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify EXU dispatcher handling of ADD, MOV immediate, and CMP
+//    - Verify write-enable sets and flag-writeback semantics
+//  Test Flow:
+//    1. Verify ADD results via check_add
+//    2. Verify immediate loads via check_mov_imm
+//    3. Verify CMP writes only flags and sets ZF correctly via check_cmp
+//  Key Checkpoints:
+//    - Each instruction is handled and produces the correct result
+//    - CMP updates flags only and does not write general-purpose registers
 // ============================================================================
 
 `include "openx86_defs.h.sv"

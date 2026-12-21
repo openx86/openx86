@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for chip_8254_pit that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify mode programming and waveform output of the three counter channels of the 8254 PIT
+//    - Verify count loading and OUT phase lengths
+//  Test Flow:
+//    1. Program control words and count values via wr/rd
+//    2. Configure channel 0 with program_ch0 and capture the first low level with wait_first_low
+//    3. Measure phase lengths with measure_phase_lengths and compare to theoretical values
+//  Key Checkpoints:
+//    - OUT waveform phase lengths match the programmed counts
+//    - Register readback and counter behavior are consistent
 // ============================================================================
 
 // ============================================================================

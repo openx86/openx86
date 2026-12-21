@@ -20,11 +20,22 @@
 //  Module Overview:
 //  Self-checking testbench for chip_82077_fdc that applies directed stimulus,
 //  checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify register read/write behavior and status/command semantics of the 82077 floppy disk controller
+//    - Verify data FIFO read/write and key status register bits
+//  Test Flow:
+//    1. Issue read/write transactions to each register via the wr/rd tasks
+//    2. Write data, read it back, and check the FIFO datapath
+//    3. Summarize comparisons with check/check_eq and count failures
+//  Key Checkpoints:
+//    - Register readback values match expectations
+//    - Failure count is zero and the test ends with PASS
 // ============================================================================
 
 // ============================================================================
-// chip_82077_fdc testbench：无驱动器 stub 寄存器语义（DOR/TAPE 锁存，
-// MSR=0x80、DIR DSKCHG=1、FIFO/Status 固定值、0x3F6 不属于 FDC）
+// chip_82077_fdc testbench: no-drive stub register semantics (DOR/TAPE latches,
+// MSR=0x80, DIR DSKCHG=1, fixed FIFO/Status values, 0x3F6 not part of FDC)
 // ============================================================================
 `timescale 1ns/1ps
 module chip_82077_fdc_tb;
@@ -45,7 +56,7 @@ module chip_82077_fdc_tb;
     logic wr_n;
     logic rd_n;
 
-    // 0x3F6 为 IDE 设备控制寄存器，不归 FDC 译码
+    // 0x3F6 is the IDE device-control register and is not decoded by the FDC
     assign hit_fdc = ((addr >= 16'h03F0) && (addr <= 16'h03F5)) ||
                      (addr == 16'h03F7);
     assign cs_n = !(valid && hit_fdc);
@@ -131,7 +142,7 @@ module chip_82077_fdc_tb;
         rst_n = 1;
         repeat (2) @(posedge clk);
 
-        // 复位默认值
+        // reset default value
         rd(16'h03F2, v);
         check_eq(v, 8'h00, "reset: DOR = 0x00");
         rd(16'h03F4, v);
@@ -145,7 +156,7 @@ module chip_82077_fdc_tb;
         rd(16'h03F5, v);
         check_eq(v, 8'hFF, "reset: FIFO read = 0xFF");
 
-        // DOR / TAPE 锁存回读
+        // DOR / TAPE latch readback
         wr(16'h03F2, 8'h1C);
         rd(16'h03F2, v);
         check_eq(v, 8'h1C, "DOR write/readback");
@@ -153,7 +164,7 @@ module chip_82077_fdc_tb;
         rd(16'h03F3, v);
         check_eq(v, 8'h55, "TAPE write/readback");
 
-        // MSR 只读：写入忽略；FIFO 写入忽略
+        // MSRs are read-only: writes are ignored; FIFO writes are ignored
         wr(16'h03F4, 8'hAA);
         rd(16'h03F4, v);
         check_eq(v, 8'h80, "MSR write ignored");
@@ -161,16 +172,16 @@ module chip_82077_fdc_tb;
         rd(16'h03F5, v);
         check_eq(v, 8'hFF, "FIFO write ignored, read 0xFF");
 
-        // CCR（0x3F7 写）忽略，DIR 仍报无盘
+        // CCR (0x3F7 write) is ignored; DIR still reports no disk
         wr(16'h03F7, 8'h00);
         rd(16'h03F7, v);
         check_eq(v, 8'h80, "CCR write ignored, DIR DSKCHG stays 1");
 
-        // 0x3F6（IDE）不在 FDC 译码内：无片选，读回 0xFF
+        // 0x3F6 (IDE) is outside FDC decode: no chip select, readback 0xFF
         rd(16'h03F6, v);
         check_eq(v, 8'hFF, "0x3F6 not decoded by FDC");
 
-        // 复位 DOR 回到默认
+        // reset DOR back to default
         wr(16'h03F2, 8'hFF);
         rst_n = 0;
         repeat (2) @(posedge clk);

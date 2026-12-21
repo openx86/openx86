@@ -21,6 +21,17 @@
 //  Self-checking testbench for exu_mmx covering representative packed
 //  arithmetic, saturation, multiply, compare, logical, shift, pack and unpack
 //  operations on 64-bit MMX operands.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify MMX execution unit packed arithmetic, saturation, multiply, compare, and logic
+//    - Verify shift, pack, and unpack operations on 64-bit operands
+//  Test Flow:
+//    1. Apply MMX operation vectors one at a time via the check task
+//    2. Compare 64-bit results against expected values
+//    3. Summarize results for all vectors
+//  Key Checkpoints:
+//    - Each MMX vector produces the correct result
+//    - No failing items
 // ============================================================================
 
 `timescale 1ns/1ns

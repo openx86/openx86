@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Smoke test for exception/interrupt delivery unit.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify acceptance timing of external interrupts by the exception/interrupt delivery unit
+//    - Verify pipeline flush, vector, and IF clearing on interrupt delivery
+//  Test Flow:
+//    1. After reset wait for the EIP reload window
+//    2. Inject an external interrupt and observe the delivery process
+//    3. Check flush signal, vector, new EIP, and clear_if
+//  Key Checkpoints:
+//    - No interrupt is accepted incorrectly during EIP reload
+//    - Interrupt delivery produces the correct vector and processor state
 // ============================================================================
 
 `timescale 1ns/1ns

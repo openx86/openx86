@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode, exercising its opcode and
 //  operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify key hit flags of top-level x86 opcode decode
+//    - Verify decode of NOP/CMOVcc/CMPXCHG8B/SYSENTER
+//  Test Flow:
+//    1. Apply the corresponding instruction bytes
+//    2. Check the relevant opcode hit flags
+//    3. Summarize and report a conclusion
+//  Key Checkpoints:
+//    - Each key instruction hits correctly
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

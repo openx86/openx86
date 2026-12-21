@@ -21,6 +21,17 @@
 //  Module Overview:
 //  Self-checking testbench for wbu that verifies the combinational
 //  forwarding of every write-back bus and stage handshake, reporting PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify combinational forwarding of every writeback bus in the writeback stage
+//    - Verify stage handshake signals
+//  Test Flow:
+//    1. Apply writeback inputs for each bus via check_cond
+//    2. Check data forwarded to the output buses
+//    3. Verify handshake signal behavior
+//  Key Checkpoints:
+//    - Writeback data from every bus is forwarded correctly
+//    - Handshake signals follow the protocol
 // ============================================================================
 
 `timescale 1ns/1ps

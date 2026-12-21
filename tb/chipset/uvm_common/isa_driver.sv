@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: ISA bus driver (drives CPU bus cycles).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Convert sequencer transactions into actual ISA bus bus timing
+//    - Drive address/read-write/data per transaction attributes and capture read data
+//  Test Flow:
+//    1. build_phase obtains the virtual interface through the config DB
+//    2. run_phase loops on get_next_item and calls drive_transaction
+//    3. drive_transaction waits for delay, performs the bus transfer, and writes back read data
+//  Key Checkpoints:
+//    - Every transaction is driven correctly on the bus
+//    - Read data is written back into the transaction
 // ============================================================================
 
 class isa_driver extends uvm_driver #(isa_transaction);

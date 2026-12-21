@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_prefix_one, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify single-byte prefix decode (LOCK/REP/66/67/segment prefixes, etc.)
+//    - Verify hit flags and the any summary signal for each prefix
+//  Test Flow:
+//    1. Apply prefix bytes one at a time
+//    2. Check the hit flag for each prefix
+//    3. Summarize and report a conclusion
+//  Key Checkpoints:
+//    - Each prefix byte hits correctly
+//    - The prefix summary signal is correct
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Verify exu_string step size for byte/half/dword and DF.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify address stepping of the string unit for different data widths
+//    - Verify the effect of the direction flag DF on stepping direction
+//  Test Flow:
+//    1. Apply STOSB/STOSW/STOSD stepping stimuli
+//    2. Check the next address for DF=0 and DF=1
+//    3. Compare stepping results
+//  Key Checkpoints:
+//    - Step lengths are correct for each width
+//    - With DF set, addresses change in the negative direction
 // ============================================================================
 
 `timescale 1ns/1ns

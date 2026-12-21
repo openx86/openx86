@@ -16,6 +16,16 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Functional coverage for chip_ns16550_com.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Collect functional coverage for chip_ns16550_com to quantify verification completeness
+//    - Define coverpoints for register access types, transaction directions, and other key scenarios
+//  Test Flow:
+//    1. Define a covergroup describing the register/transaction combinations to cover
+//    2. Call sample on each transaction from the write sampling function
+//  Key Checkpoints:
+//    - Coverage groups are sampled correctly as transactions occur
+//    - Coverage data can be used to assess verification convergence
 // ============================================================================
 
 class uart_coverage extends uvm_subscriber #(isa_transaction);

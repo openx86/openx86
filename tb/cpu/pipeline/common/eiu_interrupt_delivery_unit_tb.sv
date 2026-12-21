@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: INT delivery test with mock IDT gate in memory.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify INT delivery: IDT gate fetch, stack pushes, and CS/EIP loading
+//    - Verify IRET return for same-privilege and stack-switch push scenarios
+//  Test Flow:
+//    1. Preload a mock IDT gate in memory and issue an interrupt
+//    2. Check gate type, IF clearing, stack EFLAGS/CS/EIP, and new CS/EIP
+//    3. Verify IRET restoration and saving of old SS/ESP during a stack switch
+//  Key Checkpoints:
+//    - Interrupt delivery leaves no stale memory request
+//    - All pushed values and IRET restoration values are correct
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Self-checking testbench for single_port_rom that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify read data from a single-port ROM at different addresses
+//    - Verify sequential reads and boundary addresses
+//  Test Flow:
+//    1. Read several preset addresses and check the fixed pattern data
+//    2. Perform sequential reads over consecutive addresses
+//    3. Check minimum/maximum and other boundary addresses
+//  Key Checkpoints:
+//    - Data read at each address matches the preloaded pattern
+//    - Boundary reads produce no out-of-range errors
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -49,9 +60,9 @@ module single_port_rom_tb;
     // ============================================================
     initial begin : init_test_data
         for (int i = 0; i < DEPTH; i++) begin
-            test_data[i] = i[ 7: 0];  // 使用地址的低8位作为数据
+            test_data[i] = i[ 7: 0];  // use the low 8 bits of the address as data
         end
-        // 设置一些特殊值用于测试
+        // set some special values for testing
         test_data[0]       = 8'hAA;
         test_data[1]       = 8'hBB;
         test_data[2]       = 8'hCC;
@@ -76,9 +87,9 @@ module single_port_rom_tb;
     // ROM data initialization
     // ============================================================
     initial begin : init_rom_data
-        // 等待ROM初始化完成
+        // wait for ROM initialization to complete
         #1;
-        // 手动设置ROM数据（用于测试）
+        // manually set ROM data (for testing)
         for (int i = 0; i < DEPTH; i++) begin
             dut.rom[i] = test_data[i];
         end
@@ -97,7 +108,7 @@ module single_port_rom_tb;
         rst_n = 1'b0;
         addr  = '0;
 
-        // 复位
+        // reset
         #20;
         rst_n = 1'b1;
         #10;
@@ -105,7 +116,7 @@ module single_port_rom_tb;
         $display("=== Single-port ROM test start ===");
         $display("Time: %t", $time);
 
-        // Test 1: 读取不同地址的数据
+        // Test 1: read data from different addresses
         $display("\nTest 1: read data from different addresses");
         addr = 10'h000;
         #10;
@@ -132,12 +143,12 @@ module single_port_rom_tb;
 
         // Test 3: boundary address test
         $display("\nTest 3: boundary address test");
-        addr = 10'h000;  // 最小地址
+        addr = 10'h000;  // minimum address
         #10;
         $display("  Read: addr=0x%03h (min addr), data=0x%02h (expected: 0xAA)", addr, rdata);
         if (rdata != 8'hAA) $error("  error: read data mismatch!");
 
-        addr = DEPTH - 1;  // 最大地址
+        addr = DEPTH - 1;  // maximum address
         #10;
         $display("  Read: addr=0x%03h (max addr), data=0x%02h (expected: 0xFF)", addr, rdata);
         if (rdata != 8'hFF) $error("  error: read data mismatch!");
@@ -145,9 +156,9 @@ module single_port_rom_tb;
         // Test 4: read latency after addr change
         $display("\nTest 4: read latency after addr change");
         addr = 10'h010;
-        #5;  // 半个时钟周期
+        #5;  // half clock cycle
         $display("  Half cycle after addr change: addr=0x%03h, data=0x%02h (may be stale)", addr, rdata);
-        #5;  // 再等半个时钟周期，完成一个时钟周期
+        #5;  // wait another half clock cycle to complete one full clock cycle
         $display("  One cycle after addr change: addr=0x%03h, data=0x%02h (should be new value)", addr, rdata);
 
         // Test 5: Reset test

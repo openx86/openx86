@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Smoke test for chip_8259_pic.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Run a smoke test on chip_8259_pic to verify the basic read/write datapath
+//    - Covers interrupt request, mask, and priority registers
+//  Test Flow:
+//    1. run_phase raises an objection, calls env.reset, and waits for reset release
+//    2. Issue a representative set of read/write transactions through the virtual interface
+//    3. Compare readback data against scoreboard expectations and report each item
+//  Key Checkpoints:
+//    - All representative read/write transactions return correct data
+//    - The test drops its objection and terminates normally
 // ============================================================================
 
 class pic_smoke_test extends pic_test_base;

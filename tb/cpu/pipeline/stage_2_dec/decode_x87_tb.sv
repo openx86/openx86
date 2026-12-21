@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: x87 fine-grained decode smoke (D8 C1 -> EXE_X87_FADD).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify fine-grained x87 decode: D8 C1 maps to FADD ST0,ST1
+//    - Verify D9 C9 maps to FXCH with correct sub-opcode/STi/RM fields
+//  Test Flow:
+//    1. Apply D8 C1 instruction bytes and check FADD hit and sub-opcode
+//    2. Apply D9 C9 instruction bytes and check the FXCH sub-opcode
+//    3. Compare STi and RM fields
+//  Key Checkpoints:
+//    - D8 C1 correctly produces EXE_X87_FADD
+//    - D9 C9 is correctly decoded as FXCH
 // ============================================================================
 
 `timescale 1ns/1ns

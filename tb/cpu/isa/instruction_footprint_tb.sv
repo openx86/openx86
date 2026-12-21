@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: Lightweight cpu_core cycle footprint scaffold TB.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Run a cpu_core instruction sequence in a lightweight manner and collect cycle footprints
+//    - Serve as a cycle-counting scaffold for ISA regression
+//  Test Flow:
+//    1. Preload ROM instructions and release reset
+//    2. Run for a number of cycles and record cycle_count
+//    3. Print the cycle footprint and end with PASS
+//  Key Checkpoints:
+//    - Simulation runs normally to completion
+//    - The cycle count is tallied correctly
 // ============================================================================
 
 `timescale 1ns/1ns

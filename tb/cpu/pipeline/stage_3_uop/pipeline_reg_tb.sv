@@ -19,6 +19,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  Testbench: exu_result_mux smoke test (stage 5 EXU infrastructure).
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify input selection of the pipeline register/select datapath
+//    - Verify the flag-bit datapath (covering EXU result-select infrastructure)
+//  Test Flow:
+//    1. Apply select-0 and select-1 stimuli and compare outputs
+//    2. Apply flag-bit stimulus and check the flag datapath
+//    3. Summarize comparison results
+//  Key Checkpoints:
+//    - Both select datapaths produce correct outputs
+//    - Flag bits are propagated correctly
 // ============================================================================
 
 `include "openx86_defs.h.sv"

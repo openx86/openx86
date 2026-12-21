@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: UVM environment for chip_ns16550_com.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Build the UVM verification environment for chip_ns16550_com, integrating the agent, scoreboard, and coverage components
+//    - Forward transactions captured by the monitor to the scoreboard and coverage model through analysis ports
+//  Test Flow:
+//    1. build_phase creates the agent, scoreboard, and coverage sub-components
+//    2. connect_phase wires the agent monitor analysis port to the scoreboard and coverage model
+//    3. Provide a reset task that applies a deterministic reset sequence to the DUT
+//  Key Checkpoints:
+//    - All sub-components are instantiated and their ports are connected
+//    - After reset the DUT and the reference model are in a consistent known state
 // ============================================================================
 
 class uart_env extends uvm_env;

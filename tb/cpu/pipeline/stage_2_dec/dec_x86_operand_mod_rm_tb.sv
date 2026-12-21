@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_operand_mod_rm, exercising its
 //  opcode and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify base/index register valid bits in ModRM byte decode
+//    - Verify addressing-mode-related fields
+//  Test Flow:
+//    1. Apply ModRM byte vectors
+//    2. Compare base register valid bits and other outputs
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Base register valid bits match the ModRM encoding
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

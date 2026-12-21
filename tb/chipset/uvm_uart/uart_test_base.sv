@@ -16,6 +16,17 @@
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  UVM verification component: Base test for chip_ns16550_com.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Provide a common base test for all chip_ns16550_com UVM tests
+//    - Unify environment construction, topology printing, and end-of-test error accounting
+//  Test Flow:
+//    1. build_phase creates the env and passes the virtual interface through the config DB
+//    2. end_of_elaboration_phase prints the verification platform topology
+//    3. report_phase summarizes the UVM error count and decides the test result
+//  Key Checkpoints:
+//    - The env and virtual interface are configured correctly
+//    - report_phase declares a pass when no UVM errors are reported
 // ============================================================================
 
 class uart_test_base extends uvm_test;

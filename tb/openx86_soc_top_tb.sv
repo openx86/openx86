@@ -20,10 +20,22 @@
 //  Module Overview:
 //  Self-checking testbench for openx86_soc_top that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Verify top-level SoC integration: CPU, BIOS, disk, and bus working together
+//    - Verify image loading and sustained operation after power-on self-test
+//  Test Flow:
+//    1. Load BIOS and disk images via tb_load_bin_to_bios/tb_load_bin_to_disk
+//    2. Write the boot stub via tb_apply_default_pc_bootstub and release reset
+//    3. Run for a number of cycles and tally the cycle count
+//    4. Print PASS and terminate
+//  Key Checkpoints:
+//    - Images load without open errors
+//    - Simulation runs to completion and reports the cycle count
 // ============================================================================
 
 // ============================================================================
-// openx86_soc_top smoke test — 复位后运行固定周期（cpu_top + bus_controller + SDRAM 窗口）
+// openx86_soc_top smoke test -- run a fixed number of cycles after reset (cpu_top + bus_controller + SDRAM window)
 // ============================================================================
 
 module openx86_soc_top_tb;

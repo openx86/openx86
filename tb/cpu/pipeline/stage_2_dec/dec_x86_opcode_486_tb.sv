@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode_486, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of 486-generation x86 opcode decode
+//    - Verify hit flags for CMPXCHG/CPUID/INVD/WBINVD/XADD/UD2
+//  Test Flow:
+//    1. Apply 486 instruction vectors one at a time
+//    2. Compare hit flags for each instruction
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected opcode
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

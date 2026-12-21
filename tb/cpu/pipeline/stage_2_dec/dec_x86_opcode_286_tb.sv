@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode_286, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of 286-generation x86 opcode decode (system/protection instructions)
+//    - Verify decode of ARPL/CLTS/SGDT/SIDT/SLDT/SMSW/STR/LAR/LSL/VERR
+//  Test Flow:
+//    1. Apply 286 instruction vectors one at a time
+//    2. Compare hit flags for each system instruction
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected opcode
+//    - The test ends with PASS
 // ============================================================================
 
 `timescale 1ns/1ns

@@ -20,6 +20,17 @@
 //  Module Overview:
 //  Directed decode testbench for dec_x86_opcode_186, exercising its opcode
 //  and operand decode cases.
+// ----------------------------------------------------------------------------
+//  Test Objectives:
+//    - Directed verification of 186-generation x86 opcode decode (AAA/AAD/AAM/ADC/ADD/AND, etc.)
+//    - Verify hit flags for arithmetic and ASCII-adjust instructions
+//  Test Flow:
+//    1. Apply 186 instruction vectors one at a time
+//    2. Compare hit flags for AAA/AAD/AAM/AAS and ADC/ADD/AND forms
+//    3. Summarize vector results
+//  Key Checkpoints:
+//    - Each vector hits the expected opcode
+//    - No omissions or false positives
 // ============================================================================
 
 `timescale 1ns/1ns
