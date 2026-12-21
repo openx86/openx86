@@ -52,6 +52,7 @@ typedef struct packed {
     logic [31: 0] ip_data;
 } exu_dispatch_out_t;
 
+// Functional block: Return true when the opcode is an integer ALU operation.
 function automatic logic exu_opcode_is_alu(input logic [ 5: 0] opcode);
     return (opcode == `UOP_ADD)  | (opcode == `UOP_SUB)  | (opcode == `UOP_AND) |
            (opcode == `UOP_OR)   | (opcode == `UOP_XOR)  | (opcode == `UOP_ADC) |
@@ -87,6 +88,7 @@ function automatic logic exu_opcode_is_bitmanip(input logic [ 5: 0] opcode);
            (opcode == `UOP_XADD) | (opcode == `UOP_CMPXCHG);
 endfunction
 
+// Functional block: Return true when a misc subcode is a simple single-cycle operation.
 function automatic logic exu_opcode_is_misc_simple(input logic [ 7: 0] subcode);
     return (subcode == `MISC_SUB_BSWAP) | (subcode == `MISC_SUB_CPUID) |
            (subcode == `MISC_SUB_CBW)   | (subcode == `MISC_SUB_CWDE) |
@@ -96,6 +98,7 @@ function automatic logic exu_opcode_is_misc_simple(input logic [ 7: 0] subcode);
            (subcode == `MISC_SUB_AAM);
 endfunction
 
+// Functional block: Return true when the opcode is handled by the primary EXU dispatch path.
 function automatic logic exu_opcode_dispatched(input logic [ 5: 0] opcode);
     return exu_opcode_is_alu(opcode)       | exu_opcode_is_shift(opcode) |
            exu_opcode_is_data_xfer(opcode) | exu_opcode_is_control(opcode) |
@@ -104,6 +107,7 @@ function automatic logic exu_opcode_dispatched(input logic [ 5: 0] opcode);
            (opcode == `UOP_FLAG_CTRL);
 endfunction
 
+// Functional block: Evaluate a Jcc/SETcc condition code from the supplied status flags.
 function automatic logic compute_condition (
     input  logic [ 3: 0] tttn_val,
     input  logic         of_val,
@@ -186,6 +190,7 @@ function automatic logic [ 4: 0] carry_rotate_count (
     endcase
 endfunction
 
+// Functional block: Perform an RCL/RCR rotate through carry at the selected operand width.
 function automatic exu_result_t rotate_through_carry (
     input  logic [31: 0] operand,
     input  logic [ 4: 0] count,
@@ -325,6 +330,7 @@ function automatic logic [ 4: 0] exu_bit_scan_lsb (input logic [31: 0] data);
     return idx;
 endfunction
 
+// Functional block: Return the index of the most significant set bit in a 32-bit word.
 function automatic logic [ 4: 0] exu_bit_scan_msb (input logic [31: 0] data);
     logic [ 4: 0] idx;
     idx = 5'd0;
@@ -407,6 +413,7 @@ function automatic logic f_fp32_is_zero(input logic [31:0] x);
     return (x[30: 23] == 8'h00);
 endfunction
 
+// Functional block: IEEE-754 single-precision equality with NaN and zero handling.
 function automatic logic f_fp32_eq(input logic [31:0] a, input logic [31:0] b);
     if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
         return 1'b0;
@@ -415,6 +422,7 @@ function automatic logic f_fp32_eq(input logic [31:0] a, input logic [31:0] b);
     return (a == b);
 endfunction
 
+// Functional block: IEEE-754 single-precision less-than with NaN and zero handling.
 function automatic logic f_fp32_lt(input logic [31:0] a, input logic [31:0] b);
     logic [30: 0] ma;
     logic [30: 0] mb;
@@ -431,6 +439,7 @@ function automatic logic f_fp32_lt(input logic [31:0] a, input logic [31:0] b);
     return (ma < mb);
 endfunction
 
+// Functional block: IEEE-754 single-precision add/subtract with significand alignment and normalization.
 function automatic logic [31:0] f_fp32_add(input logic [31:0] a,
                                            input logic [31:0] b,
                                            input logic         sub_b);
@@ -520,6 +529,7 @@ function automatic logic [31:0] f_fp32_add(input logic [31:0] a,
     return {sr, er[7: 0], mr[30: 8]};
 endfunction
 
+// Functional block: IEEE-754 single-precision multiply with NaN, infinity, and zero handling.
 function automatic logic [31:0] f_fp32_mul(input logic [31:0] a, input logic [31:0] b);
     logic         sr;
     logic signed [10: 0] er;
@@ -552,6 +562,7 @@ function automatic logic [31:0] f_fp32_mul(input logic [31:0] a, input logic [31
     return {sr, er[7: 0], prod[45: 23]};
 endfunction
 
+// Functional block: IEEE-754 single-precision divide with NaN, infinity, and divide-by-zero handling.
 function automatic logic [31:0] f_fp32_div(input logic [31:0] a, input logic [31:0] b);
     logic         sr;
     logic signed [10: 0] er;
@@ -589,6 +600,7 @@ function automatic logic [31:0] f_fp32_div(input logic [31:0] a, input logic [31
     return {sr, er[7: 0], quot[22: 0]};
 endfunction
 
+// Functional block: Compute a 24-bit integer square root with the restoring algorithm.
 function automatic logic [23: 0] f_isqrt24(input logic [47: 0] x);
     logic [63: 0] rem;
     logic [63: 0] root;
@@ -607,6 +619,7 @@ function automatic logic [23: 0] f_isqrt24(input logic [47: 0] x);
     return root[23: 0];
 endfunction
 
+// Functional block: IEEE-754 single-precision square root via integer square root of the significand.
 function automatic logic [31:0] f_fp32_sqrt(input logic [31:0] a);
     logic signed [10: 0] er;
     logic signed [10: 0] eunb;
@@ -647,6 +660,7 @@ function automatic logic [31:0] f_fp32_rsqrt(input logic [31:0] a);
     return f_fp32_rcp(f_fp32_sqrt(a));
 endfunction
 
+// Functional block: IEEE-754 single-precision minimum with NaN and signed-zero handling.
 function automatic logic [31:0] f_fp32_min(input logic [31:0] a, input logic [31:0] b);
     if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
         return b;
@@ -657,6 +671,7 @@ function automatic logic [31:0] f_fp32_min(input logic [31:0] a, input logic [31
     return b;
 endfunction
 
+// Functional block: IEEE-754 single-precision maximum with NaN and signed-zero handling.
 function automatic logic [31:0] f_fp32_max(input logic [31:0] a, input logic [31:0] b);
     if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
         return b;
@@ -667,6 +682,7 @@ function automatic logic [31:0] f_fp32_max(input logic [31:0] a, input logic [31
     return a;
 endfunction
 
+// Functional block: Convert a 32-bit signed integer to IEEE-754 single-precision format.
 function automatic logic [31:0] f_fp32_from_int(input logic [31: 0] v);
     logic         sign;
     logic [31: 0] mag;
@@ -693,6 +709,7 @@ function automatic logic [31:0] f_fp32_from_int(input logic [31: 0] v);
     return {sign, exp, mant[22: 0]};
 endfunction
 
+// Functional block: Convert an IEEE-754 single-precision value to a 32-bit signed integer.
 function automatic logic [31: 0] f_fp32_to_int(input logic [31: 0] v);
     logic         sign;
     logic [ 7: 0] exp;

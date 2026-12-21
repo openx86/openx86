@@ -50,6 +50,7 @@ r/m'' byte, and a second byte of addressing information,
 the ``s-i-b'' (scale-index-base byte) is specified
 when using 32-bit addressing ``mod1 or 10.
 When the sib byte is present, the 32-bit addressing
+// Functional block: Decode the ModR/M byte (with optional SIB) into 16-bit or 32-bit effective-address fields.
 mode is a function of the mod, ss, index, fields.
 also contains three bits (shown as TTT in Figure 6-1)
 sometimes used as an extension of the primary opcode.

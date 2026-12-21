@@ -132,6 +132,7 @@ module eiu_interrupt_delivery_unit (
     logic         mem_issue_done;
     logic         state_active;
 
+    // Functional block: Check whether a vector's IDT gate lies beyond the programmed IDT limit.
     function automatic logic f_idt_limit_fault (
         input logic [ 7: 0] vec,
         input logic         protected_mode,
@@ -176,6 +177,7 @@ module eiu_interrupt_delivery_unit (
     assign o_flush_pipeline = state_active;
     assign o_inta_req       = (state == S_INTA);
 
+    // Functional block: Interrupt delivery FSM: read the IDT gate, push the saved frame, and redirect to the handler or unwind on IRET.
     always_ff @(posedge clk or negedge rst_n) begin : ff_idu_fsm
         if (~rst_n) begin
             state                 <= S_IDLE;

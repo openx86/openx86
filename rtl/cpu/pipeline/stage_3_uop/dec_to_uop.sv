@@ -324,6 +324,7 @@ module dec_to_uop (
     assign branch_target_abs = i_dec_opsz_32 ? branch_target_raw
                                              : {16'h0, branch_target_raw[15: 0]};
 
+    // Functional block: Encode the decoded bit width into the 2-bit memory size field used by the uop.
     function automatic logic [ 1: 0] f_mem_size_enc (
         input logic [ 2: 0] bw
     );

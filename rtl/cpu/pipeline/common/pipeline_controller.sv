@@ -55,6 +55,7 @@ module pipeline_controller (
 
     assign o_halted = halted_r;
 
+    // Functional block: Latch the HLT state and clear it on reset or a waking event.
     always_ff @(posedge clk or negedge rst_n) begin : ff_halt
         if (~rst_n) begin
             halted_r <= 1'b0;

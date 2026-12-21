@@ -43,6 +43,7 @@ module exu_alu_cmp (
     assign operand1_raw = i_src1_data;
     assign operand2_raw = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
 
+    // Functional block: Zero/sign-extend the raw CMP operands to the selected operand width.
     always_comb begin
         unique case (i_mem_size)
             2'b00: begin

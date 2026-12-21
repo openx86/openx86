@@ -547,6 +547,7 @@ module cpu_pipeline (
     assign mem_phys_addr  = exu_data_io ? exu_mem_addr :
                                           i_lsu_mmu_physical_address;
 
+    // Functional block: Hold the LSU/MMU result while the writeback path is stalled, then release it once consumed.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             lsu_result_hold_r   <= 1'b0;
@@ -623,6 +624,7 @@ module cpu_pipeline (
     // Include start pulse so bus mux/ready see SLU on the latch cycle.
     assign slu_busy        = slu_active_r | slu_start_pulse;
 
+    // Functional block: Latch segment-load requests and far-return state for the segment-load unit handshake.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             slu_active_r          <= 1'b0;

@@ -801,6 +801,7 @@ module exu (
         f_str_kind_uses_ds = (kind == `STRING_KIND_MOVS) | (kind == `STRING_KIND_CMPS) |
                              (kind == `STRING_KIND_LODS) | (kind == `STRING_KIND_OUTS);
     endfunction
+    // Functional block: Return the 16-bit selector for the addressed segment register, left-extended to 32 bits.
     function automatic logic [31: 0] f_seg_selector_word (input logic [ 2: 0] sreg_idx);
         unique case (sreg_idx)
             `sreg_index_ES: f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__ES]};
@@ -874,6 +875,7 @@ module exu (
         mem_hold_wdata_r   <= wdata;
     endtask
 
+    // Functional block: Finish a string operation by clearing the move/load state and asserting completion.
     task automatic t_str_finish ();
         movs_active_r         <= 1'b0;
         movs_store_phase_r    <= 1'b0;
@@ -897,6 +899,7 @@ module exu (
     // A cache read spanning two dwords returns the assembled operand in low bits.
     logic [31: 0] mem_operand_lane;
     logic [31: 0] mem_operand;
+    // Functional block: Extract and align the memory operand from returned bus data according to address and operand size.
     always_comb begin
         if ((mem_size_is_word && mem_hold_addr_r[ 1: 0] == 2'b11) ||
             (mem_size_is_dword)) begin
@@ -991,6 +994,7 @@ module exu (
     assign alu_low_nibble_sum  = {1'b0, alu_a[ 3: 0]} + {1'b0, alu_b[ 3: 0]} + {4'h0, alu_ci};
     assign alu_low_nibble_diff = {1'b0, alu_a[ 3: 0]} - {1'b0, alu_b[ 3: 0]} - {4'h0, alu_ci};
 
+    // Functional block: Compute the ALU result and status flags for the current uop.
     always_comb begin
         alu_res = 32'd0;
         alu_cf  = 1'b0;
@@ -1273,6 +1277,7 @@ module exu (
     logic [ 7: 0] fpu_st_we_comb;
     logic [79: 0] fpu_st_wdata_comb [0: 7];
 
+    // Functional block: Route x87 stack write enables and data from the FPU core to the register-file ports.
     always_comb begin
         fpu_st_we_comb[0]    = x87_st0_we;
         fpu_st_we_comb[1]    = x87_st1_we;
@@ -1296,6 +1301,7 @@ module exu (
         end
     end
 
+    // Functional block: Register FPU stack and control-word write strobes with their data for the writeback stage.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             o_fpu_st0_we    <= 1'b0;
@@ -1342,6 +1348,7 @@ module exu (
         end
     end
 
+    // Functional block: Main execute combinational block: decode the uop, compute its result, and drive memory, register, and flag outputs.
     always_comb begin
         tmp_result            = 32'd0;
         new_cf                = i_cf;
@@ -2521,6 +2528,7 @@ module exu (
         endcase
     endfunction
 
+    // Functional block: Return the number of 64-bit beats required by an MMX or SSE memory access.
     function automatic logic [2: 0] f_wide_beats(input logic [5: 0] opcode,
                                                  input logic [7: 0] subop);
         if (opcode == `UOP_MMX) begin
@@ -2688,6 +2696,7 @@ module exu (
                        ~matched_descriptor[11] & matched_descriptor[9];
     end
 
+    // Functional block: Drive MMX/SSE register-file writeback from execution results and wide-load data.
     always_comb begin
         mmx_rf_we    = 1'b0;
         mmx_rf_waddr = i_uop.uop_dest_reg;
@@ -2738,6 +2747,7 @@ module exu (
     assign cmpxchg8b_wb = wide_done_now & (uop_is_cmpxchg8b) &
                           ~cmpxchg8b_store_r & ~cmpxchg8b_eq;
 
+    // Functional block: Load-completion FSM: track pending loads, segment loads, and control-flow redirections.
     always_ff @(posedge clk or negedge rst_n) begin : ff_load_pending
         if (~rst_n) begin
             load_pending_r          <= 1'b0;
@@ -3442,6 +3452,7 @@ module exu (
                                   ~movs_active_r &
                                   ~(i_cr0_data[0] & seg_load_valid));
 
+    // Functional block: Drive GPR write enables for the active destination register and its sub-register forms.
     always_comb begin
         logic [ 2: 0] active_dest;
         active_dest = (far_call_pending_r & i_mem_done) ? 3'd4 :

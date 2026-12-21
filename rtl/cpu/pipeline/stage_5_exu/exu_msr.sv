@@ -56,6 +56,7 @@ module exu_msr (
     assign write_data = {i_edx, i_eax};
     assign mtrr_idx   = i_address[3: 1];
 
+    // Functional block: Handle MSR writes to the TSC, SYSENTER, PAT, and MTRR register set.
     always_ff @(posedge clk or negedge rst_n) begin : ff_msr
         if (~rst_n) begin
             msr_tsc_r          <= 64'd0;
@@ -89,6 +90,7 @@ module exu_msr (
         end
     end
 
+    // Functional block: Return the value of the addressed MSR, including indexed MTRR base and mask registers.
     always_comb begin
         read_data = 64'd0;
         unique case (i_address)

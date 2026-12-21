@@ -2310,6 +2310,7 @@ module dec (
     assign opcode_byte1      = opcode_instruction_bytes[1];
     assign opcode_modrm_reg3 = (opcode_instruction_bytes[2][5: 3] == 3'b011);
 
+    // Functional block: Map the decoded MMX opcode to a compact 6-bit execution suboperation index.
     always_comb begin
         o_mmx_subop = 6'd0;
         if (opcode_mmx_MOVQ_move_64_bit) o_mmx_subop = 6'd0;
@@ -2373,6 +2374,7 @@ module dec (
 
     assign o_mmx_mem_store = (opcode_byte1 == 8'h7F) | (opcode_byte1 == 8'h7E);
 
+    // Functional block: Map the decoded SSE opcode to a compact 8-bit execution suboperation index.
     always_comb begin
         o_sse_subop = 8'd0;
         if (opcode_sse_MOVAPS) o_sse_subop = 8'd0;

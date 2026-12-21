@@ -152,6 +152,7 @@ module eiu_exception_interrupt_unit (
 
     assign pending_iret = i_iret_valid & ~pending_intr;
 
+    // Functional block: Arbitrate pending exception, external interrupt, and software interrupt sources into one delivery request.
     always_comb begin
         pending_vector     = 8'hFF;
         pending_has_ec     = 1'b0;
@@ -192,6 +193,7 @@ module eiu_exception_interrupt_unit (
     assign idu_start = state_is_idu & ~idu_busy & request_latched_r;
     assign tss_start = state_is_tss & ~tss_started_r;
 
+    // Functional block: Exception/interrupt FSM: latch the winning vector, gate delivery, and save state for the handler.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state               <= EIU_IDLE;

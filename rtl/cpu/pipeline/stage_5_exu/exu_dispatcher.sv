@@ -160,6 +160,7 @@ module exu_dispatcher (
     assign condition_met = (i_has_imm & (i_immediate[ 2: 0] == `UOP_BRANCH_ALWAYS)) |
                            compute_condition(i_tttn, i_of, i_cf, i_zf, i_sf, i_pf);
 
+    // Functional block: Build a dispatch result that writes both the GPR and the flags.
     function automatic exu_dispatch_out_t pack_gpr_flags(
         input exu_result_t data
     );
@@ -172,6 +173,7 @@ module exu_dispatcher (
         return out;
     endfunction
 
+    // Functional block: Build a dispatch result that writes only the GPR.
     function automatic exu_dispatch_out_t pack_gpr_only(
         input exu_result_t data
     );
@@ -184,6 +186,7 @@ module exu_dispatcher (
         return out;
     endfunction
 
+    // Functional block: Build a dispatch result that writes only the flags.
     function automatic exu_dispatch_out_t pack_flags_only(
         input exu_result_t data
     );
@@ -196,6 +199,7 @@ module exu_dispatcher (
         return out;
     endfunction
 
+    // Functional block: Build a dispatch result for a memory-to-register transfer.
     function automatic exu_dispatch_out_t pack_mem_gpr(
         input exu_result_t data
     );
@@ -651,6 +655,7 @@ module exu_dispatcher (
         .o_result    (movbe_r)
     );
 
+    // Functional block: Build a dispatch result for carry-rotate, updating only the flags affected by the rotation count.
     function automatic exu_dispatch_out_t pack_carry_rotate(input exu_result_t data);
         logic [ 4: 0] masked_count;
         logic [ 4: 0] rotate_count;
@@ -762,6 +767,7 @@ module exu_dispatcher (
     assign xchg_entry.write_ip    = 1'b0;
     assign xchg_entry.ip_data     = 32'd0;
 
+    // Functional block: Map the uop opcode to the selector index that chooses the execution result.
     always_comb begin
         select_idx = 6'd63;
         unique case (i_uop_opcode)

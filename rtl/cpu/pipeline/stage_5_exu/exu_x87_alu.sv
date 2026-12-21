@@ -82,6 +82,7 @@ module exu_x87_alu (
     assign significand_sum = {1'b0, larger_significand} + {1'b0, aligned_significand};
     assign add_magnitudes  = (st0_sign == sti_sign) == i_op_add;
 
+    // Functional block: Perform x87 arithmetic on 80-bit extended operands and report divide-by-zero/invalid operations.
     always_comb begin
         o_result         = i_st0;
         o_divide_by_zero = 1'b0;

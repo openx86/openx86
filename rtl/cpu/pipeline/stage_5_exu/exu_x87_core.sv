@@ -151,6 +151,7 @@ module exu_x87_core (
         .o_mem_write_enable (ls_mem_we)
     );
 
+    // Functional block: x87 core FSM: update stack registers and status/control words, and raise FPU exceptions.
     always_comb begin
         for (int k = 0; k < 8; k++) begin
             st_next[k] = st_phys[k];
@@ -220,6 +221,7 @@ module exu_x87_core (
     assign o_st6_we = i_valid & st_we[6];
     assign o_st7_we = i_valid & st_we[7];
 
+    // Functional block: Drive x87 memory write data for FSTCW/FSTSW and store operations.
     always_comb begin
         o_stack_push       = 1'b0;
         o_stack_pop        = (op_fstp);

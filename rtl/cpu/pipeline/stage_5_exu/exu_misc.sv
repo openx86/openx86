@@ -63,6 +63,7 @@ module exu_misc (
     assign al_gt99       = (al_in > 8'h99);
     assign aam_remainder = al_in % 8'd10;
 
+    // Functional block: Execute miscellaneous instructions (BSWAP, CPUID, CBW/CWDE/CDQ, ASCII and BCD adjustments) by subcode.
     always_comb begin
         o_result.result           = 32'd0;
         o_result.cf               = 1'b0;

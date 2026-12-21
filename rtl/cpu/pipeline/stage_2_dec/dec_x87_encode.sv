@@ -49,6 +49,7 @@ module dec_x87_encode (
     input  logic i_op_x87_is_memory
 );
 
+    // Functional block: Map the decoded x87 opcode to an execution suboperation and memory-access flags.
     always_comb begin
         o_x87_any        = 1'b0;
         o_x87_exe_subop  = `EXE_X87_NOP;

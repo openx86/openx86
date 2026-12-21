@@ -57,6 +57,7 @@ module exu_string (
     assign o_ecx_next = (i_ecx == 32'd0) ? 32'd0 : (i_ecx - 32'd1);
     assign o_rep_restart = (i_rep | i_repne) & (i_ecx > 32'd1) & cond_ok;
 
+    // Functional block: Compute the next string pointer and memory request for a string operation.
     always_comb begin
         o_result.result           = i_src1_data + step;
         o_result.cf               = 1'b0;

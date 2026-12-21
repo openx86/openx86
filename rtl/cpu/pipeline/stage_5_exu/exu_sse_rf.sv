@@ -44,6 +44,7 @@ module exu_sse_rf (
     logic [127: 0] xmm_reg [0: 7];
     logic [ 31: 0] mxcsr_r;
 
+    // Functional block: Write the addressed XMM register and MXCSR on reset or write enable.
     always_ff @(posedge clk or negedge rst_n) begin : ff_sse_rf
         if (~rst_n) begin
             for (int i = 0; i < 8; i++) begin

@@ -97,6 +97,7 @@ module exu_cpuid (
         `cpuid_feature_fpu      // 0
     };
 
+    // Functional block: Return CPUID vendor, version, and feature leaves for the requested EAX input value.
     always_comb begin
         o_eax = 32'd0;
         o_ebx = 32'd0;

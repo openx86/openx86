@@ -43,6 +43,7 @@ module exu_alu_idiv (
     logic                quotient_fits;
     logic [31: 0]         quotient_result;
 
+    // Functional block: Sign-extend the dividend and divisor to the IDIV working width for the operand size.
     always_comb begin
         unique case (i_mem_size)
             2'b00: begin

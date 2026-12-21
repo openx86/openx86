@@ -712,6 +712,7 @@ assign near_rel_full_16 =
      i_opcode_x86_CALL_in_same_segment_direct) &
     ~effective_opsz32;
 
+// Functional block: Classify displacement sizes from ModRM/SIB and opcode form for the operand field decoder.
 always_comb begin
     // Gate ModRM/SIB displacement sizes — raw mod/rm bits are don't-care
     // when the opcode has no ModRM (e.g. far JMP EA / Jcc rel8).

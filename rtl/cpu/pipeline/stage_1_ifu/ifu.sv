@@ -206,6 +206,7 @@ module ifu (
     assign o_fifo_count           = fifo_count;
     assign o_eip                  = eip_r;
 
+    // Functional block: Instruction fetch FSM: advance EIP, assemble the fetch window, and latch segment/page fault state.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             eip_r                     <= 32'h0000_0000;

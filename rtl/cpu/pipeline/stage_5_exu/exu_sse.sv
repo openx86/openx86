@@ -82,6 +82,7 @@ module exu_sse (
     logic [ 31: 0] gpr_res;
     logic          fp_unord;
 
+    // Functional block: Evaluate an SSE comparison predicate for one 32-bit float lane.
     function automatic logic f_cmp_pred(input logic [2: 0] pred,
                                         input logic [31: 0] a,
                                         input logic [31: 0] b);
@@ -103,6 +104,7 @@ module exu_sse (
         endcase
     endfunction
 
+    // Functional block: Execute SSE packed/scalar operations and drive XMM, MMX, GPR, MXCSR, and flag writeback.
     always_comb begin
         dest        = i_dest;
         xmm_res     = i_dest;

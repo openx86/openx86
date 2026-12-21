@@ -60,6 +60,7 @@ module exu_mmx (
     logic [ 7: 0] pack8;
     logic [15: 0] pack16;
 
+    // Functional block: Saturate a signed 33-bit intermediate to an 8-bit signed result.
     function automatic logic [ 7: 0] f_sat_s8(input logic signed [32: 0] val);
         if (val > 33'sd127)
             f_sat_s8 = 8'h7F;
@@ -69,6 +70,7 @@ module exu_mmx (
             f_sat_s8 = val[ 7: 0];
     endfunction
 
+    // Functional block: Saturate a signed 33-bit intermediate to a 16-bit signed result.
     function automatic logic [15: 0] f_sat_s16(input logic signed [32: 0] val);
         if (val > 33'sd32767)
             f_sat_s16 = 16'h7FFF;
@@ -78,6 +80,7 @@ module exu_mmx (
             f_sat_s16 = val[15: 0];
     endfunction
 
+    // Functional block: Saturate an unsigned 9-bit intermediate to an 8-bit unsigned result.
     function automatic logic [ 7: 0] f_sat_us8(input logic [ 8: 0] val);
         if (val[8])
             f_sat_us8 = 8'hFF;
@@ -85,6 +88,7 @@ module exu_mmx (
             f_sat_us8 = val[7: 0];
     endfunction
 
+    // Functional block: Saturate an unsigned 17-bit intermediate to a 16-bit unsigned result.
     function automatic logic [15: 0] f_sat_us16(input logic [16: 0] val);
         if (val[16])
             f_sat_us16 = 16'hFFFF;
@@ -92,6 +96,7 @@ module exu_mmx (
             f_sat_us16 = val[15: 0];
     endfunction
 
+    // Functional block: Execute MMX arithmetic, logical, and shift suboperations across byte, word, and dword lanes.
     always_comb begin
         result    = 64'd0;
         shamt     = i_imm8;

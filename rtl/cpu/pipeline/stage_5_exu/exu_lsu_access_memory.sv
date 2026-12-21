@@ -62,6 +62,7 @@ module exu_lsu_access_memory (
     assign o_busy = (state == S_WAIT) || (state == S_COOLDOWN) ||
                     ((state == S_IDLE) && i_start);
 
+    // Functional block: Memory access FSM: issue the bus request for a load/store and capture the returned read data.
     always_ff @(posedge clk or negedge rst_n) begin : ff_access_memory
         if (~rst_n) begin
             state       <= S_IDLE;
