@@ -261,9 +261,9 @@ module ps2_host_phy_tb;
             device_provide_host_tx_clocks();
             begin
                 @(posedge clk);
-                tx_req <= 1'b1;
+                tx_req = 1'b1;
                 @(posedge clk);
-                tx_req <= 1'b0;
+                tx_req = 1'b0;
             end
         join
         if (!cap_tx_done || cap_tx_err)
