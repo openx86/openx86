@@ -90,6 +90,7 @@ module chip_pc_bios_eeprom_tb;
         sys_we     = 0;
     endtask
 
+    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -99,6 +100,7 @@ module chip_pc_bios_eeprom_tb;
         end
     endtask
 
+    // Functional block: Compare a 32-bit BIOS read against an expected value and report the result.
     task automatic check_eq(input logic [31: 0] got, input logic [31: 0] exp, input string msg);
         if (got !== exp) begin
             fail_cnt++;

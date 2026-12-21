@@ -91,6 +91,7 @@ module chip_i440fx_pci_stub_tb;
         @(posedge clk);
     endtask
 
+    // Functional block: Drive a PCI configuration read cycle and capture the returned dword.
     task automatic rd_cfg(input logic sel_addr, output logic [31: 0] d);
         @(posedge clk);
         cs_n   = 0;
@@ -104,6 +105,7 @@ module chip_i440fx_pci_stub_tb;
         @(posedge clk);
     endtask
 
+    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -113,6 +115,7 @@ module chip_i440fx_pci_stub_tb;
         end
     endtask
 
+    // Functional block: Compare a 32-bit configuration read against an expected value and report the result.
     task automatic check_eq(input logic [31: 0] got, input logic [31: 0] exp, input string msg);
         if (got !== exp) begin
             fail_cnt++;

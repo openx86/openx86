@@ -114,6 +114,7 @@ module chip_8237_dma_tb;
         we    = 1'b0;
     endtask
 
+    // Functional block: Drive an I/O read cycle on the negedge clock and sample the returned byte.
     task automatic io_read(input logic [15: 0] i_a, output logic [ 7: 0] o_q);
         @(negedge clk);
         valid = 1'b1;
@@ -125,6 +126,7 @@ module chip_8237_dma_tb;
         valid = 1'b0;
     endtask
 
+    // Functional block: Compare an 8-bit readback with an expected value and report a tagged result.
     task automatic expect_eq(
         input string      i_tag,
         input logic [7: 0] i_got,
@@ -140,6 +142,7 @@ module chip_8237_dma_tb;
 
     logic [7: 0] rb;
 
+    // Functional block: Main stimulus: verify reset defaults, channel programming, mask handling, and transfer behavior.
     initial begin
         fail_count = 0;
         rst_n    = 1'b0;

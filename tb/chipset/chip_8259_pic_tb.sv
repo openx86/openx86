@@ -72,6 +72,7 @@ module chip_8259_pic_tb;
 
     always #5 clk = ~clk;
 
+    // Functional block: Drive a single I/O write cycle to the PIC.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -82,6 +83,7 @@ module chip_8259_pic_tb;
         valid = 0;
     endtask
 
+    // Functional block: Main stimulus: initialize the PIC, inject IR lines, and verify vector and mask behavior.
     initial begin : main_test
         clk   = 1'b0;
         ir    = 8'h0;

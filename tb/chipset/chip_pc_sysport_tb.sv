@@ -105,6 +105,7 @@ module chip_pc_sysport_tb;
         valid = 0;
     endtask
 
+    // Functional block: Drive a single I/O read cycle and capture the returned data byte.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -115,6 +116,7 @@ module chip_pc_sysport_tb;
         valid = 0;
     endtask
 
+    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -124,6 +126,7 @@ module chip_pc_sysport_tb;
         end
     endtask
 
+    // Functional block: Compare an 8-bit readback against an expected value and report the result.
     task automatic check_eq(input logic [ 7: 0] got, input logic [ 7: 0] exp, input string msg);
         if (got !== exp) begin
             fail_cnt++;

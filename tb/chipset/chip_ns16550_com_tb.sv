@@ -96,6 +96,7 @@ module chip_ns16550_com_tb;
         io_we    = 0;
     endtask
 
+    // Functional block: Drive a single UART I/O read cycle and capture the returned byte.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1;
@@ -107,6 +108,7 @@ module chip_ns16550_com_tb;
         io_valid = 0;
     endtask
 
+    // Functional block: Compare an 8-bit UART readback against an expectation and fail on mismatch.
     task automatic check_eq(
         input logic [ 7: 0] got,
         input logic [ 7: 0] exp,
@@ -120,6 +122,7 @@ module chip_ns16550_com_tb;
         end
     endtask
 
+    // Functional block: Compare a masked UART readback against an expectation and fail on mismatch.
     task automatic check_mask_eq(
         input logic [ 7: 0] got,
         input logic [ 7: 0] mask,
@@ -134,6 +137,7 @@ module chip_ns16550_com_tb;
         end
     endtask
 
+    // Functional block: Inject one byte into the UART receiver with a single-cycle push strobe.
     task automatic inject_rx(input logic [ 7: 0] d);
         @(posedge clk);
         rx_data = d;
@@ -143,6 +147,7 @@ module chip_ns16550_com_tb;
     endtask
 
     logic [ 7: 0] rb;
+    // Functional block: Main stimulus: reset, check register defaults, and exercise TX/RX and interrupt behavior.
     initial begin
         clk    = 0;
         rx_push  = 0;

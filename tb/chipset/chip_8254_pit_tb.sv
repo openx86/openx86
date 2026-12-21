@@ -103,6 +103,7 @@ module chip_8254_pit_tb;
         valid = 0;
     endtask
 
+    // Functional block: Drive a single I/O read cycle and capture the returned data byte.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -113,6 +114,7 @@ module chip_8254_pit_tb;
         valid = 0;
     endtask
 
+    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -122,6 +124,7 @@ module chip_8254_pit_tb;
         end
     endtask
 
+    // Functional block: Program a counter with the control word and the bytes required by the RW format.
     task automatic program_ch0(input logic [ 7: 0] ctrl, input logic [15: 0] init_count);
         wr(16'h0043, ctrl);
         unique case (ctrl[ 5: 4])
@@ -139,6 +142,7 @@ module chip_8254_pit_tb;
         endcase
     endtask
 
+    // Functional block: Measure the durations of the current OUT high and low phases in clock cycles.
     task automatic measure_phase_lengths(output int o_high_len, output int o_low_len);
         o_high_len = 0;
         o_low_len  = 0;
@@ -154,6 +158,7 @@ module chip_8254_pit_tb;
         end
     endtask
 
+    // Functional block: Wait up to a cycle bound for the first OUT low transition after programming.
     task automatic wait_first_low(input int max_cycles, output logic seen_low);
         int n;
         seen_low = 1'b0;
@@ -168,6 +173,7 @@ module chip_8254_pit_tb;
 
     logic seen_low;
 
+    // Functional block: Main stimulus: check modes 0, 2, 3, 4, and 5 waveform and count behavior.
     initial begin
         rst_n = 1'b0;
         valid = 0;

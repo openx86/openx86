@@ -104,6 +104,7 @@ module chip_mc146818_rtc_tb;
         @(posedge clk);
     endtask
 
+    // Functional block: Drive an I/O read cycle and capture the returned CMOS register byte.
     task automatic io_read(input logic [15: 0] a, output logic [ 7: 0] d);
         io_valid = 1;
         io_we    = 0;

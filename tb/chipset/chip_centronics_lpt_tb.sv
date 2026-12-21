@@ -91,6 +91,7 @@ module chip_centronics_lpt_tb;
         io_valid = 0;
     endtask
 
+    // Functional block: Drive a single LPT I/O read cycle and capture the returned byte.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1;
@@ -105,6 +106,7 @@ module chip_centronics_lpt_tb;
     // test procedure
     // ============================================================
     logic [ 7: 0] rb;
+    // Functional block: Main stimulus: reset, program the data register, and verify readback and idle status.
     initial begin : main_test
         clk      = 1'b0;
         rst_n    = 1'b0;
