@@ -343,6 +343,7 @@ module eiu_exception_interrupt_unit (
     assign o_eflags_write_data   = idu_eflags_data;
     assign o_inta_req            = idu_inta_req;
 
+
     assign o_vector           = pending_vector;
     assign o_error_code_valid = pending_has_ec & pending_intr;
     assign o_error_code       = pending_error_code;
