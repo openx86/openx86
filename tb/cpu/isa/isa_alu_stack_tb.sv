@@ -306,7 +306,7 @@ module isa_alu_stack_tb;
         code_mem[8'h00] = 32'hBB56_78B8;
         code_mem[8'h01] = 32'h05B0_0200;
         code_mem[8'h02] = 32'h90FE_EBD7;
-        data_mem[8'h81] = 32'h0000_AB00; // [0x205]=0xAB (byte lane 1)
+        data_mem[10'h081] = 32'h0000_AB00; // [0x205]=0xAB (byte lane 1)
 
         rst_n = 1'b0;
         #4;
@@ -329,15 +329,15 @@ module isa_alu_stack_tb;
         code_mem[8'h02] = 32'hA5F3_FC01;
         code_mem[8'h03] = 32'hEB01_80A1;
         code_mem[8'h04] = 32'h9090_90FE;
-        data_mem[8'h40] = 32'h4433_2211;
-        data_mem[8'h60] = 32'h0000_0000;
+        data_mem[10'h040] = 32'h4433_2211;
+        data_mem[10'h060] = 32'h0000_0000;
 
         rst_n = 1'b0;
         #4;
         rst_n = 1'b1;
         repeat (4000) @(posedge clk);
         check32("progC_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_2211);
-        check32("progC_copy",   data_mem[8'h60],            32'h4433_2211);
+        check32("progC_copy",   data_mem[10'h060],            32'h4433_2211);
 
         // ---- Program D @F000:0000: ESP chain of back-to-back PUSH (reproduces the IRET pop drift root cause) ----
         // 0x10000: B8 78 56      mov ax,0x5678
@@ -350,7 +350,7 @@ module isa_alu_stack_tb;
         code_mem[8'h00] = 32'h5056_78B8;
         code_mem[8'h01] = 32'hEB58_5951;
         code_mem[8'h02] = 32'h9090_90FE;
-        data_mem[8'h80] = 32'h0000_0000;
+        data_mem[10'h080] = 32'h0000_0000;
 
         rst_n = 1'b0;
         #4;
@@ -365,7 +365,7 @@ module isa_alu_stack_tb;
         code_mem[8'h02]   = 32'hBCBA_6612; // mov edx, 0x56789abc
         code_mem[8'h03]   = 32'hF756_789A; // mul word [bp+0x16]
         code_mem[8'h04]   = 32'hFEEB_1666; // jmp $
-        data_mem[12'h045] = 32'h0007_0000;
+        data_mem[10'h045] = 32'h0007_0000;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -390,8 +390,8 @@ module isa_alu_stack_tb;
         code_mem[8'h02]   = 32'h015A_8E12; // mov ds, [bp+si+1]
         code_mem[8'h03]   = 32'hEB00_20A1; // mov ax, [0x0020]
         code_mem[8'h04]   = 32'h9090_90FE; // jmp $
-        data_mem[12'h04A] = 32'h0060_BEEF;
-        data_mem[12'h188] = 32'h0000_CAFE;
+        data_mem[10'h04A] = 32'h0060_BEEF;
+        data_mem[10'h188] = 32'h0000_CAFE;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -446,8 +446,8 @@ module isa_alu_stack_tb;
         code_mem[8'h01]   = 32'h1EC4_ABCD;
         code_mem[8'h02]   = 32'h8A26_0158;
         code_mem[8'h03]   = 32'hFEEB_6947;
-        data_mem[12'h056] = 32'h0060_0010;
-        data_mem[12'h19E] = 32'h0000_5A00;
+        data_mem[10'h056] = 32'h0060_0010;
+        data_mem[10'h19E] = 32'h0000_5A00;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -463,13 +463,13 @@ module isa_alu_stack_tb;
         code_mem[8'h03]   = 32'hFE02_0006;
         code_mem[8'h04]   = 32'hEB02_010E;
         code_mem[8'h05]   = 32'h9090_90FE;
-        data_mem[12'h080] = 32'hAABB_00FF;
+        data_mem[10'h080] = 32'hAABB_00FF;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
         check32("inc_dec_reg_byte", dut.u_rf_gpr_edx.register, 32'h1234_FEFF);
-        check32("inc_dec_mem_byte", data_mem[12'h080], 32'hAABB_FF00);
+        check32("inc_dec_mem_byte", data_mem[10'h080], 32'hAABB_FF00);
         check32("inc_dec_preserves_cf", dut.u_rf_eflags.flags_reg & 32'h0000_0001, 32'h0000_0001);
 
         // DIV BX uses DX:AX and preserves the upper halves of EAX and EDX.
@@ -494,8 +494,8 @@ module isa_alu_stack_tb;
         code_mem[8'h04]   = 32'hFE76_FFD8;
         code_mem[8'h05]   = 32'h5A30_FF59;
         code_mem[8'h06]   = 32'h9090_FEEB;
-        data_mem[12'h060] = 32'h0000_2345;
-        data_mem[12'h248] = 32'h0000_6789;
+        data_mem[10'h060] = 32'h0000_2345;
+        data_mem[10'h248] = 32'h0000_6789;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -539,7 +539,7 @@ module isa_alu_stack_tb;
         code_mem[8'h03] = 32'h10FF_D88E;
         code_mem[8'h04] = 32'h90FE_EB40;
         code_mem[8'h10] = 32'hC3A5_00B8;
-        data_mem[12'h248] = 32'h0000_0040;
+        data_mem[10'h248] = 32'h0000_0040;
         rst_n = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -565,7 +565,7 @@ module isa_alu_stack_tb;
         code_mem[8'h01]   = 32'h18BD_BEEF; // mov bp, 0x0218
         code_mem[8'h02]   = 32'h0076_F602; // div byte [bp]
         code_mem[8'h03]   = 32'h9090_FEEB; // jmp $
-        data_mem[12'h086] = 32'hAABB_CC0F;
+        data_mem[10'h086] = 32'hAABB_CC0F;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -605,7 +605,7 @@ module isa_alu_stack_tb;
         code_mem[8'h03]   = 32'h90FE_EB20; // jmp $
         code_mem[8'h10]   = 32'hEBCA_5AB8; // mov ax, 0xca5a; jmp $
         code_mem[8'h11]   = 32'h9090_90FE;
-        data_mem[12'h248] = 32'h0040_000D;
+        data_mem[10'h248] = 32'h0040_000D;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
@@ -620,13 +620,13 @@ module isa_alu_stack_tb;
         code_mem[8'h04]   = 32'h0126_18F4; // add es:[0x18f4], bx
         code_mem[8'h05]   = 32'hEB18_F41E; // jmp $
         code_mem[8'h06]   = 32'h9090_90FE;
-        data_mem[12'h19D] = 32'hAABB_0000;
+        data_mem[10'h19D] = 32'hAABB_0000;
         rst_n             = 1'b0;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
         check32("add_disp16_load", dut.u_rf_gpr_ecx.register, 32'h0000_18F6);
-        check32("add_disp16_rmw", data_mem[12'h19D], 32'hAABB_0088);
+        check32("add_disp16_rmw", data_mem[10'h19D], 32'hAABB_0088);
 
         if (fail_count == 0)
             $display("PASS isa_alu_stack_tb");

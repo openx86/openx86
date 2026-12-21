@@ -63,14 +63,14 @@ module vga_text_color_tb;
         // initialize text VRAM
         // first row: character 'A' (0x41) with various attributes
         for (int i = 0; i < 80; i++) begin
-            text_vram[i * 2]     = 8'h41 + (i % 26);  // character code: 'A' to 'Z'
-            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // attribute: various foreground colors
+            text_vram[i * 2]     = 8'(8'h41 + (i % 26));  // character code: 'A' to 'Z'
+            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'(4'hF - (i % 16))};  // attribute: various foreground colors
         end
 
         // second row: character '0' (0x30) with a background color
         for (int i = 0; i < 80; i++) begin
-            text_vram[160 + i * 2]     = 8'h30 + (i % 10);  // character code: '0' to '9'
-            text_vram[160 + i * 2 + 1] = {1'b0, 3'h1 + (i % 7), 4'hF};  // attribute: various background colors
+            text_vram[160 + i * 2]     = 8'(8'h30 + (i % 10));  // character code: '0' to '9'
+            text_vram[160 + i * 2 + 1] = {1'b0, 3'(3'h1 + (i % 7)), 4'hF};  // attribute: various background colors
         end
     end
 
@@ -80,10 +80,10 @@ module vga_text_color_tb;
             if (vram_rd_addr < 4000) begin
                 if (vram_rd_addr[0] == 1'b0) begin
                     // even address: character code
-                    vram_char_data <= text_vram[vram_rd_addr];
+                    vram_char_data <= text_vram[vram_rd_addr[11: 0]];
                 end else begin
                     // odd address: attribute byte
-                    vram_attr_data <= text_vram[vram_rd_addr];
+                    vram_attr_data <= text_vram[vram_rd_addr[11: 0]];
                 end
             end
         end else begin
@@ -198,7 +198,7 @@ module vga_text_color_tb;
         // Test 4: Sweep foreground colors
         $display("\nTest 4: Sweep foreground colors");
         for (int i = 0; i < 16; i++) begin
-            h_cnt = i * 8;
+            h_cnt = 10'(i * 8);
             v_cnt = 0;
             #200;
             $display("  Foreground %0d: RGB=(%1d,%1d,%1d)", i, vga_r, vga_g, vga_b);

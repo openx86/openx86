@@ -97,8 +97,8 @@ module cpu_core_tb;
             dut.u_pipeline.u_ifu.segment_fault_r = 1'b0;
             dut.u_pipeline.u_ifu.fetch_active_r  = 1'b0;
             dut.u_pipeline.u_ifu.fetch_code_phase = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_word_idx_r = 2'b00;
-            dut.u_pipeline.u_ifu.u_stage_1_ifu_fifo.count = 5'd0;
+            dut.u_pipeline.u_ifu.fetch_word_idx_r = 3'b000;
+            dut.u_pipeline.u_ifu.u_stage_1_ifu_fifo.count = 6'd0;
         end
     endtask
 

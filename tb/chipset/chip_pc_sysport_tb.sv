@@ -183,7 +183,7 @@ module chip_pc_sysport_tb;
         // 0x61: write-latch readback (bits 4/5 are synthesized)
         wr(16'h0061, 8'h03);
         rd(16'h0061, v);
-        check_eq(v[ 3: 0], 4'h3, "0x61 latch bits3:0 readback");
+        check_eq({4'h0, v[ 3: 0]}, 8'h03, "0x61 latch bits3:0 readback");
         // bit4 refresh toggles on each read: two consecutive reads are always opposite (phase-independent)
         rd(16'h0061, v);
         rd(16'h0061, v1);

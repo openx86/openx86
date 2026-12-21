@@ -116,7 +116,7 @@ module seabios_post_tb;
     // Functional block: Write a minimal POST-capable boot stub into the ROM when no image is supplied.
     task automatic tb_apply_default_pc_bootstub();
         // Reset vector at F000:FFF0 → ROM offset 0x1FFF0
-        int unsigned base = 17'h1FFF0;
+        int unsigned base = 32'h0001_FFF0;
         dut.u_bios_24lc32.mem[base+0]  = 8'h66;
         dut.u_bios_24lc32.mem[base+1]  = 8'hB8;
         dut.u_bios_24lc32.mem[base+2]  = 8'h34;

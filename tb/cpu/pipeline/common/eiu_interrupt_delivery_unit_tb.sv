@@ -41,7 +41,7 @@ module eiu_interrupt_delivery_unit_tb;
     localparam logic [31: 0] LP_IDTR_BASE    = 32'h0000_1000;
     localparam logic [15: 0] LP_IDTR_LIMIT   = 16'h0FFF;
     localparam logic [ 7: 0] LP_VECTOR       = 8'h21;
-    localparam logic [31: 0] LP_GATE_ADDR    = LP_IDTR_BASE + {24'd0, LP_VECTOR, 3'b000};
+    localparam logic [31: 0] LP_GATE_ADDR    = LP_IDTR_BASE + {21'd0, LP_VECTOR, 3'b000};
     localparam logic [31: 0] LP_HANDLER_EIP  = 32'h0000_5000;
     localparam logic [15: 0] LP_HANDLER_CS   = 16'h0010;
     localparam logic [31: 0] LP_SAVED_EIP    = 32'h0000_0100;

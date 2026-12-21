@@ -61,8 +61,8 @@ module vga_text_intense_tb;
         // initialize text VRAM
         // first row: character 'A' (0x41) with various attributes
         for (int i = 0; i < 80; i++) begin
-            text_vram[i * 2]     = 8'h41 + (i % 26);  // character code: 'A' to 'Z'
-            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'hF - (i % 16)};  // attribute: various foreground colors
+            text_vram[i * 2]     = 8'(8'h41 + (i % 26));  // character code: 'A' to 'Z'
+            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'(4'hF - (i % 16))};  // attribute: various foreground colors
         end
     end
 
@@ -71,9 +71,9 @@ module vga_text_intense_tb;
         if (!rst_n) begin
             if (vram_rd_addr < 4000) begin
                 if (vram_rd_addr[0] == 1'b0) begin
-                    vram_char_data <= text_vram[vram_rd_addr];
+                    vram_char_data <= text_vram[vram_rd_addr[11: 0]];
                 end else begin
-                    vram_attr_data <= text_vram[vram_rd_addr];
+                    vram_attr_data <= text_vram[vram_rd_addr[11: 0]];
                 end
             end
         end else begin
@@ -169,7 +169,7 @@ module vga_text_intense_tb;
         // Test 3: Sweep high-intensity foreground
         $display("\nTest 3: Sweep high-intensity foreground");
         for (int i = 0; i < 16; i++) begin
-            h_cnt = i * 8;
+            h_cnt = 10'(i * 8);
             v_cnt = 0;
             #200;
             $display("  High-intensity FG %0d: RGB=(%1d,%1d,%1d)", i, vga_r, vga_g, vga_b);

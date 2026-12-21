@@ -100,7 +100,7 @@ module biu_uncached_adapter_tb;
     );
 
     assign mem_ready = mem_ready_r;
-    assign aligned_word_addr = {mem_address[5: 2], 2'b00};
+    assign aligned_word_addr = {26'h0, mem_address[5: 2], 2'b00};
     assign bus_dword = {memory[aligned_word_addr + 32'd3],
                         memory[aligned_word_addr + 32'd2],
                         memory[aligned_word_addr + 32'd1],

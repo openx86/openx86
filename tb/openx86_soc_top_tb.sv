@@ -122,7 +122,7 @@ module openx86_soc_top_tb;
 
     // Functional block: Write a minimal PC boot stub into the BIOS ROM when no image is supplied.
     task automatic tb_apply_default_pc_bootstub();
-        int unsigned base = 16'h0FF0;
+        int unsigned base = 32'h0000_0FF0;
         dut.u_bios_24lc32.mem[base+0]  = 8'h66;
         dut.u_bios_24lc32.mem[base+1]  = 8'hB8;
         dut.u_bios_24lc32.mem[base+2]  = 8'h34;

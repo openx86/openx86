@@ -339,7 +339,7 @@ module isa_string_io_tb;
         code_mem[8'h04] = 32'h9090_90FE;
         run_prog();
         check32("stosb_AX",   dut.u_rf_gpr_eax.register,  32'h0000_AAAA);
-        check32("stosb_mem",  data_mem[8'h80],            32'hAAAA_AAAA);
+        check32("stosb_mem",  data_mem[10'h080],            32'hAAAA_AAAA);
         check32("stosb_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0204);
         check32("stosb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0000);
 
@@ -352,8 +352,8 @@ module isa_string_io_tb;
         code_mem[8'h00] = 32'hB902_00BE;
         code_mem[8'h01] = 32'hF3FC_0005;
         code_mem[8'h02] = 32'h90FE_EBAC;
-        data_mem[8'h80] = 32'hDDCC_BBAA;
-        data_mem[8'h81] = 32'h0000_00EE;
+        data_mem[10'h080] = 32'hDDCC_BBAA;
+        data_mem[10'h081] = 32'h0000_00EE;
         run_prog();
         check32("lodsb_AX",   dut.u_rf_gpr_eax.register,  32'h0000_00EE);
         check32("lodsb_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0205);
@@ -371,8 +371,8 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'h08B9_0200;
         code_mem[8'h02] = 32'hAEF2_FC00;
         code_mem[8'h03] = 32'h9090_FEEB;
-        data_mem[8'h80] = 32'h30CC_BBAA;
-        data_mem[8'h81] = 32'h0000_00EE;
+        data_mem[10'h080] = 32'h30CC_BBAA;
+        data_mem[10'h081] = 32'h0000_00EE;
         run_prog();
         check32("scasb_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0204);
         check32("scasb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0004);
@@ -398,8 +398,8 @@ module isa_string_io_tb;
         io_rd_ptr       = 0;
         run_prog();
         check32("insw_AX",    dut.u_rf_gpr_eax.register,  32'h0000_1122);
-        check32("insw_mem0",  data_mem[8'h80],            32'h3344_1122);
-        check32("insw_mem1",  data_mem[8'h81],            32'h7788_5566);
+        check32("insw_mem0",  data_mem[10'h080],            32'h3344_1122);
+        check32("insw_mem1",  data_mem[10'h081],            32'h7788_5566);
         check32("insw_DI",    dut.u_rf_gpr_edi.register,  32'h0000_0208);
         check32("insw_CX",    dut.u_rf_gpr_ecx.register,  32'h0000_0000);
 
@@ -414,7 +414,7 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'h02B9_01F0;
         code_mem[8'h02] = 32'h6EF3_FC00;
         code_mem[8'h03] = 32'h9090_FEEB;
-        data_mem[8'h80] = 32'h4433_2211;
+        data_mem[10'h080] = 32'h4433_2211;
         io_wr_cnt       = 0;
         run_prog();
         check32("outsb_cnt",  io_wr_cnt[31: 0],           32'h0000_0002);
@@ -434,10 +434,10 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'h04B9_0220;
         code_mem[8'h02] = 32'hA7F3_FC00;
         code_mem[8'h03] = 32'h9090_FEEB;
-        data_mem[8'h80] = 32'h2222_1111;
-        data_mem[8'h81] = 32'h4444_3333;
-        data_mem[8'h88] = 32'h2222_1111;
-        data_mem[8'h89] = 32'h4444_9999;
+        data_mem[10'h080] = 32'h2222_1111;
+        data_mem[10'h081] = 32'h4444_3333;
+        data_mem[10'h088] = 32'h2222_1111;
+        data_mem[10'h089] = 32'h4444_9999;
         run_prog();
         check32("cmpsw_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0001);
         check32("cmpsw_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0206);
@@ -455,7 +455,7 @@ module isa_string_io_tb;
         code_mem[8'h02] = 32'h9090_FEEB;
         run_prog();
         // check only the low word (high word is residue from a previous program); store lands in the low halfword of [0x200]
-        check32("stosw_mem",  data_mem[8'h80] & 32'h0000_FFFF, 32'h0000_FFEE);
+        check32("stosw_mem",  data_mem[10'h080] & 32'h0000_FFFF, 32'h0000_FFEE);
         check32("stosw_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0202);
 
         // ---- Program L: 66-prefix imm32 length + E9 rel16 target (relied on by SeaBIOS C code) ----
@@ -469,7 +469,7 @@ module isa_string_io_tb;
         code_mem[8'h03] = 32'h9090_FEEB;
         run_prog();
         check32("imm32_EAX",  dut.u_rf_gpr_eax.register,  32'h1234_5678);
-        check32("e9rel16_EIP", dut.u_pipeline.u_ifu.o_eip[15: 0], 16'h000C);
+        check32("e9rel16_EIP", 32'(dut.u_pipeline.u_ifu.o_eip[15: 0]), 32'h0000_000C);
 
         // ---- Program M: 66 68 imm32 (PUSH imm32, relied on by SeaBIOS C prologues) ----
         //   66 68 78 56 34 12   push 0x12345678 (ESP-4, lands [SS:SP]=0x12345678)
@@ -478,7 +478,7 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'hFEEB_1234;
         run_prog();
         check32("push32_ESP",  dut.u_rf_gpr_esp.register & 32'h0000_FFFF, 32'h0000_FFFC);
-        check32("push32_mem",  data_mem[32'h3FF],          32'h1234_5678);
+        check32("push32_mem",  data_mem[10'h3FF],          32'h1234_5678);
 
         // ---- Program N: A3/66 A3 acc-store (mov [disp32], eAX) ----
         //   66 B8 2E E8 0F 00   mov eax,0x000FE82E
@@ -488,9 +488,9 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'hA366_000F;
         code_mem[8'h02] = 32'h0000_0058;
         code_mem[8'h03] = 32'h9090_FEEB;
-        data_mem[8'h16] = 32'hA5A5_5A5A; // [0x58] prefilled to observe overwrite
+        data_mem[10'h016] = 32'hA5A5_5A5A; // [0x58] prefilled to observe overwrite
         run_prog();
-        check32("accstore_mem", data_mem[8'h16], 32'h000F_E82E);
+        check32("accstore_mem", data_mem[10'h016], 32'h000F_E82E);
 
         // ---- Program O: 66 A1 disp16 (real-mode 66-prefix moffs, displacement follows address size) ----
         //   66 A1 58 00   mov eax,[0x0058] (dword load, 16-bit displacement, 4 bytes total)
@@ -498,7 +498,7 @@ module isa_string_io_tb;
         // Before the fix: disp incorrectly followed operand size (66 -> 32-bit) and consumed disp32 -> derailment
         code_mem[8'h00] = 32'h0058_A166;
         code_mem[8'h01] = 32'h9090_FEEB;
-        data_mem[8'h16] = 32'h1234_5678; // [0x58] dword
+        data_mem[10'h016] = 32'h1234_5678; // [0x58] dword
         run_prog();
         check32("moffs66_EAX", dut.u_rf_gpr_eax.register,  32'h1234_5678);
 
@@ -557,15 +557,15 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'h678A_0147;
         code_mem[8'h02] = 32'h90FE_EB01;
         code_mem[8'h03] = 32'h9090_90FE;
-        data_mem[8'h80] = 32'h4433_2211; // [0x200]=11 [0x201]=22
+        data_mem[10'h080] = 32'h4433_2211; // [0x200]=11 [0x201]=22
         run_prog();
         check32("ss_byte_load_AL_AH", dut.u_rf_gpr_eax.register, 32'h0000_2222);
 
         // FAT12 entries can straddle dwords. The cache assembles such reads into [15:0].
         code_mem[8'h00] = 32'hAD02_03BE; // mov si, 0x0203; lodsw
         code_mem[8'h01] = 32'h9090_FEEB; // jmp $
-        data_mem[8'h80] = 32'h34AA_BBCC;
-        data_mem[8'h81] = 32'hDDEE_FF12;
+        data_mem[10'h080] = 32'h34AA_BBCC;
+        data_mem[10'h081] = 32'hDDEE_FF12;
         run_prog();
         check32("lodsw_spanning_eax", dut.u_rf_gpr_eax.register, 32'h0000_1234);
         check32("lodsw_spanning_esi", dut.u_rf_gpr_esi.register, 32'h0000_0205);
@@ -575,8 +575,8 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'h9090_5A6E; // jmp far [bp+0x5a]
         code_mem[8'h90] = 32'hEBFA_CEB8; // 0060:0040 mov ax, 0xface
         code_mem[8'h91] = 32'h9090_90FE; // jmp $
-        data_mem[8'h56] = 32'h0040_FFFF;
-        data_mem[8'h57] = 32'hFFFF_0060;
+        data_mem[10'h056] = 32'h0040_FFFF;
+        data_mem[10'h057] = 32'hFFFF_0060;
         run_prog();
         check32("jmp_far_cs", {16'h0, dut.u_rf_seg_cs.o_selector}, 32'h0000_0060);
         check32("jmp_far_eax", dut.u_rf_gpr_eax.register, 32'h0000_FACE);
@@ -597,11 +597,11 @@ module isa_string_io_tb;
         code_mem[8'h03] = 32'hFC5A_9CA5;
         code_mem[8'h04] = 32'hEB5B_9CFA;
         code_mem[8'h05] = 32'h9090_90FE;
-        data_mem[8'h80] = 32'h3344_0000;
-        data_mem[8'h81] = 32'h0000_1122;
-        data_mem[8'hC1] = 32'h0000_0000;
+        data_mem[10'h080] = 32'h3344_0000;
+        data_mem[10'h081] = 32'h0000_1122;
+        data_mem[10'h0C1] = 32'h0000_0000;
         run_prog();
-        check32("rep_movsw_backwards", data_mem[8'hC1], 32'h1122_3344);
+        check32("rep_movsw_backwards", data_mem[10'h0C1], 32'h1122_3344);
         check32("std_sti_flags", dut.u_rf_gpr_edx.register & 32'h600, 32'h600);
         check32("cld_cli_flags", dut.u_rf_gpr_ebx.register & 32'h600, 32'h000);
 
@@ -609,7 +609,7 @@ module isa_string_io_tb;
         code_mem[8'h00]       = 32'hFFF0_BE66;
         code_mem[8'h01]       = 32'h448A_2222;
         code_mem[8'h02]       = 32'h90FE_EB20;
-        data_mem[8'h04]       = 32'h0000_005A;
+        data_mem[10'h004]       = 32'h0000_005A;
         check_wrapped_address = 1'b1;
         run_prog();
         check_wrapped_address = 1'b0;
@@ -619,8 +619,8 @@ module isa_string_io_tb;
         code_mem[8'h00] = 32'hBB01_01BE;
         code_mem[8'h01] = 32'h3C8A_0033;
         code_mem[8'h02] = 32'h90FE_EB46;
-        data_mem[8'h40] = 32'h0000_FB00;
-        data_mem[8'h80] = 32'h00FD_0000;
+        data_mem[10'h040] = 32'h0000_FB00;
+        data_mem[10'h080] = 32'h00FD_0000;
         run_prog();
         check32("addr16_si_unscaled", dut.u_rf_gpr_ebx.register, 32'h0000_FB33);
         check32("addr16_si_advance", dut.u_rf_gpr_esi.register, 32'h0000_0102);
@@ -646,12 +646,12 @@ module isa_string_io_tb;
         code_mem[8'h07] = 32'h90FE_EB00;
         code_mem[8'h98] = 32'hCBCA_FEB8;
         code_mem[8'h9A] = 32'hCBBE_EFB8;
-        data_mem[8'hC4] = 32'h6000_60AA;
-        data_mem[8'hC5] = 32'h0000_0000;
+        data_mem[10'h0C4] = 32'h6000_60AA;
+        data_mem[10'h0C5] = 32'h0000_0000;
         run_prog();
         check32("far_call_indirect_result", dut.u_rf_gpr_ebx.register, 32'h0000_CAFE);
         check32("far_call_direct_result", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
-        check32("far_call_saved_return", data_mem[8'hBF], 32'hF000_001D);
+        check32("far_call_saved_return", data_mem[10'h0BF], 32'hF000_001D);
         check32("far_call_stack_restored", dut.u_rf_gpr_esp.register, 32'h0000_0300);
 
         if (fail_count == 0)

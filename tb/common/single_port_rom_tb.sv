@@ -136,7 +136,7 @@ module single_port_rom_tb;
         // Test 2: sequential reads
         $display("\nTest 2: sequential reads");
         for (int i = 0; i < 10; i++) begin
-            addr = i;
+            addr = 10'(i);
             #10;
             $display("  Read: addr=0x%03h, data=0x%02h", addr, rdata);
         end
@@ -148,7 +148,7 @@ module single_port_rom_tb;
         $display("  Read: addr=0x%03h (min addr), data=0x%02h (expected: 0xAA)", addr, rdata);
         if (rdata != 8'hAA) $error("  error: read data mismatch!");
 
-        addr = DEPTH - 1;  // maximum address
+        addr = 10'(DEPTH - 1);  // maximum address
         #10;
         $display("  Read: addr=0x%03h (max addr), data=0x%02h (expected: 0xFF)", addr, rdata);
         if (rdata != 8'hFF) $error("  error: read data mismatch!");

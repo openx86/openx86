@@ -191,14 +191,14 @@ module true_dual_port_ram_tb;
         #10;
         $display("  Port A write: addr=0x%03h (min addr), data=0x%02h", addra, wdataa);
 
-        addra  = DEPTH - 1;  // maximum address
+        addra  = 10'(DEPTH - 1);  // maximum address
         wdataa = 8'hFF;
         #10;
         $display("  Port A write: addr=0x%03h (max addr), data=0x%02h", addra, wdataa);
 
         wea   = 0;
         addra = 10'h000;
-        addrb = DEPTH - 1;
+        addrb = 10'(DEPTH - 1);
         #10;
         $display("  Port A read: addr=0x%03h, data=0x%02h (expected: 0x11)", addra, rdataa);
         $display("  Port B read: addr=0x%03h, data=0x%02h (expected: 0xFF)", addrb, rdatab);

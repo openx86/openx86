@@ -103,9 +103,9 @@ module vga_font_rom_tb;
         $display("\nTest 4: read row 0 for different characters");
         row_index = 4'h0;
         for (int i = 0; i < 10; i++) begin
-            char_code = 8'h30 + i;  // '0' to '9'
+            char_code = 8'h30 + 8'(i);  // '0' to '9'
             #40;
-            $display("  char '%c' (0x%02h) row 0: data=0x%02h", 8'h30 + i, char_code, font_data);
+            $display("  char '%c' (0x%02h) row 0: data=0x%02h", char_code, char_code, font_data);
         end
 
         // Test 5: boundary test - character codes 0 and 255
@@ -147,11 +147,11 @@ module vga_font_rom_tb;
         // Test 8: Fast char/row switching
         $display("\nTest 8: Fast char/row switching");
         for (int c = 0; c < 5; c++) begin
-            char_code = 8'h41 + c;  // 'A' to 'E'
+            char_code = 8'h41 + 8'(c);  // 'A' to 'E'
             for (int r = 0; r < 3; r++) begin
                 row_index = r[ 3: 0];
                 #40;
-                $display("  char '%c' row %2d: data=0x%02h", 8'h41 + c, r, font_data);
+                $display("  char '%c' row %2d: data=0x%02h", char_code, r, font_data);
             end
         end
 

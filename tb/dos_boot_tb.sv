@@ -139,7 +139,7 @@ module dos_boot_tb;
         for (int index = 0; index < LP_TEXT_CELLS; index++) begin
             character = dut.u_vga.vram_inst.mem[LP_VGA_TEXT_OFFSET + (index * 2)];
             if ((character >= 8'h20) && (character <= 8'h7E))
-                screen_text.putc(index, character);
+                screen_text.putc(index, 32'(character));
         end
         return screen_text;
     endfunction
@@ -248,7 +248,7 @@ module dos_boot_tb;
         if (rst_n && boot_trace_on &&
             !dut.u_bus_controller.cs_ide_n && !dut.u_bus_controller.rd_ide_n &&
             dut.u_bus_controller.chip_io_addr == 16'h01F0) begin
-            ide_capture_sum = ide_capture_sum + dut.u_bus_controller.r_ide;
+            ide_capture_sum = ide_capture_sum + 32'(dut.u_bus_controller.r_ide);
             ide_capture_cnt++;
             if (ide_capture_cnt == 256) begin
                 $display("[IDEDATA %0d] lba=%0d wsum=%08h at %04h:%08h", cycle_count,
@@ -315,13 +315,13 @@ module dos_boot_tb;
                 end
             end
             // IVT[0x13] (RAM word 0x13 = bytes 0x4C..0x4F) changes: whether the thunk patch took effect
-            if (dut.u_sdram.behav_mem[16'h13] !== ivt13_trace) begin
-                ivt13_trace = dut.u_sdram.behav_mem[16'h13];
+            if (dut.u_sdram.behav_mem[22'h000013] !== ivt13_trace) begin
+                ivt13_trace = dut.u_sdram.behav_mem[22'h000013];
                 $display("[IVT13 %0d] %08h", cycle_count, ivt13_trace);
             end
             // IVT[0x10] (RAM word 0x10 = bytes 0x40..0x43) changes: which agent rewrote the INT10 vector
-            if (dut.u_sdram.behav_mem[16'h10] !== ivt10_trace) begin
-                ivt10_trace = dut.u_sdram.behav_mem[16'h10];
+            if (dut.u_sdram.behav_mem[22'h000010] !== ivt10_trace) begin
+                ivt10_trace = dut.u_sdram.behav_mem[22'h000010];
                 $display("[IVT10 %0d] %08h at %04h:%08h", cycle_count, ivt10_trace,
                          cs_selector, fetch_eip);
             end
@@ -386,8 +386,8 @@ module dos_boot_tb;
         if (!directory_listing_seen) begin
             for (int wi = 0; wi < 6; wi++)
                 $display("[IVT %0t] ram[%03h] = %08h", cycle_count,
-                         16'h0040 + wi * 4,
-                         dut.u_sdram.behav_mem[16'h0040 / 4 + wi]);
+                         32'h0000_0040 + wi * 4,
+                         dut.u_sdram.behav_mem[32'h0000_0040 / 4 + wi]);
             for (int wi = 0; wi < 8; wi++)
                 $display("[FIN700 %0d] ram[%03x] = %08h", cycle_count,
                          32'h700 + wi * 4, dut.u_sdram.behav_mem[32'h700 / 4 + wi]);
