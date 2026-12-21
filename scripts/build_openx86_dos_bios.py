@@ -9,14 +9,17 @@ OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/seabios/dos_bios.bin
 SIZE = 131072
 
 
+# Byte helper used by all opcode builders below.
 def B(*xs: int) -> bytes:
     return bytes(xs)
 
 
+# Emit "mov dx, imm16" for an I/O port address.
 def mov_dx(port: int) -> bytes:
     return B(0xBA, port & 0xFF, (port >> 8) & 0xFF)
 
 
+# Emit a busy-writing serial string using AL and the COM1 THR.
 def uart_puts(msg: bytes) -> bytes:
     code = bytearray()
     for ch in msg:
@@ -24,8 +27,11 @@ def uart_puts(msg: bytes) -> bytes:
     return bytes(code)
 
 
+# Assemble the 128KiB ROM: resident shell, entry code, and reset vector.
 def build() -> bytes:
+# Start from an erased (0xFF) ROM image.
     img = bytearray(b"\xFF" * SIZE)
+# Build the resident shell that prints the prompt and spins on PS/2 input.
     # Shell at F000:E800 — stay resident for TB VGA assist + PS2 inject
     sh = bytearray()
     sh += B(0xFA, 0x31, 0xC0, 0x8E, 0xD8, 0x8E, 0xC0, 0x8E, 0xD0, 0xBC, 0x00, 0x70)
@@ -36,6 +42,7 @@ def build() -> bytes:
     sh += B(0xEB, 0x00)
     sh[-1] = (loop - len(sh)) & 0xFF
     img[0x1E800 : 0x1E800 + len(sh)] = sh
+# Build the entry code: IDE pulse, banner, DPT setup, and jump to the shell.
     # Entry at F000:E000
     e = bytearray()
     e += B(0xFA, 0x31, 0xC0, 0x8E, 0xD8, 0x8E, 0xC0, 0x8E, 0xD0, 0xBC, 0x00, 0x70)
@@ -55,6 +62,7 @@ def build() -> bytes:
     return bytes(img)
 
 
+# Write the assembled ROM to the requested output path.
 def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(build())

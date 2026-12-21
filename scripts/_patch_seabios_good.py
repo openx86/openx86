@@ -881,8 +881,8 @@ startBoot(void)
                 asm volatile("movl %0, (%1)" : : "r"(w), "r"(d) : "memory");
             }
         }
-        /* INT10 teletype stub at 0000:9200: AH=0Eh -> COM1 THR (SeaBIOS 原版
-         * entry_10 是 iretw 空桩，无 VGA ROM 时 FreeDOS 输出全部消失）。 */
+        /* INT10 teletype stub at 0000:9200: AH=0Eh -> COM1 THR (the original SeaBIOS
+         * entry_10 is an empty iretw stub, so FreeDOS output disappears without a VGA ROM). */
         static u8 stub10[] = {
             0x50, 0x52, 0x80, 0xfc, 0x0e, 0x75, 0x04, 0xba,
             0xf8, 0x03, 0xee, 0x5a, 0x58, 0xcf

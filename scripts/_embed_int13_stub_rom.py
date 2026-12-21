@@ -7,13 +7,13 @@ current build layout):
   INT10 teletype : PA 0xF8700 (file 0x18700) - target of IVT[0x10]
 The live-tree post.c startBoot plants v13=0xF0008400 / v10=0xF0008700.
 
-历史教训：旧 PC 布局把 INT13 桩放在 PA 0xF8200，但编译布局随后增长，
-startBoot 的 bootstrap 数组（PA 0xF82A0）落进了 0xF8200-0xF84A1 的桩
-覆盖区——嵌入把数组字节毁掉，0:0x700 thunk 复制的是桩机器码碎片，
-实模式执行后跑飞，引导扇区从未被正确进入。现行构建的零空洞实测为
-PA 0xF8320-0xF87FF（1248 字节），两个桩都在其中且互不重叠。embed()
-强制校验目标区全零，布局再变时会在构建期响亮报错而非静默破坏。
-"""
+Historical lesson: the old PC layout placed the INT13 stub at PA 0xF8200, but the compiled
+layout later grew, so startBoot's bootstrap array (PA 0xF82A0) fell inside the
+0xF8200-0xF84A1 stub overwrite region - embedding destroyed the array bytes, the 0:0x700
+thunk copied stub machine-code fragments, real-mode execution ran off course, and the boot
+sector was never entered correctly. The verified zero hole in the current build is
+PA 0xF8320-0xF87FF (1248 bytes); both stubs fit without overlap. embed() enforces an all-zero
+target region so a layout change fails loudly at build time instead of silently corrupting data."""
 from pathlib import Path
 
 INT10_STUB = bytes([
@@ -26,22 +26,23 @@ INT10_STUB = bytes([
     0xCF,                   # iret
 ])
 
-# PC profile placements（0xF8320-0xF87FF 零空洞内，互不重叠）
+# PC profile placements (inside the 0xF8320-0xF87FF zero hole, non-overlapping)
 PC_INT13_PA = 0xF8400
 PC_INT10_PA = 0xF8700
-# 标准 1.2MB/15 扇区道软盘参数表（IBM PC AT DPT）：内核 InitDisk 从
-# IVT[0x1E] 读 DPT 建立软盘几何（扇区数在 [4]=0x0F），AH=08 软盘查询的
-# ES:DI 也指向这里。SeaBIOS 补丁版 ivt_init 不设置 0x1E，内核会拿默认
-# iret 桩的机器码当 DPT——几何参数全是垃圾。thunk 种植 IVT[0x1E]=F000:8700。
+# Standard 1.2MB / 15-sectors-per-track floppy parameter table (IBM PC AT DPT): the kernel's
+# InitDisk reads the DPT from IVT[0x1E] to build the floppy geometry (sector count at [4]=0x0F);
+# the AH=08 floppy query also points ES:DI here. Patched SeaBIOS ivt_init does not set 0x1E, so the
+# kernel would read the default iret stub's machine code as the DPT. The thunk plants IVT[0x1E]=F000:8700.
 PC_DPT_PA = 0xF8700
 FLOPPY_DPT = bytes([
     0xDF, 0x02, 0x25, 0x02, 0x0F, 0x1B, 0xFF, 0x54, 0xF6, 0x0F, 0x08,
 ])
-# freedos profile placements（该布局由旧构建验证，保持兼容）
+# freedos profile placements (verified against an older build; kept for compatibility)
 FD_INT13_PA = 0xF8200
 FD_INT10_PA = 0xF8500
 
 
+# Embed a stub at a physical address, refusing to overwrite a nonzero hole.
 def embed(bios_path, pa, blob):
     bios = bytearray(Path(bios_path).read_bytes())
     off = pa - 0xE0000
@@ -65,13 +66,14 @@ def embed(bios_path, pa, blob):
 
 import sys
 
+# PC profile path: embed the INT13 stub and floppy DPT, then exit.
 if len(sys.argv) > 1:
-    # 目标镜像模式：嵌入 INT13 桩 + 软盘 DPT（供 pc profile 使用——其
-    # startBoot 的实模式 thunk 种植 IVT[0x13]=F000:8400 与
-    # IVT[0x1E]=F000:8700（DPT）；桩的 AH=08 软盘查询把 ES:DI 指到
-    # F000:8700，固定盘查询返回 CF=1（无固定盘）。INT10 由 SeaBIOS
-    # ivt_init 的完整处理器（F000:F065）接管，不嵌入 teletype 桩——
-    # 重种会劫持内核控制台（AH=03/0F 查询无返回、banner 被吞）。
+    # Target-image mode: embed the INT13 stub + floppy DPT (for the pc profile - its
+    # startBoot real-mode thunk plants IVT[0x13]=F000:8400 and IVT[0x1E]=F000:8700
+    # (DPT); the stub's AH=08 floppy query points ES:DI to F000:8700, while fixed-disk
+    # queries return CF=1 (no fixed disk). INT10 is handled by SeaBIOS ivt_init's full
+    # handler (F000:F065); no teletype stub is embedded - re-seeding it would hijack the
+    # kernel console (AH=03/0F queries return no value and the banner is swallowed).
     target = sys.argv[1]
     int13_blob = Path("artifacts/seabios/int13_stub.bin").read_bytes()
     embed(target, PC_INT13_PA, int13_blob)
@@ -79,11 +81,13 @@ if len(sys.argv) > 1:
     sys.exit(0)
 
 
+# Freedos profile path: embed INT13 and INT10 stubs in the legacy layout.
 embed("artifacts/seabios/bios.bin", FD_INT13_PA,
       Path("artifacts/seabios/int13_stub.bin").read_bytes())
 embed("artifacts/seabios/bios.bin", FD_INT10_PA, INT10_STUB)
 
 
+# Binary-patch startBoot IVT immediates to the verified stub placements.
 def patch_startboot_ivt(bios_path):
     """Binary-patch startBoot's IVT immediates (works on stale builds where a
     source rebuild is unavailable). v13: 0xF0009000->0xF0008200,
@@ -111,17 +115,18 @@ def patch_startboot_ivt(bios_path):
     Path(bios_path).write_bytes(d)
 
 
+# Replace the broken bit-unpacker loop with a jump to the IVT/handoff path.
 def skip_broken_unpacker(bios_path):
     """Binary-patch startBoot's bit-unpacker loop (PA 0xF7C16-0xF7C4A) to a
     direct jump to the IVT-write/handoff sequence at PA 0xF7C4C.
 
-    旧位展开器（movzbl 0xF8040(%edx) 位流读入 + shl/or 组装）在本 CPU 上
-    eax 以 3+4k 步进（cmp $0x160 永不相等），jne 0xF7C18 永远回跳——
-    startBoot 卡死在解压循环，IVT 写/清 PE/ljmpw 0x1FE0:0x7C5E 交接永不执行。
-    其 0x9000 产物在现行布局（IVT[13]=0xF0008200 静态 ROM 桩、
-    IVT[10]=0xF0008500）下是死代码——0x9000/0x9200 仅被迁移前的旧 IVT 引用。
-    跳过整个解压循环即可恢复交接，IVT 写与 ljmpw 保持不动。"""
-    d = bytearray(Path(bios_path).read_bytes())
+    The old bit-unpacker (movzbl 0xF8040(%edx) bit-stream read + shl/or assembly) makes
+    eax advance in 3+4k steps on this CPU (cmp $0x160 never matches), so jne 0xF7C18 loops
+    forever - startBoot hangs in the unpack loop and the IVT write / clear-PE / ljmpw
+    0x1FE0:0x7C5E handoff never runs. Its 0x9000 output is dead code under the current
+    layout (IVT[13]=0xF0008200 static ROM stub, IVT[10]=0xF0008500) - 0x9000/0x9200 are
+    only referenced by the pre-migration IVT. Skipping the unpack loop restores the handoff;
+    the IVT writes and ljmpw stay untouched."""
     off = 0xF7C16 - 0xE0000
     end = 0xF7C4C - 0xE0000
     if d[off: off + 5] == bytes([0xE9, 0x31, 0x00, 0x00, 0x00]):
@@ -135,6 +140,7 @@ def skip_broken_unpacker(bios_path):
     print("patched unpacker skip-jump at PA 0xF7C16 -> 0xF7C4C")
 
 
+# Stale-build fixups: skip unpacker, repoint IVT, and refresh the DOS BIOS copy.
 skip_broken_unpacker("artifacts/seabios/bios.bin")
 patch_startboot_ivt("artifacts/seabios/bios.bin")
 Path("artifacts/seabios/dos_bios.bin").write_bytes(

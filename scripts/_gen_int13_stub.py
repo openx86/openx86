@@ -7,31 +7,36 @@ IDE model is sync DRQ — skip status poll (odd-port IN is unreliable).
 """
 from pathlib import Path
 
+# Emit a 16-bit little-endian immediate.
 def le16(x):
     return bytes([x & 0xFF, (x >> 8) & 0xFF])
 
 code = bytearray()
 
+# Append encoded bytes to the growing stub image.
 def emit(*bs):
     code.extend(bs)
 
+# Back-patch an 8-bit relative branch displacement.
 def patch_rel8(off, target):
     disp = target - (off + 1)
     if disp < -128 or disp > 127:
         raise SystemExit(f"rel8 {disp} at {off} -> {target}")
     code[off] = disp & 0xFF
 
+# Back-patch a 16-bit relative branch displacement.
 def patch_rel16(off, target):
     disp = target - (off + 2)
     code[off] = disp & 0xFF
     code[off + 1] = (disp >> 8) & 0xFF
 
+# Dispatch table: AH=00/02/08/42 with a default "unsupported" response.
 # ---- dispatch ----
-# AH=41（扩展安装检查）不再单独分支：默认路径返回 AH=1 + CF=1 = "不支持"，
-# 引导扇区与 FreeDOS 内核都会回落到本桩实现正确的 AH=02 CHS 路径。此前
-# 声称支持 LBA 会让内核走 AH=42——而本桩的 AH=42 是按 FD13 引导扇区的
-# 非标准偏移 DAP（LBA@+8）定制的，内核用标准 DAP（LBA@+4）调进来只会
-# 读错盘、数据被污染（cylinder > 1023 错误循环）。CHS 路径对两者都正确。
+# AH=41 (extensions install check) has no dedicated branch: the default path returns AH=1 + CF=1 =
+# "not supported", so both the boot sector and the FreeDOS kernel fall back to this stub's correct
+# AH=02 CHS path. Claiming LBA support previously made the kernel use AH=42, but this stub's AH=42
+# is tailored to the FD13 boot sector's non-standard DAP offsets (LBA@+8) while the kernel uses a
+# standard DAP (LBA@+4), causing wrong-disk reads and corrupted data (cylinder > 1023 loop).
 emit(0x55)                          # push bp
 emit(0x89, 0xE5)                    # mov bp, sp
 emit(0x80, 0xFC, 0x00)              # cmp ah, 0
@@ -56,35 +61,36 @@ emit(0xCF)
 
 L08 = len(code)
 patch_rel8(je_08, L08)
-# 软盘查询（DL<0x80）：CF=0，CX/DX/ES:DI 返回 1.2MB 几何 + DPT 指针，
-# DL=1（驱动器数）——返回 DL=0 会让内核认为没有软驱。
-# 固定盘查询（DL>=0x80）：CF=1 = 无固定盘。介质是 FAT12 软盘卷（无
-# MBR），若谎报固定盘存在，内核 InitDisk 会枚举 0x80 并把 FAT 引导扇区
-# 当 MBR 解析出幽灵分区（start LBA 0x63A0BE57 ≈ 17 亿），所有后续读都
-# cylinder > 1023，shell 也去不存在的 C: 找 COMMAND.COM。
+# Floppy query (DL<0x80): CF=0, CX/DX/ES:DI return 1.2MB geometry + DPT pointer,
+# DL=1 (drive count) - returning DL=0 makes the kernel think there is no floppy drive.
+# Fixed-disk query (DL>=0x80): CF=1 = no fixed disk. The medium is a FAT12 floppy volume (no
+# MBR), so falsely reporting a fixed disk makes the kernel's InitDisk enumerate 0x80 and parse
+# the FAT boot sector as an MBR into a ghost partition (start LBA 0x63A0BE57, about 1.7 billion);
+# all later reads hit cylinder > 1023 and the shell looks for COMMAND.COM on a nonexistent C:.
 emit(0x80, 0xFE, 0x80)                  # cmp dl, 0x80
-emit(0x83, 0x00); jae_08err = len(code) - 1   # jae：仅 DL>=0x80（固定盘）报错
+emit(0x83, 0x00); jae_08err = len(code) - 1   # jae: report an error only for DL>=0x80 (fixed disk)
 emit(0xB9), code.extend(le16(0x4F0F))   # CX: cyl=79, spt=15
-emit(0xBA), code.extend(le16(0x0101))   # DX: DH=1（2 头），DL=1（1 驱动器）
+emit(0xBA), code.extend(le16(0x0101))   # DX: DH=1 (2 heads), DL=1 (1 drive)
 emit(0xB4, 0x00)                        # AH=0
-emit(0xB3, 0x02)                        # BL=2（1.2MB 5.25" 类型码）——内核
-                                        # init_getdriveparm 用 BL-1 查
-                                        # floppy_bpbs[type&7] 静态 BPB 表，
-                                        # 该表仅 5 项，垃圾 BL 会越界取到
-                                        # 内存垃圾当 BPB（cylinder > 1023）
-emit(0xBF), code.extend(le16(0x8700))   # DI → 软盘 DPT (F000:8700)
+emit(0xB3, 0x02)                        # BL=2 (1.2MB 5.25" type code) - the kernel
+                                        # init_getdriveparm uses BL-1 to index the
+                                        # static floppy_bpbs[type&7] BPB table,
+                                        # which has only 5 entries; a garbage BL reads
+                                        # out of bounds and treats memory garbage as a BPB
+emit(0xBF), code.extend(le16(0x8700))   # DI -> floppy DPT (F000:8700)
 emit(0xB8), code.extend(le16(0xF000))
 emit(0x8E, 0xC0)                        # ES = F000
-emit(0x83, 0x66, 0x06, 0xFE)            # 清 CF
+emit(0x83, 0x66, 0x06, 0xFE)            # clear CF
 emit(0x5D)
 emit(0xCF)
 L08err = len(code)
 patch_rel8(jae_08err, L08err)
-emit(0xB4, 0x01)                        # AH=1（无效命令）
-emit(0x83, 0x4E, 0x06, 0x01)            # 置 CF
+emit(0xB4, 0x01)                        # AH=1 (invalid command)
+emit(0x83, 0x4E, 0x06, 0x01)            # set CF
 emit(0x5D)
 emit(0xCF)
 
+# Shared single-sector ATA read routine (preserves SI and ES:BX).
 # ---- read_one: DI=LBA, ES:BX=buffer ----
 # Must NOT clobber SI — L02/L42 keep sector count in SI across call.
 read_one = len(code)
@@ -124,6 +130,7 @@ patch_rel8(jnz_rd, read_loop)
 emit(0xF8)
 emit(0xC3)
 
+# CHS read path: translate CHS to LBA and loop over sectors.
 # ---- AH=02 CHS ----
 L02 = len(code)
 patch_rel16(je_02, L02)
@@ -137,9 +144,9 @@ emit(0x06)
 emit(0xB0, 0x52)
 emit(0xBA), code.extend(le16(0x03F8))
 emit(0xEE)
-# 观测：输出 CHS 参数（CL/CH/DH/DL）供 TB [UART] 归因。纯 AL 读写
-# （AL 稍后从 [bp-2] 重载，DX 由 read_one 重设），无栈操作——绝不能
-# 再引入未配对的 push（曾导致 IRET 帧移位野跳，见 memory 2026-12-21）。
+# Observation: emit CHS parameters (CL/CH/DH/DL) for TB [UART] attribution. Plain AL reads/writes
+# (AL is reloaded later from [bp-2], DX is reset by read_one) with no stack operations - never
+# reintroduce an unpaired push (it once shifted the IRET frame and caused a wild jump).
 emit(0x8A, 0x46, 0xFA)                # al = CL (sector)
 emit(0xEE)
 emit(0x8A, 0x46, 0xFB)                # al = CH (cyl low)
@@ -148,8 +155,8 @@ emit(0x8A, 0x46, 0xF9)                # al = DH (head)
 emit(0xEE)
 emit(0x8A, 0x46, 0xF8)                # al = DL (drive)
 emit(0xEE)
-# 观测：调用者返回地址（IRET 帧 [bp+2]=IP、[bp+4]=CS）。push/pop 配对，
-# BP 相对读取不影响栈平衡（前次事故源于另一个未配对的 push，已删）。
+# Observation: caller return address (IRET frame [bp+2]=IP, [bp+4]=CS). push/pop are paired;
+# BP-relative reads keep the stack balanced (an earlier unpaired push was removed).
 emit(0x50)                            # push ax
 emit(0x8B, 0x46, 0x02)                # ax = caller IP
 emit(0xEE)                            # out IP low
@@ -237,6 +244,7 @@ emit(0x83, 0x4E, 0x06, 0x01)
 emit(0x5D)
 emit(0xCF)
 
+# Extended read path: DAP parsing, FreeDOS LBA remap, and EXEPACK kernel fixups.
 # ---- AH=42 packet (LBA in packet) ----
 L42 = len(code)
 patch_rel16(je_42, L42)
@@ -370,9 +378,9 @@ emit(0x8E, 0xD0)                      # ss = 0060
 emit(0xBC), code.extend(le16(0xFFFE)) # sp
 emit(0x31, 0xC0)
 emit(0x8E, 0xC0)                      # es = 0000
-# 不再重种 IVT[0x10]：SeaBIOS ivt_init 已把 INT10 指到完整 VGA+串口镜像
-# 处理器（F000:F065），重种 teletype 桩反而劫持内核控制台——内核的
-# AH=03/0F 查询拿不到光标/模式返回值，banner 输出被静默吞掉，init 走偏。
+# Do not re-seed IVT[0x10]: SeaBIOS ivt_init already points INT10 at the full VGA+serial mirror
+# handler (F000:F065); re-seeding the teletype stub would hijack the kernel console - the
+# kernel's AH=03/0F queries would not get cursor/mode values and the banner would be swallowed.
 # FD kernel entry contract (mirrors the proven B9 'ok' path): DS=0065,
 # ES=0788 — clobbers the es=0000 above.
 emit(0xB8), code.extend(le16(0x0065))
@@ -475,5 +483,6 @@ emit(0x83, 0x4E, 0x06, 0x01)
 emit(0x5D)
 emit(0xCF)
 
+# Write the assembled stub binary for the embedding scripts.
 Path("artifacts/seabios/int13_stub.bin").write_bytes(code)
 print(f"stub size {len(code)} L02={L02:#x} read_one={read_one:#x}")

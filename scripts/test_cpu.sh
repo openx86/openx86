@@ -6,10 +6,12 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Select the CI testbench list, allowing an environment override.
 LIST="${VERILATOR_TB_LIST:-sim/filelists/ci_verilator_tbs.txt}"
 FAIL=0
 PASS=0
 
+# Fail early if the regression list is missing.
 if [ ! -f "$LIST" ]; then
   echo "error: TB list not found: $LIST" >&2
   exit 2
@@ -17,11 +19,15 @@ fi
 
 echo "Verilator TB regression from: $LIST"
 
+# Iterate every list entry, tolerating a missing final newline.
 while IFS= read -r tb || [ -n "$tb" ]; do
+  # Strip CR so CRLF-formatted lists work on all hosts.
   tb=$(printf '%s' "$tb" | tr -d '\r')
+  # Skip blank lines and comments in the list.
   case "$tb" in
     ""|\#*) continue ;;
   esac
+  # Count a missing testbench as a failure and continue the regression.
   if [ ! -f "$tb" ]; then
     echo "FAIL: missing TB: $tb" >&2
     FAIL=$((FAIL + 1))
@@ -29,6 +35,7 @@ while IFS= read -r tb || [ -n "$tb" ]; do
   fi
   echo "=== RUN $tb ==="
   set --
+  # Select boot artifacts and plusargs for artifact-dependent system TBs.
   case "$tb" in
     tb/dos_boot_tb.sv)
       dos_bios="${FREEDOS_BIOS_BIN:-artifacts/seabios-pc/bios.bin}"
@@ -56,6 +63,7 @@ while IFS= read -r tb || [ -n "$tb" ]; do
   fi
 done <"$LIST"
 
+# Print the regression summary and fail the script if any TB failed.
 echo "TB summary: pass=$PASS fail=$FAIL"
 if [ "$FAIL" -ne 0 ]; then
   exit 1

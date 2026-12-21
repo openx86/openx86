@@ -16,20 +16,20 @@ startBoot(void)
         0x8e, 0xc0,             /* mov es, ax */
         0x8e, 0xd0,             /* mov ss, ax */
         0xbc, 0x00, 0x7c,       /* mov sp, 0x7c00 */
-        0xb2, 0x00,             /* mov dl, 0x00 —— 按软盘移交！介质是 FAT12
-                                   软盘卷（无 MBR/分区表），DL=0x80 会让内核
-                                   InitDisk 走硬盘路径解析不存在的分区表，
-                                   几何参数变成垃圾（cylinder > 1023 循环） */
+        0xb2, 0x00,             /* mov dl, 0x00 - hand off as a floppy! The medium is a FAT12
+                                   floppy volume (no MBR/partition table); DL=0x80 makes the
+                                   kernel's InitDisk take the hard-disk path and parse a
+                                   nonexistent partition table (cylinder > 1023 loop) */
         0xfc,                   /* cld */
-        /* IVT[0x13] -> INT13 ATA stub at F000:8400（ata_scan 被补丁跳过，
-           引导扇区的内核加载依赖该桩服务 AH=02/AH=42；桩落在
-           0xF8320-0xF87FF 编译零空洞内，勿放回 0xF8200——旧位置会覆盖
-           本 bootstrap 数组，见 _embed_int13_stub_rom.py 的布局说明） */
+        /* IVT[0x13] -> INT13 ATA stub at F000:8400 (ata_scan is patch-skipped;
+           the boot sector's kernel loading relies on this stub for AH=02/AH=42; the stub
+           lies inside the 0xF8320-0xF87FF compiled zero hole - do not move it back to
+           0xF8200, where it would overwrite this bootstrap array; see _embed_int13_stub_rom.py) */
         0xc7, 0x06, 0x4c, 0x00, 0x00, 0x84, /* mov word [0x004c], 0x8400 */
         0xc7, 0x06, 0x4e, 0x00, 0x00, 0xf0, /* mov word [0x004e], 0xf000 */
-        /* IVT[0x1E] -> 软盘参数表 at F000:8700。内核 InitDisk 从 0x1E 读
-           DPT 建立软盘几何；SeaBIOS 补丁版 ivt_init 不设置 0x1E，缺省
-           iret 桩的机器码会被当成 DPT，几何全是垃圾。 */
+        /* IVT[0x1E] -> floppy parameter table at F000:8700. The kernel's InitDisk reads
+           the DPT from 0x1E to build the floppy geometry; the patched SeaBIOS ivt_init
+           does not set 0x1E, so the default iret stub's machine code would be read as a DPT. */
         0xc7, 0x06, 0x78, 0x00, 0x00, 0x87, /* mov word [0x0078], 0x8700 */
         0xc7, 0x06, 0x7a, 0x00, 0x00, 0xf0, /* mov word [0x007a], 0xf000 */
         0xea, 0x00, 0x7c, 0, 0, /* ljmp 0:0x7c00 */
@@ -101,7 +101,9 @@ startBoot(void)
 '''
 
 
+# Replace startBoot, patch real-mode entry points, and install the service source.
 def main():
+# Locate the SeaBIOS post.c source and load it for pattern matching.
     src_dir = Path(sys.argv[1]) / "src"
     post_path = src_dir / "post.c"
     source = post_path.read_text()
@@ -128,6 +130,7 @@ def main():
             source = source.replace(ebda_relocation, "", 1)
         post_path.write_text(source)
 
+# Patch romlayout.S to redirect INT13/INT10/INT16/INT12 to openx86 services.
     layout_path = src_dir / "romlayout.S"
     layout = layout_path.read_text()
     include = '#include "openx86_pc_services.S"'
@@ -150,6 +153,7 @@ def main():
             "        .global entry_12\nentry_12:\n        jmp entry_openx86_int12", 1
         )
         layout_path.write_text(layout)
+# Copy the real-mode service assembly into the SeaBIOS source tree.
     service_source = Path(__file__).with_name("seabios_pc_services.S")
     (src_dir / "openx86_pc_services.S").write_text(service_source.read_text())
 

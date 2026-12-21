@@ -2,6 +2,7 @@
 
         DECLFUNC entry_13
         .global entry_13
+# INT13 entry: validate the drive, then dispatch AH to the service handlers.
 entry_13:
         pushw %bp
         movw %sp, %bp
@@ -49,6 +50,7 @@ int13_drive_missing:
 int13_invalid:
         movb $0x01, %ah
         jmp int13_error
+# INT13 AH=08: return geometry for floppy or fixed drive.
 int13_geometry:
         testb %dl, %dl
         jnz int13_fixed_geometry
@@ -85,6 +87,7 @@ int13_floppy_geometry:
 int13_floppy_geometry_done:
         retw
 
+# INT13 AH=02: CHS read using the synchronous IDE DRQ model.
 int13_chs:
         pushw %bx
         pushw %cx
@@ -124,6 +127,7 @@ int13_sector_checked:
         movw -2(%bp), %bx
         jmp int13_read
 
+# INT13 AH=42: extended read with DAP LBA and the FreeDOS remap.
 int13_packet:
         pushw %bx
         pushw %cx
@@ -207,6 +211,7 @@ int13_xfer_return:
         popw %bx
         testb %ah, %ah
         jnz int13_error
+# Common success/error exits set AH and CF before IRET.
 int13_ok:
         xorb %ah, %ah
 int13_success:
@@ -219,6 +224,7 @@ int13_error:
         iretw
 
         DECLFUNC entry_openx86_int10
+# INT10 teletype service: forward AH=0E characters to COM1.
 entry_openx86_int10:
         cmpb $0x0e, %ah
         jne int10_return
@@ -230,6 +236,7 @@ int10_return:
         iretw
 
         DECLFUNC entry_openx86_int12
+# INT12 service: report the conventional memory size in KB.
 entry_openx86_int12:
         pushw %ds
         xorw %ax, %ax
@@ -240,6 +247,7 @@ entry_openx86_int12:
 
         /* The 8042 exposes raw PS/2 set 2 bytes. Poll it for BIOS console input. */
         DECLFUNC entry_openx86_int16
+# INT16 keyboard service: poll the 8042 and queue translated scan codes.
 entry_openx86_int16:
         pushw %bp
         movw %sp, %bp
@@ -358,6 +366,7 @@ int16_advance_done:
         retw
 
         /* Each set 2 scan code indexes an unshifted and shifted BIOS key word. */
+# Scan-code set 2 lookup table for the INT16 translation path.
 int16_set2_keymap:
         .word 0x0000, 0x0000, 0x4300, 0x4300, 0x0000, 0x0000, 0x3f00, 0x3f00 /* 00 */
         .word 0x3d00, 0x3d00, 0x3b00, 0x3b00, 0x3c00, 0x3c00, 0x5800, 0x5800 /* 04 */
