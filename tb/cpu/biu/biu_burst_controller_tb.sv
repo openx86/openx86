@@ -100,6 +100,7 @@ module biu_burst_controller_tb;
         .i_ads_n            (ads_n),
         .i_address          (address),
         .i_data_out         (data_out),
+        .i_data_oe          (1'b0),
         .o_data_in          (data_in),
         .i_be_n             (be_n),
         .i_wr_n             (wr_n),

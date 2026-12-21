@@ -812,6 +812,10 @@ module dec_tb;
         .o_dec_repne                                                     (o_dec_repne),
         .o_dec_opsz_32                                                   (o_dec_opsz_32),
         .o_dec_addrsz_32                                                 (o_dec_addrsz_32),
+        .o_mmx_subop                                                     (),
+        .o_sse_subop                                                     (),
+        .o_mmx_mem_store                                                 (),
+        .o_sse_mem_store                                                 (),
         .clk                                                             (clk),
         .rst_n                                                           (rst_n)
     );

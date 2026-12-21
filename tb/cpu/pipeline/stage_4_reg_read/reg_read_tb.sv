@@ -86,6 +86,7 @@ module reg_read_tb;
     micro_op_t o_uop;
     logic [31: 0] o_src1_data;
     logic [31: 0] o_src2_data;
+    logic [31: 0] o_src3_data;
     logic o_flag_cf;
     logic o_flag_pf;
     logic o_flag_af;
@@ -121,6 +122,7 @@ module reg_read_tb;
         .o_uop         ( o_uop         ),
         .o_src1_data   ( o_src1_data   ),
         .o_src2_data   ( o_src2_data   ),
+        .o_src3_data   ( o_src3_data   ),
         .o_flag_cf     ( o_flag_cf     ),
         .o_flag_pf     ( o_flag_pf     ),
         .o_flag_af     ( o_flag_af     ),

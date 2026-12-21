@@ -41,6 +41,8 @@ module tlb_simple_tb;
     logic         lookup_valid;
     logic [31: 0] lookup_linear;
     logic         hit;
+    logic         hit_rw;
+    logic         hit_us;
     logic [31: 0] phys_page;
     logic         fill_valid;
     logic [31: 0] fill_linear;
@@ -56,10 +58,14 @@ module tlb_simple_tb;
         .i_lookup_valid     (lookup_valid),
         .i_lookup_linear    (lookup_linear),
         .o_hit              (hit),
+        .o_hit_rw           (hit_rw),
+        .o_hit_us           (hit_us),
         .o_phys_page_base   (phys_page),
         .i_fill_valid       (fill_valid),
         .i_fill_linear      (fill_linear),
         .i_fill_phys_page   (fill_phys),
+        .i_fill_rw          (1'b0),
+        .i_fill_us          (1'b0),
         .i_invall           (invall),
         .i_invlpg           (invlpg),
         .i_invlpg_linear    (invlpg_linear),

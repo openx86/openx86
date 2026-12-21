@@ -53,6 +53,8 @@ module mmu_core_tb;
     logic [31: 0] page_directory_base;
     logic [31: 0] physical_address;
     logic         segment_fault;
+    logic         segment_not_present;
+    logic         stack_segment_fault;
     logic         page_fault;
     logic         fault_present;
     logic [31: 0] fault_linear_address;
@@ -95,8 +97,14 @@ module mmu_core_tb;
         .i_write_enable          (write_enable),
         .i_paging_enable         (paging_enable),
         .i_page_directory_base   (page_directory_base),
+        .i_virtual_8086_mode     (1'b0),
+        .i_tlb_invall            (1'b0),
+        .i_tlb_invlpg            (1'b0),
+        .i_tlb_invlpg_linear     (32'h0),
         .o_physical_address      (physical_address),
         .o_segment_fault         (segment_fault),
+        .o_segment_not_present   (segment_not_present),
+        .o_stack_segment_fault   (stack_segment_fault),
         .o_page_fault            (page_fault),
         .o_fault_present         (fault_present),
         .o_fault_linear_address  (fault_linear_address),

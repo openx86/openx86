@@ -51,6 +51,7 @@ module cpu_core_tb;
     logic         data_write_enable;
     logic         data_io_access;
     logic [31: 0] data_address;
+    logic [ 1: 0] data_size;
     logic [31: 0] data_data_read;
     logic [31: 0] data_data_write;
     logic         ferr_n;
@@ -174,10 +175,12 @@ module cpu_core_tb;
         .o_data_write_enable (data_write_enable),
         .o_data_io_access    (data_io_access),
         .o_data_address      (data_address),
+        .o_data_size         (data_size),
         .i_data_data_read    (data_data_read),
         .o_data_data_write   (data_data_write),
         .i_intr              (1'b0),
         .i_nmi               (1'b0),
+        .i_inta_vector       (8'h00),
         .o_ferr_n            (ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)
