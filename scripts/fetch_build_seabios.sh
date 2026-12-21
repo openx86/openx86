@@ -25,8 +25,9 @@ if [ ! -d "$SRC_DIR/.git" ]; then
   git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" "$SRC_DIR"
 else
   echo "Using existing SeaBIOS tree: $SRC_DIR"
-  # Reset tracked sources so patches apply cleanly
-  git -C "$SRC_DIR" checkout -- src/ || true
+  # Reset tracked sources so patches apply cleanly.
+  git -C "$SRC_DIR" checkout "$REPO_REF" -- src/ 2>/dev/null || \
+    git -C "$SRC_DIR" checkout -- src/ || true
 fi
 
 cat >"$SRC_DIR/.config" <<'EOF'
@@ -81,8 +82,20 @@ EOF
 echo "Building SeaBIOS ..."
 # Known-good openx86 patches (call-in-place reloc)
 python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR"
+if [ "$PROFILE" = freedos ]; then
+  python3 "$ROOT/scripts/_patch_seabios_boot_output.py" "$SRC_DIR"
+fi
 if [ "$PROFILE" = pc ]; then
   python3 "$ROOT/scripts/_patch_seabios_pc_boot.py" "$SRC_DIR"
+fi
+
+# Keep the freedos build tree clean so SeaBIOS reports a standard version string
+# (rel-1.16.3-...), without the dirty-build timestamp suffix.
+if [ "$PROFILE" = freedos ] && [ -d "$SRC_DIR/.git" ]; then
+  git -C "$SRC_DIR" add -A >/dev/null 2>&1 || true
+  git -C "$SRC_DIR" -c user.name="openx86" \
+    -c user.email="openx86@localhost" commit -q -m "openx86 SeaBIOS patches" >/dev/null 2>&1 || true
+  rm -f "$SRC_DIR/out/autoversion.h"
 fi
 
 make -C "$SRC_DIR" PYTHON="${PYTHON:-python3}" olddefconfig
@@ -117,10 +130,8 @@ if [ "$PROFILE" = pc ]; then
   exit 0
 fi
 
-# 16-bit INT13 ATA stub at F000:9000 (skip SeaBIOS 16→32 transition)
-python3 "$ROOT/scripts/_gen_int13_stub.py"
-python3 "$ROOT/scripts/_embed_int13_stub_rom.py"
+# freedos profile: standard POST/boot-failure transcript; no INT13/INT10 stubs needed.
 
-# Minimal openx86 DOS bring-up ROM (used by tb/dos_boot_tb.sv)
+# Minimal openx86 DOS bring-up ROM (legacy standalone image).
 python3 "$ROOT/scripts/build_openx86_dos_bios.py" "$OUT_DIR/dos_bios.bin"
 echo "DOS BIOS ready: $OUT_DIR/dos_bios.bin"

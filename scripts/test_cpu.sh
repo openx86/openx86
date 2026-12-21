@@ -51,7 +51,7 @@ while IFS= read -r tb || [ -n "$tb" ]; do
       ;;
     tb/seabios_post_tb.sv)
       if [ -f artifacts/seabios/bios.bin ]; then
-        set -- -- +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=1 +MAX_CYCLES=200000
+        set -- -- +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=3 +MAX_CYCLES=1000000
       fi
       ;;
   esac

@@ -92,3 +92,6 @@ __pycache__/
 
 # Quartus generated work directory
 work/
+
+# Emulate generated VGA output
+emulate/out/

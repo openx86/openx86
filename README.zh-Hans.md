@@ -216,7 +216,8 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 - **关键端到端 TB**：
   - `tb/dos_boot_tb.sv`：SeaBIOS POST → ATA/SD 引导 FreeDOS → PS/2 注入按键 →
     VGA/UART 断言 `A:\>` 与 `DIR` 目录列表。
-  - `tb/seabios_post_tb.sv`：SeaBIOS POST 阶段检查。
+  - `tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
+    Hard Disk/Floppy/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
   - `tb/cpu/isa/*`：指令级 ISA 覆盖（ALU/栈/串/IO/原始冒险/指令足迹）。
   - `tb/cpu/mmu/*`、`tb/cpu/pipeline/*`、`tb/cpu/biu/*` 等模块级 TB。
 - **质量门槛**：lint 0 error、回归全 PASS、无新增可综合警告、不变量断言。
@@ -229,6 +230,7 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 | `sim_tb_verilator.sh` | 单 TB 编译运行（支持 `--tb/--top/--` 与 plusargs）。 |
 | `test_cpu.sh` | 遍历 CI TB 列表的回归。 |
 | `fetch_build_seabios.sh` / `_patch_seabios_pc_boot.py` | 获取/修补/构建 SeaBIOS PC 引导变体。 |
+| `_patch_seabios_boot_output.py` | freedos profile：输出标准 SeaBIOS 版本横幅与无引导设备启动序列。 |
 | `build_openx86_dos_bios.py` / `_gen_int13_stub.py` | 组装 DOS BIOS（INT 13h 存根 + 服务）。 |
 | `fetch_freedos_img.sh` / `prepare_freedos_shell.sh` | 生成 FreeDOS FAT12 镜像。 |
 
