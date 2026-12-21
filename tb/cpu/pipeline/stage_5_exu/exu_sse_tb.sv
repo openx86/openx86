@@ -99,6 +99,7 @@ module exu_sse_tb;
         .o_mem_bytes  (mem_bytes)
     );
 
+    // Functional block: Exercise SSE packed/scalar operations and verify destination and flag outputs.
     initial begin
         dest_in    = 128'h0;
         src_in     = 128'h0;

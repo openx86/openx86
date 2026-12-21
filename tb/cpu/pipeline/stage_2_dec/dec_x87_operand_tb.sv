@@ -91,6 +91,7 @@ module dec_x87_operand_tb;
         .i_instruction                    (i_instruction)
     );
 
+    // Functional block: Verify x87 operand classification for register and memory forms.
     initial begin
         // Default neutral stimulus
         i_opcode_x87_FLD_load_real = 1'b0;

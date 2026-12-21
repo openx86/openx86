@@ -55,6 +55,7 @@ module exu_mmx_tb;
         .o_result (result)
     );
 
+    // Functional block: Compare the MMX result against an expected 64-bit pattern and stop on mismatch.
     task automatic check(input string name, input logic [63: 0] exp);
         #1;
         if (result !== exp) begin
@@ -63,6 +64,7 @@ module exu_mmx_tb;
         end
     endtask
 
+    // Functional block: Exercise MMX arithmetic and saturation suboperations with representative operands.
     initial begin
         src1 = 64'h0102_0304_0506_0708;
         src2 = 64'h1010_1010_1010_1010;

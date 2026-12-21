@@ -67,6 +67,7 @@ module dec_x86_operand_disp_imm_tb;
         .o_decode_error       (o_decode_error)
     );
 
+    // Functional block: Initialize operand inputs and confirm the default displacement/Immediate decode.
     initial begin
         // Default neutral stimulus
         i_instruction_bytes = 0;

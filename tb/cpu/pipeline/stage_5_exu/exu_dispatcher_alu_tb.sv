@@ -95,6 +95,7 @@ module exu_dispatcher_alu_tb;
         .o_divide_error ()
     );
 
+    // Functional block: Check dispatch of an ADD uop with correct result and write enables.
     task automatic check_add;
         valid      = 1'b1;
         opcode     = `UOP_ADD;
@@ -131,6 +132,7 @@ module exu_dispatcher_alu_tb;
         valid = 1'b0;
     endtask
 
+    // Functional block: Check dispatch of a MOV-immediate uop.
     task automatic check_mov_imm;
         valid      = 1'b1;
         opcode     = `UOP_MOV;
@@ -152,6 +154,7 @@ module exu_dispatcher_alu_tb;
         valid = 1'b0;
     endtask
 
+    // Functional block: Check that CMP writes flags only and sets ZF for equal operands.
     task automatic check_cmp;
         valid      = 1'b1;
         opcode     = `UOP_CMP;
@@ -175,6 +178,7 @@ module exu_dispatcher_alu_tb;
         valid = 1'b0;
     endtask
 
+    // Functional block: Main stimulus: run all dispatcher checks in sequence.
     initial begin
         clk        = 1'b0;
         rst_n      = 1'b1;

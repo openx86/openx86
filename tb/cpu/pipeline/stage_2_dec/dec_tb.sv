@@ -820,6 +820,7 @@ module dec_tb;
 
     event timeout_event;
 
+    // Functional block: Load an instruction byte window into the decoder and check that it fires.
     task automatic drive_instruction(
         input logic [ 7: 0] b0,
         input logic [ 7: 0] b1,
@@ -860,6 +861,7 @@ module dec_tb;
         @(negedge clk);
     endtask
 
+    // Functional block: Main stimulus: drive representative instruction windows and verify decode outputs.
     initial begin
         clk                = 1'b0;
         rst_n              = 1'b0;

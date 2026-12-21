@@ -87,6 +87,7 @@ module dec_x87_encode_tb;
         .i_op_x87_is_memory               (i_op_x87_is_memory)
     );
 
+    // Functional block: Map decoded x87 opcode hits to execution suboperations and memory flags.
     initial begin
         i_opcode_x87_FLD_load_real       = 1'b0;
         i_opcode_x87_FST_store_real      = 1'b0;

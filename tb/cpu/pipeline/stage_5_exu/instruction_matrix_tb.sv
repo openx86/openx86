@@ -122,6 +122,7 @@ module instruction_matrix_tb;
         .o_divide_error ()
     );
 
+    // Functional block: Populate the uop test matrix with expected results and control signals.
     task automatic init_rom;
         rom[0]  = '{opcode: `UOP_ADD, src1: 32'd100, src2: 32'd23, imm: 32'd0,
                     disp: 32'd0, has_imm: 1'b0, has_disp: 1'b0, tttn: 4'h0,
@@ -224,6 +225,7 @@ module instruction_matrix_tb;
                     exp_mem_valid: 1'b0, exp_mem_we: 1'b0};
     endtask
 
+    // Functional block: Apply one matrix entry to the DUT and check every expected output.
     task automatic run_case(input int idx);
         matrix_entry_t entry;
         begin
@@ -288,6 +290,7 @@ module instruction_matrix_tb;
         end
     endtask
 
+    // Functional block: Initialize the matrix environment and run all cases.
     initial begin
         valid      = 1'b0;
         opcode     = 6'd0;

@@ -587,6 +587,7 @@ module dec_x86_operand_tb;
         .o_decode_error                                                          (o_decode_error)
     );
 
+    // Functional block: Apply opcode combinations and verify operand size, displacement, and immediate fields.
     initial begin
         // Default neutral stimulus
         i_instruction_bytes = 0;

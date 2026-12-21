@@ -75,6 +75,7 @@ module dec_x86_prefix_one_tb;
         .o_segment_override_index        (o_segment_override_index)
     );
 
+    // Functional block: Verify single-prefix recognition for LOCK, REP, operand-size, and address-size bytes.
     initial begin
         i_instruction = 8'h00;
         #1;

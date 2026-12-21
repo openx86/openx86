@@ -56,6 +56,7 @@ module pipeline_reg_tb;
         .o_selected (selected)
     );
 
+    // Functional block: Verify the selector picks the correct pipeline register entry and control bits.
     initial begin
         select_idx = 6'd0;
         #1;

@@ -139,6 +139,7 @@ module exu_x87_core_tb;
         end
     endfunction
 
+    // Functional block: Exercise x87 stack operations and verify register and status updates.
     initial begin
         clk      = 1'b0;
         rst_n    = 1'b0;

@@ -67,6 +67,7 @@ module exu_string_tb;
         .o_ecx_next    (ecx_next)
     );
 
+    // Functional block: Verify string step size and address update for byte, word, and dword forms.
     initial begin
         src1     = 32'h1000;
         src2     = 32'h55;

@@ -110,6 +110,7 @@ module mmu_core_tb;
         .rst_n                   (rst_n)
     );
 
+    // Functional block: Drive one translation request and wait for the MMU to assert ready.
     task automatic do_translate(
         input logic [31: 0] ea,
         input logic         paging_on
@@ -126,6 +127,7 @@ module mmu_core_tb;
         end
     endtask
 
+    // Functional block: Set up page tables and segment descriptors, then verify flat and paged translations.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

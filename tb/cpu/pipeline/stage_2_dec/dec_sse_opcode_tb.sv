@@ -183,6 +183,7 @@ module dec_sse_opcode_tb;
         .i_instruction            (i_instruction)
     );
 
+    // Functional block: Exhaustively apply SSE opcodes and assert exactly one opcodehit per encoding.
     initial begin
         // Default neutral stimulus
         i_prefix_f2 = 1'b0;

@@ -77,6 +77,7 @@ module eiu_exception_interrupt_unit_tb;
 
     assign mem_ready = mem_ready_r;
 
+    // Functional block: Verify external interrupts are gated during EIP reload and accepted afterwards.
     initial begin
         clk              = 1'b0;
         rst_n            = 1'b0;

@@ -118,6 +118,7 @@ module eiu_interrupt_delivery_unit_tb;
     assign inta_vector       = 8'h21;
     assign inta_vector_valid = inta_req;
 
+    // Functional block: Model byte-lane masking and write data for the delivery unit's bus requests.
     always_comb begin
         unique case (mem_size)
             2'b00: begin
@@ -135,6 +136,7 @@ module eiu_interrupt_delivery_unit_tb;
         endcase
     end
 
+    // Functional block: Model memory handshake and apply lane-masked writes to the local test memory.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             mem_ready_r     <= 1'b0;
@@ -199,6 +201,7 @@ module eiu_interrupt_delivery_unit_tb;
         .rst_n                 (rst_n)
     );
 
+    // Functional block: Wait for the delivery unit to assert done, failing on a timeout.
     task automatic wait_done();
         begin
             wait_timeout = 0;
@@ -215,6 +218,7 @@ module eiu_interrupt_delivery_unit_tb;
         end
     endtask
 
+    // Functional block: Main stimulus: verify interrupt and IRET delivery, frame contents, and fault paths.
     initial begin
         clk               = 1'b0;
         rst_n             = 1'b0;

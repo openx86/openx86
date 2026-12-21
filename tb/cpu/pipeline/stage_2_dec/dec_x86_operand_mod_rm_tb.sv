@@ -81,6 +81,7 @@ module dec_x86_operand_mod_rm_tb;
         .o_sib_present       (o_sib_present)
     );
 
+    // Functional block: Verify ModR/M decoding of base and index registers for 16/32-bit addressing.
     initial begin
         // Default neutral stimulus
         i_mod = 2'd0;

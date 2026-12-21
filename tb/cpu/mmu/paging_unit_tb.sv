@@ -100,6 +100,7 @@ module paging_unit_tb;
 
     assign bus_ready = bus_ready_r;
 
+    // Functional block: Drive one linear-address translation and wait for the paging unit to complete.
     task automatic do_translate(
         input logic [31: 0] lin,
         input logic         write_en,
@@ -118,6 +119,7 @@ module paging_unit_tb;
         end
     endtask
 
+    // Functional block: Set up PDE/PTE entries and verify translations, permissions, and fault flags.
     initial begin
         clk               = 1'b0;
         rst_n             = 1'b0;

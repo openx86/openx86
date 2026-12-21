@@ -185,6 +185,7 @@ module wbu_tb;
         .rst_n                  (rst_n)
     );
 
+    // Functional block: Report a labeled failure and stop the simulation when a condition is false.
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
             $display("FAIL wbu_tb: %s", msg);
@@ -192,6 +193,7 @@ module wbu_tb;
         end
     endtask
 
+    // Functional block: Exercise writeback of GPRs, segments, flags, IP, and control registers.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

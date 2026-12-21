@@ -491,6 +491,7 @@ module dec_x86_opcode_tb;
         .i_instruction                                                           (i_instruction)
     );
 
+    // Functional block: Check representative opcode hits including NOP and CMOVcc encodings.
     initial begin
         for (int i = 0; i < 4; i++) begin
             i_instruction[i] = 8'h00;

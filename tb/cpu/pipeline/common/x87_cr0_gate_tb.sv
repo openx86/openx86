@@ -49,6 +49,7 @@ module x87_cr0_gate_tb;
         .o_nm_exception (nm)
     );
 
+    // Functional block: Verify the CR0 EM/TS gate raises #NM only for x87 operations when set.
     initial begin
         pass_count = 0;
         x87_op     = 1'b0; cr0_em = 1'b0; cr0_ts = 1'b0;

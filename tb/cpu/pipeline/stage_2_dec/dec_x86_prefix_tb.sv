@@ -83,6 +83,7 @@ module dec_x86_prefix_tb;
         .o_error                         (o_error)
     );
 
+    // Functional block: Verify multi-prefix sequences and consumed-byte counts.
     initial begin
         for (int i = 0; i < 4; i++) begin
             i_instruction[i] = 8'h00;

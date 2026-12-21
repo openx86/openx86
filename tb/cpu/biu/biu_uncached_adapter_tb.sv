@@ -201,6 +201,7 @@ module biu_uncached_adapter_tb;
         end
     end
 
+    // Functional block: Wait for the code-port transaction to complete and capture its data.
     task automatic wait_code_done(output logic [31: 0] value);
         int guard;
         begin
@@ -216,6 +217,7 @@ module biu_uncached_adapter_tb;
         end
     endtask
 
+    // Functional block: Wait for the data-port transaction to complete and capture its data.
     task automatic wait_data_done(output logic [31: 0] value);
         int guard;
         begin
@@ -231,6 +233,7 @@ module biu_uncached_adapter_tb;
         end
     endtask
 
+    // Functional block: Main stimulus: verify byte/word/dword transfers and code/data port precedence.
     initial begin
         logic [31: 0] result;
         clk          = 1'b0;

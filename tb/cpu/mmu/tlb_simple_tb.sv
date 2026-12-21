@@ -67,6 +67,7 @@ module tlb_simple_tb;
         .rst_n              (rst_n)
     );
 
+    // Functional block: Verify TLB fill, lookup hit/miss, single-page invalidate, and invalidate-all.
     initial begin
         clk            = 1'b0;
         rst_n          = 1'b0;

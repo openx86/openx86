@@ -343,6 +343,7 @@ module dec_x86_opcode_186_tb;
         .i_instruction                                     (i_instruction)
     );
 
+    // Functional block: Exhaustively apply 186-era x86 opcodes and assert exactly one opcodehit per encoding.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

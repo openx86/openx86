@@ -132,6 +132,7 @@ module ifu_tb;
 
     always #5 clk = ~clk;
 
+    // Functional block: Report a labeled failure and stop the simulation when a condition is false.
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
             $display("FAIL ifu_tb: %s", msg);
@@ -139,6 +140,7 @@ module ifu_tb;
         end
     endtask
 
+    // Functional block: Wait for a valid instruction window within the given cycle bound.
     task automatic wait_instruction_valid(input int max_cycles);
         int cnt;
         cnt = 0;
@@ -150,6 +152,7 @@ module ifu_tb;
         check_cond(o_instruction_valid, "timeout waiting for o_instruction_valid");
     endtask
 
+    // Functional block: Drive a one-cycle EIP reload pulse.
     task automatic do_reload(input logic [31: 0] new_eip);
         @(negedge clk);
         i_reload_eip       = 1'b1;
@@ -158,6 +161,7 @@ module ifu_tb;
         i_reload_eip       = 1'b0;
     endtask
 
+    // Functional block: Compare a range of fetched instruction bytes against the local memory model.
     task automatic check_window(input logic [31: 0] base_eip, input int first, input int count);
         for (int i = 0; i < count; i++) begin
             logic [31: 0] a;
@@ -170,6 +174,7 @@ module ifu_tb;
         end
     endtask
 
+    // Functional block: Main stimulus: sequential fetch, reload, fault injection, and window checks.
     initial begin
         clk                     = 1'b0;
         rst_n                   = 1'b0;

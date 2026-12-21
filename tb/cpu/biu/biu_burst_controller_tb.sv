@@ -119,6 +119,7 @@ module biu_burst_controller_tb;
         .rst_n              (rst_n)
     );
 
+    // Functional block: Issue an I/O read request and verify the returned data or fail on timeout.
     task automatic read_port(input logic [31: 0] expected);
         req_valid = 1'b1;
         repeat (32) begin
@@ -136,6 +137,7 @@ module biu_burst_controller_tb;
         $fatal(1, "FAIL I/O read timed out");
     endtask
 
+    // Functional block: Verify repeated I/O reads reuse the address phase without extra bus cycles.
     initial begin
         clk       = 1'b0;
         rst_n     = 1'b0;

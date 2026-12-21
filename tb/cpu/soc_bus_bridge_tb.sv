@@ -58,6 +58,7 @@ module soc_bus_bridge_tb;
 
     always #1 clk = ~clk;
 
+    // Functional block: Drive bridge-side requests and check address/data and ready handshaking.
     initial begin
         clk             = 1'b0;
         rst_n           = 1'b0;

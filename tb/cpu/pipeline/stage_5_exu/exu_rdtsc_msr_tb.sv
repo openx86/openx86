@@ -78,6 +78,7 @@ module exu_rdtsc_msr_tb;
 
     always #5 clk = ~clk;
 
+    // Functional block: Verify TSC advancement and MSR read/write behavior.
     initial begin
         clk         = 1'b0;
         rst_n       = 1'b0;

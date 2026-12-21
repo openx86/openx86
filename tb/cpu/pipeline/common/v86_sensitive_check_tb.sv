@@ -63,6 +63,7 @@ module v86_sensitive_check_tb;
         .o_trap_gp  (trap_gp)
     );
 
+    // Functional block: Verify v86-mode #GP traps for CLI/STI/IN/OUT under the programmed IOPL.
     initial begin
         pass_count = 0;
         vm         = 1'b0; iopl = 2'd0;

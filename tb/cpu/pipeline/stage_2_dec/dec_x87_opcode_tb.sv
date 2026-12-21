@@ -91,6 +91,7 @@ module dec_x87_opcode_tb;
         .i_instruction                    (i_instruction)
     );
 
+    // Functional block: Exhaustively apply x87 opcode encodings and verify one-hot decode output.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

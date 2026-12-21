@@ -142,6 +142,7 @@ module segment_load_unit_tb;
 
     assign bus_ready = bus_ready_r;
 
+    // Functional block: Drive a far segment operation and wait for completion.
     task automatic do_far_op(
         input logic [ 1: 0] op,
         input logic [31: 0] f_offset,
@@ -160,6 +161,7 @@ module segment_load_unit_tb;
         end
     endtask
 
+    // Functional block: Drive a MOV-to-segment operation and wait for completion.
     task automatic do_mov_ds(input logic [15: 0] sel);
         begin
             selector          = sel;
@@ -173,6 +175,7 @@ module segment_load_unit_tb;
         end
     endtask
 
+    // Functional block: Set up GDT entries and verify descriptor loads and fault classification.
     initial begin
         clk              = 1'b0;
         rst_n            = 1'b0;

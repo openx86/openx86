@@ -245,6 +245,7 @@ module isa_alu_stack_tb;
         .rst_n               (rst_n)
     );
 
+    // Functional block: Compare a 32-bit observed value against an expectation and tally failures.
     task automatic check32 (input string name, input logic [31: 0] got, exp);
         begin
             if (got !== exp) begin
@@ -254,6 +255,7 @@ module isa_alu_stack_tb;
         end
     endtask
 
+    // Functional block: Run an ALU/stack instruction program and verify final register and memory state.
     initial begin
         for (int i = 0; i < 256; i++)
             code_mem[i] = 32'h9090_9090; // NOP slide

@@ -126,6 +126,7 @@ module exu_alu_core_tb;
     exu_shift_ror u_ror (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(ror_r));
 
+    // Functional block: Compare a 32-bit ALU result against an expectation and tally failures.
     task automatic check32(input string name, input logic [31: 0] got,
                            input logic [31: 0] exp);
         if (got !== exp) begin
@@ -134,6 +135,7 @@ module exu_alu_core_tb;
         end
     endtask
 
+    // Functional block: Compare a single flag bit against an expectation and tally failures.
     task automatic check1(input string name, input logic got, input logic exp);
         if (got !== exp) begin
             $display("FAIL %s: got=%b exp=%b", name, got, exp);
@@ -141,6 +143,7 @@ module exu_alu_core_tb;
         end
     endtask
 
+    // Functional block: Exercise all ALU operations and verify results and flags.
     initial begin
         errors   = 0;
         src1     = 32'h0000_000F;

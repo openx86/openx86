@@ -85,6 +85,7 @@ module tss_privilege_stack_tb;
         .rst_n              (rst_n)
     );
 
+    // Functional block: Verify TSS ESP/SS selection and readback for each target privilege level.
     initial begin
         clk         = 1'b0;
         rst_n       = 1'b0;

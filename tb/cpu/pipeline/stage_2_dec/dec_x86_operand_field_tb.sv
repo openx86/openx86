@@ -533,6 +533,7 @@ module dec_x86_operand_field_tb;
         .o_decode_error                                                          (o_decode_error)
     );
 
+    // Functional block: Exhaustively apply opcode combinations and verify decoded operand fields.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

@@ -71,6 +71,7 @@ module exu_cmov_movbe_tb;
         .o_result    (movbe_r)
     );
 
+    // Functional block: Verify CMOV condition evaluation for taken and not-taken cases.
     initial begin
         src1     = 32'hDEAD_BEEF;
         src2     = 32'h1234_5678;

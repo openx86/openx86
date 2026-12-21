@@ -66,6 +66,7 @@ logic [31: 0] o_bus_address;
 logic [31: 0] i_bus_data_read;
 logic [31: 0] o_bus_data_write;
 
+// Functional block: Exercise code, data, and MMU request arbitration and bus handshaking.
 initial begin
     clk = 1'b0;
     rst_n = 1'b0;

@@ -77,6 +77,7 @@ module pipeline_controller_tb;
 
     always #5 clk = ~clk;
 
+    // Functional block: Report a labeled failure and stop the simulation when a condition is false.
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
             $display("FAIL pipeline_controller_tb: %s", msg);
@@ -84,6 +85,7 @@ module pipeline_controller_tb;
         end
     endtask
 
+    // Functional block: Exercise stall, flush, halt, and wake behavior of the pipeline controller.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

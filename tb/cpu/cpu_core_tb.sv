@@ -80,6 +80,7 @@ module cpu_core_tb;
 
     assign mmu_ready = pf_test_phase ? mmu_ready_r : 1'b1;
 
+    // Functional block: Set up a flat protected-mode paging environment with a valid PDE/PTE pair for fault tests.
     task automatic setup_protected_paging();
         begin
             mmu_mem[32'h0 >> 2]    = 32'h0000_2003;
@@ -100,6 +101,7 @@ module cpu_core_tb;
         end
     endtask
 
+    // Functional block: Initialize clocks, reset, and memory responses; release reset and start the CPU.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

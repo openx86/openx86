@@ -73,6 +73,7 @@ module dec_x86_opcode_p6_tb;
         .i_instruction                                                            (i_instruction)
     );
 
+    // Functional block: Exhaustively apply P6-era x86 opcodes and assert exactly one opcodehit per encoding.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

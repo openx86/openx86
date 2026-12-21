@@ -91,6 +91,7 @@ module isa_raw_hazard_tb;
         .rst_n               (rst_n)
     );
 
+    // Functional block: Check that a dependent instruction observes the producer's result without a RAW hazard.
     initial begin
         for (int i = 0; i < 256; i++)
             code_mem[i] = 32'h9090_9090;

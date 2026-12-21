@@ -126,6 +126,7 @@ module decode_x87_tb;
         .i_op_x87_is_memory               (is_mem)
     );
 
+    // Functional block: Check x87 FADD and FXCH decoding including ST(i) selection.
     initial begin
         instruction[0] = 8'hD8;
         instruction[1] = 8'hC1;

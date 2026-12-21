@@ -161,6 +161,7 @@ module dec_mmx_opcode_tb;
         .i_instruction                                                   (i_instruction)
     );
 
+    // Functional block: Exhaustively apply MMX opcodes and assert exactly one opcodehit per encoding.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

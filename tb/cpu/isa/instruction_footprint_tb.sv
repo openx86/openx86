@@ -90,6 +90,7 @@ module instruction_footprint_tb;
         .rst_n               (rst_n)
     );
 
+    // Functional block: Run a short NOP-slide program and confirm the CPU advances without faulting.
     initial begin
         for (int i = 0; i < 256; i++)
             code_mem[i] = 32'h90909090; // NOP slide

@@ -68,6 +68,7 @@ module exu_sse_rf_tb;
 
     always #5 clk = ~clk;
 
+    // Functional block: Verify XMM register and MXCSR write/read behavior.
     initial begin
         clk         = 1'b0;
         rst_n       = 1'b0;
