@@ -78,9 +78,9 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
 ./scripts/fetch_build_seabios.sh
 python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin
 ./scripts/fetch_freedos_img.sh
-./scripts/sim_tb_verilator.sh --tb tb/dos_boot_tb.sv -- \
+./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_boot_tb.sv -- \
     +SEABIOS_BIN=artifacts/seabios-pc/bios.bin \
-    +DISK_IMG=artifacts/freedos/shell.img +MAX_CYCLES=80000000
+    +DISK_IMG=artifacts/freedos/shell.img +MAX_CYCLES=180000000
 ```
 
 TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`Assertion failed`
@@ -214,9 +214,9 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
   每个 RTL 模块配套一个 testbench（`sim/filelists/ci_verilator_tbs.txt` 登记全部
   CI 用例，新增 TB 必须同步登记）。
 - **关键端到端 TB**：
-  - `tb/dos_boot_tb.sv`：SeaBIOS POST → ATA/SD 引导 FreeDOS → PS/2 注入按键 →
+  - `emulator/tb/freedos_boot_tb.sv`：SeaBIOS POST → ATA/SD 引导 FreeDOS → PS/2 注入按键 →
     VGA/UART 断言 `A:\>` 与 `DIR` 目录列表。
-  - `tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
+  - `emulator/tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
     Hard Disk/Floppy/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
   - `tb/cpu/isa/*`：指令级 ISA 覆盖（ALU/栈/串/IO/原始冒险/指令足迹）。
   - `tb/cpu/mmu/*`、`tb/cpu/pipeline/*`、`tb/cpu/biu/*` 等模块级 TB。

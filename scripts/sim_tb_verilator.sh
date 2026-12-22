@@ -96,6 +96,9 @@ CMDFILE="${OBJDIR}/verilator_tb.vf"
       fi
       ;;
   esac
+  case "$TB" in
+    emulator/tb/*) printf '%s\n' emulator/tb/emu_soc_platform.sv ;;
+  esac
   printf '%s\n' "$TB"
 } >"$CMDFILE"
 

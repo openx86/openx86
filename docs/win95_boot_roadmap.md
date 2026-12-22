@@ -2,10 +2,10 @@
 
 Acceptance environment: **Verilator + full SoC** (`openx86_soc_top`).
 Architectural target: **Intel 80486DX** (CPUID family=4, on-chip FPU).
-Active system-level boot target: **FreeDOS** (`tb/dos_boot_tb.sv`).
+Active system-level boot target: **FreeDOS** (`emulator/tb/freedos_boot_tb.sv`).
 Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_IMG=`.
 
-> **目标状态（2026-12-20）**：FreeDOS 启动为当前活动测试目标；Win95 启动与桌面验证（M8 / `tb/win95_boot_tb.sv`）暂时暂停，相关代码、测试与文档保留，CI 暂不运行。
+> **目标状态（2026-12-20）**：FreeDOS 启动为当前活动测试目标；Win95 启动与桌面验证（M8 / `_todo/win95_boot_tb.sv`）暂时暂停，相关代码、测试与文档保留，CI 暂不运行。
 
 ## Policy
 
@@ -87,8 +87,8 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 
 ### M7 — SeaBIOS POST + FreeDOS DIR
 
-- [x] `tb/seabios_post_tb.sv` + `REQUIRE_POST=1` (UART “SeaBIOS”)
-- [x] `tb/dos_boot_tb.sv` CP1–CP4 + `REQUIRE_DOS=1` (real `bios.bin` + FreeDOS; no TB VGA/IVT plant)
+- [x] `emulator/tb/seabios_post_tb.sv` + `REQUIRE_POST=1` (UART “SeaBIOS”)
+- [x] `emulator/tb/freedos_boot_tb.sv` CP1–CP4 + `REQUIRE_DOS=1` (real `bios.bin` + FreeDOS; no TB VGA/IVT plant)
 - [x] Scripts: `fetch_build_seabios.sh` → `_patch_seabios_good.py` (incl. skip THRE poll), `fetch_freedos_img.sh`
 - [x] IDE data port 16-bit PIO; `CONFIG_ATA_PIO32=n`
 - [x] Real-mode IVT INT (`IDTR` reset limit `3FFh`) + CS reload on delivery
@@ -99,13 +99,13 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 
 ### FreeDOS ladder status (2026-11-01 update)
 
-- [x] `dos_boot_tb` 在 Verilator 5.046 下可编译（`$fopen` 不再作 if 条件——codegen bug 绕过）
+- [x] `freedos_boot_tb` 在 Verilator 5.046 下可编译（`$fopen` 不再作 if 条件——codegen bug 绕过）
 - [x] IFU 16 位 EIP 64KB 回绕（实模式/16 位段跑飞根因之一）
 - [x] SLU 远 RET/CALL 实模式隐藏描述符（`slu_real_mode_desc`）
 - [x] 分段 base 切换为隐藏描述符（PE 实模式），V86 仍 sel<<4（VM 已透传）
 - [ ] **当前阻塞：IFU 预取 append 丢 1 字节**（慢 store 后取指 chunk byte0 丢失；
       `isa_alu_stack_tb` 注释有最小复现描述）——boot sector 因此无法正常执行
-- 调试工具：`dos_boot_tb +ITRACE +ITRACE_LO=<dec> +ITRACE_HI=<dec>`（%d 不解析 0x）
+- 调试工具：`freedos_boot_tb +ITRACE +ITRACE_LO=<dec> +ITRACE_HI=<dec>`（%d 不解析 0x）
 - 2026-11-01 根因链（IRET 弹回 0:0）：PM→RM 切换的远跳 reload 窗口内 IRQ0（IF=1）被
   `eiu_exception_interrupt_unit` 合法 accept，但 EIU 锁存的 saved EIP/CS 为过渡态 0/0 →
   中断帧 0:0 → 处理器 IRET 返回 0:0 → F000:0x1001（ROM 零洞）跑飞 → 「搬迁拷贝未落
@@ -117,7 +117,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
   落点无误），「0:0 帧」是 IRETP 探针的 SDRAM 写透延迟陈旧读（假象）；IRET 本体没问题。
   **真根因**：SeaBIOS 原版 `entry_10`（ORG 0xf065）= `iretw` 空桩——无 VGA ROM 时 INT10
   全部被吞。修复：INT10 电传打字桩（AH=0Eh→COM1）——bios.bin binary-patch
-  （mov eax,0xFF065→0x9200）+ dos_boot_tb `tb_plant_int10_stub()` 无条件种桩 + 软 tick
+  （mov eax,0xFF065→0x9200）+ freedos_boot_tb `tb_plant_int10_stub()` 无条件种桩 + 软 tick
   重种 IVT[0x40]。**实证生效：uart_len 90→91**（FreeDOS 首个 INT10 输出到达 UART）。
 - 2026-11-01 当前阻塞：INT10 桩 iret 后执行流窜到 CS=0x0086（FLAGS 值被当 CS 弹）——
   eiu_interrupt_delivery_unit 的 esp_r 记账（S_PUSH_* 减 2×3 与 IRET +6 的基值同源性）。
@@ -186,8 +186,8 @@ INT13 桩同址碰撞、TB 字面量手误），IFU/cache/burst/SDRAM 读路径�
 v13→F000:8200 / v10→F000:8480（file 0x17C4C/0x17C56）。TB 不再 shadow 种桩
 （旧 0x19000 索引 = PA 0xF9000 碰撞是幻影 IRET 根源）。
 
-**当前阻塞**：boot sector INT13 读已进入 SeaBIOS 自带 ATA handler，`dos_boot_tb
-REQUIRE_DOS=1` 仍卡 CP3/CP4（5M cycles）；下一轮用 ITRACE/EXC 探针定位（dos_boot_tb
+**当前阻塞**：boot sector INT13 读已进入 SeaBIOS 自带 ATA handler，`freedos_boot_tb
+REQUIRE_DOS=1` 仍卡 CP3/CP4（5M cycles）；下一轮用 ITRACE/EXC 探针定位（freedos_boot_tb
 的 FISS/FPUSH/CAPT/FCH 已改挂 +ITRACE_BUS，EXC 探针含 ROM/shadow dump）。
 SeaBIOS 本地重构建因 gcc stdarg.h 路径变更失败（out/*.d 过期依赖），需 clean 重建或
 docker；二进制补丁路径当前有效。
@@ -219,7 +219,7 @@ WSL CI gate: `./scripts/verilator_lint.sh` then `./scripts/test_cpu.sh`.
 
 ### M8 — Windows 95 desktop (暂停 / PAUSED)
 
-- [x] `tb/win95_boot_tb.sv` CP0–CP6 checkpoint framework (retained, paused in CI)
+- [x] `_todo/win95_boot_tb.sv` CP0–CP6 checkpoint framework (retained, paused in CI)
 - [ ] CP2–CP6 pass against real Win95 image (local / private runner) (paused)
 
 ## Boot checkpoints (Win95 TB, paused)
@@ -247,21 +247,21 @@ WSL CI gate: `./scripts/verilator_lint.sh` then `./scripts/test_cpu.sh`.
 
 ```bash
 # Paused: Win95 boot smoke (code retained; re-enable when Win95 target resumes)
-# scripts/sim_tb_verilator.sh --tb tb/win95_boot_tb.sv
+# scripts/sim_tb_verilator.sh --tb _todo/win95_boot_tb.sv
 
 # Fetch/build guest artifacts (not committed; gitignored under artifacts/)
 scripts/fetch_build_seabios.sh          # → artifacts/seabios/bios.bin + dos_bios.bin
 scripts/fetch_freedos_img.sh            # → artifacts/freedos/disk.img
 
 # SeaBIOS POST (forced)
-scripts/sim_tb_verilator.sh --tb tb/seabios_post_tb.sv -- \
+scripts/sim_tb_verilator.sh --tb emulator/tb/seabios_post_tb.sv -- \
   +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=1 +MAX_CYCLES=200000
 
 # FreeDOS 1.3 to its FreeCOM prompt and a PS/2 DIR command
 # The shell image uses mcopy from mtools.
 SEABIOS_BOOT_PROFILE=pc ./scripts/fetch_build_seabios.sh
 ./scripts/prepare_freedos_shell.sh
-./scripts/sim_tb_verilator.sh --tb tb/dos_boot_tb.sv -- \
+./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_boot_tb.sv -- \
   +SEABIOS_BIN=artifacts/seabios-pc/bios.bin \
   +DISK_IMG=artifacts/freedos/shell.img \
   +REQUIRE_DOS=1 +MAX_CYCLES=80000000

@@ -93,5 +93,8 @@ __pycache__/
 # Quartus generated work directory
 work/
 
-# Emulate generated VGA output
-emulate/out/
+# Emulator working directories (demo recordings under emulator/recordings/ are kept)
+emulator/runs/
+
+# Local deferred work
+/_todo/

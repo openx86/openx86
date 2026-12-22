@@ -79,7 +79,7 @@ module seabios_post_tb;
     bit            saw_flat32;
     bit            saw_post_state;
 
-    openx86_soc_top #(
+    emu_soc_platform #(
         .P_USE_SDIO_DISK ( 1'b0 )
     ) dut (
         .clk               (clk),
@@ -123,7 +123,7 @@ module seabios_post_tb;
         fh = $fopen(path, "rb");
         if (fh == 0)
             $fatal(1, "seabios_post_tb: cannot open SEABIOS_BIN %s", path);
-        n = $fread(dut.u_bios_24lc32.mem, fh);
+        n = $fread(dut.u_soc.u_bios_24lc32.mem, fh);
         $fclose(fh);
         if (n != LP_BIOS_BYTES)
             $fatal(1, "seabios_post_tb: expected %0d-byte ROM, got %0d from %s",
@@ -136,22 +136,22 @@ module seabios_post_tb;
     task automatic tb_apply_default_pc_bootstub();
         // Reset vector at F000:FFF0 -> ROM offset 0x1FFF0
         int unsigned base = 32'h0001_FFF0;
-        dut.u_bios_24lc32.mem[base+0]  = 8'h66;
-        dut.u_bios_24lc32.mem[base+1]  = 8'hB8;
-        dut.u_bios_24lc32.mem[base+2]  = 8'h34;
-        dut.u_bios_24lc32.mem[base+3]  = 8'h12;
-        dut.u_bios_24lc32.mem[base+4]  = 8'h00;
-        dut.u_bios_24lc32.mem[base+5]  = 8'h00;
-        dut.u_bios_24lc32.mem[base+6]  = 8'h66;
-        dut.u_bios_24lc32.mem[base+7]  = 8'h05;
-        dut.u_bios_24lc32.mem[base+8]  = 8'h01;
-        dut.u_bios_24lc32.mem[base+9]  = 8'h00;
-        dut.u_bios_24lc32.mem[base+10] = 8'h00;
-        dut.u_bios_24lc32.mem[base+11] = 8'h00;
-        dut.u_bios_24lc32.mem[base+12] = 8'hF4;
-        dut.u_bios_24lc32.mem[base+13] = 8'h90;
-        dut.u_bios_24lc32.mem[base+14] = 8'h90;
-        dut.u_bios_24lc32.mem[base+15] = 8'h90;
+        dut.u_soc.u_bios_24lc32.mem[base+0]  = 8'h66;
+        dut.u_soc.u_bios_24lc32.mem[base+1]  = 8'hB8;
+        dut.u_soc.u_bios_24lc32.mem[base+2]  = 8'h34;
+        dut.u_soc.u_bios_24lc32.mem[base+3]  = 8'h12;
+        dut.u_soc.u_bios_24lc32.mem[base+4]  = 8'h00;
+        dut.u_soc.u_bios_24lc32.mem[base+5]  = 8'h00;
+        dut.u_soc.u_bios_24lc32.mem[base+6]  = 8'h66;
+        dut.u_soc.u_bios_24lc32.mem[base+7]  = 8'h05;
+        dut.u_soc.u_bios_24lc32.mem[base+8]  = 8'h01;
+        dut.u_soc.u_bios_24lc32.mem[base+9]  = 8'h00;
+        dut.u_soc.u_bios_24lc32.mem[base+10] = 8'h00;
+        dut.u_soc.u_bios_24lc32.mem[base+11] = 8'h00;
+        dut.u_soc.u_bios_24lc32.mem[base+12] = 8'hF4;
+        dut.u_soc.u_bios_24lc32.mem[base+13] = 8'h90;
+        dut.u_soc.u_bios_24lc32.mem[base+14] = 8'h90;
+        dut.u_soc.u_bios_24lc32.mem[base+15] = 8'h90;
     endtask
 
     // Functional block: Search a token in the captured UART text starting at a byte offset.
@@ -235,9 +235,9 @@ module seabios_post_tb;
             saw_post_state   = 1'b0;
         end else begin
             thr_cyc   = thr_cyc + 1;
-            eip_probe = dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r;
-            cs_probe  = dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector;
-            pe_probe  = dut.u_cpu.cpu_core_0.u_rf_cr0.o_data[0];
+            eip_probe = dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r;
+            cs_probe  = dut.u_soc.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector;
+            pe_probe  = dut.u_soc.u_cpu.cpu_core_0.u_rf_cr0.o_data[0];
             if (!saw_reset_fetch && (cs_probe == 16'hF000) && (eip_probe == 32'h0000_FFF0)) begin
                 saw_reset_fetch = 1'b1;
                 $display("TRACE reset_vector cycle=%0d cs=f000 eip=0000fff0 pe=%b",
@@ -256,10 +256,10 @@ module seabios_post_tb;
                 $display("TRACE protected_flat cycle=%0d cs=0008 eip=%h",
                          thr_cyc, eip_probe);
             end
-            if (dut.u_bus_controller.u_chip_com1.thr_write_pulse) begin
+            if (dut.u_soc.u_bus_controller.u_chip_com1.thr_write_pulse) begin
                 logic [7: 0] ch;
                 thr_count = thr_count + 1;
-                ch = dut.u_bus_controller.u_chip_com1.thr_shadow;
+                ch = dut.u_soc.u_bus_controller.u_chip_com1.thr_shadow;
                 if (ch == 8'h0A)
                     uart_buf = {uart_buf, "\n"};
                 else if ((ch >= 8'h20) && (ch <= 8'h7E))
@@ -268,21 +268,21 @@ module seabios_post_tb;
             end
             if ((post_stage >= 3) && !saw_post_state) begin
                 saw_post_state = 1'b1;
-                if ((dut.u_sdram.behav_mem[LP_W_IVT13][31:16] != 16'hF000) ||
-                    (dut.u_sdram.behav_mem[LP_W_IVT13][15: 0] == 16'h0000) ||
-                    (dut.u_sdram.behav_mem[LP_W_IVT10][31:16] != 16'hF000) ||
-                    (dut.u_sdram.behav_mem[LP_W_IVT10][15: 0] == 16'h0000) ||
-                    (dut.u_sdram.behav_mem[LP_W_IVT16][31:16] != 16'hF000) ||
-                    (dut.u_sdram.behav_mem[LP_W_IVT16][15: 0] == 16'h0000))
+                if ((dut.u_soc.u_sdram.behav_mem[LP_W_IVT13][31:16] != 16'hF000) ||
+                    (dut.u_soc.u_sdram.behav_mem[LP_W_IVT13][15: 0] == 16'h0000) ||
+                    (dut.u_soc.u_sdram.behav_mem[LP_W_IVT10][31:16] != 16'hF000) ||
+                    (dut.u_soc.u_sdram.behav_mem[LP_W_IVT10][15: 0] == 16'h0000) ||
+                    (dut.u_soc.u_sdram.behav_mem[LP_W_IVT16][31:16] != 16'hF000) ||
+                    (dut.u_soc.u_sdram.behav_mem[LP_W_IVT16][15: 0] == 16'h0000))
                     $fatal(1, "seabios_post_tb FAIL: IVT not initialized ivt13=%08h ivt10=%08h ivt16=%08h",
-                           dut.u_sdram.behav_mem[LP_W_IVT13],
-                           dut.u_sdram.behav_mem[LP_W_IVT10],
-                           dut.u_sdram.behav_mem[LP_W_IVT16]);
+                           dut.u_soc.u_sdram.behav_mem[LP_W_IVT13],
+                           dut.u_soc.u_sdram.behav_mem[LP_W_IVT10],
+                           dut.u_soc.u_sdram.behav_mem[LP_W_IVT16]);
                 $display("TRACE post_state cycle=%0d ivt13=%08h ivt10=%08h ivt16=%08h",
                          thr_cyc,
-                         dut.u_sdram.behav_mem[LP_W_IVT13],
-                         dut.u_sdram.behav_mem[LP_W_IVT10],
-                         dut.u_sdram.behav_mem[LP_W_IVT16]);
+                         dut.u_soc.u_sdram.behav_mem[LP_W_IVT13],
+                         dut.u_soc.u_sdram.behav_mem[LP_W_IVT10],
+                         dut.u_soc.u_sdram.behav_mem[LP_W_IVT16]);
             end
         end
     end
@@ -291,10 +291,11 @@ module seabios_post_tb;
     initial begin
         string bios_path;
         int    new_cp;
+        int    capture_wait;
         has_seabios = 1'b0;
-        $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_vga.font_rom_inst.font_rom_inst.rom);
+        $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_soc.u_vga.font_rom_inst.font_rom_inst.rom);
         for (int i = 0; i < LP_BIOS_BYTES; i++)
-            dut.u_bios_24lc32.mem[i] = 8'hFF;
+            dut.u_soc.u_bios_24lc32.mem[i] = 8'hFF;
         if ($value$plusargs("SEABIOS_BIN=%s", bios_path))
             tb_load_bin_to_bios(bios_path);
         else
@@ -302,13 +303,13 @@ module seabios_post_tb;
         reset_cs = 16'hF000;
         reset_ip = 32'h0000_FFF0;
         if (has_seabios) begin
-            if (dut.u_bios_24lc32.mem[17'h1FFF0] != 8'hEA)
+            if (dut.u_soc.u_bios_24lc32.mem[17'h1FFF0] != 8'hEA)
                 $fatal(1, "seabios_post_tb FAIL: reset vector opcode %02h is not a far jump",
-                       dut.u_bios_24lc32.mem[17'h1FFF0]);
-            reset_ip = {16'h0000, dut.u_bios_24lc32.mem[17'h1FFF2],
-                        dut.u_bios_24lc32.mem[17'h1FFF1]};
-            reset_cs = {dut.u_bios_24lc32.mem[17'h1FFF4],
-                        dut.u_bios_24lc32.mem[17'h1FFF3]};
+                       dut.u_soc.u_bios_24lc32.mem[17'h1FFF0]);
+            reset_ip = {16'h0000, dut.u_soc.u_bios_24lc32.mem[17'h1FFF2],
+                        dut.u_soc.u_bios_24lc32.mem[17'h1FFF1]};
+            reset_cs = {dut.u_soc.u_bios_24lc32.mem[17'h1FFF4],
+                        dut.u_soc.u_bios_24lc32.mem[17'h1FFF3]};
             $display("seabios_post_tb: reset vector far jump -> %04h:%04h",
                      reset_cs, reset_ip[15: 0]);
         end
@@ -370,6 +371,17 @@ module seabios_post_tb;
         end
         if (has_seabios && (eip_probe == 32'h0000_FFF0))
             $fatal(1, "seabios_post_tb FAIL: EIP stuck at FFF0 after %0d cycles", c);
+        if (dut.capture_enabled) begin
+            capture_wait = 0;
+            while ((dut.capture_frames == 0) && (capture_wait < 840_000)) begin
+                @(posedge clk);
+                c++;
+                capture_wait++;
+            end
+            if (dut.capture_frames == 0)
+                $fatal(1, "seabios_post_tb FAIL: VGA capture timed out");
+            emu_trace_pkg::emu_finish(c, "PASS", "SeaBIOS POST");
+        end
         $display("PASS seabios_post (CP=%0d cycles=%0d seabios=%0d cs=%04h eip=%h pe=%b thr=%0d uart='%s')",
                  checkpoint, c, has_seabios, cs_probe, eip_probe, pe_probe, thr_count, uart_buf);
         $finish;

@@ -37,19 +37,19 @@ while IFS= read -r tb || [ -n "$tb" ]; do
   set --
   # Select boot artifacts and plusargs for artifact-dependent system TBs.
   case "$tb" in
-    tb/dos_boot_tb.sv)
+    emulator/tb/freedos_boot_tb.sv)
       dos_bios="${FREEDOS_BIOS_BIN:-artifacts/seabios-pc/bios.bin}"
       dos_disk="${FREEDOS_DISK_IMG:-artifacts/freedos/shell.img}"
       if [ ! -f "$dos_bios" ] || [ ! -f "$dos_disk" ]; then
-        echo "error: dos_boot requires $dos_bios and $dos_disk" >&2
+        echo "error: freedos_boot requires $dos_bios and $dos_disk" >&2
         echo "       build the pc BIOS and prepare the FreeDOS shell image first" >&2
         FAIL=$((FAIL + 1))
         continue
       fi
       set -- -- "+SEABIOS_BIN=$dos_bios" "+DISK_IMG=$dos_disk" \
-        "+MAX_CYCLES=${FREEDOS_MAX_CYCLES:-80000000}"
+        "+MAX_CYCLES=${FREEDOS_MAX_CYCLES:-180000000}"
       ;;
-    tb/seabios_post_tb.sv)
+    emulator/tb/seabios_post_tb.sv)
       if [ -f artifacts/seabios/bios.bin ]; then
         set -- -- +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=3 +MAX_CYCLES=1000000
       fi

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>OpenX86 Emulator Studio</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect x="4" y="6" width="32" height="23" rx="4" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M11 21.5L15 16.5L19 21.5L23 13.5L27 21.5H31" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 34H26M20 29V34" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">OpenX86 <span>Emulator Studio</span></div>
+          <div class="brand-sub">通用 RTL 仿真 · VGA 录像 · 秒级时间轴回放</div>
+        </div>
+      </div>
+      <div class="rec-picker">
+        <label for="recordingSelect">当前录像</label>
+        <div class="select-wrap">
+          <select id="recordingSelect" aria-label="选择录像"></select>
+          <svg class="select-caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span id="verdictPill" class="pill pill-pass">PASS</span>
+      </div>
+      <div class="top-actions">
+        <button id="jobMini" class="job-mini hidden" type="button" title="打开仿真任务面板">
+          <span class="spinner-dot"></span><span id="jobMiniText">仿真中</span>
+        </button>
+        <button id="btnRefresh" class="btn btn-ghost" type="button" title="重新扫描录像目录">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 4v4h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          刷新
+        </button>
+        <button id="btnRun" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 4.5L15.5 10L5 15.5V4.5Z" fill="currentColor"/></svg>
+          运行测试台
+        </button>
+      </div>
+    </header>
+
+    <div id="loadingScreen" class="loading-screen">
+      <div class="loading-card">
+        <div class="loading-spinner"></div>
+        <div class="loading-title">正在加载 Emulator Studio</div>
+        <div class="loading-sub">读取录像索引、测试台预设与工具链信息</div>
+      </div>
+    </div>
+
+    <main id="workspace" class="workspace hidden">
+      <section class="main-col">
+        <div class="hero-grid">
+          <div class="panel vga-card">
+            <div class="vga-bezel">
+              <div class="vga-screen-wrap">
+                <canvas id="vgaCanvas" width="640" height="480" aria-label="VGA 回放画面"></canvas>
+                <div class="vga-scan" aria-hidden="true"></div>
+                <div id="vgaBlank" class="vga-blank hidden">
+                  <div class="vga-blank-icon">NO SIGNAL</div>
+                  <div id="vgaBlankText">等待首个完整 VGA 帧</div>
+                </div>
+              </div>
+              <div class="vga-statusbar">
+                <div class="vga-hud hud-format"><span class="live-dot"></span><span id="hudMode">VGA 640×480</span><span class="hud-sep"></span><span id="hudFormat">RGB444</span></div>
+                <div class="vga-statusbar-right">
+                  <div id="hudTime" class="vga-hud">T+ 0.000 s</div>
+                  <div id="hudFrame" class="vga-hud hud-frame">FRAME —</div>
+                  <div id="hudCycle" class="vga-hud hud-cycle">cycle 0</div>
+                </div>
+              </div>
+              <div class="vga-chin">
+                <span>OPENX86 VIRTUAL MONITOR</span>
+                <span class="vga-chin-mid">PIXEL STREAM RECONSTRUCTED FROM RTL VGA PINS</span>
+                <span class="vga-leds"><i></i><i></i><i></i></span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="inspector">
+            <div class="panel now-card">
+              <div class="panel-head">
+                <span class="eyebrow">回放时刻</span>
+                <span id="modePill" class="pill pill-quiet">PAUSED</span>
+              </div>
+              <div class="now-time">
+                <span id="nowSecond" class="now-second">0</span>
+                <span class="now-unit">s</span>
+                <span id="nowSecondLabel" class="now-sec-label">第 0 秒</span>
+              </div>
+              <div class="now-cycle-row">
+                <span class="label">对应 CYCLE</span>
+                <span id="nowCycle" class="now-cycle mono">0</span>
+              </div>
+              <div id="nowRange" class="now-range">本秒范围 0 – 0 cycle</div>
+              <div id="nowFrame" class="now-frame">当前画面：—</div>
+              <div class="now-meta">
+                <span>总时长 <b id="totalDuration">—</b></span>
+                <span>总周期 <b id="totalCycles">—</b></span>
+              </div>
+            </div>
+
+            <div class="panel state-card">
+              <div class="panel-head">
+                <span class="eyebrow">状态快照</span>
+                <span id="stateCycleTag" class="tag mono">@ cycle 0</span>
+              </div>
+              <div id="stateBody" class="state-body"></div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="panel timeline-card">
+          <div class="timeline-head">
+            <div>
+              <div class="eyebrow">时间轴 · 秒级定位</div>
+              <div class="timeline-hint">拖动或点击秒格跳转 · 1 秒 = <b id="tlCps" class="mono">1,000,000</b> cycle · 单位精确到秒</div>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="lg lg-checkpoint"></i>检查点</span>
+              <span class="legend-item"><i class="lg lg-milestone"></i>里程碑</span>
+              <span class="legend-item"><i class="lg lg-frame"></i>画面更新</span>
+              <span class="legend-item"><i class="lg lg-second"></i>整秒刻度</span>
+            </div>
+          </div>
+
+          <div class="timeline-shell">
+            <div id="tlLabels" class="tl-labels" aria-hidden="true"></div>
+            <div id="tlTrack" class="tl-track" tabindex="0" role="slider" aria-label="回放时间轴（秒）" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+              <div id="tlCells" class="tl-cells"></div>
+              <div id="tlMarkers" class="tl-markers"></div>
+              <div id="tlPlayhead" class="tl-playhead">
+                <div id="tlBubble" class="tl-bubble">第 0 秒 · cycle 0</div>
+              </div>
+            </div>
+            <div id="tlCaption" class="tl-caption">时间轴以整数秒为刻度，点击或拖动后播放头会吸附到最近的整秒。</div>
+          </div>
+
+          <div class="transport">
+            <div class="transport-left">
+              <button id="btnPlay" class="play-btn" type="button" title="播放 / 暂停 (Space)" aria-label="播放">
+                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5L19 12L8 18.5V5.5Z" fill="currentColor"/></svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>
+              </button>
+              <button id="btnPrevSec" class="icon-btn" type="button" title="回到上一整秒 (←)" aria-label="上一秒">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 6l-8 6 8 6V6Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button id="btnNextSec" class="icon-btn" type="button" title="前进到下一整秒 (→)" aria-label="下一秒">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l8 6-8 6V6Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="speed-group" id="speedGroup" role="group" aria-label="播放速度">
+                <button type="button" data-speed="0.5">0.5×</button>
+                <button type="button" data-speed="1" class="active">1×</button>
+                <button type="button" data-speed="2">2×</button>
+              </div>
+            </div>
+            <div class="transport-right">
+              <span id="transportInfo">第 0 秒 / 共 0 秒</span>
+              <span class="kbd-hint"><kbd>Space</kbd> 播放 <kbd>←</kbd><kbd>→</kbd> 整秒步进</span>
+            </div>
+          </div>
+
+          <div class="filmstrip-wrap">
+            <div class="filmstrip-head">
+              <span class="eyebrow">关键帧胶片条</span>
+              <span id="filmstripInfo" class="filmstrip-info">—</span>
+            </div>
+            <div id="filmstrip" class="filmstrip"></div>
+          </div>
+        </div>
+
+        <div class="panel tabs-card">
+          <div class="tabs-head">
+            <div class="tabs-nav" role="tablist" aria-label="录像详情">
+              <button class="tab-btn active" type="button" role="tab" data-tab="overview" aria-selected="true">概览</button>
+              <button class="tab-btn" type="button" role="tab" data-tab="events" aria-selected="false">事件时间线 <span id="eventsCount" class="count">0</span></button>
+              <button class="tab-btn" type="button" role="tab" data-tab="uart" aria-selected="false">UART 终端 <span id="uartCount" class="count">0</span></button>
+              <button class="tab-btn" type="button" role="tab" data-tab="log" aria-selected="false">仿真日志</button>
+            </div>
+            <div id="tabHint" class="tab-hint">点击里程碑或画面条目可立即定位到对应 cycle</div>
+          </div>
+          <div class="tab-panels">
+            <section id="tab-overview" class="tab-panel active" role="tabpanel"></section>
+            <section id="tab-events" class="tab-panel" role="tabpanel">
+              <div id="eventsList" class="events-list"></div>
+            </section>
+            <section id="tab-uart" class="tab-panel" role="tabpanel">
+              <div class="uart-layout">
+                <div class="uart-terminal-wrap">
+                  <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>COM1 · UART 输出；输入和按键见事件时间线</span><span id="uartCursorInfo" class="term-cursor-info">0 chars</span></div>
+                  <div id="uartInputStatus" class="uart-side-head">UART 输入：无</div>
+                  <pre id="uartText" class="uart-text"></pre>
+                </div>
+                <div class="uart-side">
+                  <div class="uart-side-head">行记录</div>
+                  <div id="uartLines" class="uart-lines"></div>
+                </div>
+              </div>
+            </section>
+            <section id="tab-log" class="tab-panel" role="tabpanel">
+              <pre id="simLog" class="sim-log">选择“仿真日志”标签后加载 sim.log ...</pre>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-col">
+        <div class="panel output-card">
+          <div class="panel-head">
+            <span class="eyebrow">录像与输出</span>
+            <span id="outputDurationTag" class="tag mono">—</span>
+          </div>
+          <div class="poster-wrap">
+            <img id="posterImg" alt="VGA 海报帧">
+            <div class="poster-badge" id="posterBadge">640 × 480</div>
+            <div class="poster-caption" id="posterCaption">POSTER FRAME</div>
+          </div>
+          <div class="download-grid">
+            <a id="dlMp4" class="btn btn-secondary" href="#" download>MP4 录像</a>
+            <a id="dlGif" class="btn btn-secondary" href="#" download>GIF 预览</a>
+            <a id="dlPoster" class="btn btn-secondary" href="#" download>海报 PNG</a>
+            <a id="dlLog" class="btn btn-secondary" href="#" download>仿真日志</a>
+          </div>
+          <dl id="specList" class="spec-list"></dl>
+        </div>
+
+        <div class="panel run-info-card">
+          <div class="panel-head">
+            <span class="eyebrow">运行详情</span>
+            <span id="runInfoVerdict" class="pill pill-pass">PASS</span>
+          </div>
+          <div id="runInfoTitle" class="run-info-title">—</div>
+          <div id="runInfoSubtitle" class="run-info-subtitle">—</div>
+          <dl id="runInfoList" class="spec-list"></dl>
+          <div id="plusargsWrap" class="plusargs-wrap"></div>
+          <div id="warningBox" class="warning-box hidden"></div>
+          <p id="runDescription" class="run-description"></p>
+        </div>
+
+        <div class="panel tips-card">
+          <div class="eyebrow">操作提示</div>
+          <ul class="tips-list">
+            <li><kbd>Space</kbd> 播放 / 暂停，到末尾后自动从头开始</li>
+            <li><kbd>←</kbd> <kbd>→</kbd> 以整秒为单位前后跳转</li>
+            <li><kbd>Home</kbd> / <kbd>End</kbd> 跳到起点 / 终点</li>
+            <li>拖动进度条时自动暂停，并吸附到最近的整秒</li>
+            <li>点击关键帧缩略图、事件行或里程碑可精确定位 cycle</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>OpenX86 Emulator Studio</span>
+      <span id="footerToolchain">Verilator · WSL</span>
+      <span>时间轴：cycle = 整秒 × cycles_per_second</span>
+    </footer>
+  </div>
+
+  <!-- Run testbench modal -->
+  <div id="runModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="runModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">SIMULATION LAUNCHER</div>
+          <h2 id="runModalTitle">运行 Testbench 并录制 VGA</h2>
+        </div>
+        <button id="btnCloseModal" class="modal-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="runFormWrap">
+          <form id="runForm" autocomplete="off">
+            <div class="form-grid">
+              <label class="field">
+                <span>测试台预设</span>
+                <div class="select-wrap">
+                  <select id="presetSelect"></select>
+                  <svg class="select-caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+              </label>
+              <label class="field">
+                <span>录像名称 <small>输出到 emulator/recordings/&lt;name&gt;</small></span>
+                <input id="nameInput" type="text" placeholder="seabios_post" maxlength="64" spellcheck="false">
+              </label>
+              <label class="field span-2">
+                <span>Testbench 路径 <small>仓库内任意接入 emu_trace_pkg + emu_vga_recorder 的 .sv</small></span>
+                <input id="tbInput" type="text" list="tbSuggestions" placeholder="emulator/tbs/my_emulator_tb.sv" spellcheck="false">
+                <datalist id="tbSuggestions"></datalist>
+              </label>
+              <label class="field">
+                <span>Top Module</span>
+                <input id="topInput" type="text" placeholder="默认取 TB 文件名" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>回放时间基准 <small>cycles / 秒</small></span>
+                <input id="cpsInput" type="number" min="1" step="1" value="1000000">
+              </label>
+              <label class="field">
+                <span>录像帧率 <small>fps, 1–60</small></span>
+                <input id="fpsInput" type="number" min="1" max="60" step="1" value="12">
+              </label>
+              <div class="field field-note">
+                <span>时间轴换算</span>
+                <div class="timebase-note">第 <b>N</b> 秒 → cycle = <b>N × cycles/s</b>；拖动进度条以整秒吸附，并显示对应 cycle 与状态快照。</div>
+              </div>
+            </div>
+
+            <div id="presetInfo" class="preset-info"></div>
+
+            <div class="plusargs-head">
+              <div>
+                <span class="eyebrow">PLUSARGS / 测试台参数</span>
+                <small>由运行器附加 +KEY=VALUE；EMU_RUN_DIR 由系统保留</small>
+              </div>
+              <button id="btnAddPlusarg" class="btn btn-tiny" type="button">+ 添加参数</button>
+            </div>
+            <div id="plusargsList" class="plusargs-list"></div>
+
+            <div id="formError" class="form-error hidden"></div>
+
+            <div class="modal-actions">
+              <button id="btnCancelRun" class="btn btn-ghost" type="button">取消</button>
+              <button id="btnSubmitRun" class="btn btn-primary btn-wide" type="submit">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5L8.2 14.5L16 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                开始仿真并录制
+              </button>
+            </div>
+          </form>
+          <div class="modal-footnote">Windows 主机通过 WSL 内的 Verilator 5.x 运行 <code>scripts/sim_tb_verilator.sh</code>；编译通常需要约 30–60 秒，之后自动生成录像并刷新列表。</div>
+        </div>
+
+        <div id="runProgress" class="run-progress hidden">
+          <div class="progress-top">
+            <div>
+              <div id="progressTitle" class="progress-title">正在准备仿真环境</div>
+              <div id="progressSub" class="progress-sub">—</div>
+            </div>
+            <div class="progress-clock"><span id="progressElapsed">0.0</span><small>s</small></div>
+          </div>
+          <ol id="progressStages" class="progress-stages">
+            <li data-stage="0"><i></i><span>准备</span></li>
+            <li data-stage="1"><i></i><span>编译</span></li>
+            <li data-stage="2"><i></i><span>仿真</span></li>
+            <li data-stage="3"><i></i><span>生成录像</span></li>
+          </ol>
+          <div id="progressError" class="progress-error hidden"></div>
+          <div class="live-preview"><div id="liveVgaStatus">实时 VGA（等待完整帧）</div><img id="liveVga" alt="运行中的 VGA 输出"></div>
+          <div class="job-log-wrap">
+            <div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>任务日志 · 实时尾部</span><span id="progressJobId" class="term-cursor-info"></span></div>
+            <pre id="jobLog" class="job-log"></pre>
+          </div>
+          <div id="progressResult" class="progress-result hidden"></div>
+          <div class="modal-actions">
+            <button id="btnBackToForm" class="btn btn-ghost hidden" type="button">返回修改</button>
+            <button id="btnBackground" class="btn btn-ghost" type="button">后台运行</button>
+            <button id="btnRunAgain" class="btn btn-ghost hidden" type="button">再次运行</button>
+            <button id="btnOpenResult" class="btn btn-primary btn-wide hidden" type="button">打开回放</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

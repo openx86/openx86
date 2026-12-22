@@ -126,6 +126,7 @@ if [ "$PROFILE" = pc ]; then
   # INT13 ATA stub at F000:8200 (startBoot's real-mode thunk plants IVT[0x13]).
   python3 "$ROOT/scripts/_gen_int13_stub.py"
   python3 "$ROOT/scripts/_embed_int13_stub_rom.py" "$OUT_DIR/bios.bin"
+  python3 "$ROOT/scripts/_patch_seabios_pc_ivt.py" "$OUT_DIR/bios.bin"
   echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
   exit 0
 fi

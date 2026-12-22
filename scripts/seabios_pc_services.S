@@ -17,11 +17,9 @@ entry_13:
 int13_validate_fixed:
         cmpb $0x80, %dl
         jne int13_drive_missing
-        cmpb $0, 0x75
 int13_drive_checked:
         popw %ax
         popw %ds
-        jz int13_invalid
         cmpb $0x00, %ah
         je int13_ok
         cmpb $0x02, %ah
@@ -40,6 +38,10 @@ int13_floppy_service:
         je int13_floppy_type
         cmpb $0x16, %ah
         je int13_ok
+        cmpb $0x41, %ah
+        je int13_extensions
+        cmpb $0x42, %ah
+        je int13_packet
         jmp int13_invalid
 int13_floppy_type:
         movb $1, %ah
@@ -98,33 +100,39 @@ int13_chs:
         movzbw %al, %si
         testw %si, %si
         jz int13_xfer_error
-        testb $0xc0, %cl
-        jnz int13_xfer_error
-        cmpb $80, %ch
-        jae int13_xfer_error
         cmpb $2, %dh
         jae int13_xfer_error
-        andw $0x003f, %cx
+        /* AX = caller CX: CH = low cylinder, CL[7:6] = high cylinder, CL[5:0] = sector. */
+        movw -8(%bp), %ax
+        movw %ax, %bx
+        andw $0x003f, %bx
         jz int13_xfer_error
-        movw $15, %bx
-        testb %dl, %dl
-        jnz int13_sector_checked
-        callw int13_floppy_geometry
-        movzbw %al, %bx
-int13_sector_checked:
-        cmpw %bx, %cx
+        cmpw $15, %bx
         ja int13_xfer_error
-        /* Preserve the cylinder before masking CL to get the sector. */
-        movw -4(%bp), %ax
-        movzbw %ah, %ax
-        shlw $1, %ax
+        andw $0x00c0, %ax
+        shrw $1, %ax
+        shrw $1, %ax
+        shrw $1, %ax
+        shrw $1, %ax
+        shrw $1, %ax
+        shrw $1, %ax
+        movzbw %ch, %dx
+        orw %dx, %ax
+        /* LBA = (cylinder * 2 + head) * 15 + sector - 1 (1.2MB BPB geometry). */
+        movw %ax, %di
+        addw %di, %di
         movzbw %dh, %dx
-        addw %dx, %ax
-        imulw %bx, %ax
-        addw %cx, %ax
-        decw %ax
-        movzwl %ax, %edi
-        movw -2(%bp), %bx
+        addw %dx, %di
+        movw %di, %dx
+        addw %dx, %dx
+        addw %dx, %dx
+        addw %dx, %dx
+        addw %dx, %dx
+        subw %di, %dx
+        addw %bx, %dx
+        decw %dx
+        movzwl %dx, %edi
+        movw -6(%bp), %bx
         jmp int13_read
 
 # INT13 AH=42: extended read with DAP LBA and the FreeDOS remap.
@@ -151,22 +159,20 @@ int13_packet:
 
         /* EDI = current LBA, SI = sector count, ES:BX = destination. */
 int13_read:
-        movl %edi, %eax
-        shrl $24, %eax
-        orb $0xe0, %al
         movw $0x01f6, %dx
+        movb $0xe0, %al
         outb %al, %dx
         movw $0x01f2, %dx
         movb $1, %al
         outb %al, %dx
-        movl %edi, %eax
+        movw %di, %ax
+        movw $0x01f3, %dx
+        outb %al, %dx
+        movb %ah, %al
         incw %dx
         outb %al, %dx
+        xorb %al, %al
         incw %dx
-        shrl $8, %eax
-        outb %al, %dx
-        incw %dx
-        shrl $8, %eax
         outb %al, %dx
         incw %dx
         incw %dx

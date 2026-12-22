@@ -77,7 +77,6 @@ tb/device/vga/vga_font_rom_tb.sv
 tb/device/vga/vga_port_tb.sv
 tb/device/vga/vga_text_color_tb.sv
 tb/device/vga/vga_text_intense_tb.sv
-tb/seabios_post_tb.sv
-tb/dos_boot_tb.sv
-# Paused Win95 boot target (code retained in tb/win95_boot_tb.sv; re-enable when resumed)
-#tb/win95_boot_tb.sv
+emulator/tb/seabios_post_tb.sv
+emulator/tb/freedos_boot_tb.sv
+# Win95 boot validation is deferred in the local _todo directory.
