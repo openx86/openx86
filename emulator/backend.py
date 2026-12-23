@@ -315,7 +315,7 @@ def parse_trace(path: Path) -> dict[str, Any]:
                 kind = "uart_rx" if tag == "UART_RX" else "ps2_key"
                 io_events.append({"cycle": cycle, "kind": kind, "byte": byte})
                 marks.append({"cycle": cycle, "kind": kind,
-                              "title": "UART 输入" if tag == "UART_RX" else "PS/2 键盘输入",
+                              "title": "UART Input" if tag == "UART_RX" else "PS/2 Keyboard Input",
                               "detail": f"0x{byte:02X}", "source": "tb"})
             elif tag == "RUN" and len(parts) >= 3:
                 run = {
@@ -666,26 +666,26 @@ def build_recording(
             frames.append(frame)
 
             if raw["pixels"] != width * height:
-                timing_problems.add(f"帧像素数异常：pixels={raw['pixels']}，期望 {width * height}")
+                timing_problems.add(f"Abnormal pixel count in frame: pixels={raw['pixels']}, expected {width * height}")
             if raw["end_cycle"] > total_cycles + 8:
                 timing_problems.add(
-                    f"帧结束周期 {raw['end_cycle']} 超出仿真总周期 {total_cycles}"
+                    f"Frame end cycle {raw['end_cycle']} exceeds total simulation cycles {total_cycles}"
                 )
             if previous_period is not None and period != previous_period:
-                timing_problems.add(f"帧周期不一致：{period} cycles（前帧 {previous_period}）")
+                timing_problems.add(f"Inconsistent frame period: {period} cycles (previous frame {previous_period})")
             previous_period = period
             if exp_period and period != exp_period:
-                timing_problems.add(f"帧周期 {period} cycles，期望 {exp_period}")
+                timing_problems.add(f"Frame period {period} cycles, expected {exp_period}")
             if exp_hsync and raw["hsync_falls"] != exp_hsync:
-                timing_problems.add(f"HSYNC 脉冲 {raw['hsync_falls']}，期望 {exp_hsync}")
+                timing_problems.add(f"HSYNC pulses {raw['hsync_falls']}, expected {exp_hsync}")
             if exp_vsync and raw["vsync_falls"] != exp_vsync:
-                timing_problems.add(f"VSYNC 脉冲 {raw['vsync_falls']}，期望 {exp_vsync}")
+                timing_problems.add(f"VSYNC pulses {raw['vsync_falls']}, expected {exp_vsync}")
 
         min_frames = int(expected_timing.get("min_frames", 0) or 0)
         if min_frames and len(frames) < min_frames:
-            timing_problems.add(f"完整帧数 {len(frames)} 少于期望 {min_frames}")
+            timing_problems.add(f"Complete frame count {len(frames)} is less than expected {min_frames}")
         for problem in sorted(timing_problems):
-            warnings.append(f"VGA 时序检查：{problem}")
+            warnings.append(f"VGA timing check: {problem}")
 
         # 2. Timeline math.
         duration_s = total_cycles / cps
@@ -727,8 +727,8 @@ def build_recording(
                     "cycle": cycle,
                     "second": min(cycle // cps, max_second),
                     "kind": "vga_frame",
-                    "title": f"VGA 画面更新 · 帧 {frame['no']}",
-                    "detail": f"完整帧结束于 cycle {cycle:,}，图像 {frame['image']}",
+                    "title": f"VGA Frame Update - Frame {frame['no']}",
+                    "detail": f"Complete frame ended at cycle {cycle:,}, image {frame['image']}",
                     "source": "vga",
                     "_order": order,
                 }
@@ -952,7 +952,7 @@ class Job:
         self.run_dir = run_dir
         self.req = req
         self.status = "queued"
-        self.stage = "准备"
+        self.stage = "Prepare"
         self.stage_index = 0
         self.error: str | None = None
         self.recording_id = req["recording_id"]
@@ -983,7 +983,7 @@ class Job:
         with self._lock:
             # The runner buffers simulator stdout; frames.log appears when simulation starts.
             if self.status == "running" and self.stage_index == 1 and (self.run_dir / "frames.log").is_file():
-                self.stage = "仿真"
+                self.stage = "Simulate"
                 self.stage_index = 2
             return {
                 "job_id": self.job_id,
@@ -1064,7 +1064,7 @@ class Runner:
             "--",
             *plusargs,
         ]
-        job.set(status="running", stage="编译", stage_index=1, started_at=time.time())
+        job.set(status="running", stage="Compile", stage_index=1, started_at=time.time())
         job.add_log(f"[emulator] tb={req['tb']} top={req['top']} cps={req['cycles_per_second']} fps={req['video_fps']}")
         job.add_log("[emulator] " + " ".join(tokens))
         sim_log_path = job.run_dir / "sim.log"
@@ -1096,7 +1096,7 @@ class Runner:
                 if job.stage_index == 1 and (
                     line.startswith("=== ") or line.startswith("PASS ") or "emulator_vga:" in line
                 ):
-                    job.set(stage="仿真", stage_index=2)
+                    job.set(stage="Simulate", stage_index=2)
             returncode = proc.wait()
             job.set(returncode=returncode)
             sim_log.close()
@@ -1113,11 +1113,11 @@ class Runner:
                     detail = f"Verilator script exited with status {returncode}."
                 job.set(
                     status="failed",
-                    stage="失败",
+                    stage="Failed",
                     error=detail or "Simulation did not report PASS.",
                 )
                 return
-            job.set(stage="生成录像", stage_index=3)
+            job.set(stage="Generate Recording", stage_index=3)
             job.add_log("[emulator] simulation passed, building recording and encoding video ...")
             try:
                 manifest = build_recording(
@@ -1127,22 +1127,22 @@ class Runner:
                     overwrite=req.get("overwrite", False),
                 )
             except EmulatorError as exc:
-                job.set(status="failed", stage="失败", error=str(exc))
+                job.set(status="failed", stage="Failed", error=str(exc))
                 job.add_log(f"[emulator] build failed: {exc}")
                 return
             summary = recording_summary(manifest)
             job.set(manifest_summary=summary, recording_id=manifest["id"])
-            job.set(status="success", stage="完成", stage_index=4)
+            job.set(status="success", stage="Complete", stage_index=4)
             job.add_log(
                 f"[emulator] recording ready: {manifest['id']} "
                 f"({summary['duration_seconds']:.3f} s, {summary['frames']} frames, "
                 f"{summary['frames_changed']} unique screens)"
             )
         except EmulatorError as exc:
-            job.set(status="failed", stage="失败", error=str(exc))
+            job.set(status="failed", stage="Failed", error=str(exc))
             job.add_log(f"[emulator] {exc}")
         except Exception as exc:  # pragma: no cover - defensive
-            job.set(status="failed", stage="失败", error=f"Unexpected emulator error: {exc}")
+            job.set(status="failed", stage="Failed", error=f"Unexpected emulator error: {exc}")
             job.add_log(f"[emulator] unexpected error: {exc}")
         finally:
             if sim_log is not None:

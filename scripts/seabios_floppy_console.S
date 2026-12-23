@@ -23,6 +23,15 @@ entry_openx86_floppy_int10:
         pushw %di
         pushw %ds
         pushw %es
+        # The OpenX86 adapter uses a simplified mode register at port 03C0.
+        # Select 80x25 text mode before servicing the firmware console.
+        pushw %ax
+        pushw %dx
+        movw $0x03c0, %dx
+        movb $0x01, %al
+        outb %al, %dx
+        popw %dx
+        popw %ax
         movw $0x0040, %bx
         movw %bx, %ds
         movw $0xb800, %bx

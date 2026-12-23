@@ -19,9 +19,9 @@
 //  Description : Floppy-boot the changwei.asm image and verify VGA text output
 // ============================================================================
 //  Module Overview:
-//  Testbench: Boot the 512-byte floppy image images/disk/changwei.bin
-//  (assembled from images/disk/changwei.asm) through the minimal floppy
-//  SeaBIOS profile (artifacts/seabios-floppy/bios.bin) and verify that the
+//  Testbench: Boot the 512-byte floppy image artifacts/changwei/changwei.bin
+//  (assembled from emulator/assets/changwei_boot.asm) through the minimal floppy
+//  SeaBIOS profile (artifacts/seabios-changwei/bios.bin) and verify that the
 //  INT 10h teletype output writes "www.changwei.me" to the VGA text buffer.
 // ----------------------------------------------------------------------------
 //  Test Objectives:
@@ -79,6 +79,7 @@ module changwei_boot_tb;
     int unsigned  max_cycles;
     string        uart_output;
     string        vga_text;
+    logic [ 7: 0] reference_font [0: 4095];
     logic [ 7: 0] r_disk_image [0: LP_FLOPPY_MAX_BYTES - 1];
     int unsigned  r_disk_bytes;
 
@@ -262,6 +263,59 @@ module changwei_boot_tb;
                  LP_BOOT_MESSAGE, position);
     endtask
 
+    // Compare the actual VGA pins with an independently loaded glyph bitmap
+    // for a complete frame after the message has reached text memory.
+    task automatic verify_vga_pixels(input string screen_text);
+        int position;
+        int cell_x;
+        int cell_y;
+        int x;
+        int y;
+        int char_index;
+        int samples;
+        int mismatches;
+        int wait_cycles;
+        logic [ 7: 0] glyph_row;
+        logic [11: 0] expected_rgb;
+        logic [11: 0] actual_rgb;
+        position = find_text(screen_text, LP_BOOT_MESSAGE);
+        cell_x = position % 80;
+        cell_y = position / 80;
+        if (position < 0 || cell_x + LP_BOOT_MESSAGE.len() > 80)
+            $fatal(1, "Message does not fit on one VGA text row");
+        wait_cycles = 0;
+        do begin
+            @(negedge clk);
+            wait_cycles++;
+        end while (((dut.u_soc.u_vga.h_count != 0) ||
+                    (dut.u_soc.u_vga.v_count != 0)) && (wait_cycles < 420_010));
+        if (wait_cycles >= 420_010)
+            $fatal(1, "VGA frame start timed out");
+        samples = 0;
+        mismatches = 0;
+        repeat (420_000) begin
+            x = int'(dut.u_soc.u_vga.h_count) - cell_x * 8;
+            y = int'(dut.u_soc.u_vga.v_count) - cell_y * 16;
+            if ((x >= 0) && (x < LP_BOOT_MESSAGE.len() * 8) && (y >= 0) && (y < 16)) begin
+                char_index = x / 8;
+                glyph_row = reference_font[(int'(LP_BOOT_MESSAGE.getc(char_index)) * 16) + y];
+                expected_rgb = glyph_row[7 - (x % 8)] ? 12'hAAA : 12'h000;
+                actual_rgb = {dut.o_vga_r, dut.o_vga_g, dut.o_vga_b};
+                if (actual_rgb !== expected_rgb) begin
+                    if (mismatches < 5)
+                        $display("VGA pixel mismatch x=%0d y=%0d got=%03h expected=%03h",
+                                 x, y, actual_rgb, expected_rgb);
+                    mismatches++;
+                end
+                samples++;
+            end
+            @(negedge clk);
+        end
+        if ((samples != LP_BOOT_MESSAGE.len() * 8 * 16) || (mismatches != 0))
+            $fatal(1, "VGA glyph pixels invalid: samples=%0d mismatches=%0d", samples, mismatches);
+        $display("Verified %0d VGA glyph pixels for '%s'", samples, LP_BOOT_MESSAGE);
+    endtask
+
     initial begin
         clk = 1'b0;
         forever #5 clk = ~clk;
@@ -330,17 +384,19 @@ module changwei_boot_tb;
         string bios_path;
         string disk_path;
         int    capture_wait;
+        logic [31: 0] capture_target;
         rst_n        = 1'b0;
         max_cycles   = 20_000_000;
         uart_output  = "";
         vga_text     = "";
         r_disk_bytes = 0;
-        bios_path    = "artifacts/seabios-floppy/bios.bin";
-        disk_path    = "images/disk/changwei.bin";
+        bios_path    = "artifacts/seabios-changwei/bios.bin";
+        disk_path    = "artifacts/changwei/changwei.bin";
         void'($value$plusargs("SEABIOS_BIN=%s", bios_path));
         void'($value$plusargs("DISK_IMG=%s", disk_path));
         void'($value$plusargs("MAX_CYCLES=%d", max_cycles));
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_soc.u_vga.font_rom_inst.font_rom_inst.rom);
+        $readmemh("rtl/device/vga/vga_font_8x16.hex", reference_font);
         // Let the behavioral NOR flash model initialize its array before mounting the image.
         @(negedge clk);
         load_bios_image(bios_path);
@@ -372,14 +428,17 @@ module changwei_boot_tb;
         verify_vga_message(vga_text);
         emu_mark(cycle_count, "checkpoint", "Floppy boot handoff", "LBA0 -> 0000:7C00 -> VGA text");
         if (dut.capture_enabled) begin
+            // The current frame may have started before the final character was written.
+            capture_target = dut.capture_frames + 2;
             capture_wait = 0;
-            while ((dut.capture_frames == 0) && (capture_wait < 840_000)) begin
+            while ((dut.capture_frames < capture_target) && (capture_wait < 840_010)) begin
                 @(negedge clk);
                 capture_wait++;
             end
-            if (dut.capture_frames == 0)
-                $fatal(1, "VGA capture timed out");
+            if (dut.capture_frames < capture_target)
+                $fatal(1, "VGA capture timed out before a complete post-message frame");
         end
+        verify_vga_pixels(vga_text);
         emu_info(cycle_count, "vga_message", LP_BOOT_MESSAGE);
         emu_info(cycle_count, "floppy_image_bytes", $sformatf("%0d", r_disk_bytes));
         emu_info(cycle_count, "cs", $sformatf("%04h", cs_selector));

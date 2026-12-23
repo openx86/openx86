@@ -140,8 +140,9 @@ module vga_graphics_adapter (
     assign mode13_active    = (vga_mode == MODE_13H) && video_active &&
                               (h_count < 10'd320) && (v_count < 10'd200);
     assign mode13_vram_addr = 16'(v_count) * 16'd320 + 16'(h_count);
-    assign vram_scan_addr   = (vga_mode == MODE_13H) ?
-                              VRAM_ADDR_WIDTH'(mode13_vram_addr) : vram_rd_addr;
+    assign vram_scan_addr = (vga_mode == MODE_13H) ? VRAM_ADDR_WIDTH'(mode13_vram_addr) :
+                            ((vga_mode == MODE_TEXT_COLOR) || (vga_mode == MODE_TEXT_INTENSE)) ?
+                            text_scan_addr : vram_rd_addr;
 
     // Functional block: Expand the 8-bit mode-13 palette index into 4-4-4 RGB outputs on the readback path.
     always_ff @(posedge clk or negedge rst_n) begin
@@ -164,77 +165,95 @@ module vga_graphics_adapter (
     logic [ 3: 0] vga_g_graphics;
     logic [ 3: 0] vga_b_graphics;
 
-    // Intermediate text RGB declarations (currently unused in the final mux; retained to avoid a wide change)
+    // Fetch the next text cell during the current eight-pixel cell. The first
+    // cell of each scan line is prefetched during the preceding horizontal blank.
+    logic [VRAM_ADDR_WIDTH-1: 0] text_scan_addr;
+    logic [ 9: 0] text_fetch_y;
+    logic [ 6: 0] text_fetch_col;
+    logic [11: 0] text_cell_index;
+    logic [ 7: 0] text_char;
+    logic [ 7: 0] text_attr_next;
+    logic [ 7: 0] text_attr;
+    logic [ 7: 0] text_glyph;
+    logic [ 7: 0] font_data;
+    logic [ 3: 0] font_row_index;
+    logic [11: 0] text_rgb;
+    logic [ 3: 0] text_color_index;
 
-    // VRAM word addresses and readback data from text submodules (color and intense paths computed separately, then muxed by mode to avoid multiple drivers)
-    logic [12: 0] text_vram_addr_color;
-    logic [12: 0] text_vram_addr_intense;
-    logic [12: 0] text_vram_addr;
-    logic [ 7: 0] text_vram_char_data;
-    logic [ 7: 0] text_vram_attr_data;
-    logic [ 7: 0] text_vram_char_data_reg;
-    logic [ 7: 0] text_vram_attr_data_reg;
+    assign text_fetch_y = (h_count >= 10'd792) ?
+                          ((v_count == 10'd524) ? 10'd0 : v_count + 10'd1) : v_count;
+    assign text_fetch_col = (h_count >= 10'd792) ? 7'd0 : h_count[9: 3] + 7'd1;
+    assign text_cell_index = 12'(text_fetch_y[8: 4]) * 12'd80 + 12'(text_fetch_col);
+    assign text_scan_addr = VRAM_ADDR_WIDTH'(19'h18000) +
+                            (VRAM_ADDR_WIDTH'(text_cell_index) << 1) +
+                            VRAM_ADDR_WIDTH'(h_count[0]);
+    assign font_row_index = text_fetch_y[3: 0];
+    assign text_color_index = text_glyph[7 - h_count[2: 0]] ? text_attr[3: 0] :
+                              {1'b0, text_attr[6: 4]};
 
-    assign text_vram_char_data = text_vram_char_data_reg;
-    assign text_vram_attr_data = text_vram_attr_data_reg;
-
-    // Combinational logic block
-    always_comb begin
-        unique case (vga_mode)
-            MODE_TEXT_COLOR:   text_vram_addr = text_vram_addr_color;
-            MODE_TEXT_INTENSE: text_vram_addr = text_vram_addr_intense;
-            default:            text_vram_addr = '0;
-        endcase
-    end
-
-    // Text-mode VRAM address mapping (text mode uses the first 4000 bytes of VRAM)
-    logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_char;  // index of the character-code byte in VRAM
-    logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_attr;  // index of the attribute byte (+1 relative to the character)
-
-    assign text_vram_rd_addr_char = VRAM_ADDR_WIDTH'(text_vram_addr[12: 1]);
-    assign text_vram_rd_addr_attr = VRAM_ADDR_WIDTH'(text_vram_addr[12: 1]) + VRAM_ADDR_WIDTH'(1'b1);
-
-    // Text-mode VRAM read address selection
-
-    // Text mode: pipeline two VRAM reads to align character/attribute with vram_rd_data
-    always_ff @(posedge clk) begin
-        if (vga_mode != MODE_GRAPHICS) begin
-            // Stage 1: read character code
-            if (text_vram_rd_addr_char < 4000) begin
-                text_vram_char_data_reg <= vram_rd_data;
-            end
-            // Stage 2: read attribute (one clock cycle later)
-            if (text_vram_rd_addr_attr < 4000) begin
-                text_vram_attr_data_reg <= vram_rd_data;
-            end
+    // Attribute and glyph are ready before the next cell begins; the RAM and
+    // font ROM both have synchronous read latency.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            text_char      <= 8'h00;
+            text_attr_next <= 8'h00;
+            text_attr      <= 8'h00;
+            text_glyph     <= 8'h00;
+        end else begin
+            case (h_count[2: 0])
+                3'd1: text_char      <= vram_rd_data;
+                3'd2: text_attr_next <= vram_rd_data;
+                3'd7: begin
+                    text_glyph <= font_data;
+                    text_attr  <= text_attr_next;
+                end
+                default: begin end
+            endcase
         end
     end
 
-    // Character generator interface (driven separately by text submodules, then muxed by mode)
-    logic [ 7: 0] font_char_code_color;
-    logic [ 7: 0] font_char_code_intense;
-    logic [ 7: 0] font_char_code;
-    logic [ 3: 0] font_row_index_color;
-    logic [ 3: 0] font_row_index_intense;
-    logic [ 3: 0] font_row_index;
-    logic [ 7: 0] font_data;
-
-    // Combinational logic block
+    // CGA-compatible 16-color palette; color 6 is brown.
     always_comb begin
-        unique case (vga_mode)
-            MODE_TEXT_COLOR: begin
-                font_char_code = font_char_code_color;
-                font_row_index = font_row_index_color;
-            end
-            MODE_TEXT_INTENSE: begin
-                font_char_code = font_char_code_intense;
-                font_row_index = font_row_index_intense;
-            end
-            default: begin
-                font_char_code = '0;
-                font_row_index = '0;
-            end
+        case (text_color_index)
+            4'h0: text_rgb = 12'h000;
+            4'h1: text_rgb = 12'h00A;
+            4'h2: text_rgb = 12'h0A0;
+            4'h3: text_rgb = 12'h0AA;
+            4'h4: text_rgb = 12'hA00;
+            4'h5: text_rgb = 12'hA0A;
+            4'h6: text_rgb = 12'hA50;
+            4'h7: text_rgb = 12'hAAA;
+            4'h8: text_rgb = 12'h555;
+            4'h9: text_rgb = 12'h55F;
+            4'hA: text_rgb = 12'h5F5;
+            4'hB: text_rgb = 12'h5FF;
+            4'hC: text_rgb = 12'hF55;
+            4'hD: text_rgb = 12'hF5F;
+            4'hE: text_rgb = 12'hFF5;
+            4'hF: text_rgb = 12'hFFF;
+            default: text_rgb = 12'h000;
         endcase
+        if ((vga_mode == MODE_TEXT_INTENSE) && text_glyph[7 - h_count[2: 0]]) begin
+            case (text_color_index)
+                4'h0: text_rgb = 12'h000;
+                4'h1: text_rgb = 12'h55A;
+                4'h2: text_rgb = 12'h5A5;
+                4'h3: text_rgb = 12'h5AA;
+                4'h4: text_rgb = 12'hA55;
+                4'h5: text_rgb = 12'hA5A;
+                4'h6: text_rgb = 12'hA85;
+                4'h7: text_rgb = 12'hCCC;
+                4'h8: text_rgb = 12'h888;
+                4'h9: text_rgb = 12'h88D;
+                4'hA: text_rgb = 12'h8D8;
+                4'hB: text_rgb = 12'h8DD;
+                4'hC: text_rgb = 12'hD88;
+                4'hD: text_rgb = 12'hD8D;
+                4'hE: text_rgb = 12'hDD8;
+                4'hF: text_rgb = 12'hFFF;
+                default: text_rgb = 12'h000;
+            endcase
+        end
     end
 
     // VGA port (graphics mode)
@@ -257,58 +276,14 @@ module vga_graphics_adapter (
 
     // Character generator
     vga_font_rom font_rom_inst (
-        .char_code (font_char_code),
+        .char_code (text_char),
         .row_index (font_row_index),
         .font_data (font_data),
         .clk       (clk),
         .rst_n     (rst_n)
     );
 
-    // Text-mode modules (selected by mode)
-    logic [ 3: 0] vga_r_text_color;
-    logic [ 3: 0] vga_g_text_color;
-    logic [ 3: 0] vga_b_text_color;
-    logic [ 3: 0] vga_r_text_intense; // intense text-mode RGB
-    logic [ 3: 0] vga_g_text_intense;
-    logic [ 3: 0] vga_b_text_intense;
-
-    // Color text mode
-    vga_text_color text_color_inst (
-        .vram_rd_addr   (text_vram_addr_color),
-        .vram_char_data (text_vram_char_data),
-        .vram_attr_data (text_vram_attr_data),
-        .font_char_code (font_char_code_color),
-        .font_row_index (font_row_index_color),
-        .font_data      (font_data),
-        .vga_r          (vga_r_text_color),
-        .vga_g          (vga_g_text_color),
-        .vga_b          (vga_b_text_color),
-        .h_count        (h_count),
-        .v_count        (v_count),
-        .video_active   (video_active),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    // Dim/intense text mode
-    vga_text_intense text_intense_inst (
-        .vram_rd_addr   (text_vram_addr_intense),
-        .vram_char_data (text_vram_char_data),
-        .vram_attr_data (text_vram_attr_data),
-        .font_char_code (font_char_code_intense),
-        .font_row_index (font_row_index_intense),
-        .font_data      (font_data),
-        .vga_r          (vga_r_text_intense),
-        .vga_g          (vga_g_text_intense),
-        .vga_b          (vga_b_text_intense),
-        .h_count        (h_count),
-        .v_count        (v_count),
-        .video_active   (video_active),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    // Select between graphics and the two text pipelines according to vga_mode
+    // Select graphics or text output according to vga_mode
     always_comb begin
         unique case (vga_mode)
             MODE_GRAPHICS: begin
@@ -321,15 +296,16 @@ module vga_graphics_adapter (
                 vga_g = vga_g_mode13;
                 vga_b = vga_b_mode13;
             end
-            MODE_TEXT_COLOR: begin // 80x25 color text
-                vga_r = vga_r_text_color;
-                vga_g = vga_g_text_color;
-                vga_b = vga_b_text_color;
-            end
-            MODE_TEXT_INTENSE: begin // 80x25 intense/dim text palette
-                vga_r = vga_r_text_intense;
-                vga_g = vga_g_text_intense;
-                vga_b = vga_b_text_intense;
+            MODE_TEXT_COLOR, MODE_TEXT_INTENSE: begin
+                if (video_active && (v_count < 10'd400)) begin
+                    vga_r = text_rgb[11: 8];
+                    vga_g = text_rgb[ 7: 4];
+                    vga_b = text_rgb[ 3: 0];
+                end else begin
+                    vga_r = 4'h0;
+                    vga_g = 4'h0;
+                    vga_b = 4'h0;
+                end
             end
             default: begin // undefined mode falls back to graphics
                 vga_r = vga_r_graphics;

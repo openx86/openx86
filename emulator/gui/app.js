@@ -5,43 +5,43 @@
   const $ = (id) => document.getElementById(id);
   const els = {};
   const STAGE_TITLES = [
-    '正在准备仿真环境',
-    '正在编译 Verilator 仿真模型',
-    '正在运行 RTL 仿真',
-    '正在生成录像与时间轴',
-    '录制完成',
+    'Preparing simulation environment',
+    'Compiling Verilator simulation model',
+    'Running RTL simulation',
+    'Generating recording and timeline',
+    'Recording Complete',
   ];
-  const STAGES = ['准备', '编译', '仿真', '生成录像'];
+  const STAGES = ['Prepare', 'Compile', 'Simulate', 'Generate Recording'];
   const TAB_HINTS = {
-    overview: '点击里程碑或画面条目可立即定位到对应 cycle',
-    events: '事件按 cycle 排序；整行可点击，定位到事件发生的精确时刻',
-    uart: '终端只显示当前回放时刻之前收到的字符；点击右侧行记录可跳转',
-    log: 'scripts/sim_tb_verilator.sh 的完整输出（已保存的 sim.log）',
+    overview: 'Click a milestone or frame entry to jump immediately to the corresponding cycle',
+    events: 'Events are sorted by cycle; click any row to jump to the exact cycle where the event occurred',
+    uart: 'The terminal shows only characters received before the current playback time; click a line record on the right to jump',
+    log: 'Full output of scripts/sim_tb_verilator.sh (saved sim.log)',
   };
   const FIELD_LABELS = {
     pc: 'PC',
-    mode: '运行模式',
+    mode: 'Run Mode',
     cr0: 'CR0',
     eflags: 'EFLAGS',
-    checkpoint: 'POST 检查点',
-    post_stage: 'POST 阶段',
-    uart_chars: 'UART 字节数',
-    vga_frames: '已完成 VGA 帧',
-    vga_saved_frames: '已保存唯一画面',
-    scene: '场景',
-    phase: '换色相位',
-    vga_mode: 'VGA 模式',
-    vga_timing: 'VGA 时序',
-    frame_cycles: '帧周期',
-    vram_checksum: '显存校验和',
-    pixel_clock: '像素时钟',
+    checkpoint: 'POST Checkpoint',
+    post_stage: 'POST Stage',
+    uart_chars: 'UART Byte Count',
+    vga_frames: 'Completed VGA Frames',
+    vga_saved_frames: 'Saved Unique Screens',
+    scene: 'Scene',
+    phase: 'Color Phase',
+    vga_mode: 'VGA Mode',
+    vga_timing: 'VGA Timing',
+    frame_cycles: 'Frame Period',
+    vram_checksum: 'VRAM Checksum',
+    pixel_clock: 'Pixel Clock',
   };
   const REASON_LABELS = {
-    reset: '复位后的初始快照',
-    periodic: '周期采样快照',
-    checkpoint: '检查点触发快照',
-    frame: '帧完成触发快照',
-    final: '仿真结束快照',
+    reset: 'Initial snapshot after reset',
+    periodic: 'Periodic sampling snapshot',
+    checkpoint: 'Checkpoint-triggered snapshot',
+    frame: 'Frame-completion-triggered snapshot',
+    final: 'End-of-simulation snapshot',
   };
   const KIND_LABELS = {
     checkpoint: 'CHECKPOINT',
@@ -234,15 +234,15 @@
   function updateToolchainFooter() {
     if (!els.footerToolchain) return;
     const toolchain = state.toolchain || {};
-    const verilator = toolchain.verilator || (toolchain.error ? 'Verilator 未就绪' : 'Verilator');
-    const mode = toolchain.mode === 'wsl' ? 'WSL' : '本机';
-    els.footerToolchain.textContent = `${verilator} · ${mode}${toolchain.ok ? '' : ' · 不可用'}`;
+    const verilator = toolchain.verilator || (toolchain.error ? 'Verilator not ready' : 'Verilator');
+    const mode = toolchain.mode === 'wsl' ? 'WSL' : 'Local';
+    els.footerToolchain.textContent = `${verilator} - ${mode}${toolchain.ok ? '' : ' - unavailable'}`;
   }
 
   function populateRecordingSelect() {
     if (!els.recordingSelect) return;
     if (!state.recordings.length) {
-      els.recordingSelect.innerHTML = '<option value="">暂无录像</option>';
+      els.recordingSelect.innerHTML = '<option value="">No recordings available</option>';
       return;
     }
     els.recordingSelect.innerHTML = state.recordings.map((rec) => {
@@ -267,9 +267,9 @@
     els.loadingScreen.innerHTML = `
       <div class="loading-card">
         <div class="vga-blank-icon" style="margin-bottom:8px">CONNECTION ERROR</div>
-        <div class="loading-title">无法连接 Emulator 后端</div>
+        <div class="loading-title">Cannot connect to the Emulator backend</div>
         <div class="loading-sub" style="max-width:520px; white-space:pre-wrap">${esc(error && error.message ? error.message : String(error))}</div>
-        <div style="margin-top:14px"><button class="btn btn-primary" type="button" onclick="location.reload()">重新加载</button></div>
+        <div style="margin-top:14px"><button class="btn btn-primary" type="button" onclick="location.reload()">Reload</button></div>
       </div>`;
   }
 
@@ -279,11 +279,11 @@
     els.loadingScreen.innerHTML = `
       <div class="loading-card empty-card">
         <div class="eyebrow">NO RECORDINGS YET</div>
-        <div class="loading-title" style="margin-top:8px; font-size:18px">还没有仿真录像</div>
+        <div class="loading-title" style="margin-top:8px; font-size:18px">No simulation recordings yet</div>
         <div class="loading-sub" style="max-width:460px; margin:8px auto 16px; line-height:1.7">
-          选择内置测试台（SeaBIOS POST 或 VGA 动态测试卡），或输入任意已接入 emu_trace_pkg / emu_vga_recorder 的 testbench 路径，运行后会自动生成 VGA 录像与秒级时间轴。
+          Select a built-in testbench preset (SeaBIOS POST or VGA Dynamic Test Card), or enter the path of any testbench wired to emu_trace_pkg / emu_vga_recorder; running it automatically generates a VGA recording and a second-resolution timeline.
         </div>
-        <button id="btnEmptyRun" class="btn btn-primary btn-wide" type="button">运行第一个 Testbench</button>
+        <button id="btnEmptyRun" class="btn btn-primary btn-wide" type="button">Run First Testbench</button>
       </div>`;
     const btn = $('btnEmptyRun');
     if (btn) btn.addEventListener('click', () => openFormModal(true));
@@ -341,7 +341,7 @@
     state.logLoadedFor = null;
     state.bands = [];
     state.activeTab = options.tab || 'overview';
-    els.simLog.textContent = '选择“仿真日志”标签后加载 sim.log ...';
+    els.simLog.textContent = 'Select the Simulation Log tab to load sim.log ...';
 
     renderRecordingMeta();
     buildTimeline();
@@ -419,7 +419,7 @@
     const makeLabel = (second) => {
       const ratio = duration > 0 ? second / duration : 0;
       const cls = ratio <= 0.0001 ? 'edge-left' : (ratio >= 0.93 ? 'edge-right' : '');
-      return `<span class="tl-label ${cls}" data-second="${second}" style="left:${(ratio * 100).toFixed(4)}%" title="第 ${second} 秒 · cycle ${fmt(second * cps)}">${second}s</span>`;
+      return `<span class="tl-label ${cls}" data-second="${second}" style="left:${(ratio * 100).toFixed(4)}%" title="Second ${second} - cycle ${fmt(second * cps)}">${second}s</span>`;
     };
     for (let second = 0; second <= maxSecond; second += step) {
       labeled.add(second);
@@ -446,29 +446,29 @@
     const markers = manifest.events.filter((event) => ['system', 'milestone', 'checkpoint', 'frame', 'vga_frame'].includes(event.kind));
     els.tlMarkers.innerHTML = markers.map((event) => {
       const left = total > 0 ? clamp(event.cycle / total, 0, 1) * 100 : 0;
-      const title = `${event.title} · 第 ${event.second} 秒 · cycle ${fmt(event.cycle)}`;
+      const title = `${event.title} - Second ${event.second} - cycle ${fmt(event.cycle)}`;
       return `<button type="button" class="tl-marker" data-kind="${esc(event.kind)}" data-index="${event.index}" data-cycle="${event.cycle}" style="left:${left.toFixed(4)}%" title="${esc(title)}" aria-label="${esc(title)}"></button>`;
     }).join('');
 
-    els.tlCaption.textContent = `整秒刻度 0..${maxSecond}；第 N 秒对应 cycle = N × ${fmt(cps)}。拖动或点击时吸附最近的整秒，点击标记可定位到精确 cycle。`;
+    els.tlCaption.textContent = `Whole-second ticks 0..${maxSecond}; second N corresponds to cycle = N x ${fmt(cps)}. Dragging or clicking snaps to the nearest whole second; click a marker to jump to the exact cycle.`;
   }
 
   function buildFilmstrip() {
     const manifest = state.manifest;
     const tb = manifest.timebase;
     const changed = manifest.frames.filter((frame) => frame.changed);
-    els.filmstripInfo.textContent = `${changed.length} 个唯一画面 · 共 ${manifest.frames.length} 帧完成 · 点击缩略图定位`;
+    els.filmstripInfo.textContent = `${changed.length} unique screens - total ${manifest.frames.length} frames completed - click a thumbnail to jump`;
     if (!changed.length) {
-      els.filmstrip.innerHTML = '<div class="filmstrip-empty">本次仿真没有捕获到 VGA 画面。</div>';
+      els.filmstrip.innerHTML = '<div class="filmstrip-empty">No VGA frames were captured in this simulation.</div>';
       return;
     }
     els.filmstrip.innerHTML = changed.map((frame) => {
       const seconds = frame.start_cycle / tb.cycles_per_second;
       const sec = Math.min(tb.max_second, Math.max(0, Math.floor(seconds + 1e-9)));
-      const title = `帧 ${frame.no} · 画面自 cycle ${fmt(frame.start_cycle)} 起生效（完成于 cycle ${fmt(frame.cycle)}）`;
+      const title = `Frame ${frame.no} - Screen effective from cycle ${fmt(frame.start_cycle)} (completed at cycle ${fmt(frame.cycle)})`;
       return `<button type="button" class="thumb" data-image="${esc(frame.image)}" data-cycle="${frame.start_cycle}" title="${esc(title)}">
-        <img src="${recordingUrl(frame.image)}" alt="VGA 帧 ${frame.no}" loading="lazy">
-        <div class="thumb-meta"><span class="thumb-sec">第 ${sec} 秒</span><span class="thumb-no">T+${seconds.toFixed(2)}s</span></div>
+        <img src="${recordingUrl(frame.image)}" alt="VGA frame ${frame.no}" loading="lazy">
+        <div class="thumb-meta"><span class="thumb-sec">Second ${sec}</span><span class="thumb-no">T+${seconds.toFixed(2)}s</span></div>
         <div class="thumb-cyc">cycle ${fmt(frame.start_cycle)}</div>
       </button>`;
     }).join('');
@@ -482,21 +482,21 @@
     const stats = manifest.stats;
     const warnings = manifest.warnings || [];
     const warnHtml = warnings.length
-      ? `<div class="warn-inline"><span>!</span><div><b>仿真/时序告警</b><br>${warnings.map((warning) => esc(warning)).join('<br>')}</div></div>`
+      ? `<div class="warn-inline"><span>!</span><div><b>Simulation / Timing Warnings</b><br>${warnings.map((warning) => esc(warning)).join('<br>')}</div></div>`
       : '';
     const simTime = run.sim_wall_seconds !== null && run.sim_wall_seconds !== undefined
       ? `${fmtNumber(run.sim_wall_seconds, 2)} s${run.sim_speed_ms_per_s ? ` · ${fmtNumber(run.sim_speed_ms_per_s, 2)} ms/s` : ''}`
       : '—';
     const summaryRows = [
-      ['判定结果', `<span class="pill ${run.verdict === 'PASS' ? 'pill-pass' : 'pill-fail'}">${esc(run.verdict || 'UNKNOWN')}</span>`],
-      ['PASS 行', `<span class="mono">${esc(run.pass_line || '—')}</span>`],
+      ['Verdict', `<span class="pill ${run.verdict === 'PASS' ? 'pill-pass' : 'pill-fail'}">${esc(run.verdict || 'UNKNOWN')}</span>`],
+      ['PASS Line', `<span class="mono">${esc(run.pass_line || '-')}</span>`],
       ['Testbench', `<span class="mono">${esc(manifest.testbench.tb || '—')}</span>`],
       ['Top Module', `<span class="mono">${esc(manifest.testbench.top || '—')}</span>`],
-      ['仿真总周期', `<span class="mono">${fmt(tb.total_cycles)}</span>`],
-      ['仿真耗时', `<span class="mono">${esc(simTime)}</span>`],
-      ['时间基准', `<span class="mono">1 s = ${fmt(tb.cycles_per_second)} cycles</span>`],
-      ['VGA 捕获', `${stats.frames_completed} 帧完成 / ${stats.frames_changed} 个唯一画面`],
-      ['录制生成时间', `<span class="mono">${esc(formatDateTime(manifest.created_at))}</span>`],
+      ['Total Simulation Cycles', `<span class="mono">${fmt(tb.total_cycles)}</span>`],
+      ['Simulation Time', `<span class="mono">${esc(simTime)}</span>`],
+      ['Timebase', `<span class="mono">1 s = ${fmt(tb.cycles_per_second)} cycles</span>`],
+      ['VGA Capture', `${stats.frames_completed} frames completed / ${stats.frames_changed} unique screens`],
+      ['Recording Generated At', `<span class="mono">${esc(formatDateTime(manifest.created_at))}</span>`],
     ];
     const summaryHtml = summaryRows.map(([key, value]) => `<dt>${esc(key)}</dt><dd>${value}</dd>`).join('');
 
@@ -509,41 +509,41 @@
           <li class="milestone-item" data-cycle="${event.cycle}" data-index="${event.index}" title="${esc(event.detail || event.title)}">
             <span class="ms-dot"></span>
             <span class="ms-title">${esc(event.title)}<small>${esc(event.detail || '')}</small></span>
-            <span class="ms-when">第 ${event.second} 秒<b>${fmt(event.cycle)}</b></span>
+            <span class="ms-when">Second ${event.second}<b>${fmt(event.cycle)}</b></span>
           </li>`).join('')}</ol>`
-      : '<div class="state-empty">本次 trace 没有里程碑事件。</div>';
+      : '<div class="state-empty">This trace has no milestone events.</div>';
 
     const frameRows = manifest.frames.map((frame) => {
       const startSec = Math.min(tb.max_second, Math.max(0, Math.floor(frame.start_cycle / tb.cycles_per_second + 1e-9)));
-      return `<tr data-cycle="${frame.start_cycle}" title="点击定位到该画面开始生效的 cycle">
+      return `<tr data-cycle="${frame.start_cycle}" title="Click to jump to the cycle where this screen becomes active">
         <td class="mono">#${String(frame.no).padStart(2, '0')}</td>
         <td class="mono">${fmt(frame.start_cycle)}</td>
         <td class="mono">${fmt(frame.cycle)}</td>
-        <td>第 ${startSec} 秒</td>
-        <td><span class="status-chip ${frame.changed ? 'changed' : 'same'}">${frame.changed ? '新画面' : '沿用'}</span></td>
+        <td>Second ${startSec}</td>
+        <td><span class="status-chip ${frame.changed ? 'changed' : 'same'}">${frame.changed ? 'new screen' : 'reused'}</span></td>
         <td class="mono">${frame.hsync_falls} / ${frame.vsync_falls}</td>
         <td class="mono">${esc(frame.image.split('/').pop())}</td>
       </tr>`;
     }).join('');
     const tableHtml = manifest.frames.length
       ? `<div class="ov-table-wrap"><table class="ov-table">
-          <thead><tr><th>帧</th><th>生效 cycle</th><th>完成 cycle</th><th>所在整秒</th><th>画面</th><th>HSYNC / VSYNC</th><th>图像</th></tr></thead>
+          <thead><tr><th>Frame</th><th>Active Cycle</th><th>Completion Cycle</th><th>Whole Second</th><th>Screen</th><th>HSYNC / VSYNC</th><th>Image</th></tr></thead>
           <tbody>${frameRows}</tbody>
         </table></div>`
-      : '<div class="state-empty">没有 VGA 帧。</div>';
+      : '<div class="state-empty">No VGA frames.</div>';
 
     els.tab_overview.innerHTML = `
       ${warnHtml}
       <div class="ov-card">
-        <div class="ov-title"><span>执行摘要</span><small>EXECUTION</small></div>
+        <div class="ov-title"><span>Execution Summary</span><small>EXECUTION</small></div>
         <dl class="kv-grid">${summaryHtml}</dl>
       </div>
       <div class="ov-card">
-        <div class="ov-title"><span>关键里程碑</span><small>${milestones.length} EVENTS · 点击定位</small></div>
+        <div class="ov-title"><span>Key Milestones</span><small>${milestones.length} EVENTS - click to jump</small></div>
         ${milestoneHtml}
       </div>
       <div class="ov-card wide">
-        <div class="ov-title"><span>VGA 帧列表</span><small>${manifest.frames.length} FRAMES · 点击行定位</small></div>
+        <div class="ov-title"><span>VGA Frame List</span><small>${manifest.frames.length} FRAMES - click a row to jump</small></div>
         ${tableHtml}
       </div>`;
   }
@@ -554,14 +554,14 @@
     els.eventsCount.textContent = String(events.length);
     els.uartCount.textContent = String(manifest.uart.total_chars);
     if (!events.length) {
-      els.eventsList.innerHTML = '<div class="state-empty">本次 trace 没有事件。</div>';
+      els.eventsList.innerHTML = '<div class="state-empty">This trace has no events.</div>';
       return;
     }
     els.eventsList.innerHTML = events.map((event) => {
       const badgeClass = KIND_CLASSES[event.kind] || 'eb-note';
       const badgeLabel = KIND_LABELS[event.kind] || String(event.kind || 'note').toUpperCase();
       return `<button type="button" class="event-row" data-index="${event.index}" data-cycle="${event.cycle}" data-second="${event.second}">
-        <span class="event-when"><span class="event-sec">第 ${event.second} 秒</span><span class="event-cyc">cycle ${fmt(event.cycle)}</span></span>
+        <span class="event-when"><span class="event-sec">Second ${event.second}</span><span class="event-cyc">cycle ${fmt(event.cycle)}</span></span>
         <span class="event-badge ${badgeClass}">${esc(badgeLabel)}</span>
         <span class="event-main"><span class="event-title">${esc(event.title)}</span><span class="event-detail">${esc(event.detail || '')}</span></span>
         <span class="event-arrow">›</span>
@@ -606,17 +606,17 @@
     setDownloadLink(els.dlPoster, recId, outputs.poster || posterRel, `${recId}_poster.png`);
     setDownloadLink(els.dlLog, recId, outputs.sim_log, `${recId}_sim.log`);
 
-    const videoInfo = outputs.mp4 ? `${manifest.playback.video_fps} fps · MP4V` : '未生成';
+    const videoInfo = outputs.mp4 ? `${manifest.playback.video_fps} fps - MP4V` : 'not generated';
     const specRows = [
-      ['录制时长', `${fmtNumber(tb.duration_seconds, 3)} s <span class="mono">(整秒 0..${tb.max_second})</span>`],
-      ['时间基准', `<span class="mono">1 s = ${fmt(tb.cycles_per_second)} cycles</span>`],
-      ['仿真周期', `<span class="mono">${fmt(tb.total_cycles)}</span>`],
-      ['CPU 时钟', `<span class="mono">${esc(formatHz(hw.clock_hz))}</span>`],
-      ['VGA 帧周期', `<span class="mono">${fmt(hw.frame_period_cycles)} cycles</span>`],
-      ['仿真帧率', `<span class="mono">${fmtNumber(hw.frame_rate_hz, 2)} fps</span>`],
-      ['VGA 捕获', `${stats.frames_completed} 帧 / ${stats.frames_changed} 唯一画面`],
-      ['MP4 录像', `<span class="mono">${esc(videoInfo)}</span>`],
-      ['录像体积', `<span class="mono">${esc(formatBytes(stats.recorded_bytes))}</span>`],
+      ['Recording Duration', `${fmtNumber(tb.duration_seconds, 3)} s <span class="mono">(whole seconds 0..${tb.max_second})</span>`],
+      ['Timebase', `<span class="mono">1 s = ${fmt(tb.cycles_per_second)} cycles</span>`],
+      ['Simulation Cycles', `<span class="mono">${fmt(tb.total_cycles)}</span>`],
+      ['CPU Clock', `<span class="mono">${esc(formatHz(hw.clock_hz))}</span>`],
+      ['VGA Frame Period', `<span class="mono">${fmt(hw.frame_period_cycles)} cycles</span>`],
+      ['Simulation Frame Rate', `<span class="mono">${fmtNumber(hw.frame_rate_hz, 2)} fps</span>`],
+      ['VGA Capture', `${stats.frames_completed} frames / ${stats.frames_changed} unique screens`],
+      ['MP4 Video', `<span class="mono">${esc(videoInfo)}</span>`],
+      ['Recording Size', `<span class="mono">${esc(formatBytes(stats.recorded_bytes))}</span>`],
     ];
     els.specList.innerHTML = specRows.map(([label, value]) => specRow(label, value)).join('');
 
@@ -628,11 +628,11 @@
     const infoRows = [
       ['Testbench', `<span class="mono">${esc(manifest.testbench.tb || '—')}</span>`],
       ['Top Module', `<span class="mono">${esc(manifest.testbench.top || '—')}</span>`],
-      ['判定', `<span class="pill ${run.verdict === 'PASS' ? 'pill-pass' : 'pill-fail'}" style="height:20px">${esc(run.verdict || 'UNKNOWN')}</span>`],
-      ['仿真耗时', `<span class="mono">${esc(simTime)}</span>`],
-      ['录像生成', `<span class="mono">${esc(formatDateTime(manifest.created_at))}</span>`],
-      ['测试台预设', `<span class="mono">${esc(manifest.testbench.preset_id || '自定义')}</span>`],
-      ['录像帧率', `<span class="mono">${manifest.playback.video_fps} fps</span>`],
+      ['Verdict', `<span class="pill ${run.verdict === 'PASS' ? 'pill-pass' : 'pill-fail'}" style="height:20px">${esc(run.verdict || 'UNKNOWN')}</span>`],
+      ['Simulation Time', `<span class="mono">${esc(simTime)}</span>`],
+      ['Recording Generated', `<span class="mono">${esc(formatDateTime(manifest.created_at))}</span>`],
+      ['Testbench Preset', `<span class="mono">${esc(manifest.testbench.preset_id || 'Custom')}</span>`],
+      ['Recording Frame Rate', `<span class="mono">${manifest.playback.video_fps} fps</span>`],
     ];
     els.runInfoList.innerHTML = infoRows.map(([label, value]) => specRow(label, value)).join('');
 
@@ -640,16 +640,16 @@
     const plusKeys = Object.keys(plusargs);
     els.plusargsWrap.innerHTML = plusKeys.length
       ? plusKeys.map((key) => `<span class="plusarg-chip">+${esc(key)}=${esc(plusargs[key])}</span>`).join('')
-      : '<span class="plusarg-chip">无额外 plusargs</span>';
+      : '<span class="plusarg-chip">No extra plusargs</span>';
 
     const warnings = manifest.warnings || [];
     if (warnings.length) {
-      els.warningBox.innerHTML = `<b>注意 · ${warnings.length} 条告警</b>${warnings.map((warning) => `<div>· ${esc(warning)}</div>`).join('')}`;
+      els.warningBox.innerHTML = `<b>Note - ${warnings.length} warnings</b>${warnings.map((warning) => `<div> - ${esc(warning)}</div>`).join('')}`;
       els.warningBox.classList.remove('hidden');
     } else {
       els.warningBox.classList.add('hidden');
     }
-    els.runDescription.textContent = manifest.description || `由 ${manifest.testbench.tb || 'testbench'} 生成的仿真录像。`;
+    els.runDescription.textContent = manifest.description || `Simulation recording generated by ${manifest.testbench.tb || 'testbench'}.`;
   }
 
   // ------------------------------------------------------------------ frame rendering
@@ -667,7 +667,7 @@
       image.onload = () => { if (state.activeFrameSrc === src) drawFrame(); };
       image.onerror = () => {
         if (state.activeFrameSrc === src) {
-          els.vgaBlankText.textContent = 'VGA 帧图像加载失败';
+          els.vgaBlankText.textContent = 'Failed to load VGA frame image';
           els.vgaBlank.classList.remove('hidden');
         }
       };
@@ -685,7 +685,7 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const frame = state.activeFrame;
     if (!frame) {
-      els.vgaBlankText.textContent = '当前时刻尚无完整 VGA 帧';
+      els.vgaBlankText.textContent = 'No complete VGA frame at this time';
       els.vgaBlank.classList.remove('hidden');
       return;
     }
@@ -694,10 +694,10 @@
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       els.vgaBlank.classList.add('hidden');
     } else if (image.complete && image.naturalWidth === 0) {
-      els.vgaBlankText.textContent = 'VGA 帧图像加载失败';
+      els.vgaBlankText.textContent = 'Failed to load VGA frame image';
       els.vgaBlank.classList.remove('hidden');
     } else {
-      els.vgaBlankText.textContent = '正在加载 VGA 帧 ...';
+      els.vgaBlankText.textContent = 'Loading VGA frame ...';
       els.vgaBlank.classList.remove('hidden');
     }
   }
@@ -709,13 +709,13 @@
     });
     if (!frame) {
       els.hudFrame.textContent = 'FRAME —';
-      els.nowFrame.textContent = '当前画面：尚无完整帧';
+      els.nowFrame.textContent = 'Current Screen: no complete frame yet';
       state.activeFrameSrc = '';
       drawFrame();
       return;
     }
-    els.hudFrame.textContent = `FRAME ${String(frame.no).padStart(2, '0')} · ${frame.changed ? '新画面' : '沿用画面'}`;
-    els.nowFrame.textContent = `当前画面：帧 ${frame.no} · 完整于 cycle ${fmt(frame.cycle)}（${frame.changed ? '新画面' : '沿用上一画面'}）`;
+    els.hudFrame.textContent = `FRAME ${String(frame.no).padStart(2, '0')} - ${frame.changed ? 'new screen' : 'carrying screen'}`;
+    els.nowFrame.textContent = `Current Screen: Frame ${frame.no} - completed at cycle ${fmt(frame.cycle)} (${frame.changed ? 'new screen' : 'carrying previous screen'})`;
     const src = recordingUrl(frame.image);
     if (state.activeFrameSrc !== src) {
       state.activeFrameSrc = src;
@@ -737,14 +737,14 @@
   }
 
   function reasonText(reason) {
-    return REASON_LABELS[reason] || (reason ? `采样：${reason}` : '');
+    return REASON_LABELS[reason] || (reason ? `Sampled: ${reason}` : '');
   }
 
   function renderState() {
     const st = state.activeState;
     if (!st) {
       els.stateCycleTag.textContent = '@ —';
-      els.stateBody.innerHTML = '<div class="state-empty">当前时刻尚无状态快照。</div>';
+      els.stateBody.innerHTML = '<div class="state-empty">No state snapshot at this time.</div>';
       return;
     }
     const fields = st.fields;
@@ -763,17 +763,17 @@
           <span class="cp-chip">${esc(txt(fields.checkpoint))}</span>
         </div>
         <div class="pc-line"><span class="pc-label">CS:EIP</span><span class="pc-value">${esc(txt(fields.pc))}</span></div>
-        <div class="cp-track" title="POST 检查点进度">${steps}</div>
+        <div class="cp-track" title="POST Checkpoint Progress">${steps}</div>
         <div class="reg-grid">
           ${registers.map(([label, key]) => `<div class="reg-cell"><div class="reg-name">${label}</div><div class="reg-val">${esc(txt(fields[key]))}</div></div>`).join('')}
         </div>
         <div class="mini-kv">
           <div><span class="k">EFLAGS</span><span class="v">${esc(txt(fields.eflags))}</span></div>
           <div><span class="k">CR0</span><span class="v">${esc(txt(fields.cr0))}</span></div>
-          <div><span class="k">POST 阶段</span><span class="v">${esc(txt(fields.post_stage))}</span></div>
-          <div><span class="k">UART 字节</span><span class="v">${esc(txt(fields.uart_chars))}</span></div>
-          <div><span class="k">完整帧</span><span class="v">${esc(txt(fields.vga_frames))}</span></div>
-          <div><span class="k">已存画面</span><span class="v">${esc(txt(fields.vga_saved_frames))}</span></div>
+          <div><span class="k">POST Stage</span><span class="v">${esc(txt(fields.post_stage))}</span></div>
+          <div><span class="k">UART Bytes</span><span class="v">${esc(txt(fields.uart_chars))}</span></div>
+          <div><span class="k">Complete Frames</span><span class="v">${esc(txt(fields.vga_frames))}</span></div>
+          <div><span class="k">Saved Screens</span><span class="v">${esc(txt(fields.vga_saved_frames))}</span></div>
         </div>
         <div class="state-foot"><span>${esc(reason)}</span><span id="stateDelta"></span></div>`;
     } else {
@@ -783,7 +783,7 @@
         .map(([key, value]) => `<div><span class="k">${esc(FIELD_LABELS[key] || key)}</span><span class="v">${esc(txt(value))}</span></div>`)
         .join('');
       els.stateBody.innerHTML = `
-        <div class="generic-kv">${rows || '<div class="state-empty">快照为空</div>'}</div>
+        <div class="generic-kv">${rows || '<div class="state-empty">Snapshot is empty</div>'}</div>
         <div class="state-foot"><span>${esc(reason)}</span><span id="stateDelta"></span></div>`;
     }
   }
@@ -793,7 +793,7 @@
     const deltaEl = $('stateDelta');
     if (!st || !deltaEl) return;
     const delta = Math.max(0, Math.round(state.currentCycle) - st.cycle);
-    deltaEl.textContent = delta > 0 ? `晚于快照 ${fmt(delta)} cycles` : '快照即当前周期';
+    deltaEl.textContent = delta > 0 ? `later than snapshot by ${fmt(delta)} cycles` : 'Snapshot is at the current cycle';
   }
 
   function updateUart(cycle) {
@@ -802,13 +802,13 @@
     const inputEvents = (manifest.io_events || []).filter((event) => event.kind === 'uart_rx' && event.cycle <= cycle);
     const inputStatus = document.getElementById('uartInputStatus');
     if (inputStatus) inputStatus.textContent = inputEvents.length
-      ? `UART 输入：${inputEvents.map((event) => `0x${event.byte.toString(16).padStart(2, '0')}`).join(' ')}`
-      : 'UART 输入：无';
+      ? `UART Input: ${inputEvents.map((event) => `0x${event.byte.toString(16).padStart(2, '0')}`).join(' ')}`
+      : 'UART Input: None';
     if (!uart.total_chars) {
       if (state.lastUartKey !== `${state.recId}|empty`) {
         state.lastUartKey = `${state.recId}|empty`;
-        els.uartText.innerHTML = '<span class="uart-empty">该 testbench 没有输出 UART 数据。可查看“概览”和“事件时间线”中的寄存器与 VGA 信息。</span>';
-        els.uartLines.innerHTML = '<div class="uart-lines-empty">没有 UART 行记录</div>';
+        els.uartText.innerHTML = '<span class="uart-empty">This testbench produced no UART data. See the Overview and Event Timeline tabs for register and VGA information.</span>';
+        els.uartLines.innerHTML = '<div class="uart-lines-empty">No UART line records</div>';
         els.uartCursorInfo.textContent = '0 / 0 chars';
       }
       return;
@@ -827,14 +827,14 @@
     if (text) {
       els.uartText.innerHTML = `${esc(text)}<span class="uart-cursor"></span>`;
     } else {
-      els.uartText.innerHTML = '<span class="uart-empty">当前回放时刻尚未收到 UART 字节 ...</span><span class="uart-cursor"></span>';
+      els.uartText.innerHTML = '<span class="uart-empty">No UART bytes received yet at the current playback time ...</span><span class="uart-cursor"></span>';
     }
     els.uartText.scrollTop = els.uartText.scrollHeight;
-    els.uartCursorInfo.textContent = `${text.length} / ${uart.total_chars} chars · 行 ${visibleLines}/${uart.lines.length}`;
+    els.uartCursorInfo.textContent = `${text.length} / ${uart.total_chars} chars - Line ${visibleLines}/${uart.lines.length}`;
     els.uartLines.innerHTML = uart.lines.map((line, index) => {
       const visible = line.cycle <= cycle;
       const latest = visible && index === visibleLines - 1;
-      return `<div class="uart-line ${visible ? '' : 'future'} ${latest ? 'latest' : ''}" data-cycle="${line.cycle}" title="点击定位 · 行在 cycle ${fmt(line.cycle)} 完成">
+      return `<div class="uart-line ${visible ? '' : 'future'} ${latest ? 'latest' : ''}" data-cycle="${line.cycle}" title="Click to jump - line completed at cycle ${fmt(line.cycle)}">
         <div><span class="ln">L${String(index + 1).padStart(2, '0')}</span><span class="lc">${fmt(line.cycle)} cyc</span></div>
         <div class="lt">${esc(line.text || ' ')}</div>
       </div>`;
@@ -873,18 +873,18 @@
     const info = secondDisplayInfo(cycle);
 
     els.nowSecond.textContent = String(info.sec);
-    els.nowSecondLabel.textContent = `第 ${info.sec} 秒`;
+    els.nowSecondLabel.textContent = `Second ${info.sec}`;
     els.nowCycle.textContent = fmt(rounded);
     if (info.boundary) {
-      els.nowRange.textContent = `结束边界 · cycle ${fmt(total)}（时间轴末端）`;
+      els.nowRange.textContent = `End boundary - cycle ${fmt(total)} (end of timeline)`;
     } else if (info.start === info.end) {
-      els.nowRange.textContent = `本秒范围 cycle ${fmt(info.start)}`;
+      els.nowRange.textContent = `Range for this second: cycle ${fmt(info.start)}`;
     } else {
-      els.nowRange.textContent = `本秒范围 ${fmt(info.start)} – ${fmt(info.end)} cycle`;
+      els.nowRange.textContent = `Range for this second: cycles ${fmt(info.start)} - ${fmt(info.end)}`;
     }
     els.totalDuration.textContent = `${fmtNumber(tb.duration_seconds, 3)} s`;
     els.totalCycles.textContent = fmt(total);
-    els.transportInfo.textContent = `第 ${info.sec} 秒 / 整秒 0..${tb.max_second} · ${fmtNumber(tb.duration_seconds, 2)} s`;
+    els.transportInfo.textContent = `Second ${info.sec} / whole seconds 0..${tb.max_second} - ${fmtNumber(tb.duration_seconds, 2)} s`;
     els.hudTime.textContent = `T+ ${(cycle / cps).toFixed(3)} s`;
     els.hudCycle.textContent = `cycle ${fmt(rounded)}`;
 
@@ -927,9 +927,9 @@
     els.tlPlayhead.classList.toggle('edge-right', ratio > 0.915);
     const sec = Math.min(tb.max_second, Math.floor(cycle / cps));
     const rounded = Math.round(cycle);
-    els.tlBubble.textContent = `第 ${sec} 秒 · cycle ${fmt(rounded)}`;
+    els.tlBubble.textContent = `Second ${sec} - cycle ${fmt(rounded)}`;
     els.tlTrack.setAttribute('aria-valuenow', String(sec));
-    els.tlTrack.setAttribute('aria-valuetext', `第 ${sec} 秒，cycle ${rounded}`);
+    els.tlTrack.setAttribute('aria-valuetext', `Second ${sec}, cycle ${rounded}`);
   }
 
   function renderMoment(force = false) {
@@ -952,8 +952,8 @@
 
   function updatePlayUi() {
     document.body.classList.toggle('playing', state.playing);
-    els.btnPlay.setAttribute('aria-label', state.playing ? '暂停' : '播放');
-    els.btnPlay.title = state.playing ? '暂停 (Space)' : '播放 (Space)';
+    els.btnPlay.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
+    els.btnPlay.title = state.playing ? 'Pause (Space)' : 'Play (Space)';
   }
 
   function pausePlayback() {
@@ -1093,7 +1093,7 @@
       else if (/^(g\+\+|make|echo|rm |Verilator|-)|\/usr\/share\/verilator/.test(line)) cls = 'lg-dim';
       return `<span class="log-line ${cls}">${esc(line)}</span>`;
     }).join('\n');
-    els.simLog.innerHTML = (start > 0 ? `<span class="log-line lg-warn">... 省略前面 ${start} 行，仅显示最后 4000 行 ...</span>\n` : '') + html;
+    els.simLog.innerHTML = (start > 0 ? `<span class="log-line lg-warn">... omitting the first ${start} lines; showing only the last 4000 lines ...</span>\n` : '') + html;
   }
 
   async function loadSimLog() {
@@ -1103,7 +1103,7 @@
     if (state.logLoadedFor === recId) return;
     const logRel = manifest.outputs && manifest.outputs.sim_log;
     if (!logRel) {
-      els.simLog.textContent = '该录像没有保存仿真日志（例如通过 rebuild 从旧 run 目录生成）。运行新仿真时会自动保存 sim.log。';
+      els.simLog.textContent = 'This recording has no saved simulation log (for example, when rebuilt from an old run directory). New simulation runs automatically save sim.log.';
       state.logLoadedFor = recId;
       return;
     }
@@ -1112,7 +1112,7 @@
       state.logLoadedFor = recId;
       return;
     }
-    els.simLog.textContent = '正在加载 sim.log ...';
+    els.simLog.textContent = 'Loading sim.log ...';
     try {
       const response = await fetch(recordingUrlFor(recId, logRel));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1124,7 +1124,7 @@
       }
     } catch (error) {
       if (state.manifest && state.manifest.id === recId) {
-        els.simLog.textContent = `无法加载仿真日志：${error.message}`;
+        els.simLog.textContent = `Failed to load simulation log: ${error.message}`;
         state.logLoadedFor = recId;
       }
     }
@@ -1134,7 +1134,7 @@
   function populatePresets() {
     if (!els.presetSelect) return;
     const options = state.testbenches.map((entry) => `<option value="${esc(entry.id)}">${esc(entry.name)}</option>`);
-    options.push('<option value="__custom__">自定义 Testbench 路径…</option>');
+    options.push('<option value="__custom__">Custom Testbench Path...</option>');
     els.presetSelect.innerHTML = options.join('');
     if (!state.formInitialized && state.testbenches.length) {
       const preferred = (state.manifest && state.manifest.testbench && state.manifest.testbench.preset_id)
@@ -1157,7 +1157,7 @@
       els.nameInput.value = 'custom_run';
       els.plusargsList.innerHTML = '';
       addPlusargRow('', '', { placeholderKey: 'PARAM_NAME', placeholderValue: 'VALUE' });
-      els.presetInfo.innerHTML = '<b>自定义 Testbench</b> · 在仓库内填写任意 .sv 路径。该 testbench 需要自行 <code>import emu_trace_pkg::*;</code> 并调用 <code>emu_trace_open()</code>，同时实例化 <code>emu_vga_recorder</code> 输出 <code>frames.log</code> 与 <code>frames/*.hex</code>。';
+      els.presetInfo.innerHTML = '<b>Custom Testbench</b> - Enter any .sv path inside the repository. This testbench must itself <code>import emu_trace_pkg::*;</code> and call <code>emu_trace_open()</code>, and instantiate <code>emu_vga_recorder</code> to output <code>frames.log</code> and <code>frames/*.hex</code>.';
       return;
     }
     const entry = state.testbenches.find((item) => item.id === presetId);
@@ -1192,7 +1192,7 @@
     keyInput.placeholder = options.placeholderKey || 'KEY';
     keyInput.value = key;
     keyInput.spellcheck = false;
-    keyInput.setAttribute('aria-label', 'Plusarg 名称');
+    keyInput.setAttribute('aria-label', 'Plusarg Name');
     if (options.readOnlyKey) keyInput.readOnly = true;
     if (options.label) keyInput.title = `${options.label} (${key})`;
     else if (options.hint) keyInput.title = options.hint;
@@ -1202,13 +1202,13 @@
     valueInput.placeholder = options.placeholderValue || 'VALUE';
     valueInput.value = value;
     valueInput.spellcheck = false;
-    valueInput.setAttribute('aria-label', 'Plusarg 值');
+    valueInput.setAttribute('aria-label', 'Plusarg Value');
     if (options.hint) valueInput.title = options.hint;
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'param-remove';
-    remove.title = '移除此参数';
-    remove.setAttribute('aria-label', '移除参数');
+    remove.title = 'Remove this parameter';
+    remove.setAttribute('aria-label', 'Remove Parameter');
     remove.textContent = '×';
     row.append(keyInput, valueInput, remove);
     els.plusargsList.append(row);
@@ -1288,10 +1288,10 @@
       els.formError.textContent = message;
       els.formError.classList.remove('hidden');
     };
-    if (!tb) return fail('请选择测试台预设，或填写仓库内的 testbench 路径（例如 emulator/tbs/vga_testcard_emulator_tb.sv）。');
-    if (!Number.isInteger(cps) || cps < 1) return fail('回放时间基准必须是正整数（cycles / 秒）。');
-    if (!Number.isInteger(fps) || fps < 1 || fps > 60) return fail('录像帧率必须是 1–60 之间的整数。');
-    if (name && !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(name)) return fail('录像名称只能包含字母、数字、下划线、点和短横线，且以字母或数字开头。');
+    if (!tb) return fail('Select a testbench preset or enter a testbench path inside the repository (for example emulator/tbs/vga_testcard_emulator_tb.sv).');
+    if (!Number.isInteger(cps) || cps < 1) return fail('Playback timebase must be a positive integer (cycles / second).');
+    if (!Number.isInteger(fps) || fps < 1 || fps > 60) return fail('Recording frame rate must be an integer between 1 and 60.');
+    if (name && !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(name)) return fail('Recording name may contain only letters, digits, underscores, dots, and hyphens, and must start with a letter or digit.');
     const plusargs = collectPlusargs();
     const payload = {
       tb,
@@ -1310,11 +1310,11 @@
         try {
           const job = await api(`/api/jobs/${encodeURIComponent(error.data.active_job_id)}`);
           startJobTracking(job);
-          showToast('已有仿真在运行，已切换到该任务。', false);
+          showToast('A simulation is already running; switched to that job.', false);
           return;
         } catch (_err) { /* fall through */ }
       }
-      fail(error.message || '启动仿真失败，请检查后端日志。');
+      fail(error.message || 'Failed to start simulation; check the backend log.');
     } finally {
       els.btnSubmitRun.disabled = false;
     }
@@ -1323,7 +1323,7 @@
   // ------------------------------------------------------------------ job tracking
   function stageTitle(job) {
     const index = Number.isInteger(job.stage_index) ? job.stage_index : 0;
-    return STAGE_TITLES[clamp(index, 0, 4)] || '正在运行仿真';
+    return STAGE_TITLES[clamp(index, 0, 4)] || 'Running simulation';
   }
 
   function stopJobTimer() {
@@ -1337,7 +1337,7 @@
     const liveVga = document.getElementById('liveVga');
     if (liveVga) liveVga.removeAttribute('src');
     const liveStatus = document.getElementById('liveVgaStatus');
-    if (liveStatus) liveStatus.textContent = '实时 VGA（等待完整帧）';
+    if (liveStatus) liveStatus.textContent = 'Live VGA (waiting for a complete frame)';
     stopJobTimer();
     state.lastJob = job;
     state.runningJobId = job.job_id;
@@ -1381,8 +1381,8 @@
           ...previous,
           job_id: jobId,
           status: 'failed',
-          stage: '失败',
-          error: error.message || '无法查询任务状态（服务器可能已重启）。',
+          stage: 'Failed',
+          error: error.message || 'Unable to query job status (the server may have restarted).',
           log_tail: previous.log_tail || [],
         };
         state.lastJob = failedJob;
@@ -1401,13 +1401,13 @@
     const running = job.status === 'running' || job.status === 'queued';
     els.jobMini.classList.remove('hidden', 'done', 'fail');
     if (running) {
-      els.jobMiniText.textContent = `仿真中 · ${stageTitle(job).replace('正在', '')} ${Math.floor(job.elapsed_seconds || 0)}s`;
+      els.jobMiniText.textContent = `Simulating - ${stageTitle(job)} ${Math.floor(job.elapsed_seconds || 0)}s`;
     } else if (job.status === 'success') {
       const duration = job.recording ? `${fmtNumber(job.recording.duration_seconds, 1)} s` : '';
-      els.jobMiniText.textContent = `录制完成${duration ? ` · ${duration}` : ''}`;
+      els.jobMiniText.textContent = `Recording Complete${duration ? ` - ${duration}` : ''}`;
       els.jobMini.classList.add('done');
     } else {
-      els.jobMiniText.textContent = '上次仿真失败';
+      els.jobMiniText.textContent = 'Last simulation failed';
       els.jobMini.classList.add('fail');
     }
   }
@@ -1420,13 +1420,13 @@
     const idx = Number.isInteger(job.stage_index) ? clamp(job.stage_index, 0, 4) : 0;
     const request = job.request || {};
 
-    els.progressTitle.textContent = success ? '录制完成，已生成回放录像' : failed ? '仿真任务未能完成' : stageTitle(job);
+    els.progressTitle.textContent = success ? 'Recording complete - playback recording generated' : failed ? 'Simulation job did not complete' : stageTitle(job);
     els.progressSub.textContent = `${request.tb || '—'} · top=${request.top || '—'} · 1 s = ${fmt(request.cycles_per_second || 0)} cycles · ${request.video_fps || '—'} fps`;
     els.progressElapsed.textContent = fmtNumber(job.elapsed_seconds || 0, 1);
     els.progressJobId.textContent = job.job_id || '';
     const liveVga = document.getElementById('liveVga');
     if (liveVga && (running || success) && job.job_id) {
-      liveVga.onload = () => { document.getElementById('liveVgaStatus').textContent = '实时 VGA（最新完整帧）'; };
+      liveVga.onload = () => { document.getElementById('liveVgaStatus').textContent = 'Live VGA (latest complete frame)'; };
       liveVga.src = `/api/jobs/${encodeURIComponent(job.job_id)}/frame?t=${Date.now()}`;
     }
 
@@ -1441,28 +1441,28 @@
     });
 
     if (failed) {
-      els.progressError.textContent = job.error || '仿真失败，未返回具体错误信息。';
+      els.progressError.textContent = job.error || 'Simulation failed without a specific error message.';
       els.progressError.classList.remove('hidden');
     } else {
       els.progressError.classList.add('hidden');
     }
 
     const tail = Array.isArray(job.log_tail) ? job.log_tail : [];
-    els.jobLog.textContent = tail.length ? tail.join('\n') : '等待仿真输出 ...';
+    els.jobLog.textContent = tail.length ? tail.join('\n') : 'Waiting for simulation output ...';
     els.jobLog.scrollTop = els.jobLog.scrollHeight;
 
     if (success) {
       const rec = job.recording || {};
       const warnings = Number(rec.warnings || 0);
       els.progressResult.classList.remove('hidden', 'failed');
-      els.progressResult.innerHTML = `<b>${esc(rec.title || rec.id || job.recording_id || '录像')}</b> 已生成 · 判定 <b>${esc(rec.verdict || 'PASS')}</b><br>
-        时长 <b>${fmtNumber(rec.duration_seconds || 0, 3)} s</b> · 总周期 <b>${fmt(rec.total_cycles || 0)}</b> · 整秒 <b>0..${rec.max_second ?? '—'}</b> ·
-        VGA 帧 <b>${rec.frames ?? '—'}</b>（唯一画面 ${rec.frames_changed ?? '—'}）${warnings ? ` · <span style="color:#ffcf8f">${warnings} 条时序告警</span>` : ''}<br>
-        输出文件：MP4 ${rec.has_mp4 ? '已生成' : '未生成'} · GIF ${rec.has_gif ? '已生成' : '未生成'} · 海报 PNG 已生成`;
+      els.progressResult.innerHTML = `<b>${esc(rec.title || rec.id || job.recording_id || 'recording')}</b> generated - Verdict <b>${esc(rec.verdict || 'PASS')}</b><br>
+        Duration <b>${fmtNumber(rec.duration_seconds || 0, 3)} s</b> - Total Cycles <b>${fmt(rec.total_cycles || 0)}</b> - whole seconds <b>0..${rec.max_second ?? '-'}</b> - 
+        VGA frames <b>${rec.frames ?? '-'}</b> (unique screens ${rec.frames_changed ?? '-'})${warnings ? ` - <span style="color:#ffcf8f">${warnings} timing warnings</span>` : ''}<br>
+        Output files: MP4 ${rec.has_mp4 ? 'generated' : 'not generated'} - GIF ${rec.has_gif ? 'generated' : 'not generated'} - Poster PNG generated`;
     } else if (failed) {
       els.progressResult.classList.remove('hidden');
       els.progressResult.classList.add('failed');
-      els.progressResult.innerHTML = `<b>失败原因：</b>${esc(job.error || '未知错误')}<br>可返回修改参数后重新运行；完整编译日志见上方任务日志。`;
+      els.progressResult.innerHTML = `<b>Failure reason: </b>${esc(job.error || 'unknown error')}<br>You can go back, edit the parameters, and run again; see the job log above for the full compilation log.`;
     } else {
       els.progressResult.classList.add('hidden');
     }
@@ -1484,14 +1484,14 @@
 
     if (job.status === 'success') {
       const rec = job.recording || {};
-      showToast(`录制完成：${rec.title || job.recording_id}（${fmtNumber(rec.duration_seconds || 0, 2)} s，${rec.frames ?? 0} 帧）`);
+      showToast(`Recording complete: ${rec.title || job.recording_id}(${fmtNumber(rec.duration_seconds || 0, 2)} s, ${rec.frames ?? 0} frames)`);
       refreshRecordings({ silent: true }).then(() => {
         if (shouldAutoOpen && state.runningJobId === null) {
-          selectRecording(job.recording_id).catch((error) => showToast(`无法打开新录像：${error.message}`, true));
+          selectRecording(job.recording_id).catch((error) => showToast(`Failed to open the new recording: ${error.message}`, true));
         }
       }).catch(() => { /* keep the completed job visible in the modal */ });
     } else if (wasRunning) {
-      showToast(`仿真失败：${job.error || '未知错误'}`, true);
+      showToast(`Simulation failed: ${job.error || 'unknown error'}`, true);
       refreshRecordings({ silent: true }).catch(() => {});
     }
   }
@@ -1506,14 +1506,14 @@
       await selectRecording(recId, { tab: 'overview' });
       els.jobMini.classList.add('hidden');
     } catch (error) {
-      showToast(`打开录像失败：${error.message}`, true);
+      showToast(`Failed to open recording: ${error.message}`, true);
     }
   }
 
   async function refreshRecordings(options = {}) {
     const data = await api('/api/state');
     applyState(data);
-    if (!options.silent) showToast('录像列表已刷新');
+    if (!options.silent) showToast('Recording list refreshed');
     if (!state.recordings.length && !state.manifest) showEmptyState();
     return data;
   }
@@ -1522,11 +1522,11 @@
   function bindEvents() {
     els.recordingSelect.addEventListener('change', () => {
       if (els.recordingSelect.value && els.recordingSelect.value !== state.recId) {
-        selectRecording(els.recordingSelect.value, { tab: 'overview' }).catch((error) => showToast(`加载录像失败：${error.message}`, true));
+        selectRecording(els.recordingSelect.value, { tab: 'overview' }).catch((error) => showToast(`Failed to load recording: ${error.message}`, true));
       }
     });
     els.btnRefresh.addEventListener('click', () => {
-      refreshRecordings({ silent: false }).catch((error) => showToast(`刷新失败：${error.message}`, true));
+      refreshRecordings({ silent: false }).catch((error) => showToast(`Failed to refresh: ${error.message}`, true));
     });
     els.btnRun.addEventListener('click', () => openFormModal(false));
     els.jobMini.addEventListener('click', () => {

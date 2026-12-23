@@ -34,11 +34,11 @@ class JobStageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             run_dir = Path(directory)
             job = backend.Job("job", run_dir, request)
-            job.set(status="running", stage="编译", stage_index=1)
+            job.set(status="running", stage="Compile", stage_index=1)
             self.assertEqual(job.snapshot()["stage_index"], 1)
             (run_dir / "frames.log").touch()
             self.assertEqual(job.snapshot()["stage_index"], 2)
-            self.assertEqual(job.snapshot()["stage"], "仿真")
+            self.assertEqual(job.snapshot()["stage"], "Simulate")
 
 
 class LiveFrameTest(unittest.TestCase):

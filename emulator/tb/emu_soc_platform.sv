@@ -18,12 +18,16 @@
 //  Description : Shared SoC platform for emulator boot scenarios
 // ============================================================================
 
+`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
+
 module emu_soc_platform #(
-    parameter bit P_USE_SDIO_DISK     = 1'b0,
-    parameter bit P_USE_PS2_PHY       = 1'b1,
-    parameter bit P_BEHAVIORAL_MEM    = 1'b1,
-    parameter int P_DISK_SECTOR_COUNT = 2880,
-    parameter string P_BIOS_INIT_FILE = ""
+    parameter bit P_USE_SDIO_DISK      = 1'b0,
+    parameter bit P_USE_PS2_PHY        = 1'b1,
+    parameter bit P_BEHAVIORAL_MEM     = 1'b1,
+    parameter int P_DISK_SECTOR_COUNT  = 2880,
+    parameter string P_BIOS_INIT_FILE  = "",
+    parameter bit P_ENABLE_FLOPPY      = 1'b0,
+    parameter int P_FLASH_RESET_CYCLES = 8
 ) (
     output logic         o_vga_hsync,
     output logic         o_vga_vsync,
@@ -65,6 +69,16 @@ module emu_soc_platform #(
     logic         capture_enabled;
     logic [31: 0] capture_cycle;
     string        capture_dir;
+    logic [22: 0] phy_flash_addr;
+    logic [ 7: 0] phy_flash_d;
+    logic         phy_flash_d_oe;
+    logic [ 7: 0] phy_flash_q;
+    logic         phy_flash_ready;
+    logic         phy_flash_ce_n;
+    logic         phy_flash_oe_n;
+    logic         phy_flash_we_n;
+    logic         phy_flash_rst_n;
+    logic         phy_flash_wp_n;
 
     initial begin
         capture_enabled = $value$plusargs("EMU_RUN_DIR=%s", capture_dir);
@@ -108,12 +122,32 @@ module emu_soc_platform #(
         .rst_n              (rst_n)
     );
 
+    if (P_ENABLE_FLOPPY) begin : g_flash
+        parallel_nor_flash_model u_nor (
+            .i_addr       (phy_flash_addr),
+            .i_data       (phy_flash_d),
+            .i_drive      (phy_flash_d_oe),
+            .i_ce_n       (phy_flash_ce_n),
+            .i_oe_n       (phy_flash_oe_n),
+            .i_we_n       (phy_flash_we_n),
+            .i_rst_n      (phy_flash_rst_n),
+            .i_force_busy (1'b0),
+            .o_data       (phy_flash_q),
+            .o_ready      (phy_flash_ready)
+        );
+    end else begin : g_no_flash
+        assign phy_flash_q     = 8'hFF;
+        assign phy_flash_ready = 1'b1;
+    end
+
     openx86_soc_top #(
         .P_USE_SDIO_DISK      (P_USE_SDIO_DISK),
         .P_USE_PS2_PHY        (P_USE_PS2_PHY),
         .P_BEHAVIORAL_MEM     (P_BEHAVIORAL_MEM),
         .P_DISK_SECTOR_COUNT  (P_DISK_SECTOR_COUNT),
-        .P_BIOS_INIT_FILE     (P_BIOS_INIT_FILE)
+        .P_BIOS_INIT_FILE     (P_BIOS_INIT_FILE),
+        .P_ENABLE_FLOPPY      (P_ENABLE_FLOPPY),
+        .P_FLASH_RESET_CYCLES (P_FLASH_RESET_CYCLES)
     ) u_soc (
         .o_vga_hsync          (o_vga_hsync),
         .o_vga_vsync          (o_vga_vsync),
@@ -133,6 +167,16 @@ module emu_soc_platform #(
         .o_ps2_aux_dat_oe     (o_ps2_aux_dat_oe),
         .i_ps2_aux_dat_in     (i_ps2_aux_dat_in),
         .o_sdio_clk           (o_sdio_clk),
+        .o_openx86_soc_top_phy_flash_addr  (phy_flash_addr),
+        .o_openx86_soc_top_phy_flash_d     (phy_flash_d),
+        .o_openx86_soc_top_phy_flash_d_oe  (phy_flash_d_oe),
+        .i_openx86_soc_top_phy_flash_d     (phy_flash_q),
+        .i_openx86_soc_top_phy_flash_ready (phy_flash_ready),
+        .o_openx86_soc_top_phy_flash_ce_n  (phy_flash_ce_n),
+        .o_openx86_soc_top_phy_flash_oe_n  (phy_flash_oe_n),
+        .o_openx86_soc_top_phy_flash_we_n  (phy_flash_we_n),
+        .o_openx86_soc_top_phy_flash_rst_n (phy_flash_rst_n),
+        .o_openx86_soc_top_phy_flash_wp_n  (phy_flash_wp_n),
         .io_sdio_cmd          (io_sdio_cmd),
         .io_sdio_dat          (io_sdio_dat),
         .o_sdram_clk          (o_sdram_clk),

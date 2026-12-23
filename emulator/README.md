@@ -12,6 +12,7 @@
 | --- | --- | --- |
 | `seabios_post` | `emulator/tb/seabios_post_tb.sv` | SeaBIOS POST 检查，记录 SoC 实际 VGA 和 UART 输出；固件未输出 VGA 时画面可能为空 |
 | `freedos_boot` | `emulator/tb/freedos_boot_tb.sv` | FreeDOS 启动和 PS/2 按键记录；缺少 COMMAND.COM 时使用测试回退 |
+| `changwei_boot` | `emulator/tb/changwei_boot_tb.sv` | 从软盘启动 `changwei.bin`，检查 `www.changwei.me` 并录制完整的 SoC VGA 画面 |
 | `vga_testcard` | `emulator/tbs/vga_testcard_emulator_tb.sv` | 独立的 `vga_graphics_adapter` 动态测试卡（RGB332 测试卡、四相换色）；不依赖 CPU/BIOS，用于验证“换一个 testbench 也能接入同一套录制与回放” |
 
 ## 亮点
@@ -51,6 +52,12 @@ python emulator/emulator.py gui
 ```sh
 # SeaBIOS POST：完成检查后至少采集一个完整 VGA 帧
 python emulator/emulator.py run --preset seabios_post --name seabios_post --force
+
+# 软盘启动：先在 WSL 构建 BIOS，并用 NASM 生成缺失的启动镜像
+# SEABIOS_BOOT_PROFILE=floppy SEABIOS_OUT_DIR=artifacts/seabios-changwei ./scripts/fetch_build_seabios.sh
+# mkdir -p artifacts/changwei
+# nasm -f bin emulator/assets/changwei_boot.asm -o artifacts/changwei/changwei.bin
+python emulator/emulator.py run --preset changwei_boot --name changwei_boot
 
 # VGA 测试卡：1,680,000 cycles，1 s = 300,000 cycles → 5.600 s，整秒 0..5
 python emulator/emulator.py run --preset vga_testcard --name vga_testcard --force
@@ -112,7 +119,7 @@ wsl.exe -e bash -lc 'cd /mnt/d/.../openx86 && ./scripts/sim_tb_verilator.sh --tb
 ### 在 GUI 中运行 Testbench
 
 1. 点击右上角“运行测试台”。
-2. 选择预设（SeaBIOS POST / FreeDOS / VGA 动态测试卡）或“自定义 Testbench 路径…”，填写仓库相对 `.sv` 路径、Top Module（留空则取文件名）。
+2. 选择预设（SeaBIOS POST / FreeDOS / Changwei Floppy Boot / VGA 动态测试卡）或“自定义 Testbench 路径…”，填写仓库相对 `.sv` 路径、Top Module（留空则取文件名）。
 3. 设置录像名称、回放时间基准（cycles/秒）与 MP4 帧率（1–60）。
 4. 编辑 Plusargs 行（预设参数名只读、值可改；可移除/添加）。
 5. 提交后弹窗切换为任务面板：阶段条、已用时间、实时日志尾部；可“后台运行”，顶部出现任务胶囊。

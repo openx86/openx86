@@ -124,9 +124,9 @@ def cmd_run(args: argparse.Namespace) -> int:
                 if last_line:
                     print(f"[{snapshot['elapsed_seconds']:6.1f}s]   {last_line[:150]}", flush=True)
             elif snapshot.get("stage_index") == 1:
-                print(f"[{snapshot['elapsed_seconds']:6.1f}s]   编译进行中（Verilator / g++ 正在构建仿真模型）...", flush=True)
+                print(f"[{snapshot['elapsed_seconds']:6.1f}s] Compilation in progress (Verilator / g++ building the simulation model)...", flush=True)
             else:
-                print(f"[{snapshot['elapsed_seconds']:6.1f}s]   {stage}进行中 ...", flush=True)
+                print(f"[{snapshot['elapsed_seconds']:6.1f}s] {stage} in progress ...", flush=True)
             last_heartbeat = now
         last_log_count = len(tail)
         if snapshot["status"] in ("success", "failed"):
@@ -199,7 +199,7 @@ def build_parser() -> argparse.ArgumentParser:
     gui.set_defaults(func=cmd_gui)
 
     run = sub.add_parser("run", help="Run a testbench with Verilator and build a recording.")
-    run.add_argument("--preset", help="Registry preset id (seabios_post, vga_testcard).")
+    run.add_argument("--preset", help="Registry preset id (e.g. seabios_post, changwei_boot, vga_testcard).")
     run.add_argument("--tb", help="Testbench .sv path inside the repository.")
     run.add_argument("--top", help="Top module name (defaults to the testbench filename stem).")
     run.add_argument("--name", help="Recording id / output folder name (defaults to preset id).")
