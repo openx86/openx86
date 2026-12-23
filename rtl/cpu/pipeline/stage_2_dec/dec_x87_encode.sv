@@ -46,6 +46,8 @@ module dec_x87_encode (
     input  logic i_opcode_x87_FLD_STi,
     input  logic i_opcode_x87_FXCH,
     input  logic i_opcode_x87_FST_STi,
+    input  logic i_opcode_x87_FINIT,
+    input  logic i_opcode_x87_FCLEX,
     input  logic i_op_x87_is_memory
 );
 
@@ -76,19 +78,19 @@ module dec_x87_encode (
             o_x87_exe_subop = `EXE_X87_FDIVR;
         end else if (i_opcode_x87_FLD_load_real | i_opcode_x87_FILD_load_int) begin
             o_x87_any        = 1'b1;
-            o_x87_exe_subop  = `EXE_X87_FLD;
+            o_x87_exe_subop  = i_opcode_x87_FILD_load_int ? `EXE_X87_FILD : `EXE_X87_FLD;
             o_x87_mem_access = i_op_x87_is_memory;
         end else if (i_opcode_x87_FLD_STi) begin
             o_x87_any       = 1'b1;
             o_x87_exe_subop = `EXE_X87_FLD_STI;
         end else if (i_opcode_x87_FST_store_real | i_opcode_x87_FIST_store_int) begin
             o_x87_any        = 1'b1;
-            o_x87_exe_subop  = `EXE_X87_FST;
+            o_x87_exe_subop  = i_opcode_x87_FIST_store_int ? `EXE_X87_FIST : `EXE_X87_FST;
             o_x87_mem_access = i_op_x87_is_memory;
             o_x87_is_store   = i_op_x87_is_memory;
         end else if (i_opcode_x87_FSTP_store_pop_real | i_opcode_x87_FISTP_store_pop_int) begin
             o_x87_any        = 1'b1;
-            o_x87_exe_subop  = `EXE_X87_FSTP;
+            o_x87_exe_subop  = i_opcode_x87_FISTP_store_pop_int ? `EXE_X87_FISTP : `EXE_X87_FSTP;
             o_x87_mem_access = i_op_x87_is_memory;
             o_x87_is_store   = i_op_x87_is_memory;
         end else if (i_opcode_x87_FST_STi) begin
@@ -104,6 +106,14 @@ module dec_x87_encode (
             o_x87_any       = 1'b1;
             o_x87_exe_subop = `EXE_X87_FCOMP;
         end
+        if (i_opcode_x87_FINIT | i_opcode_x87_FCLEX) begin
+            o_x87_any       = 1'b1;
+            o_x87_exe_subop = i_opcode_x87_FINIT ? `EXE_X87_FINIT : `EXE_X87_FCLEX;
+        end
+        if (i_op_x87_is_memory && (i_opcode_x87_FADD | i_opcode_x87_FSUB |
+            i_opcode_x87_FSUBR | i_opcode_x87_FMUL | i_opcode_x87_FDIV |
+            i_opcode_x87_FDIVR | i_opcode_x87_FCOM | i_opcode_x87_FCOMP))
+            o_x87_mem_access = 1'b1;
     end
 
 endmodule

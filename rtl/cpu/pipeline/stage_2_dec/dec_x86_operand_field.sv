@@ -294,6 +294,9 @@ assign tttn_at_0_3_0 =
 logic tttn_at_1_3_0;
 assign tttn_at_1_3_0 =
     i_opcode_x86_SETcc_byte_set_on_condition |
+    i_opcode_x86_SHLD_reg_mem_by_imm |
+    i_opcode_x86_SHLD_reg_mem_by_CL |
+    i_opcode_x86_SHRD_reg_mem_by_imm |
     i_opcode_x86_Jcc_jump_if_cond_is_met_full_disp |
     i_opcode_x86_CMOVcc_conditional_move |
     1'b0;
@@ -681,6 +684,7 @@ assign o_imm_size_16b =
     unsigned_full_offset_selector_is_present |
     1'b0;
 assign o_imm_size_8b =
+    i_opcode_x86_SHLD_reg_mem_by_imm |
     i_opcode_x86_BT_reg_mem_with_imm |
     i_opcode_x86_BTC_reg_mem_with_imm |
     i_opcode_x86_BTR_reg_mem_with_imm |
@@ -935,6 +939,7 @@ assign o_disp_present =
 // i_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id |
 
 assign o_opcode_byte_1 =
+    (i_opcode_ext_modrm & ~i_opcode_ext_2byte) |
     i_opcode_x86_AAA_ASCII_adjust_after_add     |
     i_opcode_x86_AAS_ASCII_adjust_after_sub     |
     i_opcode_x86_ADC_reg_to_reg_mem             |
@@ -1150,6 +1155,7 @@ assign o_opcode_byte_2 =
     i_opcode_x86_WBINVD_writeback_and_invalidate_data_cache |
     i_opcode_x86_WRMSR_write_to_model_specific_register |
     i_opcode_x86_SHRD_reg_mem_by_CL |
+    i_opcode_x86_XADD_exchange_and_add |
     i_opcode_ext_2byte |
     1'b0;
 

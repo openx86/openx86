@@ -137,6 +137,18 @@ module cpu_core (
     logic wrb_seg_gs_write_enable = 1'b0;
     logic [15: 0] wrb_seg_write_selector = 16'b0;
     logic [63: 0] wrb_seg_write_descriptor = 64'b0;
+    logic         fast_seg_valid;
+    logic         fast_seg_exit;
+    logic [15: 0] fast_seg_base;
+    logic [15: 0] fast_seg_cs_selector;
+    logic [15: 0] fast_seg_ss_selector;
+    logic [63: 0] fast_seg_cs_descriptor;
+    logic [63: 0] fast_seg_ss_descriptor;
+
+    assign fast_seg_cs_selector   = fast_seg_exit ? ((fast_seg_base + 16'd16) | 16'h0003) : fast_seg_base;
+    assign fast_seg_ss_selector   = fast_seg_exit ? ((fast_seg_base + 16'd24) | 16'h0003) : (fast_seg_base + 16'd8);
+    assign fast_seg_cs_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_FB00 : 64'h0000_FFFF_00CF_9B00;
+    assign fast_seg_ss_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_F300 : 64'h0000_FFFF_00CF_9300;
 
     // ============================================================
     // flags register write ports
@@ -435,9 +447,9 @@ module cpu_core (
     );
 
     rf_x86_seg_cs u_rf_seg_cs (
-        .i_write_enable    (wrb_seg_cs_write_enable),
-        .i_write_selector  (wrb_seg_write_selector),
-        .i_write_descriptor(wrb_seg_write_descriptor),
+        .i_write_enable    (wrb_seg_cs_write_enable | fast_seg_valid),
+        .i_write_selector  (fast_seg_valid ? fast_seg_cs_selector : wrb_seg_write_selector),
+        .i_write_descriptor(fast_seg_valid ? fast_seg_cs_descriptor : wrb_seg_write_descriptor),
         .o_selector        (seg_cs_selector),
         .o_descriptor      (seg_cs_descriptor),
         .clk               (clk),
@@ -445,9 +457,9 @@ module cpu_core (
     );
 
     rf_x86_seg_ss u_rf_seg_ss (
-        .i_write_enable    (wrb_seg_ss_write_enable),
-        .i_write_selector  (wrb_seg_write_selector),
-        .i_write_descriptor(wrb_seg_write_descriptor),
+        .i_write_enable    (wrb_seg_ss_write_enable | fast_seg_valid),
+        .i_write_selector  (fast_seg_valid ? fast_seg_ss_selector : wrb_seg_write_selector),
+        .i_write_descriptor(fast_seg_valid ? fast_seg_ss_descriptor : wrb_seg_write_descriptor),
         .o_selector        (seg_ss_selector),
         .o_descriptor      (seg_ss_descriptor),
         .clk               (clk),
@@ -1019,6 +1031,9 @@ module cpu_core (
         .i_gdtr_limit              (GDTR_limit),
         .i_eip                     (EIP),
         .i_cr0_data                (cr0_data),
+        .i_cr2_data                (cr2_data),
+        .i_cr3_data                (cr3_data),
+        .i_cr4_data                (cr4_data),
         .i_vm                      (VM),
         .i_iopl                    (iOPL),
         .i_tss_base                (tr_base),
@@ -1077,6 +1092,7 @@ module cpu_core (
         .o_wrb_cr0_write_enable    (wrb_cr0_write_enable),
         .o_wrb_cr2_write_enable    (wrb_cr2_write_enable),
         .o_wrb_cr3_write_enable    (wrb_cr3_write_enable),
+        .o_wrb_cr4_write_enable    (wrb_cr4_write_enable),
         .o_wrb_cr_write_data       (wrb_cr_write_data),
         .o_wrb_seg_es_write_enable (wrb_seg_es_write_enable),
         .o_wrb_seg_cs_write_enable (wrb_seg_cs_write_enable),
@@ -1086,6 +1102,9 @@ module cpu_core (
         .o_wrb_seg_gs_write_enable (wrb_seg_gs_write_enable),
         .o_wrb_seg_write_selector  (wrb_seg_write_selector),
         .o_wrb_seg_write_descriptor(wrb_seg_write_descriptor),
+        .o_fast_seg_valid          (fast_seg_valid),
+        .o_fast_seg_exit           (fast_seg_exit),
+        .o_fast_seg_base           (fast_seg_base),
         .i_intr                    (i_intr),
         .i_nmi                     (i_nmi),
         .i_inta_vector             (i_inta_vector),

@@ -57,6 +57,7 @@ module exu_x87_alu (
     logic [63: 0] aligned_significand;
     logic [64: 0] significand_sum;
     logic          add_magnitudes;
+    logic          st0_larger;
     logic [127: 0] product_wide;
     logic [127: 0] quotient_wide;
 
@@ -72,15 +73,17 @@ module exu_x87_alu (
     assign st0_sig_eff = st0_sig[63] ? st0_sig : {1'b1, st0_sig[62: 0]};
     assign sti_sig_eff = sti_sig[63] ? sti_sig : {1'b1, sti_sig[62: 0]};
 
-    assign larger_exp          = (st0_exp >= sti_exp) ? st0_exp     : sti_exp;
+    assign st0_larger          = (st0_exp > sti_exp) ||
+                                 ((st0_exp == sti_exp) && (st0_sig_eff >= sti_sig_eff));
+    assign larger_exp          = st0_larger ? st0_exp     : sti_exp;
     assign exponent_difference = (st0_exp >= sti_exp) ? st0_exp - sti_exp : sti_exp - st0_exp;
-    assign larger_significand  = (st0_exp >= sti_exp) ? st0_sig_eff : sti_sig_eff;
-    assign smaller_significand = (st0_exp >= sti_exp) ? sti_sig_eff : st0_sig_eff;
-    assign larger_sign         = (st0_exp >= sti_exp) ? st0_sign    : sti_sign;
+    assign larger_significand  = st0_larger ? st0_sig_eff : sti_sig_eff;
+    assign smaller_significand = st0_larger ? sti_sig_eff : st0_sig_eff;
+    assign larger_sign         = st0_larger ? st0_sign : (sti_sign ^ i_op_sub);
     assign aligned_significand = (exponent_difference >= 15'd64) ?
                                   64'h0 : (smaller_significand >> exponent_difference);
     assign significand_sum = {1'b0, larger_significand} + {1'b0, aligned_significand};
-    assign add_magnitudes  = (st0_sign == sti_sign) == i_op_add;
+    assign add_magnitudes  = st0_sign == (sti_sign ^ i_op_sub);
 
     // Functional block: Perform x87 arithmetic on 80-bit extended operands and report divide-by-zero/invalid operations.
     always_comb begin
@@ -104,7 +107,7 @@ module exu_x87_alu (
             end else begin
                 res_exp = larger_exp;
                 if (add_magnitudes) begin
-                    res_sign = st0_sign;
+                    res_sign = larger_sign;
                     res_sig  = significand_sum[64] ? significand_sum[64: 1] : significand_sum[63: 0];
                     if (significand_sum[64])
                         res_exp = larger_exp + 15'd1;
@@ -114,6 +117,18 @@ module exu_x87_alu (
                 end else begin
                     res_sig  = aligned_significand - larger_significand;
                     res_sign = ~larger_sign;
+                end
+                if (!add_magnitudes) begin
+                    if (res_sig == 64'h0)
+                        res_exp = 15'h0;
+                    else begin
+                        for (int i = 0; i < 63; i++) begin
+                            if (!res_sig[63] && res_exp != 15'h0) begin
+                                res_sig = res_sig << 1;
+                                res_exp = res_exp - 15'd1;
+                            end
+                        end
+                    end
                 end
                 o_result[79]     = res_sign;
                 o_result[78: 64] = res_exp;
@@ -146,7 +161,12 @@ module exu_x87_alu (
                 quotient_wide    = {st0_sig_eff, 64'h0} / {64'h0, sti_sig_eff};
                 res_exp          = st0_exp - sti_exp + LP_EXP_BIAS;
                 res_sign         = st0_sign ^ sti_sign;
-                res_sig          = quotient_wide[127: 64];
+                if (quotient_wide[64]) begin
+                    res_sig = quotient_wide[64: 1];
+                end else begin
+                    res_sig = quotient_wide[63: 0];
+                    res_exp = res_exp - 15'd1;
+                end
                 o_result[79]     = res_sign;
                 o_result[78: 64] = res_exp;
                 o_result[63: 0]  = res_sig;

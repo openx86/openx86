@@ -78,6 +78,7 @@ module exu_x87_core_tb;
         .i_x87_subop         (subop),
         .i_sti_index         (sti),
         .i_mem_data          (mem_data),
+        .i_mem_access        (1'b0),
         .i_st0               (st0),
         .i_st1               (st1),
         .i_st2               (st2),

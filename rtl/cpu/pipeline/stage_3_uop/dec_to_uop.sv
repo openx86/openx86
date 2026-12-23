@@ -1520,21 +1520,29 @@ module dec_to_uop (
             else if (i_opcode_bt_imm || i_opcode_bt_reg) begin
                 uop_next.uop_opcode    = `UOP_BT;
                 uop_next.uop_dest_reg  = dec_base_reg_sel;
+                uop_next.uop_src1_reg  = dec_base_reg_sel;
+                uop_next.uop_src2_reg  = i_eee;
                 uop_next.uop_has_imm   = i_opcode_bt_imm;
                 uop_next.uop_immediate = i_dec_immediate;
             end else if (i_opcode_bts_imm || i_opcode_bts_reg) begin
                 uop_next.uop_opcode    = `UOP_BTS;
                 uop_next.uop_dest_reg  = dec_base_reg_sel;
+                uop_next.uop_src1_reg  = dec_base_reg_sel;
+                uop_next.uop_src2_reg  = i_eee;
                 uop_next.uop_has_imm   = i_opcode_bts_imm;
                 uop_next.uop_immediate = i_dec_immediate;
             end else if (i_opcode_btr_imm || i_opcode_btr_reg) begin
                 uop_next.uop_opcode    = `UOP_BTR;
                 uop_next.uop_dest_reg  = dec_base_reg_sel;
+                uop_next.uop_src1_reg  = dec_base_reg_sel;
+                uop_next.uop_src2_reg  = i_eee;
                 uop_next.uop_has_imm   = i_opcode_btr_imm;
                 uop_next.uop_immediate = i_dec_immediate;
             end else if (i_opcode_btc_imm || i_opcode_btc_reg) begin
                 uop_next.uop_opcode    = `UOP_BTC;
                 uop_next.uop_dest_reg  = dec_base_reg_sel;
+                uop_next.uop_src1_reg  = dec_base_reg_sel;
+                uop_next.uop_src2_reg  = i_eee;
                 uop_next.uop_has_imm   = i_opcode_btc_imm;
                 uop_next.uop_immediate = i_dec_immediate;
             end else if (i_opcode_bsf) begin
@@ -1566,6 +1574,12 @@ module dec_to_uop (
                     i_opcode_cli ? 8'h06 :
                     i_opcode_sti ? 8'h07 :
                     i_opcode_lahf ? 8'h08 : 8'h09};
+                if (i_opcode_lahf || i_opcode_sahf) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_src1_reg = 3'd0;
+                    uop_next.uop_mem_size = 2'b00;
+                    uop_next.uop_rm_high  = 1'b1;
+                end
             end
 
             // Other instructions: NOP, BSWAP, XADD, CMPXCHG, SETcc, XLAT, CBW, CWDE, CDQ
@@ -1577,27 +1591,35 @@ module dec_to_uop (
                 uop_next.uop_dest_reg  = dec_base_reg_sel;
             end else if (i_opcode_xadd) begin
                 uop_next.uop_opcode   = `UOP_XADD;
-                uop_next.uop_dest_reg = dec_base_reg_sel;
-                uop_next.uop_src1_reg = dec_index_reg_sel;
+                uop_next.uop_dest_reg = rm_reg_parent;
+                uop_next.uop_src1_reg = rm_reg_parent;
+                uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                uop_next.uop_rm_high  = rm_reg_high_byte;
+                uop_next.uop_reg_high = reg_field_high_byte;
             end else if (i_opcode_cmpxchg) begin
                 uop_next.uop_opcode   = `UOP_CMPXCHG;
-                uop_next.uop_dest_reg = dec_base_reg_sel;
-                uop_next.uop_src1_reg = dec_index_reg_sel;
+                uop_next.uop_dest_reg = rm_reg_parent;
+                uop_next.uop_src1_reg = rm_reg_parent;
+                uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
+                uop_next.uop_rm_high  = rm_reg_high_byte;
+                uop_next.uop_reg_high = reg_field_high_byte;
             end else if (i_opcode_setcc) begin
                 uop_next.uop_opcode   = `UOP_SETCC;
-                uop_next.uop_dest_reg = dec_base_reg_sel;
+                uop_next.uop_dest_reg = rm_reg_parent;
+                uop_next.uop_rm_high  = i_dec_base_reg_index[2];
+                uop_next.uop_mem_size = 2'b00;
             end else if (i_opcode_xlat) begin
                 // D7: AL := [DS:BX+AL] - always byte-wide
                 uop_next.uop_opcode     = `UOP_MISC;
                 uop_next.uop_immediate  = {24'h0, `MISC_SUB_XLAT};
                 uop_next.uop_mem_access = 1'b1;
                 uop_next.uop_mem_size   = 2'b00;
-            end else if (i_opcode_cbw) begin
+            end else if (i_opcode_cbw && !i_dec_opsz_32) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_CBW};
                 uop_next.uop_dest_reg  = 3'd0; // EAX/AX
                 uop_next.uop_src1_reg  = 3'd0;
-            end else if (i_opcode_cwde) begin
+            end else if (i_opcode_cwde && i_dec_opsz_32) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_CWDE};
                 uop_next.uop_dest_reg  = 3'd0;
@@ -1720,6 +1742,8 @@ module dec_to_uop (
                 end else begin
                     uop_next.uop_dest_reg = i_eee;
                     uop_next.uop_src1_reg = i_dec_base_reg_index;
+                    if (i_mmx_subop >= 6'd39 && i_mmx_subop <= 6'd46)
+                        uop_next.uop_dest_reg = i_dec_base_reg_index;
                 end
                 if (modrm_is_mem) begin
                     uop_next.uop_mem_access   = 1'b1;
@@ -1745,6 +1769,7 @@ module dec_to_uop (
                     uop_next.uop_is_store   = 1'b1;
                     uop_next.uop_agu_base   = 1'b1;
                     uop_next.uop_src1_reg   = 3'd7;
+                    uop_next.uop_src3_reg   = i_dec_base_reg_index;
                 end else if ((modrm_is_mem) &&
                              (i_sse_subop != `SSE_OP_SFENCE)) begin
                     uop_next.uop_mem_access   = 1'b1;
@@ -1762,11 +1787,25 @@ module dec_to_uop (
                 uop_next.uop_opcode     = `UOP_X87;
                 uop_next.uop_eee        = i_x87_exe_subop;
                 uop_next.uop_src2_reg   = i_x87_sti;
+                if (i_x87_exe_subop == `EXE_X87_FSTSW && !i_x87_mem_access) begin
+                    uop_next.uop_dest_reg = 3'd0;
+                    uop_next.uop_mem_size = 2'b01;
+                end
                 uop_next.uop_mem_access = i_x87_mem_access;
                 uop_next.uop_is_store   = i_x87_is_store;
                 if (i_x87_mem_access) begin
                     uop_next.uop_has_disp     = (modrm_is_mem);
                     uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_mem_size     = ((i_x87_exe_subop == `EXE_X87_FLDCW) ||
+                                                 (i_x87_exe_subop == `EXE_X87_FSTCW) ||
+                                                 (i_x87_exe_subop == `EXE_X87_FSTSW) ||
+                                                 (i_x87_exe_subop == `EXE_X87_FILD16) ||
+                                                 (i_x87_exe_subop == `EXE_X87_FIST16) ||
+                                                 (i_x87_exe_subop == `EXE_X87_FISTP16)) ? 2'b01 : 2'b10;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_sib_scale    = i_dec_sib_scale_factor;
+                    uop_next.uop_src2_reg     = i_dec_index_reg_index;
                     uop_next.uop_src1_reg     = i_dec_base_reg_is_present ?
                                             i_dec_base_reg_index : 3'b0;
                 end
@@ -1784,21 +1823,27 @@ module dec_to_uop (
             else if (i_opcode_aaa) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_AAA};
+                uop_next.uop_mem_size  = 2'b01;
             end else if (i_opcode_aas) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_AAS};
+                uop_next.uop_mem_size  = 2'b01;
             end else if (i_opcode_daa) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_DAA};
+                uop_next.uop_mem_size  = 2'b00;
             end else if (i_opcode_das) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_DAS};
+                uop_next.uop_mem_size  = 2'b00;
             end else if (i_opcode_aad) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_AAD};
+                uop_next.uop_mem_size  = 2'b01;
             end else if (i_opcode_aam) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_AAM};
+                uop_next.uop_mem_size  = 2'b01;
             end
 
             // System instructions (HLT, INT, IRET, etc.)
@@ -1827,7 +1872,7 @@ module dec_to_uop (
                 uop_next.uop_displacement = i_insn_eip + {28'h0, i_insn_len};
             end else if (i_opcode_int_4) begin
                 uop_next.uop_opcode       = `UOP_MISC;
-                uop_next.uop_immediate    = {16'h0, 8'h04, `MISC_SUB_INT};
+                uop_next.uop_immediate    = {1'b1, 15'h0, 8'h04, `MISC_SUB_INT};
                 uop_next.uop_has_disp     = 1'b1;
                 uop_next.uop_displacement = i_insn_eip + {28'h0, i_insn_len};
             end else if (i_opcode_iret) begin
@@ -1947,6 +1992,7 @@ module dec_to_uop (
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_LEAVE};
                 uop_next.uop_dest_reg  = 3'd5; // EBP receives POP; ESP via special enable
+                uop_next.uop_mem_size  = dec_opsz_mem_size;
             end else if (i_opcode_enter) begin
                 // C8: displacement=alloc (iw/id),immediate[15:8]=level
                 uop_next.uop_opcode       = `UOP_MISC;

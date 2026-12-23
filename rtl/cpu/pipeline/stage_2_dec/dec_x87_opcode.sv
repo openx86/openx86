@@ -114,20 +114,20 @@ module dec_x87_opcode (
     assign o_opcode_x87_FDIV  = (opcode_is_d8 && modrm_reg_is_110);
     assign o_opcode_x87_FDIVR = (opcode_is_d8 && modrm_reg_is_111);
 
-    assign o_opcode_x87_FLD_load_real       = (opcode_is_d9 && modrm_reg_is_000);
-    assign o_opcode_x87_FST_store_real      = (opcode_is_d9 && modrm_reg_is_010);
-    assign o_opcode_x87_FSTP_store_pop_real = (opcode_is_d9 && modrm_reg_is_011);
+    assign o_opcode_x87_FLD_load_real       = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_000);
+    assign o_opcode_x87_FST_store_real      = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_010);
+    assign o_opcode_x87_FSTP_store_pop_real = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_011);
     assign o_opcode_x87_FLD_STi             = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_000);
-    assign o_opcode_x87_FXCH                = (opcode_is_d9 && modrm_reg_is_001);
-    assign o_opcode_x87_FINIT               = (opcode_is_d9 && i_instruction[1] == 8'hE3);
-    assign o_opcode_x87_FCLEX               = (opcode_is_d9 && i_instruction[1] == 8'hE2);
+    assign o_opcode_x87_FXCH                = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_001);
+    assign o_opcode_x87_FINIT               = (opcode_is_db && i_instruction[1] == 8'hE3);
+    assign o_opcode_x87_FCLEX               = (opcode_is_db && i_instruction[1] == 8'hE2);
 
-    assign o_opcode_x87_FILD_load_int       = (opcode_is_db && modrm_reg_is_000);
-    assign o_opcode_x87_FIST_store_int      = (opcode_is_db && modrm_reg_is_010);
-    assign o_opcode_x87_FISTP_store_pop_int = (opcode_is_db && modrm_reg_is_011);
+    assign o_opcode_x87_FILD_load_int       = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_000);
+    assign o_opcode_x87_FIST_store_int      = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_010);
+    assign o_opcode_x87_FISTP_store_pop_int = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_011);
 
     assign o_opcode_x87_FST_STi = (opcode_is_dd && modrm_mod_is_11 && modrm_reg_is_010);
-    assign o_opcode_x87_FFREE   = (opcode_is_dd && modrm_reg_is_000);
+    assign o_opcode_x87_FFREE   = (opcode_is_dd && modrm_mod_is_11 && modrm_reg_is_000);
     assign o_opcode_x87_FINCSTP = (opcode_is_d9 && i_instruction[1] == 8'hF7);
     assign o_opcode_x87_FDECSTP = (opcode_is_d9 && i_instruction[1] == 8'hF6);
     assign o_opcode_x87_FNSTSW  = (opcode_is_df && i_instruction[1] == 8'hE0);

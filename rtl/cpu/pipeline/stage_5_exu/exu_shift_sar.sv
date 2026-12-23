@@ -30,6 +30,7 @@ module exu_shift_sar (
     input  logic [31: 0] i_src2_data,
     input  logic [31: 0] i_immediate,
     input  logic         i_has_imm,
+    input  logic [ 1: 0] i_mem_size,
     output exu_result_t   o_result
 );
 
@@ -39,7 +40,9 @@ module exu_shift_sar (
     logic [31: 0] result_unsigned;
     logic         result_flags_valid;
 
-    assign shift_operand      = $signed(i_src1_data);
+    assign shift_operand      = (i_mem_size == 2'b00) ? $signed({{24{i_src1_data[7]}}, i_src1_data[7: 0]}) :
+                                (i_mem_size == 2'b01) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
+                                                       $signed(i_src1_data);
     assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_src2_data);
     assign result             = shift_operand >>> shift_count;
     assign result_unsigned    = result;

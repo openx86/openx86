@@ -28,7 +28,7 @@ module dec_x86_operand (
     // =========================
     // instruction inputs
     // =========================
-    input  logic [ 7: 0][ 7: 0] i_instruction_bytes,
+    input  logic [15: 0][ 7: 0] i_instruction_bytes,
     input  logic [ 2: 0]        i_default_op_size,
     input  logic                i_opsz_override,
     input  logic                i_adsz_override,
@@ -723,12 +723,11 @@ always_comb begin
                    (field_disp_size_full & far_direct_ptr16) |
                    (field_disp_size_full & near_rel_full_16) |
                    (field_disp_size_full & acc_moffs_form & ~effective_adsz32) |
-                   (field_disp_size_full & enter_form & ~effective_opsz32);
+                   (field_disp_size_full & enter_form);
     disp_size_4b = (field_disp_size_full & ~far_direct_ptr & ~near_rel_full_16 &
                     ~(acc_moffs_form & ~effective_adsz32) &
-                    ~(enter_form & ~effective_opsz32)) |
+                    ~enter_form) |
                    (field_disp_size_full & far_direct_ptr32) |
-                   (field_disp_size_full & enter_form & effective_opsz32) |
                    (field_modrm_present & modrm_disp_size_32b) |
                    (sib_present_eff & sib_disp_size_4b);
 end

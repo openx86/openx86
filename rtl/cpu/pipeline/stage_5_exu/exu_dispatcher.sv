@@ -332,6 +332,7 @@ module exu_dispatcher (
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
+        .i_mem_size  (i_mem_size),
         .o_result    (sar_r)
     );
 
@@ -379,6 +380,7 @@ module exu_dispatcher (
         .i_ecx       (i_ecx),
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
+        .i_mem_size  (i_mem_size),
         .o_result    (shld_r)
     );
 
@@ -388,6 +390,7 @@ module exu_dispatcher (
         .i_ecx       (i_ecx),
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
+        .i_mem_size  (i_mem_size),
         .o_result    (shrd_r)
     );
 
@@ -531,35 +534,39 @@ module exu_dispatcher (
         .o_result    (xadd_r)
     );
 
+    logic [31: 0] bit_index;
+    assign bit_index = (i_has_imm ? i_immediate : i_src2_data) &
+                       ((i_mem_size == 2'b01) ? 32'h0000_000f : 32'h0000_001f);
+
     exu_bit_bt u_bt (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
-        .i_immediate (i_immediate),
-        .i_has_imm   (i_has_imm),
+        .i_immediate (bit_index),
+        .i_has_imm   (1'b1),
         .o_result    (bt_r)
     );
 
     exu_bit_bts u_bts (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
-        .i_immediate (i_immediate),
-        .i_has_imm   (i_has_imm),
+        .i_immediate (bit_index),
+        .i_has_imm   (1'b1),
         .o_result    (bts_r)
     );
 
     exu_bit_btr u_btr (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
-        .i_immediate (i_immediate),
-        .i_has_imm   (i_has_imm),
+        .i_immediate (bit_index),
+        .i_has_imm   (1'b1),
         .o_result    (btr_r)
     );
 
     exu_bit_btc u_btc (
         .i_src1_data (i_src1_data),
         .i_src2_data (i_src2_data),
-        .i_immediate (i_immediate),
-        .i_has_imm   (i_has_imm),
+        .i_immediate (bit_index),
+        .i_has_imm   (1'b1),
         .o_result    (btc_r)
     );
 
@@ -624,6 +631,8 @@ module exu_dispatcher (
         .i_src2_data (i_src2_data),
         .i_immediate (i_immediate),
         .i_has_imm   (i_has_imm),
+        .i_af        (i_af),
+        .i_cf        (i_cf),
         .i_mem_size  (i_mem_size),
         .i_cpuid_eax (i_cpuid_eax),
         .o_result    (misc_r)
@@ -688,8 +697,8 @@ module exu_dispatcher (
     assign entries[13] = pack_gpr_flags(shl_r);
     assign entries[14] = pack_gpr_flags(shr_r);
     assign entries[15] = pack_gpr_flags(sar_r);
-    assign entries[16] = pack_gpr_only(rol_r);
-    assign entries[17] = pack_gpr_only(ror_r);
+    assign entries[16] = pack_carry_rotate(rol_r);
+    assign entries[17] = pack_carry_rotate(ror_r);
     assign entries[18] = pack_carry_rotate(rcl_r);
     assign entries[19] = pack_carry_rotate(rcr_r);
     assign entries[20] = pack_gpr_flags(shld_r);

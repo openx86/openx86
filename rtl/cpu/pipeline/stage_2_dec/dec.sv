@@ -743,6 +743,8 @@ module dec (
     logic                     x87_op_FMUL;
     logic                     x87_op_FCOM;
     logic                     x87_op_FCOMP;
+    logic                     x87_op_FINIT;
+    logic                     x87_op_FCLEX;
     logic                     x87_op_FSUB;
     logic                     x87_op_FSUBR;
     logic                     x87_op_FDIV;
@@ -1318,23 +1320,64 @@ module dec (
     assign o_opcode_xor_imm_to_reg_mem  = opcode_xor_imm_to_reg_mem;
     assign o_opcode_xor_imm_to_acc      = opcode_xor_imm_to_acc;
     assign o_opcode_x87_esc             = opcode_x87_esc;
-    assign o_x87_exe_subop              = x87_exe_subop;
+    logic x87_fldcw;
+    logic x87_fnstcw;
+    logic x87_fnstsw_mem;
+    logic x87_fnstsw_ax;
+    logic x87_special_valid;
+    logic [5: 0] x87_special_subop;
+    always_comb begin
+        x87_special_valid = 1'b1;
+        unique case ({opcode_instruction_bytes[0], opcode_instruction_bytes[1]})
+            16'hd9e0: x87_special_subop = `EXE_X87_FCHS;
+            16'hd9e1: x87_special_subop = `EXE_X87_FABS;
+            16'hd9e4: x87_special_subop = `EXE_X87_FTST;
+            16'hd9e8: x87_special_subop = `EXE_X87_FLD1;
+            16'hd9ee: x87_special_subop = `EXE_X87_FLDZ;
+            16'hd9f6: x87_special_subop = `EXE_X87_FDECSTP;
+            16'hd9f7: x87_special_subop = `EXE_X87_FINCSTP;
+            default: begin
+                x87_special_valid = 1'b0;
+                x87_special_subop = `EXE_X87_NOP;
+            end
+        endcase
+    end
+    assign x87_fldcw     = opcode_instruction_bytes[0] == 8'hD9 &&
+                           opcode_instruction_bytes[1][7: 6] != 2'b11 &&
+                           opcode_instruction_bytes[1][5: 3] == 3'b101;
+    assign x87_fnstcw    = opcode_instruction_bytes[0] == 8'hD9 &&
+                           opcode_instruction_bytes[1][7: 6] != 2'b11 &&
+                           opcode_instruction_bytes[1][5: 3] == 3'b111;
+    assign x87_fnstsw_mem = opcode_instruction_bytes[0] == 8'hDD &&
+                            opcode_instruction_bytes[1][7: 6] != 2'b11 &&
+                            opcode_instruction_bytes[1][5: 3] == 3'b111;
+    assign x87_fnstsw_ax = opcode_instruction_bytes[0] == 8'hDF &&
+                           opcode_instruction_bytes[1] == 8'hE0;
+    assign o_x87_exe_subop              = x87_special_valid ? x87_special_subop :
+                                         x87_fldcw ? `EXE_X87_FLDCW :
+                                         x87_fnstcw ? `EXE_X87_FSTCW :
+                                         (x87_fnstsw_mem || x87_fnstsw_ax) ? `EXE_X87_FSTSW :
+                                         (opcode_instruction_bytes[0] == 8'hDF) ?
+                                         ((x87_exe_subop == `EXE_X87_FILD) ? `EXE_X87_FILD16 :
+                                          (x87_exe_subop == `EXE_X87_FIST) ? `EXE_X87_FIST16 :
+                                          (x87_exe_subop == `EXE_X87_FISTP) ? `EXE_X87_FISTP16 :
+                                          x87_exe_subop) : x87_exe_subop;
     assign o_x87_sti                    = x87_sti;
-    assign o_x87_mem_access             = x87_mem_access;
-    assign o_x87_is_store               = x87_is_store;
+    assign o_x87_mem_access             = x87_mem_access || x87_fldcw || x87_fnstcw || x87_fnstsw_mem;
+    assign o_x87_is_store               = x87_is_store || x87_fnstcw || x87_fnstsw_mem;
     assign o_opcode_mmx_any             = opcode_mmx_any;
     assign o_opcode_mmx_emms            = opcode_mmx_emms;
     assign o_opcode_sse_any             = opcode_sse_any;
 
     // Extension opcode geometry: all MMX/SSE/P6 encodings are 0F two-byte forms.
-    assign opcode_ext_2byte = opcode_mmx_any | opcode_sse_any |
+    assign opcode_ext_2byte = opcode_sgdt | opcode_mmx_any | opcode_sse_any |
                               opcode_x86_CMOVcc_conditional_move |
                               opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes |
                               opcode_x86_SYSENTER_fast_system_call |
                               opcode_x86_SYSEXIT_fast_system_return |
                               opcode_x86_FXSAVE_save_FPU_SSE_state |
                               opcode_x86_FXRSTOR_restore_FPU_SSE_state;
-    assign opcode_ext_modrm = (opcode_mmx_any & ~opcode_mmx_emms) |
+    assign opcode_ext_modrm = opcode_x87_esc | opcode_sgdt | (opcode_mmx_any & ~opcode_mmx_emms) |
                               opcode_sse_any |
                               opcode_x86_CMOVcc_conditional_move |
                               opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes |
@@ -1814,8 +1857,8 @@ module dec (
         .o_opcode_x87_FST_STi             (x87_op_FST_STi),
         .o_opcode_x87_FINCSTP             (),
         .o_opcode_x87_FDECSTP             (),
-        .o_opcode_x87_FINIT               (),
-        .o_opcode_x87_FCLEX               (),
+        .o_opcode_x87_FINIT               (x87_op_FINIT),
+        .o_opcode_x87_FCLEX               (x87_op_FCLEX),
         .o_opcode_x87_FNSTSW              ()
     );
 
@@ -1868,6 +1911,8 @@ module dec (
         .i_opcode_x87_FLD_STi             (x87_op_FLD_STi),
         .i_opcode_x87_FXCH                (x87_op_FXCH),
         .i_opcode_x87_FST_STi             (x87_op_FST_STi),
+        .i_opcode_x87_FINIT               (x87_op_FINIT),
+        .i_opcode_x87_FCLEX               (x87_op_FCLEX),
         .i_op_x87_is_memory               (x87_op_is_memory)
     );
 
@@ -2014,13 +2059,14 @@ module dec (
     // Operand module instantiation (bytes[prefix_count ..] includes opcode)
     // Field expects opcode at [0]; disp/imm are sliced after opcode+modrm+sib.
     // ============================================================
-    logic [ 7: 0][ 7: 0] operand_instruction_bytes;
+    logic [15: 0][ 7: 0] operand_instruction_bytes;
     logic [ 3: 0]        operand_byte_offset;
     assign operand_byte_offset = stage2_prefix_bytes_r;
 
     always_comb begin
-        for (int unsigned i = 0; i < 8; i++) begin
-            operand_instruction_bytes[i] = i_ifu_instruction[operand_byte_offset + 4'(i)];
+        for (int unsigned i = 0; i < 16; i++) begin
+            operand_instruction_bytes[i] = (int'(operand_byte_offset) + i < 16) ?
+                i_ifu_instruction[4'(int'(operand_byte_offset) + i)] : 8'h00;
         end
     end
 

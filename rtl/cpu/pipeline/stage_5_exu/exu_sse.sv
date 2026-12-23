@@ -206,7 +206,7 @@ module exu_sse (
                 o_mem_we     = 1'b1;
             end
             `SSE_OP_MOVMSKPS: begin
-                gpr_res    = {28'h0, i_dest[127], i_dest[95], i_dest[63], i_dest[31]};
+                gpr_res    = {28'h0, i_src[127], i_src[95], i_src[63], i_src[31]};
                 o_gpr_we   = 1'b1;
                 o_gpr_data = gpr_res;
             end
@@ -342,11 +342,11 @@ module exu_sse (
             `SSE_OP_ORPS:   begin xmm_res = i_dest | i_src; o_dest_we = 1'b1; end
             `SSE_OP_XORPS:  begin xmm_res = i_dest ^ i_src; o_dest_we = 1'b1; end
             `SSE_OP_UNPCKLPS: begin
-                xmm_res = {i_src[63: 0], i_dest[63: 0]};
+                xmm_res = {i_src[63: 32], i_dest[63: 32], i_src[31: 0], i_dest[31: 0]};
                 o_dest_we = 1'b1;
             end
             `SSE_OP_UNPCKHPS: begin
-                xmm_res = {i_src[127: 64], i_dest[127: 64]};
+                xmm_res = {i_src[127: 96], i_dest[127: 96], i_src[95: 64], i_dest[95: 64]};
                 o_dest_we = 1'b1;
             end
             `SSE_OP_SHUFPS: begin

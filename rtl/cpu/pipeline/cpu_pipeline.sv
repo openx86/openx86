@@ -111,6 +111,9 @@ module cpu_pipeline (
     input  logic [15: 0]        i_gdtr_limit,
     input  logic [31: 0]        i_eip,
     input  logic [31: 0]        i_cr0_data,
+    input  logic [31: 0]        i_cr2_data,
+    input  logic [31: 0]        i_cr3_data,
+    input  logic [31: 0]        i_cr4_data,
     input  logic                i_vm,
     input  logic [ 1: 0]        i_iopl,
     input  logic [31: 0]        i_tss_base,
@@ -174,6 +177,7 @@ module cpu_pipeline (
     output logic         o_wrb_cr0_write_enable,
     output logic         o_wrb_cr2_write_enable,
     output logic         o_wrb_cr3_write_enable,
+    output logic         o_wrb_cr4_write_enable,
     output logic [31: 0] o_wrb_cr_write_data,
 
     output logic         o_wrb_seg_es_write_enable,
@@ -184,6 +188,9 @@ module cpu_pipeline (
     output logic         o_wrb_seg_gs_write_enable,
     output logic [15: 0] o_wrb_seg_write_selector,
     output logic [63: 0] o_wrb_seg_write_descriptor,
+    output logic         o_fast_seg_valid,
+    output logic         o_fast_seg_exit,
+    output logic [15: 0] o_fast_seg_base,
 
     // =========================
     // Interrupts
@@ -348,6 +355,7 @@ module cpu_pipeline (
     logic [15: 0]        slu_req_selector;
     logic                exu_exc_ud_valid;
     logic                exu_exc_de_valid;
+    logic                exu_exc_gp_valid;
     logic                exu_far_ret_new_esp_valid;
     logic [31: 0]        exu_far_ret_new_esp;
     logic [31: 0]        slu_far_ret_new_esp_r;
@@ -523,7 +531,7 @@ module cpu_pipeline (
     assign pf_error_code      = {29'h0, i_cpl[0], pf_write, pf_present};
 
     assign exc_valid      = seg_fault_event | page_fault_event |
-                            exu_exc_ud_valid | exu_exc_de_valid |
+                            exu_exc_ud_valid | exu_exc_de_valid | exu_exc_gp_valid |
                             ifu_dec_error | (fpu_exception_r & exu_valid) |
                             v86_trap_gp | x87_nm;
     assign exc_vector     = exu_exc_de_valid ? 8'd0 :
@@ -533,9 +541,9 @@ module cpu_pipeline (
                             (fpu_exception_r & exu_valid) ? 8'd16 :
                             seg_np_event ? 8'd11 :
                             seg_ss_fault_event ? 8'd12 :
-                            (seg_gp_fault_event | v86_trap_gp) ? 8'd13 :
+                            (seg_gp_fault_event | v86_trap_gp | exu_exc_gp_valid) ? 8'd13 :
                             page_fault_event ? 8'd14 : 8'd13;
-    assign exc_has_ec     = page_fault_event |
+    assign exc_has_ec     = page_fault_event | (i_protected_mode & exu_exc_gp_valid) |
                             (i_protected_mode & seg_fault_event);
     assign exc_error_code = page_fault_event ? pf_error_code : 32'h0;
 
@@ -885,6 +893,11 @@ module cpu_pipeline (
         .i_gpr_esi               (i_gpr_esi),
         .i_gpr_edi               (i_gpr_edi),
         .i_cr0_data              (i_cr0_data),
+        .i_cpl                   (i_cpl),
+        .i_vm                    (i_vm),
+        .i_cr2_data              (i_cr2_data),
+        .i_cr3_data              (i_cr3_data),
+        .i_cr4_data              (i_cr4_data),
         .i_eip                   (i_eip),
         .i_cs_selector           (i_segment_selector[`index_reg_seg__CS]),
         .i_segment_selector      (i_segment_selector),
@@ -936,8 +949,12 @@ module cpu_pipeline (
         .o_seg_load_selector     (exu_seg_load_selector),
         .o_seg_load_far_offset   (exu_seg_load_far_offset),
         .o_seg_load_far_selector (exu_seg_load_far_selector),
+        .o_fast_seg_valid        (o_fast_seg_valid),
+        .o_fast_seg_exit         (o_fast_seg_exit),
+        .o_fast_seg_base         (o_fast_seg_base),
         .o_exc_ud_valid          (exu_exc_ud_valid),
         .o_exc_de_valid          (exu_exc_de_valid),
+        .o_exc_gp_valid          (exu_exc_gp_valid),
         .o_far_ret_new_esp_valid (exu_far_ret_new_esp_valid),
         .o_far_ret_new_esp       (exu_far_ret_new_esp),
         .o_wrb_gpr_data_EAX      (o_wrb_gpr_write_data_EAX),
@@ -1125,6 +1142,7 @@ module cpu_pipeline (
     assign o_wrb_cr0_write_enable    = exu_cr_we & (exu_cr_index == 3'd0);
     assign o_wrb_cr2_write_enable    = page_fault_event | (exu_cr_we & (exu_cr_index == 3'd2));
     assign o_wrb_cr3_write_enable    = exu_cr_we & (exu_cr_index == 3'd3);
+    assign o_wrb_cr4_write_enable    = exu_cr_we & (exu_cr_index == 3'd4);
     assign o_wrb_cr_write_data       = page_fault_event ? pf_cr2_addr : wbu_cr_write_data;
     assign stack_addr_32 = i_protected_mode && !i_vm &&
                            i_segment_descriptor[`index_reg_seg__SS][22];

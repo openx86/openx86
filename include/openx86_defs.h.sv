@@ -376,6 +376,15 @@
 `define EXE_X87_FSTCW   6'd31
 `define EXE_X87_FSTSW   6'd32
 `define EXE_X87_FINIT   6'd33
+`define EXE_X87_FILD    6'd34
+`define EXE_X87_FIST    6'd35
+`define EXE_X87_FISTP   6'd36
+`define EXE_X87_FCLEX   6'd37
+`define EXE_X87_FILD16  6'd38
+`define EXE_X87_FIST16  6'd39
+`define EXE_X87_FISTP16 6'd40
+`define EXE_X87_FINCSTP 6'd41
+`define EXE_X87_FDECSTP 6'd42
 
 // Page table entry bit positions (i486 two-level paging)
 `define PTE_BIT_P   0

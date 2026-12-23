@@ -39,7 +39,7 @@
 
 module dec_x86_operand_tb;
 
-    logic [ 7: 0][ 7: 0] i_instruction_bytes;
+logic [15: 0][ 7: 0] i_instruction_bytes;
     logic [ 2: 0] i_default_op_size;
     logic i_opsz_override;
     logic i_adsz_override;

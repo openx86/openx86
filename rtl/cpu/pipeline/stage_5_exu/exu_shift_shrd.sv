@@ -31,6 +31,7 @@ module exu_shift_shrd (
     input  logic [31: 0] i_ecx,
     input  logic [31: 0] i_immediate,
     input  logic         i_has_imm,
+    input  logic [ 1: 0] i_mem_size,
     output exu_result_t   o_result
 );
 
@@ -48,13 +49,15 @@ module exu_shift_shrd (
     assign dest               = i_src1_data;
     assign src                = i_src2_data;
     assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_ecx);
-    assign combined           = {dest, src};
+    assign combined           = (i_mem_size == 2'b01) ?
+                                {32'h0, src[15: 0], dest[15: 0]} : {src, dest};
     assign shifted            = combined >> shift_count;
-    assign result             = shifted[31: 0];
+    assign result             = (i_mem_size == 2'b01) ?
+                                {16'h0, shifted[15: 0]} : shifted[31: 0];
     assign result_flags_valid = (shift_count != 5'd0);
-    assign carry_out_bit      = combined[{1'b0, shift_count} - 6'd1];
-    assign result_msb         = result[31];
-    assign dest_msb           = dest[31];
+    assign carry_out_bit      = dest[shift_count - 5'd1];
+    assign result_msb         = (i_mem_size == 2'b01) ? result[15] : result[31];
+    assign dest_msb           = (i_mem_size == 2'b01) ? dest[15] : dest[31];
 
     assign o_result.result           = result;
     assign o_result.cf               = result_flags_valid ? carry_out_bit : 1'b0;
