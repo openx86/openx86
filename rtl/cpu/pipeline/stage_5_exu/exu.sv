@@ -266,10 +266,10 @@ module exu (
     logic         mem_op_complete_r;
     logic [ 7: 0] mem_op_gen_r;
     logic [ 7: 0] mem_op_complete_gen_r;
-    // ALU 写回 one-shot：同 uop 驻留期只写一次。stride-6 根因已定位为**发射层
-    // 重复推入**（ALWB 实锤：同一指令以递增 emit_seq 多次到达 EXU，add 双执行
-    // 0xFF+1→0x00 再 0x00+1→0x01）——修复点在 dec fire/queue push 握手
-    // （见 memory cpu_top-batch1-status）。
+    // One-shot ALU writeback: write only once per uop residency. The stride-6 root cause was traced to repeated issue-side
+    // pushes (ALWB confirmed the same instruction reaching EXU multiple times with increasing emit_seq, so add executed twice:
+    // 0xFF+1 -> 0x00 then 0x00+1 -> 0x01); the fix belongs in the dec fire / queue push handshake
+    // (see memory cpu_top-batch1-status).
     logic         alu_wb_done_r;
     logic         ret_redirect_r;
     logic         ret_redirect_bubble_r;
@@ -277,8 +277,8 @@ module exu (
     logic [ 7: 0] misc_subcode_r;
     logic         ret_pending_r;
     logic [ 1: 0] far_ind_step_r;
-    // STRING FSM：phase0=首访问（load SI / store DI / IO DX），phase1=第二访问
-    // （MOVS store、CMPS 第二 load、INS store、OUTS IO 写）；REP 在 FSM 内循环。
+    // STRING FSM: phase0 = first access (load SI / store DI / I/O DX), phase1 = second access
+    // (MOVS store, CMPS second load, INS store, OUTS I/O write); REP loops inside the FSM.
     logic         movs_active_r;
     logic         movs_store_phase_r;
     logic [ 2: 0] movs_kind_r;
@@ -296,7 +296,7 @@ module exu (
     logic         movs_finish_r;
     logic         alu_rmw_store_r; // ADD/SUB imm → mem: load done, store pending
     logic [31: 0] alu_rmw_data_r;
-    // PUSHA/POPA 多拍栈 FSM（60/61：8 寄存器压弹，ESP 槽跳过）
+    // PUSHA/POPA multi-cycle stack FSM (60/61: push/pop 8 registers, skipping the ESP slot)
     logic         pusha_active_r;
     logic         pusha_is_popa_r;
     logic [ 3: 0] pusha_step_r;
@@ -324,7 +324,7 @@ module exu (
     logic         str_ds_force;
     logic [31: 0] pusha_push_data;
     logic         pusha_finish_r;
-    // ENTER 多拍栈 FSM（C8：push EBP；level>0 复制高层帧指针；ESP -= alloc）
+    // ENTER multi-cycle stack FSM (C8: push EBP; level>0 copies outer frame pointers; ESP -= alloc)
     logic         enter_active_r;
     logic [ 5: 0] enter_step_r;
     logic [ 5: 0] enter_level_r;
@@ -482,10 +482,10 @@ module exu (
     // Do NOT fingerprint live ESP: PUSH/PUSH_SEG write ESP on mem_done, which
     // looked like a new uop, cleared sticky complete, and re-issued forever
     // (irqentry_arg hung on `push ds` at F000:D884 while ESP drained).
-    // 指纹 tag 用 uop 自带的指令 EIP（i_eip 是退休滞后的架构 EIP——两条
-    // 背靠背同编码内存 uop 会撞指纹，第二条被 sticky 吞掉不发射）。
-    // fp 含 uop_seq[15:0]（发射计数器低 16 位）为 POST 通过的实测形态：
-    // 去掉 tag 的版本反而令 POST 卡 0xF69E2（sticky 时序敏感，勿随意增删字段）。
+    // The fingerprint tag uses the instruction EIP carried by the uop (i_eip is the retired architectural EIP, which lagged - two
+    // back-to-back identically encoded memory uops collided on the fingerprint and the second was suppressed by sticky).
+    // Including uop_seq[15:0] (low 16 bits of the issue counter) in fp is the POST-verified form:
+    // removing the tag instead hung POST at 0xF69E2 (sticky is timing-sensitive; do not add or remove fields casually).
     assign uop_fp = {7'b0, i_uop.uop_opcode, i_uop.uop_dest_reg,
                      i_uop.uop_src1_reg, i_uop.uop_has_imm,
                      i_uop.uop_seq[15: 0], i_uop.uop_immediate[23: 0],
@@ -507,13 +507,13 @@ module exu (
     assign reg_form_sticky_exempt        = reg_form_sticky_exempt_opcode & ~mem_access;
     assign mem_op_complete_eff = mem_op_complete_r &
                                  (mem_op_complete_gen_r == mem_op_gen_eff) &
-                                 // 寄存器形式（~mem_access）不吃 sticky——sticky 只
-                                 // 服务内存形式完成后的重发抑制。白名单曾漏
-                                 // CMP/ADC/SBB/NEG/FLAG_CTRL/SETCC：CLC 吃 sticky
-                                 // → CF 写不进 → INT13 stub jc 误判 26 次重试；
-                                 // CMP 寄存器形式吃 sticky → 标志不写 → 0F 84 误判。
-                                 // （全量 ~mem_access 排除会回退 POST——OUT 等
-                                 // 寄存器形式仍依赖 sticky 抑制重发，勿改）
+                                 // Register forms (~mem_access) do not consume sticky - sticky only
+                                 // serves to suppress re-issue after a memory-form completion. The allowlist once omitted
+                                 // CMP/ADC/SBB/NEG/FLAG_CTRL/SETCC: CLC consumed sticky,
+                                 // so CF was not written and the INT13 stub jc mispredicted with 26 retries;
+                                 // a register-form CMP consumed sticky, skipping flag updates and causing a wrong 0F 84 decision.
+                                 // (excluding all ~mem_access regresses POST - register forms such as OUT still
+                                 // rely on sticky to suppress re-issue; do not change this)
                                  ~reg_form_sticky_exempt;
 
     assign far_ind_beat2_ok =
@@ -796,7 +796,7 @@ module exu (
     logic         string_is_str;
     assign string_kind    = i_uop.uop_immediate[ 4: 2];
     assign string_is_str  = (uop_is_string);
-    // 该类串操作 phase0 访问走 DS 段（MOVS/CMPS/LODS/OUTS 的 load）；其余用 uop 段
+    // For these string operations, phase0 accesses use the DS segment (loads of MOVS/CMPS/LODS/OUTS); others use the uop segment
     function automatic logic f_str_kind_uses_ds (input logic [ 2: 0] kind);
         f_str_kind_uses_ds = (kind == `STRING_KIND_MOVS) | (kind == `STRING_KIND_CMPS) |
                              (kind == `STRING_KIND_LODS) | (kind == `STRING_KIND_OUTS);
@@ -812,7 +812,7 @@ module exu (
             default:        f_seg_selector_word = {16'h0, i_segment_selector[`index_reg_seg__GS]};
         endcase
     endfunction
-    // STRING FSM 共享步进/指针推进（16 位模式下 64KB 回绕）
+    // Shared STRING FSM stepping and pointer advance (64 KB wraparound in 16-bit mode)
     logic [31: 0] str_step;
     logic [31: 0] str_step_size;
     logic [31: 0] str_step_neg;
@@ -834,7 +834,7 @@ module exu (
     assign str_di_n = movs_addr32_r ? (movs_di_r + str_step) :
                       {16'h0, movs_di_r[15: 0] + str_step[15: 0]};
     assign str_cx_n = movs_cx_r - 32'd1;
-    // 本拍 load 元素：内存 load 按 EA 低位旋转 lane；IO load（INS p0）BIU 载荷已在低位
+    // Load element for this cycle: memory loads rotate lanes by low EA bits; for I/O loads (INS phase0) the BIU payload is already aligned low
     logic [31: 0] str_lane;
     logic         str_lane_full_width;
     logic [ 1: 0] str_lane_byte_off;
@@ -861,7 +861,7 @@ module exu (
     assign str_elem = (movs_size_r == 2'b00) ? str_elem_byte :
                       (movs_size_r == 2'b01) ? str_elem_word : str_lane;
 
-    // STRING FSM 推进/收尾：下一元素的访问保持 + 退休收尾（仅 always_ff 内调用）
+    // STRING FSM advance/finish: hold the next-element access plus retirement cleanup (called only inside always_ff)
     task automatic t_str_next (input logic [31: 0] addr,
                                input  logic         we,
                                input  logic         io,
@@ -920,10 +920,10 @@ module exu (
     end
 
     // ============================================================
-    // ALU 统一操作数掩码 / 大小感知标志计算
-    // dispatcher（寄存器形式）与内存完成路径共用：
-    //   - 字节 op 提取 [7:0] 或（*H 寄存器）[15:8]；16 位取 [15:0]
-    //   - ADD/ADC 与 SUB/SBB/CMP 的 CF/OF/ZF/SF/PF/AF 全部按宽度计算
+    // Unified ALU operand masking and size-aware flag computation
+    // Shared by the dispatcher (register form) and memory completion path:
+    // - Byte operations extract [7:0], or [15:8] for *H registers; 16-bit operations extract [15:0]
+    // - CF/OF/ZF/SF/PF/AF for ADD/ADC and SUB/SBB/CMP are all computed at the operand width
     // ============================================================
     function automatic logic [31: 0] f_lane_extract (
         input  logic [31: 0] val,
@@ -954,14 +954,14 @@ module exu (
     logic         alu_zf;
     logic         alu_sf;
     logic         alu_pf;
-    logic         alu_is_sub;   // 减法类（SUB/SBB/CMP/DEC/NEG）
+    logic         alu_is_sub;   // subtract-class operations (SUB/SBB/CMP/DEC/NEG)
     logic         alu_no_flags; // NOT
 
     assign alu_mask_en = exu_opcode_is_alu(uop_opcode) | (uop_is_mov) |
                          ((uop_is_misc) & (immediate[ 7: 0] == `MISC_SUB_XLAT));
     assign alu_size     = i_uop.uop_mem_size;
     assign alu_sign_index = (mem_size_is_byte) ? 5'd7 : (mem_size_is_word) ? 5'd15 : 5'd31;
-    // 内存形式 ALU 完成拍：a/b 切到「内存操作数 vs 寄存器值」；其余拍用 RF 数据
+    // Memory-form ALU completion cycle: a/b switch to memory operand versus register value; other cycles use register-file data
     logic         alu_done_beat;
     logic         alu_load_dir;
     logic         alu_rmw_load;
@@ -976,7 +976,7 @@ module exu (
     assign alu_mem_val  = f_lane_extract(mem_operand, alu_size, 1'b0);
     assign alu_reg_val  = has_imm ? f_lane_extract(immediate, alu_size, 1'b0) :
                            f_lane_extract(src3_data, alu_size, i_uop.uop_reg_high);
-    // dispatcher（寄存器形式）输入：src1=r/m（dest），src2/imm=寄存器域
+    // Dispatcher (register-form) inputs: src1 = r/m (dest), src2/imm = register field
     assign alu_a = alu_done_beat ? (alu_load_dir ? alu_reg_val : alu_mem_val) :
                    f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high);
     assign alu_b = alu_done_beat ? (alu_load_dir ? alu_mem_val : alu_reg_val) :
@@ -1036,7 +1036,7 @@ module exu (
                 end
                 `UOP_INC, `UOP_DEC: begin
                     alu_res = alu_is_sub ? (alu_a - 32'd1) : (alu_a + 32'd1);
-                    alu_cf  = i_cf; // INC/DEC 不改 CF
+                    alu_cf  = i_cf; // INC/DEC do not modify CF
                     alu_of  = alu_is_sub ?
                               ((alu_a[alu_sign_index] == 1'b0) &
                                (alu_res[alu_sign_index] == 1'b1)) :
@@ -1048,7 +1048,7 @@ module exu (
                     alu_res = ~alu_a;
                 end
                 `UOP_MOV: begin
-                    // MOV r/m, r/imm：结果 = 掩码后的源操作数（alu_b）
+                    // MOV r/m, r/imm: result = masked source operand (alu_b)
                     alu_res = alu_b;
                 end
                 default: alu_res = 32'd0;
@@ -1060,7 +1060,7 @@ module exu (
             alu_pf = compute_pf(alu_res);
         end
     end
-    // dispatcher 结果按宽度/通道放回（*H 写回端口取 [15:8]）
+    // Write dispatcher results back by width/lane (*H writeback port takes [15:8])
     logic         alu_dest_high;
     logic [31: 0] alu_disp_result;
     assign alu_dest_high = (mem_size_is_byte) &
@@ -1071,7 +1071,7 @@ module exu (
                                             : {24'h0, alu_res[ 7: 0]}) :
                              (mem_size_is_word) ? {16'h0, alu_res[15: 0]} :
                              alu_res;
-    // 内存完成拍结果：load 方向按 dest 通道放置；RMW 按低对齐 store 数据
+    // Memory completion-cycle result: place load-direction results in the dest lane; RMW uses low-aligned store data
     logic [31: 0] alu_done_result;
     assign alu_done_result = (mem_size_is_byte) ?
                              ((alu_load_dir & alu_dest_high) ?
@@ -1080,7 +1080,7 @@ module exu (
                              alu_res;
 
     // ============================================================
-    // PUSHA/POPA/ENTER 栈 FSM 数据通路
+    // PUSHA/POPA/ENTER stack FSM datapath
     // ============================================================
     assign pusha_size_bytes = (pusha_size_r == 2'b01) ? 32'd2 : 32'd4;
     assign pusha_cur_size = pusha_active_r ? pusha_size_bytes :
@@ -1097,14 +1097,14 @@ module exu (
                                          (pusha_active_r ? pusha_size_r :
                                           i_uop.uop_mem_size) == 2'b01);
     assign enter_size_bytes = (enter_size_r == 2'b01) ? 32'd2 : 32'd4;
-    // 16 位栈操作：地址与 SP 在 64KB 内回绕
+    // 16-bit stack operations: address and SP wrap within 64 KB
     function automatic logic [31: 0] f_stack_wrap (
         input  logic [31: 0] val,
         input  logic         is16
     );
         f_stack_wrap = is16 ? {16'h0, val[15: 0]} : val;
     endfunction
-    // PUSHA 压栈顺序：EAX,ECX,EDX,EBX,原始ESP,EBP,ESI,EDI
+    // PUSHA push order: EAX, ECX, EDX, EBX, original ESP, EBP, ESI, EDI
     function automatic logic [31: 0] f_pusha_data (
         input logic [ 3: 0] step
     );
@@ -1440,7 +1440,7 @@ module exu (
                 // (mem_start needs exu_mem_valid & lsu_done). Gating with
                 // ~load_pending dropped the request after the first cycle.
                 mem_valid        = disp_out.data.mem_valid;
-                // ALU 统一标志覆盖：dispatcher 单元按全宽计算，这里按操作数宽度修正
+                // Unified ALU flag override: the dispatcher computes at full width; correct here for the operand width
                 if (exu_opcode_is_alu(uop_opcode) & ~alu_no_flags) begin
                     new_cf      = alu_cf;
                     new_pf      = alu_pf;
@@ -1452,9 +1452,9 @@ module exu (
                     flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
                                                      new_zf, new_sf, new_of);
                 end
-                // PUSHA（UOP_TAG_PUSHA）：FSM 接管 8 拍压栈。首拍用 uop 现值发射
-                // 第一个 store（mem_valid=1 阻止 uop 当拍退休），后续拍由
-                // pusha_active_r FSM 经 mem_hold 推进。
+                // PUSHA (UOP_TAG_PUSHA): the FSM takes over the 8-cycle push sequence. The first beat issues using current uop values,
+                // emitting the first store (mem_valid=1 prevents uop retirement this cycle); subsequent beats advance via
+                // the pusha_active_r FSM through mem_hold.
                 if ((uop_is_push) &&
                     (tag_is_pusha)) begin
                     mem_address      = pusha_push_addr;
@@ -1462,22 +1462,22 @@ module exu (
                     mem_write_enable = 1'b1;
                     mem_write_data   = pusha_active_r ? pusha_push_data : i_gpr_eax;
                 end
-                // PUSHF：压入 EFLAGS（status + IF/DF/IOPL；TF/NT 暂为 0）
+                // PUSHF: push EFLAGS (status + IF/DF/IOPL; TF/NT currently 0)
                 if ((uop_is_push) &&
                     (i_uop.uop_immediate[ 7: 0] == `UOP_TAG_PUSHF)) begin
                     mem_write_data = pack_eflags_status(eflags_base, i_cf, i_pf, i_af,
                                                         i_zf, i_sf, i_of);
                 end
-                // POPA（UOP_TAG_POPA）：FSM 接管 8 拍弹栈。首拍用 uop 现值发射
-                // 第一个 load（[ESP]=DI），后续拍由 FSM 经 mem_hold 推进。
+                // POPA (UOP_TAG_POPA): the FSM takes over the 8-cycle pop sequence. The first beat issues using current uop values,
+                // emitting the first load ([ESP]=DI); subsequent beats advance via the FSM through mem_hold.
                 if ((uop_is_pop) &&
                     (tag_is_popa)) begin
                     mem_address      = pusha_pop_addr;
                     mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                     mem_write_enable = 1'b0;
                 end
-                // STRING：统一 phase0 访问。REP CX=0 为空操作；FSM 在 EXU 内
-                // 逐元素推进（不重取指），phase1+ 由 hold 路径按 kind/相位驱动。
+                // STRING: unified phase0 access. REP with CX=0 is a no-op; the FSM steps element by element inside EXU
+                // (without re-fetching), and phase1+ is driven by the hold path according to kind/phase.
                 if (string_is_str) begin
                     write_gpr   = 1'b0;
                     write_flags = 1'b0;
@@ -1488,20 +1488,20 @@ module exu (
                             mem_valid        = 1'b0;
                             mem_write_enable = 1'b0;
                         end else if (string_kind == `STRING_KIND_STOS) begin
-                            // STOS: store [ES:EDI] ← EAX（按宽度提取）
+                            // STOS: store [ES:EDI] <- EAX (extracted by width)
                             mem_address      = str_src1_addr;
                             mem_valid        = 1'b1;
                             mem_write_enable = 1'b1;
                             mem_write_data   = f_lane_extract(src2_data, i_uop.uop_mem_size, 1'b0);
                         end else if (string_kind == `STRING_KIND_INS) begin
-                            // INS: IO 读端口 DX
+                            // INS: I/O read from port DX
                             data_io_access   = 1'b1;
                             mem_address      = {16'h0, src1_data[15: 0]};
                             mem_valid        = 1'b1;
                             mem_write_enable = 1'b0;
                             mem_write_data   = 32'd0;
                         end else begin
-                            // MOVS/LODS/CMPS/OUTS: load [DS:SI]；SCAS: load [ES:DI]
+                            // MOVS/LODS/CMPS/OUTS: load [DS:SI];SCAS: load [ES:DI]
                             mem_address      = str_src1_addr;
                             mem_valid        = 1'b1;
                             mem_write_enable = 1'b0;
@@ -1517,9 +1517,9 @@ module exu (
                     if (pop_mem_inst)
                         mem_address = f_stack_wrap(src1_data, pop_mem_stack16);
                 end
-                // A2/A3 moffs store（UOP_MOV + is_store）：dispatcher 的 MOV 表项
-                // 无 mem 字段（mem_valid=0）→ 此前 store 永不发射（SeaBIOS PM
-                // IVT 初始化踩中）。地址=moffs disp，数据=acc（src3 默认 EAX）。
+                // A2/A3 moffs store (UOP_MOV + is_store): the dispatcher MOV entry
+                // had no mem field (mem_valid=0), so stores never issued (hit during SeaBIOS protected-mode
+                // IVT initialization). Address = moffs disp, data = acc (src3 defaults to EAX).
                 if ((uop_is_mov) & is_store & mem_access) begin
                     mem_address      = agu_addr;
                     mem_valid        = 1'b1;
@@ -1558,8 +1558,8 @@ module exu (
                         mem_valid   = ~load_pending_r & ~mem_op_complete_eff;
                         if (is_store) begin
                             mem_write_enable = 1'b1;
-                            // reg-store 数据在 src3（imm-store 仍用 immediate；
-                            // A2/A3 acc↔moffs 的 src3 缺省 0=EAX）
+                            // reg-store data is in src3 (imm-store still uses immediate;
+                            // for A2/A3 acc<->moffs, src3 default 0 selects EAX)
                             mem_write_data   = has_imm ? immediate : src3_data;
                         end else begin
                             mem_write_enable = 1'b0;
@@ -1649,7 +1649,7 @@ module exu (
                             write_gpr  = 1'b1;
                         end
                         `MISC_SUB_LEAVE: begin
-                            // ESP := EBP; POP EBP（16 位弹 2 字节，32 位弹 4 字节）
+                            // ESP := EBP; POP EBP (pop 2 bytes in 16-bit mode, 4 bytes in 32-bit mode)
                             tmp_result       = i_gpr_ebp +
                                                ((mem_size_is_word) ? 32'd2 : 32'd4);
                             write_gpr        = 1'b1;
@@ -1747,7 +1747,7 @@ module exu (
                             mem_write_enable = 1'b0;
                         end
                         `MISC_SUB_ENTER: begin
-                            // C8 首拍：push EBP；后续拍由 always_ff FSM 推进
+                            // C8 first beat: push EBP; subsequent beats advance via the always_ff FSM
                             if (~enter_active_r) begin
                                 mem_address      = (mem_size_is_word) ?
                                                    {16'h0, 16'(i_gpr_esp - 32'd2)} :
@@ -2059,8 +2059,8 @@ module exu (
                 write_ip = 1'b1;
                 ip_data  = mem_operand;
             end else if (exu_opcode_is_alu(uop_opcode) & mem_access & ~alu_rmw_store_r) begin
-                // 内存形式 ALU 完成拍：alu_a/alu_b 已切到「内存操作数 / 寄存器值」，
-                // 标志与结果按操作数宽度计算（含 *H 通道）；RMW 方向随后武装 store 拍。
+                // Memory-form ALU completion cycle: alu_a/alu_b are switched to memory operand / register value,
+                // flags and result are computed at operand width (including *H lanes); the RMW direction then arms the store beat.
                 tmp_result = alu_done_result;
                 write_gpr  = alu_load_dir & ~((uop_is_cmp) |
                                                (uop_is_test));
@@ -2104,7 +2104,7 @@ module exu (
                 write_gpr    = !divide_error;
             end else if ((uop_is_string) &
                          (string_kind == `STRING_KIND_LODS)) begin
-                // LODS: 完成拍把 [DS:ESI] 元素写入 AL/AX/EAX（指针在 finish 提交）。
+                // LODS: completion cycle writes the [DS:ESI] element into AL/AX/EAX (pointer committed at finish).
                 tmp_result = str_elem;
                 write_gpr  = 1'b1;
             end else if ((uop_is_string) & movs_active_r &
@@ -2112,8 +2112,8 @@ module exu (
                           (movs_kind_r == `STRING_KIND_CMPS)) &
                          (movs_store_phase_r |
                           (movs_kind_r == `STRING_KIND_SCAS))) begin
-                // SCAS/CMPS 比较完成拍：a − b 按宽度置全部状态标志
-                //（SCAS 在 p0、CMPS 在 p1 比较；REP 终止条件沿用本拍 ZF）
+                // SCAS/CMPS compare completion cycle: a - b sets all status flags at the operand width
+                //(SCAS compares at phase0, CMPS at phase1; REP termination reuses this cycle's ZF)
                 begin
                     logic [31: 0] scmp_a;
                     logic [31: 0] scmp_b;
@@ -2153,7 +2153,7 @@ module exu (
                         end
                     endcase
                     scmp_res    = scmp_aw - scmp_bw;
-                    // 零扩展后 32 位无符号比较等价于按宽度比较
+                    // After zero-extension, a 32-bit unsigned compare is equivalent to a width-correct compare
                     scmp_cf = (scmp_aw < scmp_bw);
                     scmp_of = ((scmp_aw[scmp_sign] != scmp_bw[scmp_sign]) &
                                    (scmp_res[scmp_sign] != scmp_aw[scmp_sign]));
@@ -2182,7 +2182,7 @@ module exu (
                 write_gpr  = pop_mem_store_r;
             end else if ((uop_is_pop) &
                          (tag_is_popf)) begin
-                // POPF：弹出值写入 EFLAGS（bit1 恒 1；特权位掩码在批次3补全）
+                // POPF: pop value into EFLAGS (bit 1 is always 1; privileged-bit masking to be completed in batch 3)
                 write_gpr   = 1'b0;
                 write_flags = 1'b1;
                 if (mem_size_is_word)
@@ -2194,10 +2194,10 @@ module exu (
                   (uop_opcode == `UOP_STORE) |
                   (uop_is_branch) |
                   (uop_is_string) |
-                  // 内存形式 ALU 在完成拍已写回（load 方向）；RMW store 拍不得
-                  // 重复写 GPR（否则 store 拍把内存数据写进目标寄存器）
+                  // Memory-form ALU already wrote back at completion (load direction); the RMW store beat must not
+                  // write the GPR again (otherwise the store beat writes memory data into the destination register)
                   (exu_opcode_is_alu(uop_opcode) & mem_access) |
-                  // POPF：弹出值写 EFLAGS 而非 GPR（专用分支处理）
+                  // POPF: popped value goes to EFLAGS rather than a GPR (handled by a dedicated branch)
                   ((uop_is_pop) &
                    (tag_is_popf)) |
                   ((uop_is_mov) & is_store) |
@@ -2249,9 +2249,9 @@ module exu (
                         else
                             tmp_result = {{24{lane_data[7]}}, lane_data[ 7: 0]};
                     end else begin
-                        // 字节 load 的 *H 通道（mov ah/ch/dh/bh,[mem]）：写回按
-                        // uop_reg_high 放进 [15:8]，否则恒写 [7:0] 曾把 AH 压进 AL
-                        //（INT13 stub 的 36 8A 47/67 01 形态）。字/dword 无 lane 概念。
+                        // *H lane of a byte load (mov ah/ch/dh/bh,[mem]): writeback places the byte into
+                        // [15:8] per uop_reg_high; otherwise always writing [7:0] once pushed AH into AL
+                        // (the INT13 stub's 36 8A 47/67 01 pattern). Word/dword accesses have no lane concept.
                         unique case (i_uop.uop_mem_size)
                             2'b00:   tmp_result = i_uop.uop_reg_high ?
                                                   {16'h0, lane_data[ 7: 0], 8'h0} :
@@ -2375,8 +2375,8 @@ module exu (
             mem_valid        = ~i_mem_done;
             mem_write_enable = 1'b0;
         end else if (load_pending_r & (uop_is_string)) begin
-            // STRING FSM hold：按 kind/相位驱动当前访问直到 LSU/BIU 完成。
-            // io 方向由 mem_hold_io_r（发射/推进沿锁存）经 o_data_io_access 传出。
+            // STRING FSM hold: drives the current access by kind/phase until the LSU/BIU completes.
+            // I/O direction is latched in mem_hold_io_r at issue/advance and exported via o_data_io_access.
             if (movs_active_r) begin
                 mem_valid = ~i_mem_done;
                 unique case (movs_kind_r)
@@ -2412,7 +2412,7 @@ module exu (
                         mem_write_data   = movs_data_r;
                     end
                     default: begin
-                        // OUTS: p0 load [DS:SI]，p1 IO 写端口 DX
+                        // OUTS: p0 load [DS:SI],p1 IO writeport DX
                         mem_address      = movs_store_phase_r ?
                                            {16'h0, movs_port_r} : movs_si_r;
                         mem_write_enable = movs_store_phase_r;
@@ -2879,7 +2879,7 @@ module exu (
                 far_ind_beat2_issued_r <= 1'b1;
                 far_ind_beat2_arm_r    <= 1'b0;
             end
-            // PUSHA/POPA 启动：uop 到达即进入 8 拍 FSM（抑制单拍 PUSH/POP 发射）
+            // PUSHA/POPA start: uop arrival enters the 8-cycle FSM (suppressing single-beat PUSH/POP issue)
             if (i_uop_valid & i_wrb_ready & ~load_pending_r & ~far_call_pending_r &
                 ~mem_op_complete_eff &
                 (((uop_is_push) &
@@ -2927,8 +2927,8 @@ module exu (
                     movs_finish_r      <= 1'b0;
                     movs_kind_r        <= string_kind;
                     // REP count follows Address/Operand size: 16-bit uses CX only.
-                    // 计数取 src3（REG 站读的 ECX）——i_gpr_ecx 旁路读有 RAW 冒险；
-                    // REPNE（F2）同样循环，与 REP（F3）一起使能计数
+                    // Count comes from src3 (ECX read via the register station) - the i_gpr_ecx bypass has a RAW hazard;
+                    // REPNE (F2) loops in the same way; together with REP (F3) it enables count-based repetition
                     movs_cx_r          <= (i_uop.uop_rep | i_uop.uop_repne) ?
                                          str_repeat_count : 32'd1;
                     movs_rep_r    <= i_uop.uop_rep | i_uop.uop_repne;
@@ -2936,7 +2936,7 @@ module exu (
                     movs_size_r   <= i_uop.uop_mem_size;
                     movs_addr32_r <= i_uop.uop_addr_32;
                     movs_df_r     <= i_df;
-                    // 指针/端口/比较数按类锁存（发射后流水停顿，src 数据稳定）
+                    // Pointers/port/compare operands are latched by kind (pipeline stalls after issue, so source data is stable)
                     if ((string_kind == `STRING_KIND_MOVS) |
                         (string_kind == `STRING_KIND_CMPS)) begin
                         movs_si_r <= str_src1_addr;
@@ -2951,7 +2951,7 @@ module exu (
                         movs_di_r <= str_src1_addr;
                     end
                     if (string_kind == `STRING_KIND_INS) begin
-                        // INS: src1=EDX（端口）、src2=EDI（指针）
+                        // INS: src1 = EDX (port), src2 = EDI (pointer)
                         movs_di_r   <= str_src2_addr;
                         movs_port_r <= src1_data[15: 0];
                     end
@@ -3032,8 +3032,8 @@ module exu (
                         mem_op_complete_r     <= 1'b1;
                         mem_op_complete_gen_r <= mem_op_gen_eff;
                     end
-                // STRING FSM：元素推进 / 双相访问 / REP 循环（EXU 内不重取指）。
-                // SCAS/CMPS 标志在完成组合链置位；REP 终止条件沿用本拍 ZF。
+                // STRING FSM: element advance / two-phase access / REP looping (no re-fetch inside EXU).
+                // SCAS/CMPS flags are set in the completion combinational chain; REP termination reuses this cycle's ZF.
                 end else if (movs_active_r) begin
                     unique case (movs_kind_r)
                         `STRING_KIND_MOVS: begin
@@ -3067,7 +3067,7 @@ module exu (
                             end
                         end
                         `STRING_KIND_LODS: begin
-                            // EAX 写回在完成组合链（LODS 分支）已置
+                            // EAX writeback is already asserted in the completion chain (LODS branch)
                             movs_si_r <= str_si_n;
                             movs_cx_r <= str_cx_n;
                             if (movs_rep_r & (str_cx_n != 32'd0)) begin
@@ -3128,7 +3128,7 @@ module exu (
                             end
                         end
                         default: begin
-                            // OUTS: p0 load [DS:SI]，p1 IO 写端口 DX
+                            // OUTS: p0 load [DS:SI],p1 IO writeport DX
                             if (~movs_store_phase_r) begin
                                 movs_data_r        <= str_elem;
                                 movs_store_phase_r <= 1'b1;
@@ -3150,8 +3150,8 @@ module exu (
                         end
                     endcase
                 end else if (alu_rmw_load) begin
-                    // 内存形式 ALU RMW：load 完成 — 提交标志/结果，武装 store 拍
-                    // （imm 与寄存器值操作数统一；CMP/TEST 只读不写；load 方向无需 store）
+                    // Memory-form ALU RMW: load complete - commit flags/result and arm the store beat
+                    // (uniform for immediate and register-value operands; CMP/TEST are read-only; load direction needs no store)
                     alu_rmw_store_r  <= 1'b1;
                     alu_rmw_data_r   <= tmp_result;
                     load_pending_r   <= 1'b1;
@@ -3167,7 +3167,7 @@ module exu (
                     mem_op_complete_gen_r <= mem_op_gen_eff;
                 end else if ((uop_is_push) &
                              (tag_is_pusha)) begin
-                    // PUSHA store 拍推进：最后一步收尾并提交 ESP
+                    // PUSHA store-beat advance: finish on the last step and commit ESP
                     if (pusha_step_r == 4'd7) begin
                         pusha_active_r        <= 1'b0;
                         pusha_finish_r        <= 1'b1;
@@ -3189,7 +3189,7 @@ module exu (
                     end
                 end else if ((uop_is_pop) &
                              (tag_is_popa)) begin
-                    // POPA load 拍推进：最后一步收尾并提交 ESP
+                    // POPA load-beat advance: finish on the last step and commit ESP
                     if (pusha_step_r == 4'd7) begin
                         pusha_active_r        <= 1'b0;
                         pusha_finish_r        <= 1'b1;
@@ -3210,7 +3210,7 @@ module exu (
                     end
                 end else if ((uop_is_misc) &
                              (imm_sub_is_enter) & ~enter_active_r) begin
-                    // ENTER 首拍（push EBP）完成：初始化 FSM
+                    // ENTER first beat (push EBP) complete: initialize the FSM
                     enter_active_r <= 1'b1;
                     enter_step_r   <= 6'd0;
                     enter_level_r  <= {1'b0, immediate[12: 8]};
@@ -3221,7 +3221,7 @@ module exu (
                     enter_alloc_r <= i_uop.uop_displacement;
                     enter_size_r  <= i_uop.uop_mem_size;
                     if (immediate[12: 8] == 5'd0) begin
-                        // level=0：直接结束（ESP=frame-alloc，EBP=frame）
+                        // level=0: finish immediately (ESP = frame - alloc, EBP = frame)
                         enter_active_r        <= 1'b0;
                         enter_load_phase_r    <= 1'b0;
                         load_pending_r        <= 1'b0;
@@ -3240,7 +3240,7 @@ module exu (
                     end
                 end else if (enter_active_r) begin
                     if (enter_load_phase_r) begin
-                        // 复制循环 load 完成 → 存到 top-size
+                        // Copy-loop load complete -> store to top - size
                         enter_load_phase_r <= 1'b0;
                         load_pending_r     <= 1'b1;
                         mem_hold_valid_r   <= 1'b1;
@@ -3249,7 +3249,7 @@ module exu (
                                                            enter_size_r == 2'b01);
                         mem_hold_wdata_r   <= mem_operand;
                     end else begin
-                        // 复制循环 store 完成 → 下一层或结束
+                        // Copy-loop store complete -> next nesting level or finish
                         enter_top_r <= enter_top_r - enter_size_bytes;
                         if (enter_step_r == enter_level_r) begin
                             enter_active_r        <= 1'b0;
@@ -3490,12 +3490,12 @@ module exu (
         // the prior IN's AL=LSR value after NOT had already written ~LSR, so
         // TEST/JZ never saw the inverted result (SeaBIOS serial wait spin).
         // alu_wb_done_r: one write per ALU uop while it remains in EXU.
-        // stride-6/BDA 跨迭代吞写已修复（2026-11-22）：uop 队列入口
-        // push_tag_r 为每个动态实例赋唯一 uop_seq，指纹含 tag → 跨迭代
-        // uop_changed 重燃放行写回，同实例重交付 tag 相同仍被抑制。机制备忘
-        // 见 memory cpu_top-batch1-status。残留：解码跑前会暴露 stage_4 操作数
-        // 捕获与写回的同拍竞争（progA 0x1235 形态），根治=stage_4 定向写回
-        // 旁路，列入 R2。
+        // stride-6/BDA cross-iteration write suppression was fixed (2026-11-22): at the uop queue entry,
+        // push_tag_r assigns a unique uop_seq to each dynamic instance; including the tag in the fingerprint means cross-iteration
+        // uop_changed re-fires to permit writeback, while re-delivery of the same instance keeps the same tag and stays suppressed. Design note:
+        // see memory cpu_top-batch1-status. Remaining issue: decode-ahead can expose a same-cycle race between stage_4 operand
+        // capture and writeback (progA 0x1235 pattern); root fix = stage_4 directed writeback
+        // bypass, scheduled for R2.
         if (((i_uop_valid & ~load_pending_r & ~far_call_pending_r & ~mem_op_complete_eff &
               (~exu_opcode_is_alu(uop_opcode) | (uop_is_cmp) |
                uop_changed | ~alu_wb_done_r)) |
@@ -3584,9 +3584,9 @@ module exu (
                 endcase
             end
         end
-        // ALU/MOV 字节与 16 位写回窄化：只写目标寄存器的 *L/*H 或 AX 通道，
-        // 防止全宽结果破坏父寄存器高位（ADD AL,1 曾把 EAX 写成 32 位和）。
-        // dest 通道：寄存器形式 = r/m（rm_high）；内存 load 方向 = eee（reg_high）。
+        // Narrow byte and 16-bit writeback for ALU/MOV: write only the *L/*H or AX lane of the destination register,
+        // preventing a full-width result from clobbering the upper parent register (ADD AL,1 once wrote a 32-bit sum into EAX).
+        // dest lane: register form = r/m (rm_high); memory load direction = eee (reg_high).
         if (write_gpr &&
             (((alu_mask_en || exu_opcode_is_shift(uop_opcode)) && i_uop.uop_mem_size != 2'b10) ||
              (mov_extend_inst && !immediate[1]) ||
@@ -3655,7 +3655,7 @@ module exu (
             o_wrb_gpr_enable_AL  = 1'b1;
             o_wrb_gpr_enable_AH  = (i_uop.uop_mem_size != 2'b00);
         end
-        // STRING finish: 按类提交最终指针（ECX 仅 REP 提交；16 位段内回绕）
+        // STRING finish: commit final pointers by kind (ECX only for REP; 16-bit segment wraparound)
         if (movs_finish_r) begin
             case (movs_kind_r)
                 `STRING_KIND_MOVS, `STRING_KIND_CMPS: begin
@@ -3669,7 +3669,7 @@ module exu (
                     o_wrb_gpr_enable_SI  = 1'b1;
                 end
                 default: begin
-                    // STOS/SCAS/INS: 仅推进 EDI
+                    // STOS/SCAS/INS: advance EDI only
                     o_wrb_gpr_enable_EDI = movs_addr32_r;
                     o_wrb_gpr_enable_DI  = 1'b1;
                 end
@@ -3703,7 +3703,7 @@ module exu (
             o_wrb_gpr_enable_ESP = !stack_mem_stack16;
             o_wrb_gpr_enable_SP  = stack_mem_stack16;
         end
-        // POPA：每步写目标寄存器（step3 为原始 ESP 槽，跳过）；最终 ESP 单独提交
+        // POPA: write the destination register at each step (step 3 corresponds to the original ESP slot and is skipped); commit final ESP separately
         if (load_pending_r & i_mem_done & pusha_active_r & pusha_is_popa_r) begin
             o_wrb_gpr_enable_EAX = 1'b0;
             o_wrb_gpr_enable_AX  = 1'b0;
@@ -3737,14 +3737,14 @@ module exu (
                 end
             end
         end
-        // PUSHA/POPA 结束：提交最终 ESP
+        // PUSHA/POPA finish: commit final ESP
         if (pusha_finish_r) begin
             o_wrb_gpr_enable_ESP = 1'b1;
             o_wrb_gpr_enable_SP  = 1'b1;
         end
-        // ENTER 结束：提交 ESP（=top-alloc）与 EBP（=frame）。
-        // level=0 时 active_r 在同一拍被清零，故以 uop 匹配而非 active 门控；
-        // 首拍 frame/top 取当前 store 地址（寄存器尚未更新）。
+        // ENTER finish: commit ESP (= top - alloc) and EBP (= frame).
+        // At level=0 active_r is cleared in the same cycle, so gate on uop match rather than active;
+        // on the first beat frame/top come from the current store address (registers are not yet updated).
         if (load_pending_r & i_mem_done &
             (uop_is_misc) & (imm_sub_is_enter) &
             (enter_step_r == enter_level_r) & ~enter_load_phase_r) begin
@@ -3978,11 +3978,11 @@ module exu (
                                  wide_wdata_r[wide_beat_r * 32 +: 32] : mem_hold_wdata_r;
     assign o_mem_write_data = load_pending_r ? mem_write_data_hold : mem_write_data;
     assign o_data_io_access = load_pending_r ? mem_hold_io_r : data_io_access;
-    // STRING 段选择：MOVS/CMPS/LODS/OUTS 的 phase0 load 走 DS；
-    // MOVS store、CMPS 第二 load、STOS/SCAS/INS 用 uop 段（ES）。
+    // STRING segment selection: phase0 loads of MOVS/CMPS/LODS/OUTS use DS;
+    // MOVS store, CMPS second load, and STOS/SCAS/INS use the uop segment (ES).
     logic str_ds_phase;
-    // FSM hold 相位的 IO 请求（INS 循环 p0 读、OUTS p1 写）：
-    // 与 mem 访问同样多周期握手直到 done（MISC IN/OUT 仍是发射拍单脉冲）
+    // I/O requests in FSM hold phases (INS loop phase0 read, OUTS phase1 write):
+    // use the same multi-cycle handshake as memory accesses until done (MISC IN/OUT remain single-pulse at issue)
     logic str_io_hold;
     assign str_ins_phase0  = (movs_kind_r == `STRING_KIND_INS) & ~movs_store_phase_r;
     assign str_outs_phase1 = (movs_kind_r == `STRING_KIND_OUTS) & movs_store_phase_r;

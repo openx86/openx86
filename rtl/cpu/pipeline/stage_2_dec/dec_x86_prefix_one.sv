@@ -32,9 +32,9 @@ description: decode single prefix from instruction
 */
 
 `include "openx86_defs.h.sv"
-// 单字节前缀译码：判定属于手册四组中的哪一类，并给出段覆盖索引
+// Single-byte prefix decode: classify the byte into one of the four instruction-manual prefix groups and provide the segment-override index
 module dec_x86_prefix_one (
-    input  logic [ 7: 0] i_instruction,                 // 当前字节
+    input  logic [ 7: 0] i_instruction,                 // current byte
     output logic         o_group_1_lock_bus,
     output logic         o_group_1_repeat_not_equal,
     output logic         o_group_1_repeat_equal,
@@ -123,7 +123,7 @@ assign present_groups_12 = o_group_1_is_present | o_group_2_is_present;
 assign present_groups_34 = o_group_3_is_present | o_group_4_is_present;
 assign o_is_present      = present_groups_12 | present_groups_34;
 
-// 段覆盖前缀命中多种编码时，按 unique case 固定优先级映射到段寄存器索引
+// When a segment-override prefix matches multiple encodings, map it to a segment register index with fixed unique-case priority
 always_comb begin
     unique case (1'b1)
         segment_override_CS: o_segment_override_index = `index_reg_seg__CS;

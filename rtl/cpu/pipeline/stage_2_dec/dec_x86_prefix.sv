@@ -73,7 +73,7 @@ Kevin McGrath and Dave Christie, "The AMD x86-64 Architecture: Extending the x86
 */
 
 `include "openx86_defs.h.sv"
-// 连续前缀扫描：最多 4 字节，检测每组前缀重复非法并折叠输出
+// Consecutive prefix scan: up to 4 bytes, detecting illegal duplicates within each prefix group and collapsing the outputs
 module dec_x86_prefix (
     input  logic [ 3: 0][ 7: 0] i_instruction,
     output logic                o_group_1_lock_bus,
@@ -170,7 +170,7 @@ assign o_consume_bytes_prefix_3 = prefix_present_3 & ~is_present[3];
 assign o_consume_bytes_prefix_4 = prefix_present_4;
 assign o_error                         = error_repeat;
 
-// 按已消费前缀数量折叠 1~4 级前缀属性（OR 聚合标志，段索引按位或简化处理）
+// Collapse 1 to 4 levels of prefix attributes by the number of consumed prefixes (OR-aggregate flags; simplify segment index with bitwise OR)
 always_comb begin
     unique case (1'b1)
         o_consume_bytes_prefix_1: begin

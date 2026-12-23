@@ -303,13 +303,13 @@ module dec_uop (
     logic ifu_dec_ready_raw;
     logic ifu_dec_fire_raw;
 
-    // Fire = 解码消费事件。FSM 前进/IFU eip 前进/IFU 指令弹出/队列推入
-    // 四方必须看到同一事件——曾只对 fire 加 ~i_stall 而 FSM 用原始条件，
-    // stall 拍撞上 fire 时 IFU 不消费而解码器重复解码同一指令（progA add
-    // 双执行的真正根源，静态指纹时代被 sticky 静默吞掉）。现在 stall 一致
-    // 地进 FSM（can_fire_to_uop & ~i_dec_stall），四方同拍同状态；停顿期
-    // 解码停在 READY 等待，反压由 o_stage2_ready（队列满）与 i_stall 共同
-    // 承担。
+    // Fire is the decode consumption event. FSM advance, IFU EIP advance, IFU instruction pop, and queue push
+    // must all observe the same event; previously only fire was gated by ~i_stall while the FSM used the raw condition,
+    // so when fire collided with a stall cycle, IFU did not consume and the decoder decoded the same instruction twice (the true cause of
+    // the progA add double-execution, silently masked by sticky in the static-fingerprint era). Stall is now applied consistently
+    // to the FSM (can_fire_to_uop & ~i_dec_stall), keeping all four parties in agreement on the same cycle; during stalls
+    // decode stays in READY, and backpressure is shared by o_stage2_ready (queue full) and i_stall
+    // together.
     assign o_ifu_dec_ready = ifu_dec_ready_raw;
     assign o_ifu_dec_fire  = ifu_dec_fire_raw;
 

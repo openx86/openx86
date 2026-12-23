@@ -696,10 +696,10 @@ logic acc_moffs_form;
 logic enter_form;
 logic effective_opsz32;
 assign effective_opsz32 = effective_opsz32_modrm;
-// A0-A3：moffs 宽度跟随地址/操作数宽度（16 位模式下是 2 字节，不是 4 字节）
+// A0-A3: moffs width follows the address/operand size (2 bytes in 16-bit mode, not 4)
 assign acc_moffs_form =
     i_opcode_x86_MOV_mem_to_acc | i_opcode_x86_MOV_acc_to_mem;
-// C8：imm16/id（alloc）+ imm8（level）；alloc 按操作数宽度取位移通道
+// C8: imm16/id (alloc) plus imm8 (level); alloc selects the displacement lane by operand width
 assign enter_form = i_opcode_x86_ENTER_enter_procedure;
 assign far_direct_ptr =
     i_opcode_x86_JMP_to_other_segment_direct |

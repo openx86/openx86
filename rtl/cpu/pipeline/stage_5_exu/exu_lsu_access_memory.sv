@@ -22,7 +22,7 @@
 //  a single-beat EXU memory transaction.
 // ============================================================================
 
-// MEM 子模块薄封装：将 stage_4 接口转发到 EXE 阶段 LSU，复用既有 load/store 时序
+// Thin wrapper for the MEM submodule: forwards the stage_4 interface to the EXE-stage LSU, reusing existing load/store timing
 
 module exu_lsu_access_memory (
     // =========================

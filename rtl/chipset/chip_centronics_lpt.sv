@@ -23,9 +23,9 @@
 // ============================================================================
 
 // ============================================================================
-// IBM PC 并行口（LPT1）— Centronics 风格寄存器级模型
-// 主机接口：nCS/nRD/nWR + A[ 2: 0]（相对基址 0x378）
-// 状态位与 PC 一致：Busy/ACK 等为反相有效（读时按常见 BIOS 期望编码）
+// IBM PC parallel port (LPT1) - Centronics-style register-level model
+// Host interface: nCS/nRD/nWR plus A[ 2: 0] relative to base address 0x378
+// Status bits match the IBM PC: Busy/ACK and others are active-low (encoded as expected by typical BIOS code)
 // ============================================================================
 
 module chip_centronics_lpt (

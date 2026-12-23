@@ -187,7 +187,7 @@ module ide_controller #(
         .rst_n                           (rst_n)
     );
 
-    // 寄存器与 ATA 状态：写口更新 LBA/命令；读数据口时推进缓冲指针；SDIO 等待扇区就绪
+    // Registers and ATA state: writes update LBA/command; data-port reads advance the buffer pointer; SDIO waits for sector readiness
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state             <= ST_IDLE;
@@ -258,9 +258,9 @@ module ide_controller #(
             end
 
             // Falling edge of data-port read advances the sector cursor.
-            // 每个 CPU IN 事务只产生一个 strobe 脉冲（字 IO 不再被拆分为两次
-            // 同地址字节读），因此无需冷却窗口；背靠背读（REP INSW/紧凑循环）
-            // 按ATA DRQ 协议逐词推进。
+            // Each CPU IN transaction produces exactly one strobe pulse (word I/O is no longer split into two
+            // same-address byte reads), so no cooldown window is needed; back-to-back reads (REP INSW / tight loops)
+            // advance word by word per the ATA DRQ protocol.
             if (rd_data_d && !data_port_read_event) begin
                 if (identify_active) begin
                     if (identify_words >= 9'd255) begin
@@ -330,7 +330,7 @@ module ide_controller #(
         endcase
     endfunction
 
-    // 读路径组合：默认 FF；译码各寄存器口与数据口（1F0 = 16-bit little-endian）
+    // Combinational read path: default FF; decode register ports and the data port (1F0 = 16-bit little-endian)
     always_comb begin
         o_rdata = 16'hFFFF;
         if (io_read_strobe) begin
@@ -355,8 +355,8 @@ module ide_controller #(
                 16'h01F5: o_rdata = {8'hFF, lba_hi};
                 16'h01F6: o_rdata = {8'hFF, drv_head};
                 16'h01F7: o_rdata = {status_r, status_r}; // both lanes (odd-port IN)
-                16'h03F6: o_rdata = {status_r, status_r}; // 辅助状态
-                default: o_rdata = 16'hFFFF; // 未实现口
+                16'h03F6: o_rdata = {status_r, status_r}; // alternate status
+                default: o_rdata = 16'hFFFF; // unimplemented port
             endcase
         end
     end

@@ -98,7 +98,7 @@ module biu_bus_interface_unit (
     // fixed priority arbitration with single-transaction handshake
     // ============================================================
     always_ff @(posedge clk or negedge rst_n) begin : ff_biu_arbiter
-    if (~rst_n) begin  // 异步复位：状态空闲，总线与各 ready 无效
+    if (~rst_n) begin  // Asynchronous reset: FSM returns to idle, bus controls and all ready signals deasserted
         state <= S_IDLE;
         biu_hold_r <= 1'b0;
         o_bus_valid <= 1'b0;
@@ -114,7 +114,7 @@ module biu_bus_interface_unit (
         code_rdata_lat_r <= 32'h0;
         data_rdata_lat_r <= 32'h0;
     end else begin
-        // 默认：本周期不完成各子事务（由状态分支拉高对应 ready）
+        // Defaults: no sub-transaction completes this cycle (state branches assert the corresponding ready)
         o_mmu_ready <= 1'b0;
         o_code_ready <= 1'b0;
         o_data_ready <= 1'b0;
@@ -127,7 +127,7 @@ module biu_bus_interface_unit (
                 // immediately re-issuing with a stale address on the same edge
                 // the previous transaction completes.
                 if (~biu_hold_r) begin
-                    if (i_mmu_valid) begin  // 最高优先：页表/MMU
+                    if (i_mmu_valid) begin  // Highest priority: page table / MMU
                         state               <= S_MMU;
                         o_bus_valid         <= 1'b1;
                         o_bus_write_enable  <= 1'b0;
@@ -135,7 +135,7 @@ module biu_bus_interface_unit (
                         o_bus_size          <= 2'b10;
                         o_bus_address       <= i_mmu_address;
                         o_bus_data_write    <= 32'h0;
-                    end else if (i_code_valid) begin  // 次之：取指
+                    end else if (i_code_valid) begin  // Next priority: instruction fetch
                         state               <= S_CODE;
                         o_bus_valid         <= 1'b1;
                         o_bus_write_enable  <= 1'b0;
@@ -143,7 +143,7 @@ module biu_bus_interface_unit (
                         o_bus_size          <= 2'b10;
                         o_bus_address       <= i_code_address;
                         o_bus_data_write    <= 32'h0;
-                    end else if (i_data_valid) begin  // 最后：数据访存
+                    end else if (i_data_valid) begin  // Lowest priority: data access
                         state               <= S_DATA;
                         o_bus_valid         <= 1'b1;
                         o_bus_write_enable  <= i_data_write_enable;
@@ -155,7 +155,7 @@ module biu_bus_interface_unit (
                 end
             end
             S_MMU: begin
-                if (i_bus_ready) begin  // 总线完成：应答 MMU
+                if (i_bus_ready) begin  // Bus complete: acknowledge MMU
                     mmu_rdata_lat_r <= i_bus_data_read;
                     o_mmu_ready  <= 1'b1;
                     o_bus_valid  <= 1'b0;
@@ -164,7 +164,7 @@ module biu_bus_interface_unit (
                 end
             end
             S_CODE: begin
-                if (i_bus_ready) begin  // 总线完成：应答取指
+                if (i_bus_ready) begin  // Bus complete: acknowledge instruction fetch
                     code_rdata_lat_r <= i_bus_data_read;
                     o_code_ready <= 1'b1;
                     o_bus_valid  <= 1'b0;
@@ -173,7 +173,7 @@ module biu_bus_interface_unit (
                 end
             end
             S_DATA: begin
-                if (i_bus_ready) begin  // 总线完成：应答数据端口
+                if (i_bus_ready) begin  // Bus complete: acknowledge data port
                     data_rdata_lat_r <= i_bus_data_read;
                     o_data_ready <= 1'b1;
                     o_bus_valid  <= 1'b0;
@@ -181,7 +181,7 @@ module biu_bus_interface_unit (
                     state        <= S_IDLE;
                 end
             end
-            default: state <= S_IDLE;  // 非法态回退空闲
+            default: state <= S_IDLE;  // Illegal state falls back to idle
         endcase
     end
 end

@@ -160,7 +160,7 @@ module chip_8237_dma (
         wr_clear_ff     = io_write_strobe && hit_lo && (lo_idx == LP_REG_CLEAR_FF);
     end
 
-    // 寄存器与通道数组：写路径、主清除、先/后字节翻转。
+    // Register and channel arrays: write path, master clear, and first/last byte flip-flop.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             for (int i = 0; i < 4; i++) begin
@@ -345,7 +345,7 @@ module chip_8237_dma (
         end
     end
 
-    // 读：地址/计数字节、状态/模式/屏蔽、页寄存器与 16 位窗口占位。
+    // Read path: address/count bytes, status/mode/mask, page registers, and 16-bit window placeholders.
     always_comb begin
         o_d = 8'hFF;
         if (io_read_strobe) begin

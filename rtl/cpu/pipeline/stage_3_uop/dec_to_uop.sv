@@ -335,7 +335,7 @@ module dec_to_uop (
         endcase
     endfunction
 
-    // 字节操作中 4-7 是 AH/CH/DH/BH；回父 GPR（EAX/ECX/EDX/EBX）
+    // In byte operations, indices 4-7 are AH/CH/DH/BH; map back to the parent GPR (EAX/ECX/EDX/EBX)
     function automatic logic [ 2: 0] f_gpr_parent (
         input  logic [ 2: 0] idx,
         input  logic         is_byte
@@ -343,8 +343,8 @@ module dec_to_uop (
         f_gpr_parent = (is_byte & idx[2]) ? {1'b0, idx[ 1: 0]} : idx;
     endfunction
 
-    // 内存形式 ALU：src1=AGU base、src2=AGU index、src3=寄存器值操作数；
-    // immediate[8]=1 → r := r op r/m（load 方向），=0 → r/m := r/m op r（RMW store 方向）
+    // Memory-form ALU: src1 = AGU base, src2 = AGU index, src3 = register-value operand;
+    // immediate[8]=1 means r := r op r/m (load direction); =0 means r/m := r/m op r (RMW store direction)
     function automatic micro_op_t f_alu_mem_form (
         input micro_op_t    u,
         input  logic [ 2: 0] base_idx,
@@ -392,7 +392,7 @@ module dec_to_uop (
                                  i_dec_base_reg_is_present & i_dec_base_reg_index[2];
     assign reg_field_high_byte = dec_is_byte_op & i_eee[2];
 
-    // 默认微码（NOP）
+    // Default microcode (NOP)
     micro_op_t uop_default;
     assign uop_default    = '{
         uop_opcode:      `UOP_NOP,
@@ -426,9 +426,9 @@ module dec_to_uop (
     // Macro-instruction to micro-op conversion logic
     always_comb begin
         uop_next = uop_default;
-        // tag 默认 = 指令地址低 16 位；uop 在队列入口以 push_tag_r
-        //（每接受一次推入递增的动态实例计数）覆盖之——EXU 指纹据此区分
-        // 背靠背同编码 uop，跨迭代 sticky 吞写由此解决（BDA 清零循环根因）。
+        // Tag defaults to the low 16 bits of the instruction address; at queue entry each uop is overwritten with push_tag_r,
+        //a dynamic instance counter incremented on each accepted push - the EXU fingerprint uses it to distinguish
+        // back-to-back identically encoded uops, resolving cross-iteration sticky write suppression (root cause of the BDA clear loop).
         uop_next.uop_seq = i_insn_eip[15: 0];
 
         if (i_stage2_valid) begin
@@ -480,7 +480,7 @@ module dec_to_uop (
                 end
             end else if (i_opcode_mov_reg_to_reg_mem || i_opcode_mov_reg_mem_to_reg) begin
                 // 88/89: r/m <- r ; 8A/8B: r <- r/m. ModRM.reg is i_eee.
-                // Mem 形式：src1/src2 供 AGU，reg-store 数据走 src3。
+                // Memory form: src1/src2 feed the AGU, and reg-store data travels via src3.
                 uop_next.uop_opcode = `UOP_MOV;
                 if (modrm_is_mem) begin
                     uop_next.uop_mem_access   = 1'b1;
@@ -497,11 +497,11 @@ module dec_to_uop (
                         uop_next.uop_reg_high = reg_field_high_byte;
                     end else begin
                         uop_next.uop_dest_reg = f_gpr_parent(i_eee, dec_is_byte_op);
-                        // 8A mem 形式：rm 是内存不是寄存器，rm_high 必须保持 0。
-                        // 误设 eee[2] 曾使 alu_a 抽取 base 寄存器高字节喂 AGU
-                        //（mov ah,ss:[bx+1] 的 load 地址变 bx[15:8]+disp = 零 RAM，
-                        // INT13 stub read_one 的 LBA 抽取形态）。写回 lane 走
-                        // reg_high（下一行，alu_dest_high 在 mem_access 时取它）。
+                        // 8A memory form: rm is memory rather than a register, so rm_high must remain 0.
+                        // Erroneously setting eee[2] once made alu_a extract the high byte of the base register for the AGU
+                        //(for mov ah,ss:[bx+1] the load address became bx[15:8]+disp = zero RAM,
+                        // as seen in INT13 stub read_one LBA extraction). The writeback lane uses
+                        // reg_high (next line; alu_dest_high takes it when mem_access is set).
                         uop_next.uop_reg_high = reg_field_high_byte;
                     end
                 end else if (i_opcode_mov_reg_to_reg_mem) begin
@@ -513,9 +513,9 @@ module dec_to_uop (
                     uop_next.uop_dest_reg = f_gpr_parent(i_eee, dec_is_byte_op);
                     uop_next.uop_src2_reg = rm_reg_parent;
                     uop_next.uop_rm_high  = reg_field_high_byte;
-                    // 8A/8B dest=ModRM.reg（eee）：mem 形式的写回通道走 reg_high，
-                    // 此前错用 base_reg_index[2]（rm 寄存器）→ 8A 读 [bx+1] 写进
-                    // AL 而非 AH（INT13 stub 的 mov al,ss:[bx+1] 是第一个受害者）
+                    // 8A/8B dest = ModRM.reg (eee): the memory-form writeback channel uses reg_high,
+                    // previously base_reg_index[2] (rm register) was used by mistake, so 8A loading [bx+1] wrote into
+                    // AL instead of AH (the INT13 stub's mov al,ss:[bx+1] was the first victim)
                     uop_next.uop_reg_high = reg_field_high_byte;
                 end
             end else if (i_opcode_mov_imm_to_reg_mem || i_opcode_mov_imm_to_reg) begin
@@ -538,7 +538,7 @@ module dec_to_uop (
                              (dec_is_byte_op) &&
                              i_dec_base_reg_is_present &&
                              i_dec_base_reg_index[2]) begin
-                    // B4–B7: MOV AH/CH/DH/BH, Ib — dest is EAX/ECX/EDX/EBX 高字节
+                    // B4-B7: MOV AH/CH/DH/BH, Ib - dest is the high byte of EAX/ECX/EDX/EBX
                     uop_next.uop_dest_reg = {1'b0, i_dec_base_reg_index[ 1: 0]};
                     uop_next.uop_rm_high  = 1'b1;
                 end else begin
@@ -549,8 +549,8 @@ module dec_to_uop (
                 uop_next.uop_mem_access = 1'b1;
                 uop_next.uop_is_store   = i_opcode_mov_acc_to_mem;
                 uop_next.uop_dest_reg   = 3'b0; // EAX
-                // A0-A3 moffs：无 ModRM，moffs 即位移（stale modrm_mod 曾使
-                // has_disp=0 → 地址丢位移，store 落 [0]，SeaBIOS PM IVT 初始化踩中）
+                // A0-A3 moffs: no ModRM byte; moffs is the displacement (a stale modrm_mod once made
+                // has_disp=0, dropping the displacement so stores landed at [0], hitting SeaBIOS protected-mode IVT initialization)
                 uop_next.uop_has_disp     = 1'b1;
                 uop_next.uop_displacement = i_dec_displacement;
             end else if (i_opcode_movsx || i_opcode_movzx) begin
@@ -624,8 +624,8 @@ module dec_to_uop (
             end
 
             // Arithmetic instructions: ADD, ADC, SUB, SBB, INC, DEC, NEG, CMP
-            // 内存形式统一经 f_alu_mem_form：src1/src2 供 AGU，src3 携带寄存器值，
-            // immediate[8] 标记 load 方向；mod=11 走 EXU dispatcher（带字节通道掩码）。
+            // Memory forms uniformly use f_alu_mem_form: src1/src2 feed the AGU, src3 carries the register value,
+            // immediate[8] marks the load direction; mod=11 goes through the EXU dispatcher (with byte-lane masking).
             else if (i_opcode_add_reg_to_reg_mem || i_opcode_add_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_ADD;
                 if (modrm_is_reg) begin
@@ -785,7 +785,7 @@ module dec_to_uop (
                     uop_next.uop_sib_scale    = dec_sib_scale_sel;
                 end
             end else if (i_opcode_inc_reg_mem || i_opcode_inc_reg) begin
-                // FE/FF /0: INC r/m — mem 形式 RMW
+                // FE/FF /0: INC r/m - memory-form RMW
                 uop_next.uop_opcode   = `UOP_INC;
                 uop_next.uop_dest_reg = rm_reg_parent;
                 uop_next.uop_src1_reg = rm_reg_parent;
@@ -803,7 +803,7 @@ module dec_to_uop (
                     uop_next.uop_rm_high      = 1'b0;
                 end
             end else if (i_opcode_dec_reg_mem || i_opcode_dec_reg) begin
-                // FE/FF /1: DEC r/m — mem 形式 RMW
+                // FE/FF /1: DEC r/m - memory-form RMW
                 uop_next.uop_opcode   = `UOP_DEC;
                 uop_next.uop_dest_reg = rm_reg_parent;
                 uop_next.uop_src1_reg = rm_reg_parent;
@@ -821,7 +821,7 @@ module dec_to_uop (
                     uop_next.uop_rm_high      = 1'b0;
                 end
             end else if (i_opcode_neg) begin
-                // F6/F7 /3: NEG r/m — mem 形式 RMW
+                // F6/F7 /3: NEG r/m - memory-form RMW
                 uop_next.uop_opcode   = `UOP_NEG;
                 uop_next.uop_dest_reg = rm_reg_parent;
                 uop_next.uop_src1_reg = rm_reg_parent;
@@ -875,9 +875,9 @@ module dec_to_uop (
                     uop_next.uop_dest_reg = {1'b0, i_dec_base_reg_index[ 1: 0]};
                     uop_next.uop_src1_reg = {1'b0, i_dec_base_reg_index[ 1: 0]};
                     uop_next.uop_eee      = {5'b0, 1'b1};
-                    // EXU 的 ALU 通道提取认 rm_high（eee[0] 是 MISC 路径语义）；
-                    // 漏设会读 AL 而非 AH（cmp ah,2 算成 0-2 → CF/SF/OF 污染 →
-                    // 后续 0F 84 JE 判定错——SeaBIOS INT13 stub dispatch 踩中）
+                    // EXU ALU lane extraction recognizes rm_high (eee[0] has MISC-path semantics);
+                    // omitting it reads AL instead of AH (cmp ah,2 computed 0-2, corrupting CF/SF/OF and
+                    // causing a wrong subsequent 0F 84 JE decision - hit by SeaBIOS INT13 stub dispatch)
                     uop_next.uop_rm_high  = 1'b1;
                 end else begin
                     uop_next.uop_dest_reg = dec_base_reg_sel;
@@ -1017,7 +1017,7 @@ module dec_to_uop (
                     uop_next.uop_sib_scale    = dec_sib_scale_sel;
                 end
             end else if (i_opcode_not) begin
-                // F6/F7 /2: NOT r/m — mem 形式 RMW（无标志位）
+                // F6/F7 /2: NOT r/m - memory-form RMW (no flag update)
                 uop_next.uop_opcode   = `UOP_NOT;
                 uop_next.uop_dest_reg = rm_reg_parent;
                 uop_next.uop_src1_reg = rm_reg_parent;
@@ -1035,7 +1035,7 @@ module dec_to_uop (
                     uop_next.uop_rm_high      = 1'b0;
                 end
             end else if (i_opcode_test_reg_mem) begin
-                // 84/85: TEST r/m, r — mem 形式先 load 再比较
+                // 84/85: TEST r/m, r - memory form loads first, then compares
                 uop_next.uop_opcode = `UOP_TEST;
                 if (modrm_is_reg) begin
                     uop_next.uop_src1_reg = rm_reg_parent;
@@ -1450,13 +1450,13 @@ module dec_to_uop (
                      i_opcode_lods || i_opcode_stos || i_opcode_ins || i_opcode_outs) begin
                 uop_next.uop_opcode     = `UOP_STRING;
                 uop_next.uop_mem_access = 1'b1;
-                // mem store only for STOS/MOVS；OUTS 的目标是端口（FSM 走 IO 通路）
+                // Memory store only for STOS/MOVS; OUTS targets a port (the FSM takes the I/O path)
                 uop_next.uop_is_store   = i_opcode_stos | i_opcode_movs;
-                // Width 按串操作 W 位：W=0 → byte；W=1 → 66 前缀 ? dword : word
-                //（串操作无 ModRM，i_gpr_bit_width 不可靠）
+                // Width follows the string-operation W bit: W=0 -> byte; W=1 -> 66 prefix ? dword : word
+                //(string operations have no ModRM, so i_gpr_bit_width is unreliable)
                 uop_next.uop_mem_size = i_opcode_str_w ?
                                         (dec_opsz_mem_size) : 2'b00;
-                // REP 计数经 REG 站读 ECX（src3），避免 i_gpr_ecx 旁路读 RAW 冒险
+                // REP count is read from ECX via the register station (src3), avoiding a RAW hazard on the i_gpr_ecx bypass
                 uop_next.uop_src3_reg    = `index_reg_gpr_ECX;
                 // Kind in imm[4:2]; insn EIP in displacement for REP restart.
                 uop_next.uop_has_imm      = 1'b1;
@@ -1476,7 +1476,7 @@ module dec_to_uop (
                     uop_next.uop_seg_index = `index_reg_seg__ES;
                     uop_next.uop_immediate = {27'h0, `STRING_KIND_MOVS, uop_next.uop_mem_size};
                 end else if (i_opcode_cmps) begin
-                    // CMPS: [DS:ESI] − [ES:EDI]，双指针
+                    // CMPS: [DS:ESI] - [ES:EDI], two pointers
                     uop_next.uop_src1_reg  = `index_reg_gpr_ESI;
                     uop_next.uop_src2_reg  = `index_reg_gpr_EDI;
                     uop_next.uop_dest_reg  = `index_reg_gpr_EDI;
@@ -1498,14 +1498,14 @@ module dec_to_uop (
                     uop_next.uop_seg_index = `index_reg_seg__ES;
                     uop_next.uop_immediate = {27'h0, `STRING_KIND_STOS, uop_next.uop_mem_size};
                 end else if (i_opcode_ins) begin
-                    // INS: 端口 DX（src1，IO 通路约定）→ ES:EDI（src2 指针）
+                    // INS: port DX (src1, I/O path convention) to ES:EDI (src2 pointer)
                     uop_next.uop_src1_reg  = `index_reg_gpr_EDX;
                     uop_next.uop_src2_reg  = `index_reg_gpr_EDI;
                     uop_next.uop_dest_reg  = `index_reg_gpr_EDI;
                     uop_next.uop_seg_index = `index_reg_seg__ES;
                     uop_next.uop_immediate = {27'h0, `STRING_KIND_INS, uop_next.uop_mem_size};
                 end else begin
-                    // OUTS: DS:ESI（src1 指针）→ 端口 DX（src2，IO 通路约定）
+                    // OUTS: DS:ESI (src1 pointer) to port DX (src2, I/O path convention)
                     uop_next.uop_src1_reg  = `index_reg_gpr_ESI;
                     uop_next.uop_src2_reg  = `index_reg_gpr_EDX;
                     uop_next.uop_dest_reg  = `index_reg_gpr_ESI;
@@ -1585,7 +1585,7 @@ module dec_to_uop (
                 uop_next.uop_opcode   = `UOP_SETCC;
                 uop_next.uop_dest_reg = dec_base_reg_sel;
             end else if (i_opcode_xlat) begin
-                // D7: AL := [DS:BX+AL] — 永远字节宽
+                // D7: AL := [DS:BX+AL] - always byte-wide
                 uop_next.uop_opcode     = `UOP_MISC;
                 uop_next.uop_immediate  = {24'h0, `MISC_SUB_XLAT};
                 uop_next.uop_mem_access = 1'b1;
@@ -1946,7 +1946,7 @@ module dec_to_uop (
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_LEAVE};
                 uop_next.uop_dest_reg  = 3'd5; // EBP receives POP; ESP via special enable
             end else if (i_opcode_enter) begin
-                // C8: displacement=alloc（iw/id），immediate[15:8]=level
+                // C8: displacement=alloc (iw/id),immediate[15:8]=level
                 uop_next.uop_opcode       = `UOP_MISC;
                 uop_next.uop_immediate    = {16'h0, i_dec_immediate[ 7: 0], `MISC_SUB_ENTER};
                 uop_next.uop_has_disp     = 1'b1;

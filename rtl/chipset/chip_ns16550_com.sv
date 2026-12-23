@@ -23,10 +23,10 @@
 // ============================================================================
 
 // ============================================================================
-// NS16550 兼容 UART — COM1
-// 主机接口：nCS/nRD/nWR + A[ 2: 0]（相对基址 0x3F8 的寄存器偏移）
-// 简化：无 FIFO 深度、无 divisor 时序；THR 写、RBR 读；MCR.4 为内部回环时 THR→RBR
-// 可选 i_rx_push / i_rx_data 用于仿真注入接收字节
+// NS16550-compatible UART - COM1
+// Host interface: nCS/nRD/nWR plus A[ 2: 0] register offsets relative to base 0x3F8
+// Simplified: no FIFO depth or divisor timing; THR writes and RBR reads; with MCR.4 internal loopback, THR feeds RBR
+// Optional i_rx_push / i_rx_data inject received bytes in simulation
 // ============================================================================
 
 module chip_ns16550_com (
@@ -136,7 +136,7 @@ module chip_ns16550_com (
     assign iir           = {iir_fifo_bits, 2'b00, iir_code[3: 1], iir_code[0]};
     assign lsr           = {1'b0, tx_empty, thr_empty, 1'b0, 1'b0, 1'b0, 1'b0, rbr_valid};
 
-    // MSR 高半字节：回环时反映 MCR 位；否则外部调制解调器输入未建模为 0。
+    // MSR upper nibble: reflects MCR bits in loopback mode; otherwise unmodeled external modem inputs read as 0.
     always_comb begin
         if (mcr[4])
             // loopback mode: MSR[7: 4] reflects internal modem outputs
@@ -146,7 +146,7 @@ module chip_ns16550_com (
             msr_status = 4'b0000;
     end
 
-    // IIR 中断类型优先级：RDA > THRE > 调制解调器状态。
+    // IIR interrupt priority: RDA > THRE > modem status.
     always_comb begin
         // implemented priorities: RDA > THRE > Modem Status
         if (irq_rda)
@@ -165,7 +165,7 @@ module chip_ns16550_com (
     logic [ 7: 0] thr_shadow;
     logic         thr_write_pulse;
 
-    // 寄存器与简化发送/接收路径、MSR 边沿与读清逻辑。
+    // Registers, simplified transmit/receive paths, MSR edge detection, and read-to-clear logic.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             rbr       <= 8'h0;
@@ -279,7 +279,7 @@ module chip_ns16550_com (
         end
     end
 
-    // 读寄存器：DLAB 影响 DLL/DLM 与 THR 选择。
+    // Register reads: DLAB selects between DLL/DLM and THR.
     always_comb begin
         o_d = 8'hFF;
         if (io_read_strobe) begin

@@ -43,9 +43,9 @@ module dec (
     // =========================
     output logic o_uop_stage2_valid,
     input  logic i_uop_stage2_ready,
-    // 流水线停顿（EXU mem/multicycle）——fire 在停顿拍保持，FSM 留在 READY：
-    // fire 是解码消费事件，四方（FSM 前进/IFU eip/IFU 弹出/队列推入）必须
-    // 同拍一致，否则停顿拍 fire 会令 IFU 不消费而解码器重复解码同一指令。
+    // Pipeline stall (EXU memory/multicycle): fire is held during the stall and the FSM stays in READY:
+    // fire is the decode consumption event; all four parties (FSM advance, IFU EIP, IFU pop, queue push) must
+    // agree on the same cycle, otherwise a stall-cycle fire leaves IFU unconsumed and the decoder decodes the same instruction twice.
     input  logic i_dec_stall,
     input  logic i_uop_flush,
 
@@ -1491,9 +1491,9 @@ module dec (
     assign o_dec_displacement = operand_disp_value;
     assign o_dec_immediate    = operand_imm_value;
     // mod=11: r/m encodes a GPR; opcode forms (B8+r etc.) use field gpr.
-    // EA base（mod!=11 的内存形式）优先于 reg 字段——ADD/AND/TEST 等的
-    // field_gpr_valid 会把 ModRM.reg 误当 AGU 基址（寄存器操作数走 i_eee）。
-    // mod/rm/base 在无 ModRM 指令上全是残值，必须用 modrm_present 门控。
+    // For memory forms (mod != 11) the EA base takes priority over the reg field - the field_gpr_valid signal of ADD/AND/TEST etc.
+    // would otherwise mistake ModRM.reg for the AGU base (register operands go through i_eee).
+    // mod/rm/base are stale values on instructions without ModRM and must be gated by modrm_present.
     assign o_dec_base_reg_is_present  = operand_modrm_present ?
                                         (operand_base_reg_valid || operand_mod == 2'b11) :
                                         operand_field_gpr_valid;

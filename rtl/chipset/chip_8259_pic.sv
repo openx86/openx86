@@ -23,14 +23,14 @@
 // ============================================================================
 
 // ============================================================================
-// Intel 8259 PIC — 单片模型（可级联）
-// 主机接口：ISA 式 nCS/nRD/nWR + A0（0=命令口，1=数据口）
-// 实现要点：
-//   - ICW1..ICW4 初始化流程（SNGL/IC4/LTIM）
-//   - OCW1(IMR)、OCW2(EOI)、OCW3(IRR/ISR 读选择)
-//   - 全嵌套优先级（IR0 最高，IR7 最低）
-//   - LTIM=0 边沿触发，LTIM=1 电平触发
-// 说明：该模块接口不含 INTA，内部使用“自动应答”近似来推进 IRR/ISR。
+// Intel 8259 PIC - single-chip model (cascade-capable)
+// Host interface: ISA-style nCS/nRD/nWR plus A0 (0 = command port, 1 = data port)
+// Implementation highlights:
+// - ICW1..ICW4 initialization sequence (SNGL/IC4/LTIM)
+// - OCW1 (IMR), OCW2 (EOI), and OCW3 (IRR/ISR read selection)
+// - Fully nested priority (IR0 highest, IR7 lowest)
+// - LTIM=0 edge-triggered, LTIM=1 level-triggered
+// Note: this module has no INTA port; an internal automatic-acknowledge approximation advances IRR/ISR.
 // ============================================================================
 
 module chip_8259_pic (
@@ -139,7 +139,7 @@ module chip_8259_pic (
     assign o_intr = irq_eligible_n;
     assign o_inta_vector = inta_vector;
 
-    // 次态与写副作用：ICW/OCW 译码、IRR 采样、内部 INTA 近似。
+    // Next-state logic and write side effects: ICW/OCW decode, IRR sampling, and internal INTA approximation.
     always_comb begin
         state_n      = state;
         need_icw3_n  = need_icw3;
@@ -166,7 +166,7 @@ module chip_8259_pic (
 
         if (io_write_strobe) begin
             if (i_a0 == 1'b0) begin
-                // 命令口：ICW1（D4=1）或 OCW2/OCW3
+                // Command port: ICW1 (D4=1) or OCW2/OCW3
                 if (i_d[4]) begin
                     icw1_n      = i_d;
                     need_icw3_n = !i_d[1];
@@ -182,12 +182,12 @@ module chip_8259_pic (
                     state_n     = ST_ICW2;
                 end else if (state == ST_READY) begin
                     if (i_d[3]) begin
-                        // OCW3：读 IRR/ISR 选择
+                        // OCW3: IRR/ISR read selection
                         if (i_d[1]) begin
                             read_isr_n = i_d[0];
                         end
                     end else begin
-                        // OCW2：EOI 与非特定 EOI
+                        // OCW2: specific and non-specific EOI
                         if (i_d[5]) begin
                             if (i_d[6]) begin
                                 isr_n[i_d[2: 0]] = 1'b0;
@@ -198,7 +198,7 @@ module chip_8259_pic (
                     end
                 end
             end else begin
-                // 数据口：ICW2/3/4 序列或运行态 IMR(OCW1)
+                // Data port: ICW2/3/4 sequence or operational IMR (OCW1)
                 unique case (state)
                     ST_RESET: ;
                     ST_ICW2: begin
@@ -236,19 +236,19 @@ module chip_8259_pic (
         isr_idx_n       = f_highest_prio_idx(isr_n);
         irq_eligible_n  = (state_n == ST_READY) && pending_valid_n && (!isr_valid_n || (pending_idx_n < isr_idx_n));
 
-        // 无写且可服务：内部“自动 INTA”清 IRR、置 ISR（非 AEOI）。
-        // o_intr 使用清 IRR 之前的 irq_eligible_n，因此同拍仍可看到中断请求。
+        // With no host write and a serviceable interrupt, an internal automatic INTA clears IRR and sets ISR (non-AEOI).
+        // o_intr uses irq_eligible_n captured before IRR is cleared, so the interrupt request is still visible in this cycle.
         if (!io_write_strobe && irq_eligible_n) begin
             irr_n[pending_idx_n] = 1'b0;
             if (!aeoi_n) begin
                 isr_n[pending_idx_n] = 1'b1;
             end
-            // INTA 向量锁存：ICW2 基址 + 当前服务 IRQ，EOI 前保持稳定
+            // INTA vector latch: ICW2 base plus the currently serviced IRQ, held stable until EOI
             inta_vector_n = icw2_vec + {5'h0, pending_idx_n};
         end
     end
 
-    // 寄存器采样次态（IRR/ISR 等由组合块计算）。
+    // Sequential register sampling (IRR/ISR next states are computed combinationally).
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state      <= ST_RESET;
@@ -285,7 +285,7 @@ module chip_8259_pic (
         end
     end
 
-    // 读：命令口返回 IRR 或 ISR；数据口返回 IMR。
+    // Read path: command port returns IRR or ISR; data port returns IMR.
     always_comb begin
         o_d = 8'hFF;
         if (io_read_strobe) begin

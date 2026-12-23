@@ -209,7 +209,7 @@ module chip_8254_pit (
         endcase
     endfunction
 
-    // 控制字/通道数据写、锁存命令、各方式计数与 OUT 波形更新；以及读相位。
+    // Control-word and channel-data writes, latch commands, mode-dependent count and OUT waveform updates, and read phase tracking.
     always_ff @(posedge clk or negedge rst_n) begin
         logic [ 1: 0] ch;
         logic [ 1: 0] cw_rw;
@@ -297,7 +297,7 @@ module chip_8254_pit (
 
                 unique case (rw_fmt[ch])
                     2'b01: begin
-                        // 只写低字节
+                        // Write low byte only
                         raw_count = { 8'h00, i_d };
                         new_reload = f_effective_reload(raw_count, mode[ch], bcd_en[ch]);
 
@@ -314,7 +314,7 @@ module chip_8254_pit (
                             out_r[ch] <= 1'b0;
                     end
                     2'b10: begin
-                        // 只写高字节
+                        // Write high byte only
                         raw_count = { i_d, 8'h00 };
                         new_reload = f_effective_reload(raw_count, mode[ch], bcd_en[ch]);
 
@@ -331,7 +331,7 @@ module chip_8254_pit (
                             out_r[ch] <= 1'b0;
                     end
                     2'b11: begin
-                        // 先低后高
+                        // Low byte then high byte
                         if (write_wait_msb[ch]) begin
                             pending_lsb[ch]    <= i_d;
                             write_wait_msb[ch] <= 1'b0;
@@ -387,7 +387,7 @@ module chip_8254_pit (
                         unique case (mode[ch_i])
                             LP_MODE0,
                             LP_MODE1: begin
-                                // 方式 0/1：减计数至 0 拉高 OUT
+                                // Mode 0/1: count down to zero and assert OUT high
                                 if (count[ch_i] > 17'd1) begin
                                     count[ch_i] <= count[ch_i] - 17'd1;
                                 end else if (count[ch_i] == 17'd1) begin
@@ -397,7 +397,7 @@ module chip_8254_pit (
                                 end
                             end
                             LP_MODE2: begin
-                                // 方式 2：速率发生器，低脉宽固定 1 拍
+                                // Mode 2: rate generator with a one-cycle low pulse
                                 if (mode2_low_pulse[ch_i]) begin
                                     mode2_low_pulse[ch_i] <= 1'b0;
                                     out_r[ch_i]           <= 1'b1;
@@ -411,7 +411,7 @@ module chip_8254_pit (
                                 end
                             end
                             LP_MODE3: begin
-                                // 方式 3：方波，高低半周按 reload 折半
+                                // Mode 3: square wave with high/low halves derived from half the reload value
                                 if (mode3_phase_ticks[ch_i] > 17'd1) begin
                                     mode3_phase_ticks[ch_i] <= mode3_phase_ticks[ch_i] - 17'd1;
                                 end else if (mode3_phase_high[ch_i]) begin
@@ -437,7 +437,7 @@ module chip_8254_pit (
                             end
                             LP_MODE4,
                             LP_MODE5: begin
-                                // 方式 4/5：软件触发脉冲
+                                // Mode 4/5: software-triggered strobe
                                 if (mode45_low_pulse[ch_i]) begin
                                     mode45_low_pulse[ch_i] <= 1'b0;
                                     out_r[ch_i]            <= 1'b1;
@@ -482,7 +482,7 @@ module chip_8254_pit (
         end
     end
 
-    // 读数据口：锁存或当前 count，按 RW 格式拼字节。
+    // Read data port: return the latched or current count, assembling bytes according to the read/write format.
     always_comb begin
         logic [15: 0] read0;
         logic [15: 0] read1;

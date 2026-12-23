@@ -140,12 +140,12 @@ module eiu_interrupt_delivery_unit (
     );
         if (protected_mode)
             return (({21'd0, vec, 3'b000} + 32'd7) > {16'd0, limit});
-        // 实模式：IVT 固定占 0x000-0x3FF，limit 恒为 0x3FF，不读 IDTR
+        // Real mode: the IVT occupies 0x000-0x3FF with a fixed limit of 0x3FF; IDTR is not read
         return (({22'd0, vec, 2'b00} + 32'd3) > 16'h03FF);
     endfunction
 
-    // Real mode: IVT entry = vector*4（实模式中断固定使用 0:vector*4，
-    // 不依赖 IDTR——BIOS 的 PM lidt 残留不得影响实模式交付）；
+    // Real mode: IVT entry = vector*4 (real-mode interrupts always use 0:vector*4,
+    // independent of IDTR so a leftover protected-mode LIDT from the BIOS cannot affect real-mode delivery);
     // Protected: IDT gate = base + vector*8
     assign gate_addr_c = pm_r ?
                          (i_idtr_base + {21'd0, vector_r, 3'b000}) :

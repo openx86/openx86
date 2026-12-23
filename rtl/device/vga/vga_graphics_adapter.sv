@@ -74,9 +74,9 @@ module vga_graphics_adapter (
 
     localparam logic [15: 0] PORT_MISC_OUT  = 16'h03C2;
     localparam logic [15: 0] PORT_STATUS1   = 16'h03DA;
-    localparam logic [15: 0] PORT_MODE_REG  = 16'h03C0;  // 模式选择寄存器（简化）
+    localparam logic [15: 0] PORT_MODE_REG  = 16'h03C0;  // mode select register (simplified)
 
-    // 模式定义
+    // Mode definitions
     localparam logic [ 1: 0] MODE_GRAPHICS     = 2'b00;
     localparam logic [ 1: 0] MODE_TEXT_COLOR   = 2'b01;
     localparam logic [ 1: 0] MODE_TEXT_INTENSE = 2'b10;
@@ -121,10 +121,10 @@ module vga_graphics_adapter (
     );
 
     // ------------------------------------------------------------------------
-    // VGA 时序生成（共享）
+    // VGA timing generation (shared)
     // ------------------------------------------------------------------------
 
-    // 时序计数与可视窗口标志（由 vga_port 驱动）
+    // Timing counters and visible-window flags (driven by vga_port)
     logic [$clog2(800)-1: 0] h_count;
     logic [$clog2(525)-1: 0] v_count;
     logic video_active;
@@ -159,14 +159,14 @@ module vga_graphics_adapter (
         end
     end
 
-    // 图形模式 RGB（RRRGGGBB 展开）
+    // Graphics-mode RGB (RRRGGGBB expansion)
     logic [ 3: 0] vga_r_graphics;
     logic [ 3: 0] vga_g_graphics;
     logic [ 3: 0] vga_b_graphics;
 
-    // 文本 RGB 中间声明（当前未参与最终 mux，保留不删以免大范围改动）
+    // Intermediate text RGB declarations (currently unused in the final mux; retained to avoid a wide change)
 
-    // 文本子模块给出的 VRAM 字地址与回读数据（彩色/高亮两路分别计算，再按模式 mux，避免多驱动）
+    // VRAM word addresses and readback data from text submodules (color and intense paths computed separately, then muxed by mode to avoid multiple drivers)
     logic [12: 0] text_vram_addr_color;
     logic [12: 0] text_vram_addr_intense;
     logic [12: 0] text_vram_addr;
@@ -178,7 +178,7 @@ module vga_graphics_adapter (
     assign text_vram_char_data = text_vram_char_data_reg;
     assign text_vram_attr_data = text_vram_attr_data_reg;
 
-    // 组合逻辑块
+    // Combinational logic block
     always_comb begin
         unique case (vga_mode)
             MODE_TEXT_COLOR:   text_vram_addr = text_vram_addr_color;
@@ -187,30 +187,30 @@ module vga_graphics_adapter (
         endcase
     end
 
-    // 文本模式 VRAM 地址映射（文本模式使用 VRAM 的前 4000 字节）
-    logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_char;  // 字符码字节在 VRAM 中的索引
-    logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_attr;  // 属性字节索引（+1 相对字符）
+    // Text-mode VRAM address mapping (text mode uses the first 4000 bytes of VRAM)
+    logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_char;  // index of the character-code byte in VRAM
+    logic [VRAM_ADDR_WIDTH-1: 0] text_vram_rd_addr_attr;  // index of the attribute byte (+1 relative to the character)
 
     assign text_vram_rd_addr_char = VRAM_ADDR_WIDTH'(text_vram_addr[12: 1]);
     assign text_vram_rd_addr_attr = VRAM_ADDR_WIDTH'(text_vram_addr[12: 1]) + VRAM_ADDR_WIDTH'(1'b1);
 
-    // 文本模式 VRAM 读取地址选择
+    // Text-mode VRAM read address selection
 
-    // 文本模式：将两次 VRAM 读流水对齐到字符/属性（与 vram_rd_data 对齐）
+    // Text mode: pipeline two VRAM reads to align character/attribute with vram_rd_data
     always_ff @(posedge clk) begin
         if (vga_mode != MODE_GRAPHICS) begin
-            // 第一级：读取字符码
+            // Stage 1: read character code
             if (text_vram_rd_addr_char < 4000) begin
                 text_vram_char_data_reg <= vram_rd_data;
             end
-            // 第二级：读取属性（延迟一个时钟周期）
+            // Stage 2: read attribute (one clock cycle later)
             if (text_vram_rd_addr_attr < 4000) begin
                 text_vram_attr_data_reg <= vram_rd_data;
             end
         end
     end
 
-    // 字符生成器接口（文本子模块分别驱动，再按模式 mux）
+    // Character generator interface (driven separately by text submodules, then muxed by mode)
     logic [ 7: 0] font_char_code_color;
     logic [ 7: 0] font_char_code_intense;
     logic [ 7: 0] font_char_code;
@@ -219,7 +219,7 @@ module vga_graphics_adapter (
     logic [ 3: 0] font_row_index;
     logic [ 7: 0] font_data;
 
-    // 组合逻辑块
+    // Combinational logic block
     always_comb begin
         unique case (vga_mode)
             MODE_TEXT_COLOR: begin
@@ -237,7 +237,7 @@ module vga_graphics_adapter (
         endcase
     end
 
-    // VGA 端口（图形模式）
+    // VGA port (graphics mode)
     vga_port #(
         .P_VRAM_ADDR_WIDTH ( VRAM_ADDR_WIDTH )
     ) vga_port_inst (
@@ -255,7 +255,7 @@ module vga_graphics_adapter (
         .rst_n        (rst_n)
     );
 
-    // 字符生成器
+    // Character generator
     vga_font_rom font_rom_inst (
         .char_code (font_char_code),
         .row_index (font_row_index),
@@ -264,15 +264,15 @@ module vga_graphics_adapter (
         .rst_n     (rst_n)
     );
 
-    // 文本模式模块（根据模式选择）
+    // Text-mode modules (selected by mode)
     logic [ 3: 0] vga_r_text_color;
     logic [ 3: 0] vga_g_text_color;
     logic [ 3: 0] vga_b_text_color;
-    logic [ 3: 0] vga_r_text_intense; // 高亮文本模式 RGB
+    logic [ 3: 0] vga_r_text_intense; // intense text-mode RGB
     logic [ 3: 0] vga_g_text_intense;
     logic [ 3: 0] vga_b_text_intense;
 
-    // 彩色文本模式
+    // Color text mode
     vga_text_color text_color_inst (
         .vram_rd_addr   (text_vram_addr_color),
         .vram_char_data (text_vram_char_data),
@@ -290,7 +290,7 @@ module vga_graphics_adapter (
         .rst_n          (rst_n)
     );
 
-    // 淡色文本模式
+    // Dim/intense text mode
     vga_text_intense text_intense_inst (
         .vram_rd_addr   (text_vram_addr_intense),
         .vram_char_data (text_vram_char_data),
@@ -308,7 +308,7 @@ module vga_graphics_adapter (
         .rst_n          (rst_n)
     );
 
-    // 按 vga_mode 在图形与两种文本流水线输出间切换
+    // Select between graphics and the two text pipelines according to vga_mode
     always_comb begin
         unique case (vga_mode)
             MODE_GRAPHICS: begin
@@ -321,17 +321,17 @@ module vga_graphics_adapter (
                 vga_g = vga_g_mode13;
                 vga_b = vga_b_mode13;
             end
-            MODE_TEXT_COLOR: begin // 80x25 彩色文本
+            MODE_TEXT_COLOR: begin // 80x25 color text
                 vga_r = vga_r_text_color;
                 vga_g = vga_g_text_color;
                 vga_b = vga_b_text_color;
             end
-            MODE_TEXT_INTENSE: begin // 80x25 高亮/淡色文本调色
+            MODE_TEXT_INTENSE: begin // 80x25 intense/dim text palette
                 vga_r = vga_r_text_intense;
                 vga_g = vga_g_text_intense;
                 vga_b = vga_b_text_intense;
             end
-            default: begin // 未定义模式回退图形
+            default: begin // undefined mode falls back to graphics
                 vga_r = vga_r_graphics;
                 vga_g = vga_g_graphics;
                 vga_b = vga_b_graphics;
@@ -340,18 +340,18 @@ module vga_graphics_adapter (
     end
 
     // ------------------------------------------------------------------------
-    // CPU I/O 端口访问（简化版 VGA 寄存器）
+    // CPU I/O port access (simplified VGA registers)
     // ------------------------------------------------------------------------
 
-    // 锁存 MISC/模式等可写寄存器
+    // Latch writable registers such as MISC/mode
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            misc_out_reg <= 8'h01; // 默认启用显示、选择合适极性等（具体含义参考 VGA 标准）
-            vga_mode     <= MODE_GRAPHICS; // 默认图形模式
+            misc_out_reg <= 8'h01; // display enabled by default with standard polarity selection (see the VGA specification)
+            vga_mode     <= MODE_GRAPHICS; // graphics mode by default
         end else begin
             if (io_en_w) begin
                 unique case (io_addr)
-                    PORT_MISC_OUT: begin // 杂项输出
+                    PORT_MISC_OUT: begin // miscellaneous output
                         misc_out_reg <= io_data_w;
                     end
                     PORT_MODE_REG: begin
@@ -362,35 +362,35 @@ module vga_graphics_adapter (
                             vga_mode <= MODE_13H;
                     end
                     default: begin
-                        // 其他端口尚未实现
+                        // other ports not yet implemented
                     end
                 endcase
             end
         end
     end
 
-    // I/O 读：组合译码状态/MISC
+    // I/O read: combinational decode of status/MISC
     always_comb begin
         io_data_r = 8'hFF;
 
         if (io_en_r) begin
             unique case (io_addr)
-                PORT_MISC_OUT: begin // 读回 MISC
+                PORT_MISC_OUT: begin // MISC readback
                     io_data_r = misc_out_reg;
                 end
                 PORT_STATUS1: begin
-                    // 状态寄存器 1（0x3DA）简化版本：
-                    // bit 3: VSYNC 状态
-                    // bit 4: HSYNC 状态
+                    // Simplified status register 1 (0x3DA):
+                    // bit 3: VSYNC status
+                    // bit 4: HSYNC status
                     io_data_r = {
                         3'b000,
-                        ~vga_hsync, // bit4: HSYNC 低有效 → 1 表示正在同步
-                        ~vga_vsync, // bit3: VSYNC 低有效 → 1 表示正在同步
+                        ~vga_hsync, // bit 4: HSYNC active low -> 1 indicates sync active
+                        ~vga_vsync, // bit 3: VSYNC active low -> 1 indicates sync active
                         3'b000
                     };
                 end
                 default: begin
-                    // 未实现端口返回 0xFF
+                    // unimplemented ports return 0xFF
                     io_data_r = 8'hFF;
                 end
             endcase

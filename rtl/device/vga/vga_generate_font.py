@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-生成 VGA 8x16 字体 ROM 数据文件
-支持 256 个字符（ASCII + 扩展字符），每个字符 16 字节（8x16 点阵）
+Generate VGA 8x16 font ROM data file
+Supports 256 characters (ASCII plus extended), 16 bytes per character (8x16 bitmap)
 """
 
-# IBM PC VGA 8x16 字体数据（标准字符集）
-# 每个字符 16 行，每行 8 位（1 字节）
-# 数据格式：每行从左到右，MSB 到 LSB
+# IBM PC VGA 8x16 font data (standard character set)
+# 16 rows per character, 8 bits (1 byte) per row
+# Data format: left to right within each row, MSB to LSB
 
-# ASCII 字符 0-127 的标准 8x16 字体数据
-# 这是经典的 IBM PC VGA 文本模式字体
+# Standard 8x16 font data for ASCII characters 0-127
+# This is the classic IBM PC VGA text-mode font
 font_data = [
     # 0x00 - NULL
     [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
@@ -265,19 +265,19 @@ font_data = [
     [0x00, 0x00, 0x70, 0x18, 0x18, 0x18, 0x0E, 0x18, 0x18, 0x18, 0x18, 0x70, 0x00, 0x00, 0x00, 0x00],
     # 0x7E - ~
     [0x00, 0x00, 0x76, 0xDC, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
-    # 0x7F - DEL (通常显示为空格)
+    # 0x7F - DEL (usually displayed as a space)
     [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
 ]
 
-# 扩展字符集 (0x80-0xFF) - 使用简单的块字符和线条字符
+# Extended character set (0x80-0xFF) - simple block and line-drawing glyphs
 def generate_extended_chars():
     extended = []
     for i in range(128):
         char_data = [0x00] * 16
-        # 为扩展字符生成一些基本图形
-        # 这里使用简单的模式，实际应用中可以使用更复杂的字符集
+        # Generate basic graphics for extended characters
+        # Simple patterns are used here; a more elaborate character set can be substituted in real applications
         if i < 32:
-            # 块字符
+            # block characters
             pattern = (i % 4) + 1
             if pattern == 1:
                 char_data = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]
@@ -288,47 +288,47 @@ def generate_extended_chars():
             else:
                 char_data = [0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0xFF]
         elif i < 64:
-            # 线条字符
+            # line-drawing characters
             if (i % 2) == 0:
                 char_data = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
             else:
                 char_data = [0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18]
         else:
-            # 其他模式
+            # other patterns
             char_data = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
         extended.append(char_data)
     return extended
 
-# 生成完整的字体数据（256个字符）
+# Generate the complete font data (256 characters)
 def generate_full_font():
     full_font = []
-    # 添加标准 ASCII 字符 (0x00-0x7F)
+    # Append standard ASCII characters (0x00-0x7F)
     full_font.extend(font_data)
-    # 添加扩展字符 (0x80-0xFF)
+    # Append extended characters (0x80-0xFF)
     full_font.extend(generate_extended_chars())
     return full_font
 
-# 将字体数据写入十六进制文件
+# Write the font data to a hexadecimal file
 def write_font_file(filename):
     font = generate_full_font()
     
     with open(filename, 'w') as f:
-        # 写入文件头注释
+        # Write the file header comment
         f.write("// VGA 8x16 Font ROM Data\n")
         f.write("// 256 characters x 16 bytes = 4096 bytes total\n")
         f.write("// Format: One hex byte per line (for $readmemh)\n")
         f.write("// Address = char_code * 16 + row_index\n\n")
         
-        # 写入数据
+        # Write the data
         for char_idx in range(256):
             for row_idx in range(16):
                 byte_value = font[char_idx][row_idx]
                 f.write(f"{byte_value:02X}\n")
     
-    print(f"字体文件已生成: {filename}")
-    print(f"总字符数: 256")
-    print(f"每个字符: 16 字节")
-    print(f"总字节数: 4096")
+    print(f"Font file generated: {filename}")
+    print(f"Total characters: 256")
+    print(f"Bytes per character: 16")
+    print(f"Total bytes: 4096")
 
 if __name__ == "__main__":
     output_file = "vga_font_8x16.hex"

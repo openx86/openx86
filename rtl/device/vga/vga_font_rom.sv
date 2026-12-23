@@ -21,11 +21,11 @@
 //  VGA character generator ROM providing 8x16 glyph rows for 256 characters.
 // ============================================================================
 
-// VGA 字符生成器（Font ROM）
-// 支持 8x16 字符点阵，256 个字符（ASCII + 扩展字符）
-// 每个字符 16 字节（16 行 x 1 字节/行）
+// VGA character generator (font ROM)
+// Supports 8x16 character glyphs for 256 characters (ASCII plus extended)
+// 16 bytes per character (16 rows x 1 byte per row)
 //
-// 字体数据：仿真时在 testbench 中对 font_rom_inst.rom 做 $readmemh 等初始化。
+// Font data: initialized in simulation via $readmemh on font_rom_inst.rom in the testbench.
 
 module vga_font_rom (
     // =========================

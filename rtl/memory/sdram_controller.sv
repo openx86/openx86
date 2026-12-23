@@ -45,32 +45,32 @@ module sdram_controller #(
     // Refresh period cycles (typical: 7.8us -> 390 cycles @ 50MHz)
     parameter int REFRESH_CYCLES = 390
 ) (
-    input  logic clk, // 控制器与 SDRAM 同频系统时钟
-    input  logic rst_n, // 异步低有效复位：初始化 FSM 与输出
+    input  logic clk, // system clock shared by the controller and SDRAM
+    input  logic rst_n, // asynchronous active-low reset: initializes the FSM and outputs
 
-    // Host (SoC 中仅由 bus_controller 的 o_sdram_* 驱动；CPU 经 bus_controller 访问)
-    input  logic         i_en, // 主机请求：与握手配合发起一次 32b 访问
-    input  logic         i_we, // 1=写，0=读（在 i_en 有效时锁存）
-    input  logic [23: 0] i_addr_off, // 字节窗口内偏移（映射见文件头；半字地址由高位推导）
-    input  logic [31: 0] i_wdata, // 写数据（32b，分两拍 16b 下发到 DQ）
+    // Host (in the SoC driven only by bus_controller o_sdram_*; the CPU accesses SDRAM through bus_controller)
+    input  logic         i_en, // host request: paired with handshake to initiate one 32-bit access
+    input  logic         i_we, // 1 = write, 0 = read (latched when i_en is asserted)
+    input  logic [23: 0] i_addr_off, // offset within the byte window (see file header for mapping; halfword address derived from upper bits)
+    input  logic [31: 0] i_wdata, // write data (32 bits, sent to DQ as two 16-bit beats)
     input  logic [ 3: 0] i_be_n, // active-low byte enables (0 = write that byte)
-    output logic [31: 0] o_rdata, // 读回数据（两拍 16b 拼成）
-    output logic         o_ready, // 单周期完成脉冲：事务结束可接受新请求
-    output logic         o_busy, // 非空闲：初始化/刷新/传输任一进行中
+    output logic [31: 0] o_rdata, // readback data (assembled from two 16-bit beats)
+    output logic         o_ready, // one-cycle completion pulse: transaction finished and ready for a new request
+    output logic         o_busy, // not idle: initialization, refresh, or transfer in progress
 
     // SDRAM PHY
-    output logic         o_sdram_clk, // 送至器件的时钟（本实现直连 clk）
-    output logic         o_sdram_cke, // 时钟使能（常 1）
-    output logic         o_sdram_cs_n, // 片选#（与 RAS/CAS/WE 组成命令）
-    output logic         o_sdram_ras_n, // 行地址选通#
-    output logic         o_sdram_cas_n, // 列地址选通#
-    output logic         o_sdram_we_n, // 写使能#
-    output logic [ 1: 0] o_sdram_ba, // Bank 选择
-    output logic [12: 0] o_sdram_a, // 地址/模式字段（含 A10 自动预充等语义）
-    output logic [ 1: 0] o_sdram_dqm, // 数据掩码（常 0 表示全字节有效）
-    output logic [15: 0] o_sdram_dq_out, // 写驱动到 DQ 总线的数据
-    output logic         o_sdram_dq_oe, // DQ 输出使能（写节拍拉高）
-    input  logic [15: 0] i_sdram_dq_in // 从 DQ 总线采样（读数据）
+    output logic         o_sdram_clk, // clock sent to the device (tied directly to clk in this implementation)
+    output logic         o_sdram_cke, // clock enable (tied high)
+    output logic         o_sdram_cs_n, // chip select# (combined with RAS/CAS/WE to form commands)
+    output logic         o_sdram_ras_n, // row address strobe#
+    output logic         o_sdram_cas_n, // column address strobe#
+    output logic         o_sdram_we_n, // write enable#
+    output logic [ 1: 0] o_sdram_ba, // bank select
+    output logic [12: 0] o_sdram_a, // address/mode field (including A10 auto-precharge semantics)
+    output logic [ 1: 0] o_sdram_dqm, // data mask (tied 0 so all bytes are valid)
+    output logic [15: 0] o_sdram_dq_out, // write data driven onto the DQ bus
+    output logic         o_sdram_dq_oe, // DQ output enable (asserted on write beats)
+    input  logic [15: 0] i_sdram_dq_in // sampled from the DQ bus (read data)
 );
 
     // SDRAM clk is the same as system clk for bring-up
@@ -82,19 +82,19 @@ module sdram_controller #(
     // Command encoding (active low)
     // ------------------------------------------------------------------------
     typedef enum logic [ 2: 0] {
-        CMD_NOP,             // 空操作：保持总线空闲
-        CMD_PRECHARGE_ALL, // 全 Bank 预充电
-        CMD_AUTO_REFRESH,  // 自动刷新
-        CMD_LOAD_MODE,     // 加载模式寄存器
-        CMD_ACTIVE,        // 行激活（打开行）
-        CMD_READ_AP,       // 带自动预充的读命令
-        CMD_WRITE_AP       // 带自动预充的写命令
+        CMD_NOP,             // no operation: keep the bus idle
+        CMD_PRECHARGE_ALL, // precharge all banks
+        CMD_AUTO_REFRESH,  // auto refresh
+        CMD_LOAD_MODE,     // load mode register
+        CMD_ACTIVE,        // row activate (open a row)
+        CMD_READ_AP,       // read command with auto-precharge
+        CMD_WRITE_AP       // write command with auto-precharge
     } cmd_t;
 
-    // 当前周期下发到 SDRAM 的命令（组合译码到 RAS/CAS/WE/CS）
+    // Command issued to SDRAM in the current cycle (decoded combinationally to RAS/CAS/WE/CS)
     cmd_t cmd;
 
-    // 将逻辑命令译码为 SDRAM 引脚上的 RAS#/CAS#/WE# 组合（默认 NOP）
+    // Decode logical commands into RAS#/CAS#/WE# pin combinations (default NOP)
     always_comb begin
         // Defaults: NOP (CS# asserted, RAS/CAS/WE deasserted)
         o_sdram_cs_n  = 1'b0;
@@ -103,7 +103,7 @@ module sdram_controller #(
         o_sdram_we_n  = 1'b1;
 
         unique case (cmd)
-            CMD_NOP: begin end // 无额外拉低
+            CMD_NOP: begin end // no additional pins pulled low
             CMD_PRECHARGE_ALL: begin
                 o_sdram_ras_n = 1'b0;
                 o_sdram_cas_n = 1'b1;
@@ -124,28 +124,28 @@ module sdram_controller #(
                 o_sdram_cas_n = 1'b1;
                 o_sdram_we_n  = 1'b1;
             end
-            CMD_READ_AP: begin // READ：CAS# 有效，WE# 读
+            CMD_READ_AP: begin // READ: CAS# asserted, WE# high for read
                 o_sdram_ras_n = 1'b1;
                 o_sdram_cas_n = 1'b0;
                 o_sdram_we_n  = 1'b1;
             end
-            CMD_WRITE_AP: begin // WRITE：CAS#+WE# 同时有效
+            CMD_WRITE_AP: begin // WRITE: CAS# and WE# asserted together
                 o_sdram_ras_n = 1'b1;
                 o_sdram_cas_n = 1'b0;
                 o_sdram_we_n  = 1'b0;
             end
-            default: begin end // 兜底保持 NOP 译码
+            default: begin end // fallback keeps NOP decoding
         endcase
     end
 
     // ------------------------------------------------------------------------
     // Address mapping helpers
     // ------------------------------------------------------------------------
-    logic [22: 0] halfword_addr; // 半字线性地址（字节偏移右移 1 位）
+    logic [22: 0] halfword_addr; // halfword linear address (byte offset shifted right by 1)
 
-    logic [12: 0] row;   // 行地址（ACTIVE 用）
-    logic [ 1: 0] bank;  // Bank 号
-    logic [ 8: 0] col;   // 列地址起点（BL=2 突发首列）
+    logic [12: 0] row;   // row address (for ACTIVE)
+    logic [ 1: 0] bank;  // bank number
+    logic [ 8: 0] col;   // starting column address (first column of BL=2 burst)
 
     assign halfword_addr = i_addr_off[23: 1];
     assign row           = halfword_addr[22: 10];
@@ -168,7 +168,7 @@ module sdram_controller #(
             unique case (cas_lat)
                 2: mr[ 6: 4] = 3'b010; // CAS latency = 2
                 3: mr[ 6: 4] = 3'b011; // CAS latency = 3
-                default: mr[ 6: 4] = 3'b010; // 非法值回退到 2
+                default: mr[ 6: 4] = 3'b010; // illegal value falls back to 2
             endcase
             // WB=0 (programmed burst length)
             mr[9]          = 1'b0;
@@ -180,39 +180,39 @@ module sdram_controller #(
     // Init + refresh + transaction FSM
     // ------------------------------------------------------------------------
     typedef enum logic [ 4: 0] {
-        ST_INIT_WAIT,      // 上电/复位后等待 ≥200µs
-        ST_INIT_PRE,       // 发全 Bank 预充
-        ST_INIT_TRP,       // 等待 tRP
-        ST_INIT_AR1,       // 第一次自刷新
-        ST_INIT_TRFC1,     // 等待 tRFC（第一次刷新后）
-        ST_INIT_AR2,       // 第二次自刷新
-        ST_INIT_TRFC2,     // 等待 tRFC（第二次刷新后）
-        ST_INIT_MRS,       // 加载模式寄存器
-        ST_INIT_TMRD,      // 等待 tMRD
-        ST_IDLE,           // 空闲：可接主机或调度刷新
-        ST_REFRESH,        // 发周期性刷新
-        ST_REFRESH_TRFC,   // 刷新后等待 tRFC
-        ST_ACTIVATE,       // 行激活
-        ST_TRCD,           // 等待 tRCD
-        ST_RW_CMD,         // 发读或写（带自动预充）
-        ST_READ_WAIT,      // 读：等待 CAS latency
-        ST_READ_BEAT0,     // 读突发第 0 拍（低 16b）
-        ST_READ_BEAT1,     // 读突发第 1 拍（高 16b）
-        ST_WRITE_BEAT0,    // 写突发第 0 拍
-        ST_WRITE_BEAT1,    // 写突发第 1 拍
-        ST_TWR,            // 写恢复等待 tWR
-        ST_DONE            // 事务完成，拉高 o_ready 一拍
+        ST_INIT_WAIT,      // wait at least 200 us after power-up/reset
+        ST_INIT_PRE,       // issue precharge-all banks
+        ST_INIT_TRP,       // wait for tRP
+        ST_INIT_AR1,       // first auto-refresh
+        ST_INIT_TRFC1,     // wait for tRFC (after the first refresh)
+        ST_INIT_AR2,       // second auto-refresh
+        ST_INIT_TRFC2,     // wait for tRFC (after the second refresh)
+        ST_INIT_MRS,       // load mode register
+        ST_INIT_TMRD,      // wait for tMRD
+        ST_IDLE,           // idle: accepts host requests or schedules refresh
+        ST_REFRESH,        // issue periodic refresh
+        ST_REFRESH_TRFC,   // wait for tRFC after refresh
+        ST_ACTIVATE,       // row activate
+        ST_TRCD,           // wait for tRCD
+        ST_RW_CMD,         // issue read or write (with auto-precharge)
+        ST_READ_WAIT,      // read: wait for CAS latency
+        ST_READ_BEAT0,     // read burst beat 0 (low 16 bits)
+        ST_READ_BEAT1,     // read burst beat 1 (high 16 bits)
+        ST_WRITE_BEAT0,    // write burst beat 0
+        ST_WRITE_BEAT1,    // write burst beat 1
+        ST_TWR,            // wait for write recovery tWR
+        ST_DONE            // transaction complete, assert o_ready for one cycle
     } st_t;
 
-    // 主 FSM 当前状态
+    // current state of the main FSM
     st_t st;
-    // 通用等待计数器（各状态复用）
+    // shared wait counter (reused across states)
     int unsigned ctr;
 
-    logic         lat_we;      // 锁存的读写方向
-    logic [31: 0] lat_wdata;  // 锁存的写数据
-    logic [23: 0] lat_addr_off; // 锁存的主机字节偏移（behavioral mem 用）
-    logic [ 3: 0] lat_be_n;   // 锁存的字节使能（低有效）
+    logic         lat_we;      // latched read/write direction
+    logic [31: 0] lat_wdata;  // latched write data
+    logic [23: 0] lat_addr_off; // latched host byte offset (for behavioral memory)
+    logic [ 3: 0] lat_be_n;   // latched byte enables (active low)
     // PHY DQM: active-high mask from active-low BE (low / high halfword)
     assign o_sdram_dqm = {&lat_be_n[ 3: 2], &lat_be_n[ 1: 0]};
     logic [31: 0] be_byte_mask;
@@ -230,12 +230,12 @@ module sdram_controller #(
     assign behav_addr_valid = {10'd0, lat_addr_off[23: 2]} < 32'(LP_BEHAVIORAL_DEPTH);
     assign behav_rdata      = behav_addr_valid ? behav_mem[behav_word_idx] : 32'h0;
 
-    logic refresh_due;        // 刷新计数到期，应在空闲时插入刷新
-    int unsigned refresh_ctr; // 空闲周期累计的刷新节拍计数
+    logic refresh_due;        // refresh counter expired; schedule a refresh when idle
+    int unsigned refresh_ctr; // refresh tick counter accumulated during idle cycles
 
     assign refresh_due = (refresh_ctr >= REFRESH_CYCLES-1);
 
-    // 写路径：DQ 输出寄存与输出使能
+    // Write path: DQ output register and output enable
     logic [15: 0] dq_out_r;
     logic        dq_oe_r;
     assign o_sdram_dq_out = dq_out_r;
@@ -245,36 +245,36 @@ module sdram_controller #(
     // as not-busy so the SoC bridge (ready & ~busy) can retire the beat.
     assign o_busy = (st != ST_IDLE) & (st != ST_DONE);
 
-    // 按当前命令驱动 BA/A（默认全 0，各命令覆写相关位）
+    // Drive BA/A by the current command (default all zeros; commands override relevant bits)
     always_comb begin
         o_sdram_ba = 2'b00;
         o_sdram_a  = 13'b0;
 
         unique case (cmd)
             CMD_PRECHARGE_ALL: begin
-                // A10=1：全 Bank 预充语义
+                // A10=1: precharge-all-banks semantics
                 o_sdram_a[10] = 1'b1;
             end
             CMD_LOAD_MODE: begin
-                o_sdram_a  = mode_reg_value(CAS); // 模式字送上 A[12: 0]
+                o_sdram_a  = mode_reg_value(CAS); // mode word driven onto A[12: 0]
                 o_sdram_ba = 2'b00;
             end
             CMD_ACTIVE: begin
                 o_sdram_ba = bank;
-                o_sdram_a  = row; // 行地址
+                o_sdram_a  = row; // row address
             end
             CMD_READ_AP,
             CMD_WRITE_AP: begin
                 o_sdram_ba       = bank;
                 o_sdram_a[ 8: 0] = col;
-                // A10=1：本读写结束后自动预充关闭行
+                // A10=1: auto-precharge the row after this read/write
                 o_sdram_a[10] = 1'b1;
             end
-            default: begin end // 其他命令不改 BA/A
+            default: begin end // other commands leave BA/A unchanged
         endcase
     end
 
-    // 仅在空闲态累加刷新间隔计数，到阈值由主 FSM 取走刷新
+    // Accumulate the refresh interval counter only in idle; the main FSM consumes the refresh at threshold
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             refresh_ctr <= 0;
@@ -288,7 +288,7 @@ module sdram_controller #(
         end
     end
 
-    // 主 FSM：上电初始化、周期刷新、主机读写突发（BL=2）与握手
+    // Main FSM: power-up initialization, periodic refresh, host read/write bursts (BL=2), and handshaking
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             st           <= ST_INIT_WAIT;
@@ -369,7 +369,7 @@ module sdram_controller #(
                 // Idle: accept request or do refresh
                 // ----------------------------------------------------------------
                 ST_IDLE: begin
-                    if (refresh_due) begin // 到时插入刷新，阻塞新事务
+                    if (refresh_due) begin // refresh due: insert a refresh and block new transactions
                         st  <= ST_REFRESH;
                         ctr <= 0;
                     // Ignore i_en on the cycle o_ready is high: the SoC bridge
@@ -412,10 +412,10 @@ module sdram_controller #(
                     end else ctr <= ctr + 1;
                 end
                 ST_RW_CMD: begin
-                    if (lat_we) begin // 写事务：两拍 DQ 输出
+                    if (lat_we) begin // write transaction: two beats of DQ output
                         cmd <= CMD_WRITE_AP;
                         st  <= ST_WRITE_BEAT0;
-                    end else begin // 读事务：等待 CAS 后采两拍
+                    end else begin // read transaction: wait for CAS latency then sample two beats
                         cmd <= CMD_READ_AP;
                         ctr <= 0;
                         st  <= ST_READ_WAIT;

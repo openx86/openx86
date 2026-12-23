@@ -23,21 +23,21 @@
 // ============================================================================
 
 module rf_x86_idtr (
-    input  logic         idtr_write_enable,       // IDTR 写使能
-    input  logic [15: 0] idtr_write_data_limit, // 写入：IDT 限长
-    input  logic [31: 0] idtr_write_data_base, // 写入：IDT 线性基址
-    output logic [15: 0] idtr_limit, // 当前 IDT 限长
-    output logic [31: 0] idtr_base, // 当前 IDT 基址
-    input  logic         clk, // 时钟信号
-    input  logic         rst_n // 复位信号
+    input  logic         idtr_write_enable,       // IDTR write enable
+    input  logic [15: 0] idtr_write_data_limit, // Write: IDT limit
+    input  logic [31: 0] idtr_write_data_base, // Write: IDT linear base address
+    output logic [15: 0] idtr_limit, // Current IDT limit
+    output logic [31: 0] idtr_base, // Current IDT base address
+    input  logic         clk, // clock signal
+    input  logic         rst_n // reset signal
 );
 
-// SIDT 读出 / LIDT 写入的架构寄存器快照
+// Architectural register snapshot for SIDT read / LIDT write
 always_ff @(posedge clk or negedge rst_n) begin
     if (~rst_n) begin  // Reset: real-mode default IDTR base=0, limit=3FFh
         idtr_limit <= 16'h03FF;
         idtr_base  <= 32'h0;
-    end else if (idtr_write_enable) begin  // 加载 IDTR（通常来自 LIDT）
+    end else if (idtr_write_enable) begin  // Load IDTR (typically from LIDT)
         idtr_limit <= idtr_write_data_limit;
         idtr_base  <= idtr_write_data_base;
     end

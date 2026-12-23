@@ -179,14 +179,14 @@ module biu_uncached_adapter (
             code_ready_r <= 1'b0;
             data_ready_r <= 1'b0;
 
-            // 孤儿事务处理（仅代码端口）：IFU 的 far jump/异常冲刷会杀死取指
-            // 批次，而在途请求已被本模块接收——其完成脉冲若外发会被新批次的
-            // word0 误领（实测导致取指字节流错位 → 解码出错 → #NP 死循环），
-            // 因此 code 请求在途期间请求方撤回 valid 即孤儿，完成时吞掉脉冲。
-            // 数据端口不做孤儿吞脉冲：流水线 mux 会在 EIU/SLU 抢占时暂时隐藏
-            // EXU 的在途请求（合法行为，EXU 稍后重发），若在此吞掉完成脉冲会
-            // 永久丢失 pusha/INT 等序列的最后一拍完成（实测导致 SP 更新丢失、
-            // 栈帧错位、FreeDOS 引导扇区读到全零 DAP）。
+            // Orphan transaction handling (code port only): an IFU far jump or exception flush cancels the fetch
+            // batch while an in-flight request has already been accepted here; forwarding its completion pulse would be mistakenly claimed by
+            // word0 of the new batch (observed to skew the fetch byte stream, corrupt decoding, and cause a #NP hang),
+            // therefore a code request whose requester drops valid while in flight is treated as an orphan and its completion pulse is swallowed.
+            // The data port does not swallow orphan completions: the pipeline mux temporarily hides
+            // in-flight EXU requests during EIU/SLU preemption (legal; EXU retries later), and swallowing the pulse here would
+            // permanently lose the final beat of pusha/INT sequences (observed to drop SP updates,
+            // misalign stack frames, and make the FreeDOS boot sector read an all-zero DAP).
             if (accept_code) begin
                 busy_r      <= 1'b1;
                 req_code_r  <= 1'b1;

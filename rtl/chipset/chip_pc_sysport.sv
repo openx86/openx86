@@ -23,12 +23,12 @@
 // ============================================================================
 
 // ============================================================================
-// 主板系统控制端口（IBM PC/AT 语义，QEMU pc 机型等价功能）：
-//   0x92 System Control Port A: bit1=A20 门控使能（复位默认 1），bit0=fast reset；
-//        仅 bit1:0 可写（其余位读出 0，QEMU 行为）
-//   0x61 Port B: bit0=PIT CH2 GATE 锁存，bit1=扬声器数据使能，bit2/3 锁存，
-//        bit4=refresh 翻转（每次读翻转），bit5=T2 OUT 回读；bit6/7 锁存
-//   o_speaker = T2 OUT & PortB.bit1；o_fast_reset 为锁存电平（由上层决定用途）
+// Motherboard system control ports (IBM PC/AT semantics equivalent to the QEMU pc machine):
+// 0x92 System Control Port A: bit 1 = A20 gate enable (default 1 after reset), bit 0 = fast reset;
+// Only bits 1:0 are writable (remaining bits read as 0, matching QEMU)
+// 0x61 Port B: bit 0 = latched PIT CH2 GATE, bit 1 = speaker data enable, bits 2/3 latched,
+// bit 4 = refresh toggle (toggles on each read), bit 5 = T2 OUT readback; bits 6/7 latched
+// o_speaker = T2 OUT & PortB.bit 1; o_fast_reset is a latched level (interpretation left to the upper level)
 // ============================================================================
 
 module chip_pc_sysport (
@@ -89,7 +89,7 @@ module chip_pc_sysport (
     assign o_fast_reset = port_a92_latch[0];
     assign o_speaker    = i_pit_out2 && port_b_latch[1];
 
-    // 读数据：0x61 合成 refresh 翻转位（bit4）与 T2 OUT（bit5）；未命中端口返回 0xFF
+    // Read data: 0x61 synthesizes the refresh toggle (bit 4) and T2 OUT (bit 5); unmatched ports return 0xFF
     always_comb begin
         o_d = 8'hFF;
         if (rd_port_b)
@@ -102,7 +102,7 @@ module chip_pc_sysport (
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             port_b_latch   <= 8'h00;
-            port_a92_latch <= 2'b10;  // A20 默认启用
+            port_a92_latch <= 2'b10;  // A20 enabled by default
             refresh_toggle <= 1'b0;
         end else begin
             if (wr_port_b)

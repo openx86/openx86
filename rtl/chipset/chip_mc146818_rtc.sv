@@ -23,19 +23,19 @@
 // ============================================================================
 
 // ============================================================================
-// MC146818 兼容 RTC/CMOS（IBM PC/AT 语义）
-// 0x70: 索引低 7 位；bit7 = NMI 屏蔽（仅存储，不参与寻址）
-// 0x71: 数据口
-// Reg A(0x0A): DV[ 6:  4]+RS[ 3: 0] 可写；UIP(7) 在每秒末约 244µs 内置 1（近似）
-// Reg B(0x0B): SET 冻结日历；DM 选 BCD/二进制；bit1=1 为 24 小时
-// Reg C(0x0C): 只读，读清 PF/AF/UF/IRQF；写忽略
-// Reg D(0x0D): 只读 VRT(7)=1；写忽略
-// 世纪寄存器 0x32 → cmos_ram[50]，按 BCD 解释（与常见 BIOS 一致）
-// UIP/PIE 周期与实芯片分频器可能略有偏差。
+// MC146818-compatible RTC/CMOS (IBM PC/AT semantics)
+// 0x70: low 7 bits are the index; bit 7 is the NMI mask (stored only, not used for addressing)
+// 0x71: data port
+// Reg A (0x0A): DV[ 6: 4] and RS[ 3: 0] are writable; UIP (bit 7) is asserted for approximately 244 us at the end of each second (approximate)
+// Reg B (0x0B): SET freezes the calendar; DM selects BCD/binary; bit 1 = 1 selects 24-hour format
+// Reg C (0x0C): read-only, reading clears PF/AF/UF/IRQF; writes are ignored
+// Reg D (0x0D): read-only with VRT (bit 7) = 1; writes are ignored
+// Century register 0x32 maps to cmos_ram[50], interpreted as BCD (consistent with common BIOS behavior)
+// UIP/PIE timing may differ slightly from the divider on real silicon.
 // ============================================================================
 
 module chip_mc146818_rtc #(
-    parameter int P_CLK_HZ = 8_192  // 日历推进与分频器参考频率（仿真可放低）
+    parameter int P_CLK_HZ = 8_192  // Reference frequency for calendar advance and divider (may be lowered for simulation)
 ) (
     // =========================
     // CPU bus interface
@@ -177,7 +177,7 @@ module chip_mc146818_rtc #(
     function automatic logic [ 7: 0] u6_to_bcd(input logic [ 5: 0] v);
         logic [ 5: 0] t;
         t = v > 6'd59 ? 6'd59 : v;
-        // 分十位/个位各 4 bit BCD，共 8 bit（原 {2'b0,...} 拼成 10 bit 触发 WIDTHTRUNC）
+        // Tens and ones digits are each 4-bit BCD (8 bits total); the previous {2'b0,...} formed 10 bits and triggered WIDTHTRUNC
         u6_to_bcd = {4'(t / 10), 4'(t % 10)};
     endfunction
 
@@ -328,7 +328,7 @@ module chip_mc146818_rtc #(
             century_bcd_inc = u8_to_bcd(v + 1'b1);
     endfunction
 
-    // RegA 速率选择位 RS[3: 0] → 周期中断分频常数。
+    // Reg A rate-select bits RS[3: 0] map to periodic interrupt divider constants.
     always_comb begin
         unique case (cmos_ram[10][ 3: 0])
             4'd0: pie_reload_q = 24'd0;
@@ -366,7 +366,7 @@ module chip_mc146818_rtc #(
     logic [ 7: 0] enc_year;
     logic [ 7: 0] enc_dow;
 
-    logic alarm_now;  // 闹钟字段全匹配（含“不关心”位 7）
+    logic alarm_now;  // All alarm fields match (including 'don't care' bit 7)
 
     assign enc_sec = enc_sec_min(sec_bin, dm_bin);
     assign enc_min = enc_sec_min(min_bin, dm_bin);
@@ -380,7 +380,7 @@ module chip_mc146818_rtc #(
                        && alarm_field_ok(cmos_ram[5], enc_hourv);
 
     logic [ 6: 0] rd_idx;
-    // 读数据口：索引寄存器或 RAM/特殊寄存器编码值。
+    // Read data port: indexed register or encoded RAM/special register value.
     always_comb begin
         o_d = 8'hFF;
         rd_idx = index_reg[ 6: 0];
@@ -410,10 +410,10 @@ module chip_mc146818_rtc #(
     end
 
     assign o_rtc_irq = reg_c_irqf;
-    // 0x70 写入的 bit7 存于 index_reg[7]（0=NMI 允许），供总线控制器路由 CPU NMI
+    // Bit 7 of a 0x70 write is stored in index_reg[7] (0 = NMI enabled) for bus-controller CPU NMI routing
     assign o_nmi_mask = index_reg[7];
 
-    // CMOS 写、日历推进、UIP、PIE/AIE/UIE 与读 C 清标志。
+    // CMOS writes, calendar advance, UIP, PIE/AIE/UIE, and flag clearing on Reg C read.
     always_ff @(posedge clk or negedge rstn_i) begin
         if (!rstn_i) begin
             index_reg <= '0;
@@ -486,7 +486,7 @@ module chip_mc146818_rtc #(
                     end else begin
                         sub_sec   <= '0;
                         uip_phase <= 1'b0;
-                        // 秒进位链
+                        // second carry chain
                         if (sec_bin != 6'd59)
                             sec_bin <= sec_bin + 1'b1;
                         else begin

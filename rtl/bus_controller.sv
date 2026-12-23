@@ -262,8 +262,8 @@ module bus_controller #(
 
 assign is_memory_access   = !mux_io;
 
-// A20 gate (system port 0x92 bit1): disabled 时屏蔽物理 bit20,
-// 实模式 1MiB 回绕与真实 PC（A20 关闭）一致。
+// A20 gate (system port 0x92 bit 1): when disabled, masks physical bit 20,
+// real-mode 1 MiB wraparound matches a real PC with A20 disabled.
 assign decode_addr         = sysport_a20_en ? mux_addr : (mux_addr & 32'hFFEF_FFFF);
 assign decode_ram_low_hit  = (decode_addr <= MEM_END_RAM);
 assign decode_ext_ram_hit  = (decode_addr >= LP_MEM_BASE_EXT_RAM) &&
@@ -351,7 +351,7 @@ assign is_chipset_io = is_other_io_access &
     logic [31: 0] ext_bios_data_selected;
     logic [31: 0] io_data_selected;
 
-// 就绪信号
+// Ready signal
 logic vram_ready_internal;
 logic bios_ready_internal;
 logic ext_bios_ready_internal;
@@ -552,9 +552,9 @@ assign cs_pci_n = !(chip_sel_gate & hit_pci);
 assign rd_pci_n = !(chip_rd_gate & hit_pci);
 assign wr_pci_n = !(chip_wr_gate & hit_pci);
 
-// ISA debug console（端口 0x402）：SeaBIOS/QEMU debugcon 输出吸收口。
-// 写立即完成（io_ready_internal 覆盖全部非 VGA IO），数据锁存供仿真观测；
-// 一次事务只产生一个脉冲（valid 多拍时用 hit_r 边沿保护去重）。
+// ISA debug console (port 0x402): sink for SeaBIOS/QEMU debugcon output.
+// Writes complete immediately (io_ready_internal covers all non-VGA I/O), and data is latched for simulation observation;
+// each transaction generates a single pulse (edge-qualified by hit_r to deduplicate multi-cycle valid).
 logic         dbgcon_write_pulse_r;
 logic [ 7: 0] dbgcon_write_data_r;
 logic         dbgcon_hit_r;
@@ -573,20 +573,20 @@ always_ff @(posedge clk or negedge rst_n) begin : ff_debugcon
     end
 end
 
-logic pit_out0;   // PIT 通道 0 OUT → IRQ0
-logic pit_out2;   // PIT 通道 2 OUT → 扬声器（系统端口 0x61）
-logic       intr_m, intr_s;  // 主/从 PIC INTR
+logic pit_out0;   // PIT channel 0 OUT to IRQ0
+logic pit_out2;   // PIT channel 2 OUT to PC speaker (system port 0x61)
+logic       intr_m, intr_s;  // master/slave PIC INTR
 logic [ 7: 0] inta_vector_m;
 logic [ 7: 0] inta_vector_s;
 
-logic [ 7: 0] ir_m;            // 主片 IRR 输入向量
-logic       rtc_irq;           // RTC 闹钟/周期等聚合
-// INTA 向量：从片 IRQ（级联 IR2）取从片向量，其余取主片向量
+logic [ 7: 0] ir_m;            // master PIC IRR input vector
+logic       rtc_irq;           // aggregated RTC alarm/periodic interrupt sources
+// INTA vector: slave IRQ (cascaded on IR2) takes the slave vector; all others take the master vector
 assign o_pic_inta_vector = intr_s ? inta_vector_s : inta_vector_m;
-logic       rtc_nmi_mask;      // 0x70 bit7（0=NMI 允许）
-logic       ps2_kbd_irq;       // 8042 键盘 OBF
+logic       rtc_nmi_mask;      // 0x70 bit 7 (0 = NMI enabled)
+logic       ps2_kbd_irq;       // 8042 keyboard output buffer full
 logic       ps2_aux_irq;       // 8042 AUX OBF
-logic [ 7: 0] pic_slave_ir_merged; // 从片 IR 线合并到主片 IR2
+logic [ 7: 0] pic_slave_ir_merged; // slave IR lines merged onto master IR2
 
 assign pic_slave_ir_merged = { 3'b0, ps2_aux_irq, 3'b0, rtc_irq };
 
@@ -834,7 +834,7 @@ chip_i440fx_pci_stub u_chip_pci (
     .rst_n    (rst_n)
 );
 
-// chipset 各从设备读数据优先级 MUX（DMA→…→IDE→PCI）。
+// Priority MUX for read data from chipset slave devices (DMA through IDE to PCI).
 always_comb begin
     chipset_io_rdata = 8'hFF;
     if (chip_io_vld) begin
@@ -874,20 +874,20 @@ always_comb begin
 end
 
 assign o_pic_intr = intr_m;
-// NMI：外部源（顶层可接 SERR/PERR 等）经 0x70 bit7 屏蔽后送 CPU
+// NMI: external sources (optionally SERR/PERR at the top level) are gated by 0x70 bit 7 before reaching the CPU
 assign o_nmi = i_nmi_ext & ~rtc_nmi_mask;
 
-// 注意：VGA VRAM 读 1 周期延迟；写可按 BE 拆成 2 拍（stosw → B8000）
+// Note: VGA VRAM reads have one-cycle latency; writes may split by byte enable into two beats (stosw to B8000)
 
 // ============================================================================
-// 地址转换（将物理地址转换为外设内部地址）
+// Address translation from physical address to peripheral-internal address
 // ============================================================================
 
 // ============================================================================
-// 外设使能信号生成
+// Peripheral enable signal generation
 // ============================================================================
 
-// VRAM 访问控制：读 1 周期延迟；写按 BE 拆成逐字节（FreeDOS stosw → B8000）
+// VRAM access control: one-cycle read latency; byte-wise write splitting by byte enable (FreeDOS stosw to B8000)
 always_ff @(posedge clk or negedge rst_n) begin
     if (~rst_n) begin
         vram_rd_pend_r  <= 1'b0;
@@ -927,7 +927,7 @@ assign o_vga_mem_data_w = vram_wr_pend_r ? vram_wr_data_r :
                           (decode_addr[ 1: 0] == 2'b11) ? mux_wdata[31: 24] :
                           mux_wdata[ 7: 0];
 
-// BIOS 窗口：低位 E0000–FFFFF 与高位 FFFE0000–FFFFFFFF 共用 128KiB 映像
+// BIOS window: low E0000-FFFFF and high FFFE0000-FFFFFFFF share the same 128 KiB image
 assign o_bios_addr = decode_bios_hi_hit ?
                      decode_addr[16: 0] :
                      (decode_addr[16: 0] - MEM_BASE_SYS_BIOS[16: 0]);
@@ -935,7 +935,7 @@ assign o_ext_bios_addr = decode_addr[16: 0] - MEM_BASE_EXT_BIOS[16: 0];
 assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
 
-// SDRAM（32 位字访问；常规 RAM 与高位窗口映射到同一物理地址空间，见 soc_top）
+// SDRAM (32-bit word accesses; conventional RAM and the high window map to the same physical address space, see soc_top)
 assign o_sdram_en       = (is_main_mem_access) && mux_valid;
 assign o_sdram_we       = mux_we;
 assign o_sdram_addr_off = is_ram_access ? decode_addr[23: 0]
@@ -943,21 +943,21 @@ assign o_sdram_addr_off = is_ram_access ? decode_addr[23: 0]
 assign o_sdram_wdata    = mux_wdata;
 assign o_sdram_be_n     = i_bus_be_n;
 
-// VGA I/O 端口访问控制
+// VGA I/O port access control
 assign o_vga_io_en_w   = is_vga_io_access && mux_valid && mux_we;
 assign o_vga_io_en_r   = is_vga_io_access && mux_valid && !mux_we;
 assign o_vga_io_addr   = mux_addr[15: 0];
 assign o_vga_io_data_w = mux_wdata[ 7: 0];
 
 // ============================================================================
-// 数据读取路径选择
+// Read data path selection
 // ============================================================================
 
-// VRAM 数据（8 位扩展到 32 位，读路径来自 VGA 双口 RAM）
+// VRAM data (8-bit extended to 32 bits; read path from VGA dual-port RAM)
 
-// BIOS 数据
+// BIOS data
 
-// I/O 数据：命中设备返回字节；未实现端口对 16/32-bit IN 返回 0xFF（避免 PCI 误判 0x00FF 为在位）
+// I/O data: a hit device returns its byte; unimplemented ports return 0xFF for 16/32-bit IN (prevents PCI from misreading 0x00FF as a present device)
 assign io_byte_data = is_vga_io_access ? i_vga_io_data_r :
                       (chipset_io_hit ? chipset_io_rdata : 8'hFF);
 // PCI CF8/CFC: present full config dword; shift so byte/word IN at CFC+n hit the right lane.
@@ -969,7 +969,7 @@ assign io_data_selected = is_io_access ?
                             ((is_vga_io_access || chipset_io_hit) ? {24'h0, io_byte_data} : 32'hFFFF_FFFF))) :
                           32'h0;
 
-// CPU 读数据总线：按访问类型选择 SDRAM/BIOS/VGA I/O/chipset 等。
+// CPU read data bus: selects among SDRAM, BIOS, VGA I/O, chipset, and other sources by access type.
 always_comb begin
     if (is_main_mem_access) begin
         o_bus_data_read = i_sdram_ready ? i_sdram_rdata : 32'h0;
@@ -982,20 +982,20 @@ always_comb begin
     end else if (is_io_access) begin
         o_bus_data_read = io_data_selected;
     end else begin
-        // 未映射的地址返回 0xFFFFFFFF
+        // Unmapped addresses return 0xFFFFFFFF
         o_bus_data_read = 32'hFFFF_FFFF;
     end
 end
 
 // ============================================================================
-// 就绪信号生成
+// Ready signal generation
 // ============================================================================
 
-// 各外设的就绪信号
+// Ready signals of each peripheral
 
-// BIOS ROM是同步的，假设立即完成
+// BIOS ROM is synchronous and assumed to complete immediately
 
-// 总线就绪：SDRAM 多周期就绪，其余 I/O/ROM 组合就绪。
+// Bus ready: SDRAM asserts ready after multiple cycles, while other I/O and ROM assert ready combinationally.
 logic bus_ready_internal;
 
 // Functional block: Select the ready signal from the addressed slave region (main memory, VRAM, BIOS, or I/O).
@@ -1019,7 +1019,7 @@ assign dma_master_ready = bus_ready_internal;
 assign dma_master_rdata = io_byte_data;
 assign o_bus_ready      = dma_master_valid ? 1'b0 : bus_ready_internal;
 
-// SDRAM 忙：多周期事务期间由控制器拉高
+// SDRAM busy: asserted by the controller during multi-cycle transactions
 assign o_bus_busy = dma_master_valid |
                     ((is_main_mem_access) && i_sdram_busy);
 

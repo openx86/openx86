@@ -26,32 +26,32 @@ module sdcard_controller #(
     parameter int P_BYTE_DEPTH    = 512 * 2048,
     parameter bit P_USE_SDIO_DISK = 1'b0
 ) (
-    input  logic [31: 0] i_disk_raddr, // 磁盘线性字节读地址
-    output logic [ 7: 0] o_disk_rdata, // 当前地址读出的字节
+    input  logic [31: 0] i_disk_raddr, // disk linear byte read address
+    output logic [ 7: 0] o_disk_rdata, // byte read from the current address
     output logic [ 7: 0] o_disk_rdata_next, // byte at raddr+1 (ATA PIO16)
-    input  logic [31: 0] i_disk_waddr, // 磁盘线性字节写地址
-    input  logic [ 7: 0] i_disk_wdata, // 写入字节
+    input  logic [31: 0] i_disk_waddr, // disk linear byte write address
+    input  logic [ 7: 0] i_disk_wdata, // byte to write
     input  logic [ 7: 0] i_disk_wdata_hi, // high byte for 16-bit PIO write
-    input  logic         i_disk_we,    // 写使能（BRAM 映像路径）
+    input  logic         i_disk_we,    // write enable (BRAM image path)
     input  logic         i_disk_we_hi, // write enable for waddr+1
-    input  logic         i_disk_sector_req, // SDIO 模式：请求确保当前 LBA 扇区已载入缓冲
-    output logic         o_disk_sector_ready, // 当前读地址所在扇区已在 sector_buf 就绪（脉冲/保持见逻辑）
-    output logic         o_sdcard_controller_phy_clk, // 下至 PHY/卡的 SD 时钟
-    output logic         o_sdcard_controller_phy_cmd_out, // CMD 线驱动数据
-    output logic         o_sdcard_controller_phy_cmd_oe, // CMD 输出使能
-    input  logic         i_sdcard_controller_phy_cmd_in, // CMD 总线回读
-    output logic [ 3: 0] o_sdcard_controller_phy_dat_out, // DAT[3: 0] 驱动
-    output logic         o_sdcard_controller_phy_dat_oe, // DAT 输出使能
-    input  logic [ 3: 0] i_sdcard_controller_phy_dat_in, // DAT 总线回读
-    input  logic         clk, // 控制器时钟
-    input  logic         rst_n // 异步低有效复位
+    input  logic         i_disk_sector_req, // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
+    output logic         o_disk_sector_ready, // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
+    output logic         o_sdcard_controller_phy_clk, // SD clock down to PHY/card
+    output logic         o_sdcard_controller_phy_cmd_out, // CMD line drive data
+    output logic         o_sdcard_controller_phy_cmd_oe, // CMD output enable
+    input  logic         i_sdcard_controller_phy_cmd_in, // CMD bus readback
+    output logic [ 3: 0] o_sdcard_controller_phy_dat_out, // DAT[3: 0] drive
+    output logic         o_sdcard_controller_phy_dat_oe, // DAT output enable
+    input  logic [ 3: 0] i_sdcard_controller_phy_dat_in, // DAT bus readback
+    input  logic         clk, // controller clock
+    input  logic         rst_n // asynchronous active-low reset
 );
 
     localparam int LP_AW = $clog2(P_BYTE_DEPTH);
 
     generate
         if (!P_USE_SDIO_DISK) begin : g_bram_only
-            // BRAM/映像盘体（P_USE_SDIO_DISK=0 时直接字节读）
+            // BRAM/image disk (direct byte reads when P_USE_SDIO_DISK=0)
             logic [ 7: 0] image [0:P_BYTE_DEPTH-1];
 
             // BRAM retains contents across rst_n so TB $fread preload survives reset.
@@ -62,12 +62,12 @@ module sdcard_controller #(
                     image[i_disk_waddr[LP_AW-1: 0] + 1'b1] <= i_disk_wdata_hi;
             end
 
-            // 纯 BRAM：组合读 image，越界返回 0
+            // Pure BRAM: combinational image read, returning 0 on out-of-range addresses
             always_comb begin
-                if (i_disk_raddr < P_BYTE_DEPTH) // 地址在映像范围内
+                if (i_disk_raddr < P_BYTE_DEPTH) // address within image range
                     o_disk_rdata = image[i_disk_raddr[LP_AW-1: 0]];
                 else
-                    o_disk_rdata = 8'h00; // 越界读保护
+                    o_disk_rdata = 8'h00; // out-of-range read protection
                 if ((i_disk_raddr + 32'd1) < P_BYTE_DEPTH)
                     o_disk_rdata_next = image[i_disk_raddr[LP_AW-1: 0] + 1'b1];
                 else
@@ -80,21 +80,21 @@ module sdcard_controller #(
             assign o_sdcard_controller_phy_dat_out = 4'hF;
             assign o_sdcard_controller_phy_dat_oe  = 1'b0;
         end else begin : g_sdio
-            logic [ 7: 0]  sector_buf [0: 511]; // 当前扇区 512 字节缓存
-            logic          sector_loaded;      // 已有一扇区有效数据
-            logic [31: 0]  hold_lba;           // 已载入扇区对应的 LBA
-            logic          sd_start;           // 脉冲启动 native host
-            logic [31: 0]  sd_lba;             // 传给 host 的块地址
-            logic          sd_busy;            // host 忙
-            logic          sd_done;          // host 完成一块
-            logic          sd_err;           // host 报错
-            logic          sd_payload_we;    // host 写扇区缓冲
+            logic [ 7: 0]  sector_buf [0: 511]; // 512-byte buffer for the current sector
+            logic          sector_loaded;      // a sector with valid data is loaded
+            logic [31: 0]  hold_lba;           // LBA of the currently loaded sector
+            logic          sd_start;           // pulse to start the native host
+            logic [31: 0]  sd_lba;             // block address passed to the host
+            logic          sd_busy;            // host busy
+            logic          sd_done;          // host completed one block
+            logic          sd_err;           // host reported an error
+            logic          sd_payload_we;    // host write to the sector buffer
             logic [ 8: 0]  sd_payload_addr;
             logic [ 7: 0]  sd_payload_data;
-            logic          sd_active;        // 已发出 load 且等待完成
-            logic          sector_ready_hold; // 与上层 req 握手的 ready 锁存
+            logic          sd_active;        // load issued and awaiting completion
+            logic          sector_ready_hold; // ready latch for handshake with the upstream request
 
-            // SDIO 路径：调度 CMD17 填 sector_buf，并维护与 IDE 的扇区握手
+            // SDIO path: schedule CMD17 to fill sector_buf and maintain sector handshake with IDE
             always_ff @(posedge clk or negedge rst_n) begin
                 if (~rst_n) begin
                     sector_loaded        <= 1'b0;
@@ -112,19 +112,19 @@ module sdcard_controller #(
                     if (sd_start)
                         sector_loaded <= 1'b0;
 
-                    if (!i_disk_sector_req) // 上层撤请求：清除 ready 锁存
+                    if (!i_disk_sector_req) // upstream request dropped: clear the ready latch
                         sector_ready_hold <= 1'b0;
-                    else if (sd_err && sd_active) begin // 传输失败：结束活动态
+                    else if (sd_err && sd_active) begin // transfer failed: end the active state
                         sd_active <= 1'b0;
-                    end else if (sd_done && sd_active) begin // 成功：记录 LBA 并置缓冲有效
+                    end else if (sd_done && sd_active) begin // success: record the LBA and mark the buffer valid
                         sd_active         <= 1'b0;
                         hold_lba          <= sd_lba;
                         sector_loaded     <= 1'b1;
                         sector_ready_hold <= 1'b1;
                     end else if (i_disk_sector_req && !sd_busy && !sd_active) begin
-                        if (sector_loaded && ((i_disk_raddr >> 9) == hold_lba)) // 命中已缓存扇区
+                        if (sector_loaded && ((i_disk_raddr >> 9) == hold_lba)) // hit in the cached sector
                             sector_ready_hold <= 1'b1;
-                        else begin // 需换扇区：发起一次 SDIO 读
+                        else begin // sector miss: initiate an SDIO read
                             sd_lba    <= i_disk_raddr >> 9;
                             sd_start  <= 1'b1;
                             sd_active <= 1'b1;
@@ -133,7 +133,7 @@ module sdcard_controller #(
                 end
             end
 
-            // 仅当读地址落在已载入 LBA 的扇区内时返回缓冲字节，否则 0（防陈旧数据）
+            // Return buffer bytes only when the read address lies in the loaded LBA sector, otherwise 0 (prevents stale data)
             always_comb begin
                 if (sector_loaded && ((i_disk_raddr >> 9) == hold_lba)) begin
                     o_disk_rdata      = sector_buf[i_disk_raddr[8: 0]];

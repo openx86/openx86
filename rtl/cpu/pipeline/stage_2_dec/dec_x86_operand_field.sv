@@ -34,7 +34,7 @@ description: decode fileds include w, s, reg, mod_r/m, imm, disp
 `include "openx86_defs.h.sv"
 
 module dec_x86_operand_field (
-    // 4B 指令切片（已与前缀偏移对齐）；配合各 i_opcode_x86_* 命中选择字段布局
+    // 4-byte instruction slice already aligned past prefixes; combined with i_opcode_x86_* hits to select the field layout
     input  logic [ 3: 0][ 7: 0] i_instruction,
     input  logic                i_opcode_x86_CMOVcc_conditional_move,
     input  logic                i_opcode_ext_2byte,
@@ -282,9 +282,9 @@ module dec_x86_operand_field (
     output logic                o_decode_error
 );
 
-// 字段译码：按命中指令把 tttn/reg/ModRM 位置、立即数/位移尺寸等展开为下游控制
-// 以下组合逻辑：按“哪条指令命中”选择字段取自第几字节、以及是否需要 ModRM/立即数/位移
-// 当前无独立字段错误；占位 0 供上游 OR 聚合（避免 UNDRIVEN）
+// Field decode: expand tttn/reg/ModRM positions and immediate/displacement sizes into downstream controls based on the hit opcode
+// The following combinational logic selects the source byte of each field and whether ModRM/immediate/displacement are present, based on the hit opcode
+// No independent field error is generated; a zero placeholder avoids UNDRIVEN and feeds upstream OR aggregation
 assign o_decode_error = 1'b0;
 
 logic tttn_at_0_3_0;
@@ -317,7 +317,7 @@ assign o_seg_reg_index_valid =
     sreg3_at_1_5_3 |
     sreg2_at_0_4_3 |
     1'b0;
-// 段寄存器域：2 位或 3 位编码在不同 opcode 布局
+// Segment register field: 2-bit or 3-bit encoding depending on opcode layout
 always_comb begin
     case (1'b1)
         sreg3_at_1_5_3: o_seg_reg_index = i_instruction[1][ 5: 3];
@@ -364,7 +364,7 @@ assign o_gpr_reg_index_valid =
     reg_1_at_1_2_0 |
     reg_1_at_2_2_0 |
     1'b0;
-// 通用寄存器编号：可能位于 opcode 不同字节位段
+// General-purpose register number: may reside in different opcode byte bit fields
 always_comb begin
     unique case (1'b1)
         reg_1_at_0_2_0: o_gpr_reg_index = i_instruction[0][ 2: 0];
@@ -474,7 +474,7 @@ assign o_w_valid =
     w_at_0_3 |
     w_at_1_0 |
     1'b0;
-// W 位：操作数宽度提示（存在时取自不同字节）
+// W bit: operand-size hint (taken from different bytes when present)
 always_comb begin
     case (1'b1)
         w_at_0_0: o_w = i_instruction[0][0];
@@ -500,7 +500,7 @@ assign s_at_0_1 =
 assign o_s_valid =
     s_at_0_1 |
     1'b0;
-// S 位：立即数符号扩展控制（存在时取自 opcode 字节）
+// S bit: immediate sign-extension control (taken from the opcode byte when present)
 always_comb begin
     case (1'b1)
         s_at_0_1: o_s = i_instruction[0][1];
@@ -635,7 +635,7 @@ assign o_modrm_present =
 logic [ 7: 0] mod_rm_instruction;
 assign {o_mod, o_rm} = {mod_rm_instruction[ 7: 6], mod_rm_instruction[ 2: 0]};
 assign o_eee = o_modrm_present ? mod_rm_instruction[ 5: 3] : 3'b0;
-// ModR/M 原始字节：随主 opcode 为 1/2/3 字节指令而相对位移
+// Raw ModR/M byte: offset depends on whether the primary opcode is 1, 2, or 3 bytes
 always_comb begin
     case (1'b1)
         o_opcode_byte_1: mod_rm_instruction = i_instruction[1];

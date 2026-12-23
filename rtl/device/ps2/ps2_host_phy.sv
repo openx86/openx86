@@ -23,13 +23,13 @@
 // ============================================================================
 
 // ============================================================================
-// PS/2 主机侧物理层（单端口）
-// 路径: rtl/periph — 由 rtl/chipset/chip_i8042_ps2 例化
+// PS/2 host-side physical layer (single port)
+// Location: rtl/periph - instantiated by rtl/chipset/chip_i8042_ps2
 //
-// 电气模型：开漏 + 片外上拉。每根线用 (out, oe) 表示：oe=1 且 out=0 为拉低；
-//           oe=0 为高阻，由上拉维持高电平（回读用 i_ps2_*_in，通常接同一 PAD）。
+// Electrical model: open-drain with external pull-ups. Each line uses (out, oe): oe=1 and out=0 pulls the line low;
+// oe=0 is high-impedance, held high by the pull-up (readback via i_ps2_*_in, typically tied to the same PAD).
 //
-// 帧格式：起始 0，8 数据位 LSB 先，奇校验位，停止 1。
+// Frame format: start bit 0, 8 data bits LSB first, odd parity bit, stop bit 1.
 // ============================================================================
 
 module ps2_host_phy #(
@@ -122,26 +122,26 @@ module ps2_host_phy #(
     // main state machine
     // ============================================================
     typedef enum logic [ 3: 0] {
-        S_IDLE,             // 空闲：可发或监听设备起始位
-        S_TX_INHIBIT_CLK,   // 拉低 CLK 禁止设备发送
-        S_TX_ASSERT_REQ,    // 拉低 DATA 请求发送，等 CLK 释放变高
-        S_TX_SHIFT,         // 在设备 CLK 边沿移位输出 11 位帧
-        S_TX_WAIT_ACK,      // 等待设备在第 12 拍拉低 DATA（ACK）
-        S_TX_RELEASE_BUS,   // 释放总线，等 CLK/DAT 回到空闲
-        S_RX_SAMPLE         // 采样设备到主机的 11 位帧
+        S_IDLE,             // Idle: may initiate transmission or watch for a device start bit
+        S_TX_INHIBIT_CLK,   // Pull CLK low to inhibit device transmission
+        S_TX_ASSERT_REQ,    // Pull DATA low to request transmission and wait for CLK to be released high
+        S_TX_SHIFT,         // Shift out the 11-bit frame on device CLK edges
+        S_TX_WAIT_ACK,      // Wait for the device to pull DATA low on the 12th beat (ACK)
+        S_TX_RELEASE_BUS,   // Release the bus and wait for CLK/DAT to return to idle
+        S_RX_SAMPLE         // Sample the 11-bit frame from device to host
     } state_t;
 
-    // PS/2 主机收发状态
+    // PS/2 host transmit/receive state
     state_t state;
-    logic [15: 0] cnt_inhibit;   // 抑制 CLK 持续时间计数
-    logic [ 3: 0]  bit_index;    // 位序号（发/收）
-    logic [10: 0] shift_tx;      // 发送移位寄存（起停奇偶）
-    logic [10: 0] shift_rx;      // 接收移位寄存
-    logic [31: 0] cnt_ack_timeout; // ACK 等待超时递减计数
+    logic [15: 0] cnt_inhibit;   // counter for CLK inhibit duration
+    logic [ 3: 0]  bit_index;    // bit index (transmit/receive)
+    logic [10: 0] shift_tx;      // transmit shift register (start, data, parity, stop)
+    logic [10: 0] shift_rx;      // receive shift register
+    logic [31: 0] cnt_ack_timeout; // ACK wait timeout down-counter
 
     assign o_tx_busy = (state != S_IDLE);
 
-    // 主 FSM：主机发送与设备接收帧处理
+    // Main FSM: host transmit and device receive frame handling
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             state           <= S_IDLE;
@@ -166,7 +166,7 @@ module ps2_host_phy #(
             o_rx_err    <= 1'b0;
 
             unique case (state)
-                // 空闲：可发起发送，或检测设备起始位（CLK↓ 且 DATA=0）
+                // Idle: may start a transmission or detect a device start bit (CLK falling with DATA=0)
                 S_IDLE: begin
                     o_ps2_clk_oe    <= 1'b0;
                     o_ps2_clk_out   <= 1'b1;
@@ -186,7 +186,7 @@ module ps2_host_phy #(
                     end
                 end
 
-                // 拉低 CLK ≥100µs，禁止设备发送
+                // Hold CLK low for at least 100 us to inhibit device transmission
                 S_TX_INHIBIT_CLK: begin
                     o_ps2_clk_oe  <= 1'b1;
                     o_ps2_clk_out <= 1'b0;
@@ -198,7 +198,7 @@ module ps2_host_phy #(
                         state <= S_TX_ASSERT_REQ;
                 end
 
-                // 拉低 DATA，释放 CLK，等待 CLK 被上拉变高
+                // Pull DATA low, release CLK, and wait for the pull-up to bring CLK high
                 S_TX_ASSERT_REQ: begin
                     o_ps2_clk_oe  <= 1'b0;
                     o_ps2_clk_out <= 1'b1;
@@ -209,7 +209,7 @@ module ps2_host_phy #(
                         state <= S_TX_SHIFT;
                 end
 
-                // 在设备产生的每个 CLK↓ 上移位输出
+                // Shift out on each device-generated CLK falling edge
                 S_TX_SHIFT: begin
                     o_ps2_dat_oe  <= 1'b1;
                     o_ps2_dat_out <= shift_tx[bit_index];
@@ -224,7 +224,7 @@ module ps2_host_phy #(
                     end
                 end
 
-                // 第 12 拍设备应拉低 DATA（ACK）
+                // On the 12th beat the device should pull DATA low (ACK)
                 S_TX_WAIT_ACK: begin
                     o_ps2_dat_oe <= 1'b0;
                     if (!dat_s2) begin

@@ -39,7 +39,7 @@ Intel486(TM) DX MICROPROCESSOR 32-BIT CHMOS MICROPROCESSOR WITH INTEGRATED MEMOR
 `include "openx86_defs.h.sv"
 
 module dec_x86_operand_disp_imm (
-    // 从位移起点开始的连续字节窗口（最多 8B，覆盖 disp+imm 组合）
+    // Contiguous byte window starting at the displacement (up to 8 bytes, covering combined disp+imm)
     input  logic [ 7: 0][ 7: 0] i_instruction_bytes,
     input  logic                i_disp_size_1b,
     input  logic                i_disp_size_2b,
@@ -54,7 +54,7 @@ module dec_x86_operand_disp_imm (
     output logic                o_decode_error
 );
 
-logic [ 7: 0] instruction_for_immediate [ 0: 3]; // 立即数字节相对位移后的切片
+logic [ 7: 0] instruction_for_immediate [ 0: 3]; // immediate bytes sliced relative to the displacement
 logic [31: 0] disp8_sign_ext;
 logic [15: 0] disp16_value;
 logic [31: 0] disp32_value;
@@ -70,7 +70,7 @@ assign imm16_value    = {instruction_for_immediate[1][7: 0],
 assign imm32_value    = {instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0],
                          instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
 
-// 先根据位移宽度截取位移并调整立即数字节起点
+// First extract the displacement by its width and adjust the immediate byte start offset
 always_comb begin
     case (1'b1)
         i_disp_size_1b: begin
@@ -106,7 +106,7 @@ always_comb begin
     endcase
 end
 
-// 立即数：1/2/4 字节零扩或拼 32b（full 模式同 4B）
+// Immediate: 1/2/4-byte zero-extension or 32-bit assembly (4 bytes in full mode)
 always_comb begin
     case (1'b1)
         i_imm_size_1b:   o_imm_value = {24'b0, instruction_for_immediate[0][7: 0]};
@@ -118,7 +118,7 @@ always_comb begin
 end
 
 logic [ 3: 0] disp_byte_count;
-// 统计位移占用字节数
+// Count bytes occupied by the displacement
 always_comb begin
     case (1'b1)
         i_disp_size_1b: disp_byte_count = 4'h1;
@@ -129,7 +129,7 @@ always_comb begin
 end
 
 logic [ 3: 0] imm_byte_count;
-// 统计立即数占用字节数
+// Count bytes occupied by the immediate
 always_comb begin
     case (1'b1)
         i_imm_size_1b:  imm_byte_count = 4'h1;
@@ -141,7 +141,7 @@ always_comb begin
 end
 
 assign o_consume_byte_count = disp_byte_count + imm_byte_count;
-// 当前位移/立即数切片路径不产生独立错误码；占位为 0 供上游 OR 聚合
+// The current displacement/immediate slice path produces no independent error code; a zero placeholder is provided for upstream OR aggregation
 assign o_decode_error       = 1'b0;
 
 endmodule

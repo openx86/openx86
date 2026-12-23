@@ -23,17 +23,17 @@
 // ============================================================================
 
 // ============================================================================
-// Intel 8042 键盘控制器 — 键盘 + PS/2 鼠标（AUX）
-// 0x60: 数据口（读输出缓冲 / 写发往当前端口）
-// 0x64: 状态(读) / 命令(写)
+// Intel 8042 keyboard controller - keyboard plus PS/2 mouse (AUX)
+// 0x60: data port (read output buffer / write to the currently selected port)
+// 0x64: status (read) / command (write)
 //
-// USE_REAL_PS2=1：双 rtl/peripheral/ps2/ps2_host_phy，开漏引脚 + 片外上拉（经 5V 容忍电平转换）
-// USE_REAL_PS2=0：保留 i_*_push 仿真注入，引脚输出为空闲高阻模型
+// USE_REAL_PS2=1: instantiates two rtl/peripheral/ps2/ps2_host_phy modules, open-drain pins with external pull-ups (via 5 V tolerant level shifting)
+// USE_REAL_PS2=0: keeps i_*_push simulation injection, with pin outputs modeled as idle high-impedance
 // ============================================================================
 
 module chip_i8042_ps2 #(
-    parameter bit  P_USE_REAL_PS2 = 1'b0,   // 1：接真实 PS/2 PHY；0：仿真注入/引脚空闲模型
-    parameter int  P_CLK_HZ        = 50_000_000  // PHY 位时序参考时钟频率
+    parameter bit  P_USE_REAL_PS2 = 1'b0,   // 1: connect to a real PS/2 PHY; 0: simulation injection / idle pin model
+    parameter int  P_CLK_HZ        = 50_000_000  // PHY bit-timing reference clock frequency
 ) (
     // =========================
     // CPU bus interface
@@ -153,7 +153,7 @@ module chip_i8042_ps2 #(
     logic        kbd_tx_req;
     logic [ 7: 0]  kbd_tx_byte;
     logic         kbd_tx_busy;
-    logic         kbd_rx_str;  // 键盘接收选通
+    logic         kbd_rx_str;  // keyboard receive strobe
     logic [ 7: 0] kbd_rx_dat;
     logic         kbd_rx_err;
     logic         kbd_tx_done;
@@ -168,16 +168,16 @@ module chip_i8042_ps2 #(
     logic         aux_tx_done;
     logic         aux_tx_err;
 
-    logic        kbd_tx_pending;  // THR 型挂起发送
+    logic        kbd_tx_pending;  // THR-style pending transmission
     logic [ 7: 0]  kbd_tx_hold;
     logic        aux_tx_pending;
     logic [ 7: 0]  aux_tx_hold;
-    logic        rd_data_port_d;  // 读后弹出 FIFO 的延迟一拍对齐
+    logic        rd_data_port_d;  // one-cycle delayed alignment for FIFO pop after a read
 
-    logic         obf_stat;       // 状态口：OBF 综合
-    logic         obf_from_aux;   // 当前应呈现 AUX 还是 KBD 数据
-    logic         ibf_stat;       // 输入缓冲忙（主机→设备）
-    logic         phy_tx_activity; // 无 PHY 配置下保持 TX 请求/数据链路为“已消费”
+    logic         obf_stat;       // Status port: aggregated output buffer full
+    logic         obf_from_aux;   // Selects whether AUX or KBD data is currently presented
+    logic         ibf_stat;       // Input buffer full (host to device)
+    logic         phy_tx_activity; // Keeps the TX request/data path marked as consumed when no PHY is configured
     logic [ 7: 0] kbd_head;
     logic [ 7: 0] aux_head;
 
@@ -192,7 +192,7 @@ module chip_i8042_ps2 #(
     assign o_kbd_irq = kbd_if_en && kbd_irq_en && kbd_obf;
     assign o_aux_irq = aux_if_en && aux_irq_en && aux_obf;
 
-    logic [ 7: 0] status_rd;  // 0x64 读状态位拼接
+    logic [ 7: 0] status_rd;  // 0x64 read status bit concatenation
 
     assign status_rd = {
         kbd_parity_err | aux_parity_err,
@@ -272,7 +272,7 @@ module chip_i8042_ps2 #(
         end
     endgenerate
 
-    // 8042 命令/数据口、FIFO、PHY 收发与读后弹出时序。
+    // 8042 command/data ports, FIFO, PHY transmit/receive, and post-read pop timing.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             kbd_wptr       <= '0;
@@ -354,19 +354,19 @@ module chip_i8042_ps2 #(
                 last_wr_cmd <= 1'b1;
                 unique case (i_d)
                     8'hD4: begin
-                        // 下一写数据口发往 AUX
+                        // Route the next data-port write to AUX
                         next_wr_to_aux <= 1'b1;
                         cmd_d2_pending <= 1'b0;
                         cmd_d3_pending <= 1'b0;
                     end
                     8'hD2: begin
-                        // 写输出缓冲到键盘
+                        // Write output buffer to keyboard
                         cmd_d2_pending <= 1'b1;
                         cmd_d3_pending <= 1'b0;
                         next_wr_to_aux <= 1'b0;
                     end
                     8'hD3: begin
-                        // 写输出缓冲到 AUX
+                        // Write output buffer to AUX
                         cmd_d2_pending <= 1'b0;
                         cmd_d3_pending <= 1'b1;
                         next_wr_to_aux <= 1'b0;
@@ -456,7 +456,7 @@ module chip_i8042_ps2 #(
         end
     end
 
-    // 读 0x60/0x64：数据 FIFO 或状态寄存器。
+    // Read 0x60/0x64: data FIFO or status register.
     always_comb begin
         o_d = 8'hFF;
         if (io_read_strobe) begin

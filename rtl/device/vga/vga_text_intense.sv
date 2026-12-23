@@ -22,10 +22,10 @@
 //  characters with a brightened foreground palette.
 // ============================================================================
 
-// VGA 淡色文本模式（CGA 兼容模式）
-// 支持 80x25 字符，使用淡色调色板
-// 属性字节格式：[7:闪烁][6:4背景色][3:0前景色]
-// 淡色模式：前景色使用较淡的颜色，背景色保持标准
+// VGA intense/dim text mode (CGA-compatible mode)
+// Supports 80x25 characters using the dim/intense palette
+// Attribute byte format: [7: blink][6:4 background][3:0 foreground]
+// In this mode the foreground uses lighter tones while the background stays standard
 
 module vga_text_intense (
     // =========================
@@ -131,7 +131,7 @@ module vga_text_intense (
         end
     end
 
-    // 第二级流水：锁存字体 ROM 输出供像素着色
+    // Stage 2 pipeline: latch font ROM output for pixel coloring
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             font_data_reg <= '0;
@@ -142,7 +142,7 @@ module vga_text_intense (
         end
     end
 
-    // 按 pixel_on 在前景/背景间选色（淡色前景调色）
+    // Select foreground/background by pixel_on (intense foreground palette)
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             vga_r <= 4'h0;
@@ -151,36 +151,36 @@ module vga_text_intense (
         end else begin
             if (video_active) begin
                 if (pixel_on) begin
-                    // 前景：淡色 16 色调色
+                    // Foreground: 16-color dim/intense palette
                     unique case (fg_color)
-                        4'h0: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'h0; end  // 黑
-                        4'h1: begin vga_r <= 4'h5; vga_g <= 4'h5; vga_b <= 4'hA; end  // 淡蓝
-                        4'h2: begin vga_r <= 4'h5; vga_g <= 4'hA; vga_b <= 4'h5; end  // 淡绿
-                        4'h3: begin vga_r <= 4'h5; vga_g <= 4'hA; vga_b <= 4'hA; end  // 淡青
-                        4'h4: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'h5; end  // 淡红
-                        4'h5: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'hA; end  // 淡品红
-                        4'h6: begin vga_r <= 4'hA; vga_g <= 4'h8; vga_b <= 4'h5; end  // 淡棕
-                        4'h7: begin vga_r <= 4'hC; vga_g <= 4'hC; vga_b <= 4'hC; end  // 浅灰（更淡）
-                        4'h8: begin vga_r <= 4'h8; vga_g <= 4'h8; vga_b <= 4'h8; end  // 中灰
-                        4'h9: begin vga_r <= 4'h8; vga_g <= 4'h8; vga_b <= 4'hD; end  // 淡浅蓝
-                        4'hA: begin vga_r <= 4'h8; vga_g <= 4'hD; vga_b <= 4'h8; end  // 淡浅绿
-                        4'hB: begin vga_r <= 4'h8; vga_g <= 4'hD; vga_b <= 4'hD; end  // 淡浅青
-                        4'hC: begin vga_r <= 4'hD; vga_g <= 4'h8; vga_b <= 4'h8; end  // 淡浅红
-                        4'hD: begin vga_r <= 4'hD; vga_g <= 4'h8; vga_b <= 4'hD; end  // 淡浅品红
-                        4'hE: begin vga_r <= 4'hD; vga_g <= 4'hD; vga_b <= 4'h8; end  // 淡黄
-                        4'hF: begin vga_r <= 4'hF; vga_g <= 4'hF; vga_b <= 4'hF; end  // 白
+                        4'h0: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'h0; end  // black
+                        4'h1: begin vga_r <= 4'h5; vga_g <= 4'h5; vga_b <= 4'hA; end  // dim blue
+                        4'h2: begin vga_r <= 4'h5; vga_g <= 4'hA; vga_b <= 4'h5; end  // dim green
+                        4'h3: begin vga_r <= 4'h5; vga_g <= 4'hA; vga_b <= 4'hA; end  // dim cyan
+                        4'h4: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'h5; end  // dim red
+                        4'h5: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'hA; end  // dim magenta
+                        4'h6: begin vga_r <= 4'hA; vga_g <= 4'h8; vga_b <= 4'h5; end  // dim brown
+                        4'h7: begin vga_r <= 4'hC; vga_g <= 4'hC; vga_b <= 4'hC; end  // lighter gray
+                        4'h8: begin vga_r <= 4'h8; vga_g <= 4'h8; vga_b <= 4'h8; end  // medium gray
+                        4'h9: begin vga_r <= 4'h8; vga_g <= 4'h8; vga_b <= 4'hD; end  // dim light blue
+                        4'hA: begin vga_r <= 4'h8; vga_g <= 4'hD; vga_b <= 4'h8; end  // dim light green
+                        4'hB: begin vga_r <= 4'h8; vga_g <= 4'hD; vga_b <= 4'hD; end  // dim light cyan
+                        4'hC: begin vga_r <= 4'hD; vga_g <= 4'h8; vga_b <= 4'h8; end  // dim light red
+                        4'hD: begin vga_r <= 4'hD; vga_g <= 4'h8; vga_b <= 4'hD; end  // dim light magenta
+                        4'hE: begin vga_r <= 4'hD; vga_g <= 4'hD; vga_b <= 4'h8; end  // dim yellow
+                        4'hF: begin vga_r <= 4'hF; vga_g <= 4'hF; vga_b <= 4'hF; end  // white
                     endcase
                 end else begin
-                    // 背景：标准 8 色
+                    // Background: standard 8 colors
                     unique case (bg_color)
-                        3'h0: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'h0; end  // 黑
-                        3'h1: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'hA; end  // 蓝
-                        3'h2: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'h0; end  // 绿
-                        3'h3: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'hA; end  // 青
-                        3'h4: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'h0; end  // 红
-                        3'h5: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'hA; end  // 品红
-                        3'h6: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'h0; end  // 棕
-                        3'h7: begin vga_r <= 4'hA; vga_g <= 4'hA; vga_b <= 4'hA; end  // 浅灰
+                        3'h0: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'h0; end  // black
+                        3'h1: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'hA; end  // blue
+                        3'h2: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'h0; end  // green
+                        3'h3: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'hA; end  // cyan
+                        3'h4: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'h0; end  // red
+                        3'h5: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'hA; end  // magenta
+                        3'h6: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'h0; end  // brown
+                        3'h7: begin vga_r <= 4'hA; vga_g <= 4'hA; vga_b <= 4'hA; end  // light gray
                     endcase
                 end
             end else begin

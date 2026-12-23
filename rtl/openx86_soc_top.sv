@@ -23,7 +23,7 @@
 // ============================================================================
 
 // ============================================================================
-// 最小 SoC：cpu_top 仅接 bus_controller；SDRAM/ROM/VGA/chipset 由总线控制器译码驱动
+// Minimal SoC: cpu_top connects only to bus_controller; SDRAM/ROM/VGA/chipset are decoded and driven by the bus controller
 // ============================================================================
 
 module openx86_soc_top #(
@@ -117,14 +117,14 @@ module openx86_soc_top #(
     logic [ 7: 0]  vga_io_data_w;
     logic [ 7: 0]  vga_io_data_r;
 
-    logic [16: 0] bios_addr;     // E0000–FFFFF 内字节偏移
+    logic [16: 0] bios_addr;     // byte offset within E0000-FFFFF
     logic [31: 0] bios_rdata;
     logic         bios_we;
     logic [31: 0] bios_wdata;
-    logic [16: 0] ext_bios_addr; // 扩展 ROM 窗口地址
+    logic [16: 0] ext_bios_addr; // expansion ROM window address
     logic [31: 0] ext_bios_rdata;
 
-    logic        o_sdram_en;     // SDRAM 控制器访问请求
+    logic        o_sdram_en;     // SDRAM controller access request
     logic        o_sdram_we;
     logic [23: 0] o_sdram_addr_off;
     logic [31: 0] o_sdram_wdata;
@@ -137,14 +137,14 @@ module openx86_soc_top #(
     logic [ 1: 0]  sdram_phy_ba;
     logic [12: 0] sdram_phy_a;
     logic [ 1: 0]  sdram_phy_dqm;
-    logic [15: 0] sdram_phy_dq_out;  // DQ 输出数据
-    logic        sdram_phy_dq_oe;    // DQ 输出使能
+    logic [15: 0] sdram_phy_dq_out;  // DQ output data
+    logic        sdram_phy_dq_oe;    // DQ output enable
     logic        sdram_phy_clk, sdram_phy_cke;
 
-    logic        pic_intr;       // 主 PIC INTR → CPU
-    logic        nmi_cpu;        // NMI → CPU（0x70 bit7 屏蔽，外部源当前无）
-    logic        pc_speaker;     // 扬声器输出（PIT T2 OUT & 0x61 bit1）
-    logic        fast_reset;     // 0x92 bit0 fast reset（锁存电平，暂不接 CPU 复位）
+    logic        pic_intr;       // master PIC INTR to CPU
+    logic        nmi_cpu;        // NMI to CPU (masked by 0x70 bit 7; no external source currently connected)
+    logic        pc_speaker;     // speaker output (PIT T2 OUT & 0x61 bit 1)
+    logic        fast_reset;     // 0x92 bit 0 fast reset (latched level, not currently wired to CPU reset)
 
     logic        cpu_ads_n;
     logic [31: 0] cpu_address;
@@ -211,24 +211,24 @@ module openx86_soc_top #(
         .rst_n              (rst_n)
     );
 
-    logic        b_sd_nat_clk;   // ide→native 主机时钟
+    logic        b_sd_nat_clk;   // IDE to native-host clock
     logic        b_sd_cmd_o;
     logic        b_sd_cmd_oe;
     logic        b_nat_cmd_i;
     logic [ 3: 0]  b_sd_dat_o;
     logic        b_sd_dat_oe;
     logic [ 3: 0]  b_nat_dat_i;
-    logic        sdio_cmd_out;  // PHY 侧 CMD 驱动
+    logic        sdio_cmd_out;  // PHY-side CMD drive
     logic        sdio_cmd_oe;
     logic        sdio_cmd_in;
     logic [ 3: 0]  sdio_dat_out;
     logic        sdio_dat_oe;
     logic [ 3: 0]  sdio_dat_in;
 
-    // SDRAM DQ：仅当控制器 OE 时驱动，否则高阻。
+    // SDRAM DQ: driven only when the controller asserts OE; otherwise high-impedance.
     assign io_sdram_dq = sdram_phy_dq_oe ? sdram_phy_dq_out : 16'hZZZZ;
 
-    // SDRAM 命令/地址引脚直连板级封装
+    // SDRAM command/address pins connect directly to the board-level package
     assign o_sdram_clk   = sdram_phy_clk;
     assign o_sdram_cke   = sdram_phy_cke;
     assign o_sdram_cs_n  = sdram_phy_cs_n;
@@ -239,7 +239,7 @@ module openx86_soc_top #(
     assign o_sdram_a     = sdram_phy_a;
     assign o_sdram_dqm   = sdram_phy_dqm;
 
-    // SDIO CMD/DAT：顶层三态以满足综合对 inout 的结构要求
+    // SDIO CMD/DAT: tri-stated at the top level to meet synthesis structural requirements for inout ports
     assign io_sdio_cmd = sdio_cmd_oe ? sdio_cmd_out : 1'bz;
     assign sdio_cmd_in = io_sdio_cmd;
     assign io_sdio_dat = sdio_dat_oe ? sdio_dat_out : 4'bzzzz;
@@ -386,7 +386,7 @@ module openx86_soc_top #(
         .rst_n      (rst_n)
     );
 
-    // 系统 BIOS 0xE0000–0xFFFFF → 128KiB 线性 ROM（复位向量在偏移 0x1FFF0）
+    // System BIOS 0xE0000-0xFFFFF maps to a 128 KiB linear ROM (reset vector at offset 0x1FFF0)
     chip_pc_bios_eeprom #(
         .P_ROM_INIT_FILE (P_BIOS_INIT_FILE)
     ) u_bios_24lc32 (

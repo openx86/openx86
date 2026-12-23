@@ -74,7 +74,7 @@ addressing modes.
 `include "openx86_defs.h.sv"
 
 module dec_x86_operand_mod_rm (
-    // ModR/M 输入：mod/rm + W + address/operand size → 寻址分量与位移宽度
+    // ModR/M inputs: mod/rm + W + address/operand size produce addressing components and displacement width
     input  logic [ 1: 0] i_mod,
     input  logic [ 2: 0] i_rm,
     input  logic         i_w_present,
@@ -98,7 +98,7 @@ module dec_x86_operand_mod_rm (
     output logic         o_sib_present
 );
 
-// o_sib_present=1：32 位寻址且 rm=100 时需再读 SIB，本模块输出的 base/index/seg 仅部分有效
+// When o_sib_present=1 (32-bit addressing with rm=100), a SIB byte follows, so the base/index/seg outputs here are only partially valid
 logic mod_00;
 logic mod_01;
 logic mod_10;
@@ -192,7 +192,7 @@ assign segment_reg_index_DS = (default_operation_size_16 & DS_16_bit) |
 assign segment_reg_index_SS = (default_operation_size_16 & SS_16_bit) |
                               (default_operation_size_32 & SS_32_bit);
 
-// 默认段：多数寻址用 DS；BP 基址栈帧用 SS
+// Default segment: DS for most addressing modes; SS for BP-based stack frames
 always_comb begin
     unique case (1'b1)
         segment_reg_index_DS: o_seg_reg_index = `index_reg_seg__DS;
@@ -240,7 +240,7 @@ assign base_32_EBP = default_operation_size_32 & (mod_01 | mod_10) & rm_101;
 assign base_32_ESI = default_operation_size_32 & ~mod_11 & rm_110;
 assign base_32_EDI = default_operation_size_32 & ~mod_11 & rm_111;
 
-// 16 位：BX/BP；32 位：EAX..EDI（非 SIB）
+// 16-bit: BX/BP; 32-bit: EAX..EDI (non-SIB)
 always_comb begin
     unique case (1'b1)
         base_16_BX:  o_base_reg_index = `index_reg_gpr__BX;
@@ -273,7 +273,7 @@ logic index_mod_xx__DI;
 assign index_mod_xx__SI = default_operation_size_16 & ~mod_11 & (rm_000 | rm_010 | rm_100);
 assign index_mod_xx__DI = default_operation_size_16 & ~mod_11 & (rm_001 | rm_011 | rm_101);
 
-// 16 位寻址：索引分量 SI/DI（32 位非 SIB 无独立 index）
+// 16-bit addressing: index component SI/DI (32-bit non-SIB has no separate index)
 always_comb begin
     unique case (1'b1)
         index_mod_xx__SI: o_index_reg_index = `index_reg_gpr__SI;
@@ -311,7 +311,7 @@ logic gpr_reg_bit_width_32;
 assign gpr_reg_bit_width__8 = i_w_present ? (~i_w) : 1'b0;
 assign gpr_reg_bit_width_16 = i_w_present ? (i_w & operand_size_16) : operand_size_16;
 assign gpr_reg_bit_width_32 = i_w_present ? (i_w & operand_size_32) : operand_size_32;
-// mod=11：r/m 字段直接编码通用寄存器及其位宽
+// mod=11: the r/m field directly encodes a general-purpose register and its width
 always_comb begin
     unique case (1'b1)
         gpr_reg_bit_width__8: o_gpr_reg_bit_width = `bit_width_gpr__8;

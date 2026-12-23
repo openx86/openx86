@@ -312,8 +312,8 @@ module cpu_pipeline (
     logic [ 2: 0]        slu_seg_write_index;
     logic [15: 0]        slu_seg_write_selector;
     logic [63: 0]        slu_seg_write_descriptor;
-    // 实模式下经 SLU 的远 RET/CALL：SLU 只产出 PM 描述符，这里换成
-    // base=sel<<4 的实模式隐藏描述符（FAR_JMP 的 EXU 路径已有同款）。
+    // Far RET/CALL through the SLU in real mode: the SLU only produces a protected-mode descriptor, so it is replaced here with
+    // a real-mode hidden descriptor with base=sel<<4 (the EXU path for FAR_JMP already uses the same form).
     logic [63: 0]        slu_real_mode_desc;
     assign slu_real_mode_desc = {
         {slu_seg_write_selector[11: 0], 4'h0},
@@ -706,9 +706,9 @@ module cpu_pipeline (
         .i_idtr_limit          (i_idtr_limit),
         .i_protected_mode      (i_protected_mode),
         .i_ss_base             (eiu_ss_base),
-        // 外部中断返回地址用 EXU 实时计算的下一指令 IP（trap 语义正确）。
-        // 原 i_eip（EIP 寄存器堆）只在控制流指令时更新，顺序执行期间冻结，
-        // 导致外部中断压入陈旧返回地址，IRET 送 CPU 回旧代码点造成死循环。
+        // The external interrupt return address uses the next-instruction IP computed live in EXU (correct trap semantics).
+        // The original i_eip (EIP register file) is updated only on control-flow instructions and stays frozen during sequential execution,
+        // which caused external interrupts to push a stale return address so IRET sent the CPU back to old code in an infinite loop.
         .i_current_eip         (exu_ip_data),
         .i_current_cs_selector (i_segment_selector[`index_reg_seg__CS]),
         .i_current_ss_selector (i_segment_selector[`index_reg_seg__SS]),

@@ -154,7 +154,7 @@ module segment_load_unit (
     logic         descriptor_fault_ss;
     logic         descriptor_fault_gp;
 
-    // 每个未用端口占独立位，避免多个输出驱动同一网络（Verilator MULTIDRIVEN）
+    // Each unused port occupies a distinct bit to avoid multiple drivers on the same net (Verilator MULTIDRIVEN)
     logic [15: 0] dec_unused;
     logic [ 1: 0] dec_unused_dpl;
     logic [31: 0] cache_base_unused;

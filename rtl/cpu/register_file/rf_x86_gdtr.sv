@@ -23,21 +23,21 @@
 // ============================================================================
 
 module rf_x86_gdtr (
-    input  logic         gdtr_write_enable,       // GDTR 写使能
-    input  logic [15: 0] gdtr_write_data_limit, // 写入：GDT 限长
-    input  logic [31: 0] gdtr_write_data_base, // 写入：GDT 线性基址
-    output logic [15: 0] gdtr_limit, // 当前 GDT 限长
-    output logic [31: 0] gdtr_base, // 当前 GDT 基址
-    input  logic         clk, // 时钟信号
-    input  logic         rst_n // 复位信号
+    input  logic         gdtr_write_enable,       // GDTR write enable
+    input  logic [15: 0] gdtr_write_data_limit, // Write: GDT limit
+    input  logic [31: 0] gdtr_write_data_base, // Write: GDT linear base address
+    output logic [15: 0] gdtr_limit, // Current GDT limit
+    output logic [31: 0] gdtr_base, // Current GDT base address
+    input  logic         clk, // clock signal
+    input  logic         rst_n // reset signal
 );
 
-// SGDT 读出 / LGDT 写入的架构寄存器快照
+// Architectural register snapshot for SGDT read / LGDT write
 always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin  // 复位：基址与限长清零
+    if (~rst_n) begin  // Reset: clear base and limit
         gdtr_limit <= 16'b0;
         gdtr_base <= 32'b0;
-    end else if (gdtr_write_enable) begin  // 加载 GDTR（通常来自 LGDT）
+    end else if (gdtr_write_enable) begin  // Load GDTR (typically from LGDT)
         gdtr_limit <= gdtr_write_data_limit;
         gdtr_base <= gdtr_write_data_base;
     end

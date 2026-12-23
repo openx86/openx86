@@ -115,13 +115,13 @@ module vga_port #(
     // ============================================================
     assign video_active = (rst_n) && h_visible && v_visible;
 
-    // 产生负极性 HSYNC/VSYNC 脉冲窗口
+    // Generate active-low HSYNC/VSYNC pulse windows
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             vga_hsync <= 1'b1;
             vga_vsync <= 1'b1;
         end else begin
-            // HSYNC：在可见区之后，前沿 + 同步 + 后沿 中的同步区为 0
+            // HSYNC: after the visible area, low during the sync interval of front porch + sync + back porch
             if (h_count >= W_H_CNT'(H_VISIBLE + H_FRONT_POR) &&
                 h_count <  W_H_CNT'(H_VISIBLE + H_FRONT_POR + H_SYNC)) begin
                 vga_hsync <= 1'b0;
@@ -129,7 +129,7 @@ module vga_port #(
                 vga_hsync <= 1'b1;
             end
 
-            // VSYNC：在可见区之后，前沿 + 同步 + 后沿 中的同步区为 0
+            // VSYNC: after the visible area, low during the sync interval of front porch + sync + back porch
             if (v_count >= W_V_CNT'(V_VISIBLE + V_FRONT_POR) &&
                 v_count <  W_V_CNT'(V_VISIBLE + V_FRONT_POR + V_SYNC)) begin
                 vga_vsync <= 1'b0;
@@ -140,38 +140,38 @@ module vga_port #(
     end
 
     // ------------------------------------------------------------------------
-    // 帧缓冲读地址生成（线性、逐像素递增）
+    // Frame-buffer read address generation (linear, pixel-by-pixel increment)
     // ------------------------------------------------------------------------
 
-    // 可见区内线性递增 vram_rd_addr；帧起点复位
+    // Increment vram_rd_addr linearly within the visible area; reset at frame start
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             vram_rd_addr <= '0;
         end else begin
             if (video_active) begin
-                // 在整个可见区域内，线性递增地址
+                // Increment the address linearly across the entire visible area
                 if (h_count == 0 && v_count == 0) begin
                     vram_rd_addr <= '0;
                 end else begin
                     vram_rd_addr <= vram_rd_addr + 1'b1;
                 end
             end else if (h_count == 0 && v_count == 0) begin
-                // 每帧开始时重置
+                // reset at the start of each frame
                 vram_rd_addr <= '0;
             end
         end
     end
 
     // ------------------------------------------------------------------------
-    // 简化的调色板 / 像素格式
+    // Simplified palette / pixel format
     // ------------------------------------------------------------------------
-    // 这里假设 VRAM 中每个字节为 8bit 直接颜色：RRRGGGBB
+    // Assume each VRAM byte is an 8-bit direct color: RRRGGGBB
     //   - R: [ 7:  5]
     //   - G: [ 4:  2]
     //   - B: [ 1: 0]
-    // 对应扩展到 4bit VGA R/G/B 输出。
+    // expanded to 4-bit VGA R/G/B outputs.
 
-    // 将 RRRGGGBB 展开为 4:4:4 RGB；消隐区输出黑
+    // Expand RRRGGGBB to 4:4:4 RGB; output black during blanking
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             vga_r <= 4'h0;

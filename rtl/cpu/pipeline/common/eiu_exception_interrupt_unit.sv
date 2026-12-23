@@ -31,9 +31,9 @@ module eiu_exception_interrupt_unit (
     input  logic         i_has_error_code,
     input  logic [31: 0] i_error_code,
     input  logic         i_external_intr,
-    // PM→RM 远跳/分支的 IP reload 脉冲期间不接受外部中断：此时 i_current_eip/cs
-    // 是过渡态（曾锁存 0/0 进中断帧，IRET 弹回 0:0 跑飞）。IRQ 由 PIC 保持电平，
-    // 推迟一拍无损失。
+    // External interrupts are not accepted during the IP reload pulse of a PM-to-RM far jump/branch: at that point i_current_eip/cs
+    // hold transient values (0/0 was once latched into the interrupt frame, so IRET returned to 0:0 and ran wild). The PIC holds the IRQ level,
+    // so delaying it by one cycle loses nothing.
     input  logic         i_reload_in_flight,
     input  logic         i_nmi,
     input  logic         i_if_flag,

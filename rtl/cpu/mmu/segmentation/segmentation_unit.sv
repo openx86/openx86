@@ -114,13 +114,13 @@ module segmentation_unit #(
     logic is_granularity_byte;
     logic is_granularity_page;
 
-    // 越界检查：字节/页粒度下 offset 与 limit 关系（含 expand-down 数据段）
+    // Limit check: offset versus limit at byte/page granularity (including expand-down data segments)
     logic exception_limit;
     logic [31: 0] limit_page_scaled;
     logic [31: 0] expand_down_max;
     logic         expand_down_fault;
 
-    // 特权检查：CPL/RPL 与 DPL
+    // Privilege check: CPL/RPL versus DPL
     logic exception_rpl_cpl;
     logic exception_ss_privilege;
 
@@ -189,9 +189,9 @@ module segmentation_unit #(
     assign o_segment_fault          = fault_limit_gp | fault_access_gp;
 
     // Linear address = segment base + offset.
-    // 实模式/V86：base = selector << 4。PE 实模式本身用隐藏描述符 base——
-    // 它由所有实模式段加载路径（MOV/POP/FAR JMP/CALL/RET/IRET/LxS）维护为
-    // sel<<4，PE 清除后的模式切换依赖隐藏 base 保持连续（x86 规范行为）。
+    // Real/V86 mode: base = selector << 4. Real mode with PE set uses the hidden descriptor base -
+    // all real-mode segment-load paths (MOV/POP/FAR JMP/CALL/RET/IRET/LxS) maintain it as
+    // sel<<4, and the transition after clearing PE depends on the hidden base remaining continuous (x86 architectural behavior).
     // Protected mode: base from descriptor cache/decode.
     logic [31: 0] effective_base;
     assign effective_base   = (i_protected_mode & ~i_virtual_8086_mode) ?

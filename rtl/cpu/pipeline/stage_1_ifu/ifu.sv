@@ -110,8 +110,8 @@ module ifu (
     logic [31: 0][ 7: 0] fetch_push_data;
     logic [31: 0]        fetch_eip_r;
     logic [31: 0]        fetch_eip_next;
-    // 16 位码段（实模式或 PM 的 D=0 段）：EIP 在 64KB 段内回绕（8086/286 行为）。
-    // 否则越过 0xFFFF 会一路执行段外垃圾（FreeDOS boot sector 跑飞的根因）。
+    // 16-bit code segment (real mode or protected-mode D=0 segment): EIP wraps within the 64 KB segment (8086/286 behavior).
+    // Otherwise execution would run past 0xFFFF into out-of-segment garbage (the root cause of the FreeDOS boot sector runaway).
     logic                 eip_wrap16;
 
     // ============================================================
@@ -178,9 +178,9 @@ module ifu (
     // ============================================================
     // Append when the window may run short and the FIFO has room.
     // Wait for ~stall so IFU refill does not contend with EXU data loads.
-    // reload 拍禁止发起 fetch：此时 eip_r/fifo_count 还是旧值，fetch_eip_r 会
-    // 被旧和（后赋覆盖 reload 分支）毒化，陈旧字节进 fifo → 解码偏移
-    // （INT10 桩曾因此从 0x9203 而非 0x9200 开始解码）。
+    // Fetch initiation is blocked on a reload cycle: eip_r/fifo_count still hold old values, and fetch_eip_r would be
+    // poisoned by the stale sum (the later assignment overrides the reload branch), pushing stale bytes into the FIFO and skewing decode
+    // (the INT10 stub once started decoding at 0x9203 instead of 0x9200 for this reason).
     assign fetch_request           = started_r & i_start & ~fetch_active_r &
                                      ~fetch_instruction_ready_r & ~i_stall &
                                      ~i_reload_eip &
@@ -230,8 +230,8 @@ module ifu (
             fetch_word_idx_r          <= 3'b000;
             fetch_instruction_ready_r <= 1'b0;
             fetch_skip_r              <= 2'b00;
-            // fetch_eip_r 必须跟随 reload EIP：置 0 会让 reload 后首个 burst 从
-            // PA 0 取指（IVT 零字节），fifo 头错位 3 字节 → handler 从半截解码。
+            // fetch_eip_r must follow the reload EIP: clearing it to 0 makes the first burst after reload fetch from
+            // PA 0 (IVT zero bytes), shifting the FIFO head by 3 bytes so the handler is decoded mid-instruction.
             fetch_eip_r        <= {i_reload_eip_value[31: 2], 2'b00};
             fetch_push_bytes_r <= 5'd0;
             segment_fault_r    <= 1'b0;
@@ -244,9 +244,9 @@ module ifu (
                 eip_r     <= i_initial_eip;
                 started_r <= 1'b1;
             end else if (i_dec_fire) begin
-                // eip 前进与指令 FIFO 弹出（i_dec_fire & ~reload 门控）保持同一
-                // 消费事件——曾加 ~i_stall 门而弹出未门控，stall 拍 fire 时 eip
-                // 滞后于弹出，下一条指令的 eip 计算丢失当前指令字节数。
+                // EIP advance and instruction FIFO pop (gated by i_dec_fire & ~reload) must share the same
+                // consumption event; previously an extra ~i_stall gate was added only to EIP advance, so on a stalled fire cycle EIP
+                // lagged behind the pop and the next EIP calculation lost the current instruction's byte count.
                 eip_r <= eip_wrap16 ?
                          {16'h0, eip_r[15: 0] + {12'h0, i_dec_consume_bytes}} :
                          (eip_r + {28'h0, i_dec_consume_bytes});

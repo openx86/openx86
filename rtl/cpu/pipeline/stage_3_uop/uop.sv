@@ -605,12 +605,12 @@ module uop (
     );
 
     // ============================================================
-    // Dispatch tag: one unique tag per accepted queue push. EXU 指纹
-    // (uop_fp) 含 uop_seq[15:0]，据此区分背靠背同编码 uop 的动态实例：
-    // 跨迭代同静态指令（BDA 清零循环 add eax,4）tag 不同 → uop_changed
-    // 重燃 → alu_wb_done_r 放行写回；同实例重交付 tag 相同 → sticky
-    // 依旧抑制。单调计数不复位（flush 清队列，无碰撞源）；16 位回绕需
-    // 65536 次推入间隔才可能撞 tag，实际循环远达不到。
+    // Dispatch tag: one unique tag per accepted queue push. The EXU fingerprint
+    // (uop_fp) includes uop_seq[15:0] to distinguish dynamic instances of back-to-back identically encoded uops:
+    // Cross-iteration instances of the same static instruction (BDA clear loop add eax,4) get different tags, so uop_changed
+    // re-fires and alu_wb_done_r permits writeback; re-delivery of the same instance has the same tag, so sticky
+    // still suppresses it. The monotonic counter is not reset (a flush clears the queue, leaving no collision source); 16-bit wraparound requires
+    // 65536 pushes between instances to collide on a tag, far beyond any practical loop.
     // ============================================================
     assign push_tag_inc = i_stage2_fire & queue_push_ready;
 
