@@ -390,11 +390,13 @@ logic sdram_ready_internal;
 logic io_ready_internal;
 logic vram_rd_pend_r;
 logic vram_rd_ready_r;
-logic vram_wr_pend_r;
+logic         vram_wr_busy_r;
+logic [ 2: 0] vram_wr_count_r;
 logic [19: 0] vram_wr_addr_r;
-logic [ 7: 0] vram_wr_data_r;
+logic [31: 0] vram_wr_wdata_r;
+logic [ 2: 0] vram_be_count;
+logic [ 7: 0] vram_wr_lane_data;
 logic [ 3: 0] mux_be_act;
-logic         vram_wr_twobyte;
 logic [ 7: 0] io_byte_data;
 
 assign mux_be_act = ~i_bus_be_n;
@@ -402,8 +404,8 @@ assign is_main_mem_access = is_ram_access | is_sdram_access;
 assign vram_write_access  = is_vram_access & mux_valid & mux_we;
 assign vram_read_access   = is_vram_access & mux_valid & ~mux_we;
 assign vram_offset        = decode_addr[19: 0] - MEM_BASE_VRAM[19: 0];
-assign vram_wr_twobyte = vram_write_access &&
-                         mux_be_act[0] && mux_be_act[1] && (decode_addr[ 1: 0] == 2'b00);
+assign vram_be_count = {2'b0, mux_be_act[0]} + {2'b0, mux_be_act[1]} +
+                       {2'b0, mux_be_act[2]} + {2'b0, mux_be_act[3]};
 
 assign chipset_hit_system  = hit_dma | hit_pic_m | hit_pic_s | hit_pit |
                              hit_ps2 | hit_sysport | hit_rtc;
@@ -414,9 +416,9 @@ assign chipset_hit_any     = chipset_hit_system | chipset_hit_serial | chipset_h
 assign chipset_io_hit      = chip_sel_gate & chipset_hit_any;
 assign bios_data_selected = is_sys_bios_access ? i_bios_rdata : 32'h0;
 assign ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
-assign vram_ready_internal = vram_wr_pend_r ? 1'b1 :
-                             vram_wr_twobyte ? 1'b0 :
-                             ((vram_write_access) || vram_rd_ready_r);
+assign vram_ready_internal = vram_wr_busy_r ? (vram_wr_count_r == 3'd1) :
+                             ((vram_write_access) ? (vram_be_count <= 3'd1) :
+                                                    vram_rd_ready_r);
 assign bios_ready_internal = is_sys_bios_access ? 1'b1 : 1'b0;
 assign ext_bios_ready_internal = is_ext_bios_access ? 1'b1 : 1'b0;
 assign sdram_ready_internal = (is_main_mem_access) ? i_sdram_ready : 1'b0;
@@ -955,18 +957,27 @@ always_ff @(posedge clk or negedge rst_n) begin
     if (~rst_n) begin
         vram_rd_pend_r  <= 1'b0;
         vram_rd_ready_r <= 1'b0;
-        vram_wr_pend_r  <= 1'b0;
+        vram_wr_busy_r  <= 1'b0;
+        vram_wr_count_r <= 3'd0;
         vram_wr_addr_r  <= 20'h0;
-        vram_wr_data_r  <= 8'h0;
+        vram_wr_wdata_r <= 32'h0;
     end else begin
         vram_rd_ready_r <= 1'b0;
-        if (vram_wr_pend_r) begin
-            vram_wr_pend_r <= 1'b0;
-        end else if (vram_wr_twobyte) begin
-            vram_wr_pend_r <= 1'b1;
-            vram_wr_addr_r <= vram_offset + 20'd1;
-            vram_wr_data_r <= mux_wdata[15: 8];
-        end else if (vram_read_access) begin
+        if (vram_wr_busy_r) begin
+            if (vram_wr_count_r == 3'd1) begin
+                vram_wr_busy_r  <= 1'b0;
+                vram_wr_count_r <= 3'd0;
+            end else begin
+                vram_wr_count_r <= vram_wr_count_r - 3'd1;
+                vram_wr_addr_r  <= vram_wr_addr_r + 20'd1;
+            end
+        end else if (vram_write_access && (vram_be_count > 3'd1)) begin
+            vram_wr_busy_r  <= 1'b1;
+            vram_wr_count_r <= vram_be_count - 3'd1;
+            vram_wr_addr_r  <= vram_offset + 20'd1;
+            vram_wr_wdata_r <= mux_wdata;
+        end
+        if (vram_read_access) begin
             if (~vram_rd_pend_r) begin
                 vram_rd_pend_r <= 1'b1;
             end else begin
@@ -979,12 +990,16 @@ always_ff @(posedge clk or negedge rst_n) begin
     end
 end
 
-assign o_vga_mem_en_w = vram_wr_pend_r ||
+assign vram_wr_lane_data = (vram_wr_addr_r[ 1: 0] == 2'b01) ? vram_wr_wdata_r[15: 8] :
+                           (vram_wr_addr_r[ 1: 0] == 2'b10) ? vram_wr_wdata_r[23: 16] :
+                           (vram_wr_addr_r[ 1: 0] == 2'b11) ? vram_wr_wdata_r[31: 24] :
+                                                              vram_wr_wdata_r[ 7: 0];
+assign o_vga_mem_en_w = vram_wr_busy_r ||
                         (vram_write_access);
 assign o_vga_mem_en_r = vram_read_access;
-assign o_vga_mem_addr = vram_wr_pend_r ? vram_wr_addr_r :
+assign o_vga_mem_addr = vram_wr_busy_r ? vram_wr_addr_r :
                         vram_offset;
-assign o_vga_mem_data_w = vram_wr_pend_r ? vram_wr_data_r :
+assign o_vga_mem_data_w = vram_wr_busy_r ? vram_wr_lane_data :
                           (decode_addr[ 1: 0] == 2'b01) ? mux_wdata[15: 8] :
                           (decode_addr[ 1: 0] == 2'b10) ? mux_wdata[23: 16] :
                           (decode_addr[ 1: 0] == 2'b11) ? mux_wdata[31: 24] :

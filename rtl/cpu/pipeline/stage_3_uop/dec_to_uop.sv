@@ -1207,7 +1207,9 @@ module dec_to_uop (
                 end else begin
                     uop_next.uop_src1_reg = `index_reg_gpr_EAX;
                     uop_next.uop_src2_reg = i_dec_base_reg_is_present ?
-                                           i_dec_base_reg_index : 3'b0;
+                                           rm_reg_parent : 3'b0;
+                    uop_next.uop_rm_high  = i_dec_base_reg_is_present &
+                                            rm_reg_high_byte;
                 end
             end else if (i_opcode_imul_acc || i_opcode_imul_reg || i_opcode_imul_imm) begin
                 uop_next.uop_opcode    = `UOP_IMUL;

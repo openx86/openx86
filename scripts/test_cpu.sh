@@ -65,6 +65,17 @@ while IFS= read -r tb || [ -n "$tb" ]; do
         set -- -- +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=3 +MAX_CYCLES=1000000
       fi
       ;;
+    emulator/tb/changwei_boot_tb.sv)
+      changwei_bios="${CHANGWEI_BIOS_BIN:-artifacts/seabios-floppy/bios.bin}"
+      changwei_img="${CHANGWEI_DISK_IMG:-images/disk/changwei.bin}"
+      if [ ! -f "$changwei_bios" ] || [ ! -f "$changwei_img" ]; then
+        echo "error: changwei boot requires $changwei_bios and $changwei_img" >&2
+        FAIL=$((FAIL + 1))
+        continue
+      fi
+      set -- -- "+SEABIOS_BIN=$changwei_bios" "+DISK_IMG=$changwei_img" \
+        "+MAX_CYCLES=${CHANGWEI_MAX_CYCLES:-2000000}"
+      ;;
   esac
   if ./scripts/sim_tb_verilator.sh --tb "$tb" "$@" </dev/null; then
     PASS=$((PASS + 1))

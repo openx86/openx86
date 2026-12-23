@@ -1179,10 +1179,12 @@ module exu (
     assign imul_right_operand = mem_access ? mem_operand : src2_lane_ext;
     assign dispatch_src1_shift = shift_high_byte ? {24'h0, src1_data[15: 8]} : src1_data;
     assign dispatch_src1_data = alu_mask_en ? alu_a :
+                                uop_is_mul ? f_lane_extract(src1_data, i_uop.uop_mem_size, 1'b0) :
                                 divide_inst ? divide_operand :
                                 imul_inst ? imul_left_operand :
                                 dispatch_src1_shift;
     assign dispatch_src2_data = alu_mask_en ? alu_b :
+                                uop_is_mul ? src2_lane_ext :
                                 imul_inst ? imul_right_operand :
                                 mov_extend_inst ? src2_lane_ext : src2_data;
 
@@ -1559,8 +1561,12 @@ module exu (
                         if (is_store) begin
                             mem_write_enable = 1'b1;
                             // reg-store data is in src3 (imm-store still uses immediate;
-                            // for A2/A3 acc<->moffs, src3 default 0 selects EAX)
-                            mem_write_data   = has_imm ? immediate : src3_data;
+                            // for A2/A3 acc<->moffs, src3 default 0 selects EAX).
+                            // Byte stores must select the *H lane when uop_reg_high is set
+                            // (e.g. MOV [BP+disp], CH must write CH, not the low CL byte).
+                            mem_write_data   = has_imm ? immediate :
+                                               f_lane_extract(src3_data, i_uop.uop_mem_size,
+                                                              i_uop.uop_reg_high);
                         end else begin
                             mem_write_enable = 1'b0;
                         end
@@ -2429,7 +2435,8 @@ module exu (
             mem_address      = agu_addr;
             mem_valid        = ~i_mem_done;
             mem_write_enable = 1'b1;
-            mem_write_data   = has_imm ? immediate : src3_data;
+            mem_write_data   = has_imm ? immediate :
+                               f_lane_extract(src3_data, i_uop.uop_mem_size, i_uop.uop_reg_high);
         end else if (load_pending_r & (uop_is_misc) &
                      ((misc_is_lgdt) |
                       (misc_is_lidt))) begin

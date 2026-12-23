@@ -83,4 +83,5 @@ tb/device/vga/vga_text_intense_tb.sv
 emulator/tb/seabios_post_tb.sv
 emulator/tb/freedos_boot_tb.sv
 emulator/tb/freedos_floppy_boot_tb.sv
+emulator/tb/changwei_boot_tb.sv
 # Win95 boot validation is deferred in the local _todo directory.
