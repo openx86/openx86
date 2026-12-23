@@ -22,14 +22,14 @@
 //  stimulus, checks expected behavior and reports PASS/FAIL.
 // ----------------------------------------------------------------------------
 //  Test Objectives:
-//    - Verify read-only data access through the PC BIOS EEPROM system window
-//    - Verify byte-offset addressing and preloaded data content
+//    - Verify shadow writes and readback through the PC BIOS system window
+//    - Verify extended-window aliasing and restoration of ROM data on reset
 //  Test Flow:
 //    1. Issue accesses via wr_sys and related tasks
 //    2. Compare read data using check/check_eq
 //    3. Count failures and report a conclusion
 //  Key Checkpoints:
-//    - Read data matches the preloaded ROM content
+//    - Read data matches the shadow or underlying ROM content as appropriate
 //    - Failure count is zero
 // ============================================================================
 
@@ -74,11 +74,14 @@ module chip_pc_bios_eeprom_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Toggle the initialized clock every 5 ns; the write task drives its bus
+    // signals on falling edges and the DUT samples writes on rising edges.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Write one system-window word, holding write enable across a rising edge.
     task automatic wr_sys(input logic [16: 0] off, input logic [31: 0] d);
         // Stimulus is driven and removed on negedge to avoid racing the DUT sampling edge
         @(negedge clk);
@@ -113,6 +116,10 @@ module chip_pc_bios_eeprom_tb;
     // ============================================================
     // test procedure
     // ============================================================
+    // Reset the interface, write shadow words at the reset vector and lower
+    // offsets, and verify both system and extended-window reads. Finally seed
+    // the underlying ROM, assert reset, and check that shadow data is discarded
+    // and writes during reset do not replace the original ROM contents.
     initial begin : main_test
         rst_n     = 0;
         sys_off   = 17'h00000;

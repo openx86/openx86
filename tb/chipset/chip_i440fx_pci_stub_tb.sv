@@ -74,11 +74,15 @@ module chip_i440fx_pci_stub_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Toggle the initialized clock every 5 ns to provide the 10 ns period
+    // used by configuration transactions and DUT register updates.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Select CF8 or CFC, hold the write strobes for one clock interval, and
+    // release them before allowing the next configuration transaction.
     task automatic wr_cfg(input logic sel_addr, input logic [31: 0] d);
         @(posedge clk);
         cs_n   = 0;
@@ -128,6 +132,9 @@ module chip_i440fx_pci_stub_tb;
     // ============================================================
     // test procedure
     // ============================================================
+    // Reset the configuration interface, then verify CF8 selection and CFC
+    // reads of identification, class, and PAM registers. Check writable PAM
+    // fields, unmapped offsets, and filtering of non-host-bridge devices.
     initial begin : main_test
         logic [31: 0] v;
         rst_n = 0;
@@ -158,12 +165,12 @@ module chip_i440fx_pci_stub_tb;
         rd_cfg(1, v);
         check_eq(v, 32'h0600_0000, "class code 060000 host bridge");
 
-        // Header type（byte2 = 00h）
+        // Header type (byte 2 = 00h)
         wr_cfg(0, 32'h8000_000C);
         rd_cfg(1, v);
         check_eq(v, 32'h0000_0000, "header type 00h");
 
-        // Subsystem ID（QEMU i440FX: 1AF4:1100）
+        // Subsystem ID (QEMU i440FX: 1AF4:1100)
         wr_cfg(0, 32'h8000_002C);
         rd_cfg(1, v);
         check_eq(v, 32'h1100_1AF4, "subsystem VID/DID = 1AF4:1100");

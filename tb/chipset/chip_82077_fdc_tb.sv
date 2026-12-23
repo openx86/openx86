@@ -23,10 +23,10 @@
 // ----------------------------------------------------------------------------
 //  Test Objectives:
 //    - Verify register read/write behavior and status/command semantics of the 82077 floppy disk controller
-//    - Verify data FIFO read/write and key status register bits
+//    - Verify ignored FIFO writes and fixed no-drive status values
 //  Test Flow:
 //    1. Issue read/write transactions to each register via the wr/rd tasks
-//    2. Write data, read it back, and check the FIFO datapath
+//    2. Check latch readback, fixed FIFO behavior, address decode, and reset
 //    3. Summarize comparisons with check/check_eq and count failures
 //  Key Checkpoints:
 //    - Register readback values match expectations
@@ -85,11 +85,14 @@ module chip_82077_fdc_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Toggle the initialized clock every 5 ns so bus tasks and the DUT advance
+    // on the same 10 ns clock period throughout the directed test.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Assert a decoded write for one clock interval, then release the bus.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -134,6 +137,9 @@ module chip_82077_fdc_tb;
     // ============================================================
     // test procedure
     // ============================================================
+    // Initialize the bus and reset the controller before checking its no-drive
+    // register defaults. Exercise writable latches, ignored writes, the IDE
+    // address exclusion, and reset restoration; terminate on any failed check.
     initial begin : main_test
         logic [ 7: 0] v;
         rst_n = 0;
