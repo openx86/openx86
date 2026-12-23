@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  # PAUSED: RTL-to-GDSII 流程暂不运行；恢复时删除下一行的 if: false。
+  # PAUSED: the RTL-to-GDSII flow is not run; remove the if: false on the next line to re-enable it.
   librelane-classic:
     name: LibreLane Classic (openx86_soc_top)
     if: false

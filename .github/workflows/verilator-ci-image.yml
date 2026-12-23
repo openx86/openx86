@@ -1,9 +1,9 @@
-# 构建并推送带 Verilator 的 CI 镜像到 GHCR；测试工作流拉取该镜像，避免每次编译 Verilator。
+# Build and push the CI image with Verilator to GHCR; the test workflow pulls this image to avoid compiling Verilator on every run.
 #
-# 首次启用：在本仓库 Actions 里手动运行一次本 workflow（workflow_dispatch），
-# 或推送修改 docker/verilator-ci/ 到 develop/main/master。
+# First-time setup: run this workflow once manually from this repository's Actions tab (workflow_dispatch),
+# or push a change under docker/verilator-ci/ to develop/main/master.
 #
-# 镜像标签与 verilator-test.yml 中的 container.image 需保持一致。
+# Keep the image tag consistent with container.image in verilator-test.yml.
 
 name: Build Verilator CI image
 
@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # PAUSED: 当前 CI 只跑 Verilator lint，镜像构建/推送暂不运行；恢复时删除下一行的 if: false。
+  # PAUSED: current CI only runs Verilator lint; image build/push is disabled. Remove the if: false on the next line to re-enable it.
   build-and-push:
     name: Build and push ghcr.io image
     if: false

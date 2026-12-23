@@ -13,14 +13,14 @@ on:
       - master
   workflow_dispatch: {}
 
-# 依赖 GHCR 预编译镜像（.github/workflows/verilator-ci-image.yml）。合并本改动后请先手动运行该 workflow 完成首次推送。
+# Depends on the prebuilt GHCR image (.github/workflows/verilator-ci-image.yml). After merging this change, run that workflow once manually to perform the initial push.
 
 permissions:
   contents: read
   packages: read
 
 jobs:
-  # GHCR 镜像名必须小写；单独 job 输出供 container.image 使用（表达式里无法直接 toLower）
+  # GHCR image names must be lowercase; a separate job exports the name for container.image (expressions cannot call toLower directly)
   verilator-image-ref:
     name: Resolve Verilator CI image
     runs-on: ubuntu-latest
@@ -36,13 +36,13 @@ jobs:
     name: verilator (Ubuntu)
     needs: verilator-image-ref
     runs-on: ubuntu-latest
-    # 使用 GHCR 预编译镜像，避免每次 CI 编译 Verilator（由 verilator-ci-image.yml 构建推送）
+    # Use the prebuilt GHCR image to avoid compiling Verilator in every CI run (built and pushed by verilator-ci-image.yml)
     container:
       image: ${{ needs.verilator-image-ref.outputs.image }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
-    # Verilator 对每个 TB 单独整库编译，全量耗时可观；CI 通过 VERILATOR_TB_LIST 跑代表性子集。
+    # Verilator compiles the whole library separately for each testbench, so a full run is lengthy; CI uses VERILATOR_TB_LIST for a representative subset.
     timeout-minutes: 120
 
     steps:
@@ -52,8 +52,8 @@ jobs:
       - name: Verify Verilator
         run: verilator --version
 
-      # PAUSED: 固件构建与 FreeDOS 镜像准备仅供 TB 回归使用，当前 CI 只跑 Verilator lint。
-      # 恢复时删除下一行的 if: false。
+      # PAUSED: firmware build and FreeDOS image preparation are only needed for TB regression; current CI runs Verilator lint only.
+      # Remove the if: false on the next line to re-enable it.
       - name: Build firmware and prepare FreeDOS disk
         if: false
         run: |
@@ -70,7 +70,7 @@ jobs:
           chmod +x scripts/verilator_lint.sh
           ./scripts/verilator_lint.sh
 
-      # PAUSED: TB 回归暂不运行；恢复时删除下一行的 if: false。
+      # PAUSED: TB regression is disabled; remove the if: false on the next line to re-enable it.
       - name: Verilator TB regression (test_cpu.sh / ci_verilator_tbs.txt)
         if: false
         run: |
