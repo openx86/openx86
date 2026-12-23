@@ -391,7 +391,7 @@ module changwei_boot_tb;
         vga_text     = "";
         r_disk_bytes = 0;
         bios_path    = "artifacts/seabios-changwei/bios.bin";
-        disk_path    = "artifacts/changwei/changwei.bin";
+        disk_path    = "images/disk/changwei.bin";
         void'($value$plusargs("SEABIOS_BIN=%s", bios_path));
         void'($value$plusargs("DISK_IMG=%s", disk_path));
         void'($value$plusargs("MAX_CYCLES=%d", max_cycles));

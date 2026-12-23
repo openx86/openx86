@@ -1,8 +1,10 @@
 #!/usr/bin/env sh
 # Run a single SystemVerilog testbench with Verilator.
 # Usage:
-#   scripts/sim_tb_verilator.sh --tb path/to/tb.sv [--top MODULE] [-- +PLUSARGS...]
+#   scripts/sim_tb_verilator.sh --tb path/to/tb.sv [--top MODULE] [--rebuild] [-- +PLUSARGS...]
 # Extra args after "--" (or VERILATOR_TB_EXTRA_ARGS) are forwarded to the sim binary.
+# Set VERILATOR_TB_CACHE_DIR to choose a cache directory; --rebuild bypasses it.
+# Custom VERILATOR_TB_BUILD_ARGS disable caching because they can add arbitrary inputs.
 
 # Fail fast on unset variables, pipeline errors, and missing commands.
 set -eu
@@ -14,6 +16,7 @@ cd "$ROOT"
 # Collect the TB path and optional top-module override from the command line.
 TB=""
 TOP=""
+REBUILD=0
 
 # Parse --tb/--top options; "--" terminates option parsing and forwards plusargs.
 while [ $# -gt 0 ]; do
@@ -25,6 +28,10 @@ while [ $# -gt 0 ]; do
     --top)
       TOP="$2"
       shift 2
+      ;;
+    --rebuild)
+      REBUILD=1
+      shift
       ;;
     --)
       shift
@@ -72,9 +79,10 @@ if [ -z "$TOP" ]; then
 fi
 
 # Create a private temporary build directory and clean it up on exit.
-OBJDIR="${TMPDIR:-/tmp}/openx86_verilator_tb_${TOP}_$$"
-mkdir -p "$OBJDIR"
-trap 'rm -rf "$OBJDIR"' EXIT INT TERM
+OBJDIR="$(mktemp -d "${TMPDIR:-/tmp}/openx86_verilator_tb.XXXXXXXX")"
+CACHE_STAGE=""
+trap 'rm -rf "$OBJDIR"; if [ -n "$CACHE_STAGE" ]; then rm -rf "$CACHE_STAGE"; fi' EXIT
+trap 'exit 1' INT TERM
 
 # Build the RTL source list with packages first to satisfy Verilator package ordering.
 RTL_LIST="${OBJDIR}/rtl_sv_files.lst"
@@ -111,10 +119,51 @@ if [ "$#" -gt 0 ]; then
 fi
 # Log the toolchain version for reproducibility.
 verilator --version
+
+# Cache only builds with known inputs. Custom build arguments can add arbitrary
+# source files, include paths, or compiler/linker inputs outside the repository.
+CACHE_ENABLED=1
+if [ -n "${VERILATOR_TB_BUILD_ARGS:-}" ]; then
+  CACHE_ENABLED=0
+  echo "Verilator cache: disabled for custom build arguments"
+fi
+if [ "$CACHE_ENABLED" -eq 1 ]; then
+  CACHE_ROOT="${VERILATOR_TB_CACHE_DIR:-$ROOT/build/verilator_tb_cache}"
+  mkdir -p "$CACHE_ROOT"
+  CACHE_ROOT="$(CDPATH= cd -- "$CACHE_ROOT" && pwd)"
+  CACHE_KEY="$(python3 scripts/verilator_tb_cache_key.py "$CMDFILE" "$TB" "$TOP")"
+  while :; do
+    CACHE_ENTRY="$CACHE_ROOT/$CACHE_KEY"
+    exec 9>"$CACHE_ROOT/$CACHE_KEY.lock"
+    flock 9
+    LOCKED_KEY="$(python3 scripts/verilator_tb_cache_key.py "$CMDFILE" "$TB" "$TOP")"
+    if [ "$LOCKED_KEY" = "$CACHE_KEY" ]; then
+      break
+    fi
+    flock -u 9
+    exec 9>&-
+    CACHE_KEY="$LOCKED_KEY"
+  done
+  CACHE_HIT=0
+  if [ "$REBUILD" -eq 0 ] && [ -x "$CACHE_ENTRY/sim" ] && [ -f "$CACHE_ENTRY/sim.sha256" ]; then
+    if (cd "$CACHE_ENTRY" && sha256sum -c sim.sha256 >/dev/null 2>&1); then
+      CACHE_HIT=1
+    fi
+  fi
+  if [ "$CACHE_HIT" -eq 1 ]; then
+    echo "Verilator cache: hit ($CACHE_KEY)"
+  else
+    echo "Verilator cache: miss ($CACHE_KEY)"
+  fi
+else
+  CACHE_HIT=0
+fi
+
 # shellcheck disable=SC2086
 # Compile the testbench into a standalone simulation binary.
 # BLKSEQ is a false positive for TB clock generators and procedural stimulus.
-verilator \
+if [ "$CACHE_HIT" -eq 0 ]; then
+  verilator \
   --binary \
   --assert \
   --timescale 1ns/1ps \
@@ -129,12 +178,44 @@ verilator \
   --top-module "$TOP" \
   -Mdir "$OBJDIR" \
   -f "$CMDFILE" \
-  ${VERILATOR_TB_BUILD_ARGS:-}
+    ${VERILATOR_TB_BUILD_ARGS:-}
+fi
+
+SIM_BINARY="$OBJDIR/V$TOP"
+if [ "$CACHE_ENABLED" -eq 1 ]; then
+  if [ "$CACHE_HIT" -eq 0 ]; then
+    # Do not associate a build with a fingerprint if inputs changed while building.
+    NEW_CACHE_KEY="$(python3 scripts/verilator_tb_cache_key.py "$CMDFILE" "$TB" "$TOP")"
+    if [ "$NEW_CACHE_KEY" != "$CACHE_KEY" ]; then
+      echo "Verilator cache: inputs changed during build; result not cached"
+      CACHE_ENABLED=0
+      flock -u 9
+    fi
+  fi
+fi
+if [ "$CACHE_ENABLED" -eq 1 ]; then
+  if [ "$CACHE_HIT" -eq 0 ]; then
+    # Build privately first and publish only the completed, checked executable.
+    mkdir -p "$OBJDIR/cache_entry"
+    cp "$SIM_BINARY" "$OBJDIR/cache_entry/sim"
+    (cd "$OBJDIR/cache_entry" && sha256sum sim > sim.sha256)
+    CACHE_STAGE="$(mktemp -d "$CACHE_ROOT/.entry.XXXXXXXX")"
+    cp "$OBJDIR/cache_entry/sim" "$OBJDIR/cache_entry/sim.sha256" "$CACHE_STAGE/"
+    rm -rf "$CACHE_ENTRY"
+    mv "$CACHE_STAGE" "$CACHE_ENTRY"
+    CACHE_STAGE=""
+  fi
+  # Give each run its own executable so a concurrent rebuild cannot replace it.
+  cp "$CACHE_ENTRY/sim" "$OBJDIR/cached_sim"
+  SIM_BINARY="$OBJDIR/cached_sim"
+  flock -u 9
+fi
 
 # Run the simulation, capture its log, and print it for CI visibility.
 LOG="${OBJDIR}/sim.log"
 SIM_EC=0
-"${OBJDIR}/V${TOP}" "$@" >"$LOG" 2>&1 || SIM_EC=$?
+echo "Verilator simulation: starting"
+"$SIM_BINARY" "$@" >"$LOG" 2>&1 || SIM_EC=$?
 cat "$LOG"
 
 # Treat FAIL/%Error/%Fatal/assertion failures in the log as a test failure.

@@ -1094,7 +1094,8 @@ class Runner:
                 sim_log.flush()
                 job.add_log(line)
                 if job.stage_index == 1 and (
-                    line.startswith("=== ") or line.startswith("PASS ") or "emulator_vga:" in line
+                    line.startswith("Verilator simulation: starting") or line.startswith("=== ")
+                    or line.startswith("PASS ") or "emulator_vga:" in line
                 ):
                     job.set(stage="Simulate", stage_index=2)
             returncode = proc.wait()

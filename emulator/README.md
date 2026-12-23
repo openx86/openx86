@@ -134,6 +134,8 @@ wsl.exe -e bash -lc 'cd /mnt/d/.../openx86 && ./scripts/sim_tb_verilator.sh --tb
 
 `scripts/sim_tb_verilator.sh` 在 `TB` 路径以 `emulator/` 开头时会自动把 `emulator/rtl/*_pkg.sv` 与其余 `emulator/rtl/*.sv` 加入 Verilator 编译列表；普通 `tb/` 用例不受影响。
 
+该脚本默认将成功的编译结果缓存到 `build/verilator_tb_cache/`，重复运行时可复用；源文件、构建配置或工具链变化会使缓存失效，运行时 plusargs 不影响缓存。可通过 `--rebuild` 强制重新编译，或设置 `VERILATOR_TB_CACHE_DIR` 指定缓存目录。为确保外部依赖不会被遗漏，设置 `VERILATOR_TB_BUILD_ARGS` 时会暂时禁用缓存。删除缓存目录即可释放空间。
+
 ### 最小接入片段
 
 ```systemverilog
