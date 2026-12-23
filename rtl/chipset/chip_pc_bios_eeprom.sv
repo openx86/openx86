@@ -50,8 +50,9 @@ module chip_pc_bios_eeprom #(
     localparam int unsigned LP_EEPROM_BYTES = 131072;
 
     logic [ 7: 0] mem [0:LP_EEPROM_BYTES - 1] /* verilator public_flat_rw */;
-    // PAM/shadow：romvar 写落影子 RAM，读按字节 valid 位选择——真机 E0000-FFFFF
-    // 在 PAM 使能下可写（ROM shadow），写不落 EEPROM 本体、代码流不被污染。
+    // PAM shadowing sends romvar writes to shadow RAM; per-byte valid bits
+    // select the read source. With PAM enabled, the E0000-FFFFF BIOS window
+    // is writable without modifying the underlying EEPROM image.
     logic [ 7: 0] shadow_mem [0:LP_EEPROM_BYTES-1];
     logic [LP_EEPROM_BYTES - 1: 0] shadow_valid;
     logic [16: 0] ext_a0;

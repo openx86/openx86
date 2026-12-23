@@ -24,16 +24,19 @@
 // ============================================================================
 
 // ============================================================================
-// 82077 兼容软盘控制器寄存器 stub（本机未配软盘驱动器，磁盘走 IDE/SDIO）：
-//   base+0 (0x3F0) Status A    : 只读，固定 0x00
-//   base+1 (0x3F1) Status B    : 只读，固定 0x00
-//   base+2 (0x3F2) DOR         : 读写字节锁存（复位 0x00）
-//   base+3 (0x3F3) Tape        : 读写字节锁存
-//   base+4 (0x3F4) MSR         : 只读，固定 0x80（RQM=1，控制器空闲）；写入忽略
-//   base+5 (0x3F5) FIFO        : 只读 0xFF，写入忽略（无命令引擎，驱动超时退出）
-//   base+6 (0x3F6)             : 归 IDE 设备控制寄存器，本模块不译码
-//   base+7 (0x3F7) DIR/CCR     : 读 0x80（DSKCHG=1 无盘）；写（CCR）忽略
-// 驱动器不存在：任何命令均不进入执行/结果阶段，MSR 不出现 CMD/DATA BSY。
+// 82077-compatible floppy controller register stub. No floppy drive is
+// attached; disk storage is accessed through IDE/SDIO instead.
+//   base+0 (0x3F0) Status A : read-only, fixed at 0x00
+//   base+1 (0x3F1) Status B : read-only, fixed at 0x00
+//   base+2 (0x3F2) DOR      : read/write byte latch, reset to 0x00
+//   base+3 (0x3F3) Tape     : read/write byte latch
+//   base+4 (0x3F4) MSR      : reads 0x80 (RQM=1, idle); writes ignored
+//   base+5 (0x3F5) FIFO     : reads 0xFF; writes ignored. No command engine
+//                              is present, so the driver eventually times out.
+//   base+6 (0x3F6)          : IDE device-control register, not decoded here
+//   base+7 (0x3F7) DIR/CCR  : reads 0x80 (DSKCHG=1); CCR writes ignored
+// With no drive, commands never enter execution or result phases, and the MSR
+// never reports command or data busy.
 // ============================================================================
 
 module chip_82077_fdc (
@@ -76,7 +79,8 @@ module chip_82077_fdc (
     logic [ 7: 0] dor;
     logic [ 7: 0] tape;
 
-    // 读数据：MSR 恒 RQM；DIR 恒 DSKCHG；FIFO/Status 返回固定值
+    // Read fixed status values: MSR always reports RQM, DIR reports DSKCHG,
+    // and the FIFO and status registers return their no-drive defaults.
     always_comb begin
         o_d = 8'hFF;
         if (io_read_strobe) begin
