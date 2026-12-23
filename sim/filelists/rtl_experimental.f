@@ -1,6 +1,7 @@
 +incdir+include
 +incdir+rtl/cpu/pipeline/stage_5_exu
 rtl/bus_controller.sv
+rtl/chipset/chip_82077_fdc.sv
 rtl/chipset/chip_8237_dma.sv
 rtl/chipset/chip_8254_pit.sv
 rtl/chipset/chip_8259_pic.sv
@@ -66,7 +67,6 @@ rtl/cpu/pipeline/stage_2_dec/dec_x87_encode.sv
 rtl/cpu/pipeline/stage_3_uop/dec_to_uop.sv
 rtl/cpu/pipeline/stage_3_uop/uop.sv
 rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
-rtl/cpu/pipeline/stage_4_reg/reg.sv
 rtl/cpu/pipeline/stage_5_exu/exu_dispatcher.sv
 rtl/cpu/pipeline/stage_5_exu/exu_result_mux.sv
 rtl/cpu/pipeline/stage_5_exu/exu_cpuid.sv
@@ -175,6 +175,8 @@ rtl/cpu/register_file/rf_x87_fpu_st5.sv
 rtl/cpu/register_file/rf_x87_fpu_st6.sv
 rtl/cpu/register_file/rf_x87_fpu_st7.sv
 rtl/device/ide_controller.sv
+rtl/device/floppy_flash_media.sv
+rtl/peripheral/flash/parallel_nor_flash.sv
 rtl/device/ps2/ps2_host_phy.sv
 rtl/device/vga/vga_font_rom.sv
 rtl/device/vga/vga_graphics_adapter.sv

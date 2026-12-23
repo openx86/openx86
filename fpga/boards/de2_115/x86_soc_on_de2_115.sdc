@@ -29,6 +29,12 @@ derive_pll_clocks
 #**************************************************************
 derive_clock_uncertainty
 
+# U18 byte-mode bus. RTL holds address and controls for multiple CLOCK_50 cycles
+# before sampling. Constrain the FPGA portions of the external asynchronous bus.
+set_max_delay 20.0 -from [get_ports {FL_DQ[*]}] -to [get_registers {*pins_rdata*}]
+set_max_delay 20.0 -from [get_registers {*pins_addr* *pins_wdata* *pins_state*}] -to [get_ports {FL_ADDR[*] FL_DQ[*] FL_CE_N FL_OE_N FL_WE_N}]
+set_false_path -from [get_ports FL_RY] -to [get_registers {*u_flash*ready_meta*}]
+
 
 
 #**************************************************************
@@ -82,6 +88,3 @@ derive_clock_uncertainty
 #**************************************************************
 # Set Load
 #**************************************************************
-
-
-

@@ -1,79 +1,41 @@
-# DE2-115 开发板支持（Teradata/Terasic DE2-115，Cyclone IV EP4CE115F29C7）
+# Terasic DE2-115 开发板
 
-本目录包含 openx86 SoC 在 Terasic DE2-115 开发板上的顶层工程。SoC 通过原生
-80486 引脚级总线（ADS#/BE#[3:0]/BLAST#/BRDY# 等）驱动片上总线控制器，
-DRAM 使用板上 IS42S16320C（16 位、64MB 芯片，控制器内部按两拍 16 位拼出
-32 位数据），磁盘经 SD 卡座以原生 SDIO 4-bit 方式由 `P_USE_SDIO_DISK=1`
-启用（BIOS INT 13h 经 SD 卡读取引导扇区与内核）。
+OpenX86 将板载 U18 8 MiB 并行 Flash 用作 PC/AT 软驱 A: 的介质。系统 BIOS 位于 FPGA 内部 ROM，ATA 硬盘使用独立的 SD 卡座。SoC 使用 `CLOCK_50`，FreeDOS 控制台接 VGA 和 PS/2。
 
-## 文件说明
+## 准备镜像与编译
 
-| 文件 | 用途 |
-| ---- | ---- |
-| `x86_soc_on_de2_115.v` | 引脚级顶层：将 `openx86_soc_top` 接到 DE2-115 板级引脚（时钟、复位、VGA、PS/2、SD、SDRAM、UART、LED）。 |
-| `x86_soc_on_de2_115.qsf` | Quartus 工程设置：器件型号、引脚分配、顶层实体、全部 RTL/SystemVerilog 源文件清单（`rtl/**` 与 `include/*.sv`）。 |
-| `x86_soc_on_de2_115.sdc` | Synopsys 设计约束：CLOCK_50/2/3 周期 20ns、`derive_pll_clocks`、`derive_clock_uncertainty`。 |
-| `tcls/syn.tcl` | Quartus Tcl：清空并重建 SV 源文件清单后执行 analysis & elaboration（用于快速全量编译检查）。 |
-| `tcls/add_sv.tcl` | 仅重建源文件清单（`rtl/**` + `include/*.sv`）。 |
+在仓库根目录的 WSL 环境执行以下命令。
 
-## 引脚与外设映射
+```sh
+./scripts/fetch_freedos_img.sh
+./scripts/prepare_freedos_shell.sh
+SEABIOS_BOOT_PROFILE=floppy ./scripts/fetch_build_seabios.sh
+python3 scripts/prepare_de2_115_floppy.py
+cp artifacts/de2-115-floppy/bios-floppy.hex fpga/boards/de2_115/
+```
 
-| 板级资源 | 连接 |
-| -------- | ---- |
-| `CLOCK_50` | SoC 全局时钟（50MHz，无 PLL，直连；SDRAM 时钟同步输出） |
-| `KEY[0]` | 复位（按下为低 = 复位有效，松开释放） |
-| `DRAM_*` | IS42S16320C，低 16 位数据芯片：`DRAM_DQ[15:0]`、`DRAM_DQM[1:0]`；高 16 位通道 `DRAM_DQM[3:2]=2'b11` 屏蔽 |
-| `SD_CLK/SD_CMD/SD_DAT[3:0]` | 原生 SDIO 4-bit 主机 PHY（磁盘） |
-| `VGA_*` | VGA DAC（由 SoC 内 VGA 文本控制器驱动） |
-| `PS2_CLK/PS2_DAT` | 键盘端口（开漏：`oe && !out` 时拉低，否则高阻） |
-| `PS2_CLK2/PS2_DAT2` | 辅助（鼠标）端口，同一开漏方式 |
-| `UART_TXD/UART_RXD` | COM1（SeaBIOS/FreeDOS 调试输出） |
+ROM 初始化文件每行一个字节，容量为 128 KiB。用支持 Cyclone IV 的 Quartus 打开 `x86_soc_on_de2_115.qpf`，或在本目录执行 `quartus_sh --flow compile x86_soc_on_de2_115`。在 TimeQuest 中核对 50 MHz 时钟、Flash 数据与控制端口的约束。
 
-## 构建与烧写步骤
+## U18 布局
 
-1. **准备 BIOS/磁盘产物**（宿主机 WSL 内执行，产物位于 `artifacts/`）：
+| 字节地址范围 | 内容 |
+| --- | --- |
+| `0x100000`–`0x1001FF` | 基础镜像头 |
+| `0x100200`–`0x22C1FF` | 2,400 个 FreeDOS 扇区，每扇区 512 字节 |
+| `0x230000`–`0x6EFFFF` | 持久化扇区日志，首次初始化时应处于擦除状态 |
 
-   ```sh
-   ./scripts/fetch_build_seabios.sh          # 构建并修补 SeaBIOS（PC 引导变体）
-   python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin
-   ./scripts/fetch_freedos_img.sh            # 生成 FreeDOS SD 卡镜像
-   ```
+烧录前核对实板 U18 的 CFI 命令集和擦除块布局。RTL 对匹配的 8 MiB AMD 兼容命令集和中部 64 KiB 擦除块启用写入。板上使用 x8 模式，表中的偏移以字节为单位。[Terasic 手册图 4-35](https://www.terasic.com.tw/attachment/archive/502/DE2_115_User_manual.pdf#page=67)
 
-2. **将产物转换为 FPGA 初始化文件**：BIOS 固件经 `rtl/chipset/chip_pc_bios_eeprom.sv`
-   的 `$readmemh` 初始化（`P_ROM_INIT_FILE` 指向 hex 文件）。若 QSF 中的
-   `P_ROM_INIT_FILE` 参数指向的 hex 缺失，用 `artifacts/seabios-pc/bios.bin`
-   按字（32 位小端）转成 hex 放入同目录。
+读回目标地址的现有内容，并使用支持按块擦除的工具。将 `artifacts/de2-115-floppy/flash-base.bin` 写到 `0x100000`，再逐字节比对读回数据。仅更新基础镜像时，已经提交的日志扇区仍会生效。
 
-3. **打开工程**：在 Quartus 13.0 SP1（Cyclone IV 支持）中打开
-   `fpga/boards/de2_115/x86_soc_on_de2_115.qsf`，执行 **Processing → Start
-   Compilation**（完整编译）。也可以用命令行：
+## 验证
 
-   ```sh
-   quartus_sh --flow compile x86_soc_on_de2_115
-   # 或仅做 elaboration 检查：
-   quartus_sh -t tcls/syn.tcl
-   ```
+完整 SoC 仿真加载相同的基础镜像，并通过 NOR 引脚模型验证启动、写盘和冷启动读回。
 
-4. **下载**：`quartus_pgm -c 1 -m JTAG x86_soc_on_de2_115.sof`，或将 SOF 转换为
-   POF 烧写到 EPCS 配置芯片实现上电自启。
+```sh
+./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_floppy_boot_tb.sv
+```
 
-5. **准备 SD 卡**：将 `artifacts/freedos` 生成的镜像写入 SD 卡首扇区起（原始
-   dd 写入，非文件系统拷贝），插到 DE2-115 SD 卡座。
+经 USB-Blaster 下载 OpenX86 SOF。进入 FreeDOS 后，通过 PS/2 键入 `DIR`、`ECHO OPENX86>PERSIST.TXT` 和 `TYPE PERSIST.TXT`，在 VGA 上查看结果。写入完成后，切断并恢复电源，加载同一个 FPGA 配置，再执行 `DIR` 和 `TYPE PERSIST.TXT` 校验 U18 中的文件。
 
-6. **运行**：接好 VGA 显示器与 PS/2 键盘，按 KEY[0] 复位。COM1（115200 8N1）
-   输出 SeaBIOS POST 日志，VGA 上出现 SeaBIOS 引导后进入 FreeDOS shell，
-   可执行 `DIR`、`TYPE` 等基本命令。
-
-## 已知约束与调优点
-
-- **SDRAM 时钟**：控制器当前将 `o_sdram_clk` 与系统时钟同相直连（见
-  `rtl/memory/sdram_controller.sv` 中注释）。DE2-115 参考设计通常对
-  DRAM_CLK 使用 PLL -3ns 相移。若实机出现读写不稳，优先在 `openx86_soc_top`
-  的时钟路径上增加一个 PLL（c0→系统时钟、c1→-3ns DRAM_CLK）并同步更新 SDC。
-- **综合规模**：完整 x86 流水线 + 外设集合较大，Cyclone IV 115K LE 上资源
-  紧张；如需缩减，可在 QSF 中排除未使用的 peripheral（如 FDC/LPT）。
-- **时序收敛**：50MHz 单时钟域，跨 CDC 已按项目规范处理（两级同步/握手）。
-  编译后请核对 TimeQuest 报告中的 Fmax 与 Slack。
-- **SD 卡兼容性**：原生 SDIO PHY 仅支持 SPI/1-bit 模式以外的标准 4-bit 卡初始化
-  序列；个别卡（尤其是高容量 SDHC 的初始化时序）可能需要微调
-  `rtl/peripheral/sdcard/sdcard_controller.sv` 的时钟分频。
+若板端 SDRAM 出现不稳定，检查 SDRAM 输出时钟相位和低 16 位引脚数据通道的时序。

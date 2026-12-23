@@ -132,6 +132,8 @@ module eiu_exception_interrupt_unit_tb;
             $fatal(1, "FAIL external interrupt delivery timed out");
         else if (new_eip !== 32'hABCD_2000 || !clear_if)
             $fatal(1, "FAIL interrupt handler EIP=%h clear_if=%b", new_eip, clear_if);
+        else if (mem[12'h1FD] !== 32'h0000_0200)
+            $fatal(1, "FAIL interrupt saved EIP=%h", mem[12'h1FD]);
         else begin
             $display("PASS eiu_exception_interrupt_unit_tb");
             $finish;
@@ -156,6 +158,7 @@ module eiu_exception_interrupt_unit_tb;
         .i_protected_mode      (1'b1),
         .i_ss_base             (32'h0),
         .i_current_eip         (32'h0000_0100),
+        .i_external_eip        (32'h0000_0200),
         .i_current_cs_selector (16'h0008),
         .i_current_ss_selector (16'h0010),
         .i_current_eflags      (32'h0000_0202),

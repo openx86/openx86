@@ -217,6 +217,7 @@ module cpu_core_tb;
         .i_intr              (1'b0),
         .i_nmi               (1'b0),
         .i_inta_vector       (8'h00),
+        .o_inta              (),
         .o_ferr_n            (ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)

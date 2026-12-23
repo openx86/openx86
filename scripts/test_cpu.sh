@@ -49,13 +49,24 @@ while IFS= read -r tb || [ -n "$tb" ]; do
       set -- -- "+SEABIOS_BIN=$dos_bios" "+DISK_IMG=$dos_disk" \
         "+MAX_CYCLES=${FREEDOS_MAX_CYCLES:-180000000}"
       ;;
+    emulator/tb/freedos_floppy_boot_tb.sv)
+      floppy_bios="${FLOPPY_BIOS_BIN:-artifacts/seabios-floppy/bios.bin}"
+      floppy_image="${FLOPPY_FLASH_IMG:-artifacts/de2-115-floppy/flash-base.bin}"
+      if [ ! -f "$floppy_bios" ] || [ ! -f "$floppy_image" ]; then
+        echo "error: floppy boot requires $floppy_bios and $floppy_image" >&2
+        FAIL=$((FAIL + 1))
+        continue
+      fi
+      set -- -- "+SEABIOS_BIN=$floppy_bios" "+FLASH_IMG=$floppy_image" \
+        "+MAX_CYCLES=${FLOPPY_MAX_CYCLES:-180000000}"
+      ;;
     emulator/tb/seabios_post_tb.sv)
       if [ -f artifacts/seabios/bios.bin ]; then
         set -- -- +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=3 +MAX_CYCLES=1000000
       fi
       ;;
   esac
-  if ./scripts/sim_tb_verilator.sh --tb "$tb" "$@"; then
+  if ./scripts/sim_tb_verilator.sh --tb "$tb" "$@" </dev/null; then
     PASS=$((PASS + 1))
   else
     echo "FAIL: $tb" >&2

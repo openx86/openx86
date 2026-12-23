@@ -199,6 +199,8 @@ module x86_soc_on_de2_115 (
 //  openx86 SoC (see rtl/openx86_soc_top.sv)
 //=======================================================
 
+wire [7:0]  flash_data_out;
+wire        flash_data_oe;
 wire        soc_vga_hs;
 wire        soc_vga_vs;
 wire [3:0]  soc_vga_r;
@@ -218,10 +220,22 @@ always @(posedge CLOCK_50)
 // DE2-115 SD socket: SDIO CLK/CMD/DAT0..3 (USE_SDIO_DISK when the IDE disk uses SD)
 openx86_soc_top #(
     .P_USE_SDIO_DISK   ( 1'b1 ),
-    .P_BEHAVIORAL_MEM ( 1'b0 )
+    .P_BEHAVIORAL_MEM (1'b0),
+    .P_ENABLE_FLOPPY  (1'b1),
+    .P_BIOS_INIT_FILE ("bios-floppy.hex")
 ) u_openx86_soc (
     .clk                ( CLOCK_50 ),
-    .rst_n              ( KEY[0] ),
+    .rst_n                          (KEY[0]),
+    .o_openx86_soc_top_phy_flash_addr  (FL_ADDR),
+    .o_openx86_soc_top_phy_flash_d     (flash_data_out),
+    .o_openx86_soc_top_phy_flash_d_oe  (flash_data_oe),
+    .i_openx86_soc_top_phy_flash_d     (FL_DQ),
+    .i_openx86_soc_top_phy_flash_ready (FL_RY),
+    .o_openx86_soc_top_phy_flash_ce_n  (FL_CE_N),
+    .o_openx86_soc_top_phy_flash_oe_n  (FL_OE_N),
+    .o_openx86_soc_top_phy_flash_we_n  (FL_WE_N),
+    .o_openx86_soc_top_phy_flash_rst_n (FL_RST_N),
+    .o_openx86_soc_top_phy_flash_wp_n  (FL_WP_N),
 
     .o_vga_hsync        ( soc_vga_hs ),
     .o_vga_vsync        ( soc_vga_vs ),
@@ -348,13 +362,7 @@ assign SRAM_OE_N    = 1'b1;
 assign SRAM_UB_N    = 1'b1;
 assign SRAM_WE_N    = 1'b1;
 
-assign FL_ADDR      = 23'd0;
-assign FL_CE_N      = 1'b1;
-assign FL_DQ        = {8{1'bz}};
-assign FL_OE_N      = 1'b1;
-assign FL_RST_N     = 1'b0;
-assign FL_WE_N      = 1'b1;
-assign FL_WP_N      = 1'b0;
+assign FL_DQ = flash_data_oe ? flash_data_out : 8'hZZ;
 
 assign GPIO           = {36{1'bz}};
 assign HSMC_CLKOUT_P1 = 1'b0;

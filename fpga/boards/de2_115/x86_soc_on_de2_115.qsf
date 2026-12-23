@@ -1392,6 +1392,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x87_fpu_st7.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/soc_bus_bridge.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/ide_controller.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/floppy_flash_media.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/flash/parallel_nor_flash.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/ps2/ps2_host_phy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/vga/vga_font_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/vga/vga_graphics_adapter.sv

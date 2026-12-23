@@ -31,7 +31,9 @@
 // - Keeps the existing project bus interface (single clk domain, no GATE pins).
 // ============================================================================
 
-module chip_8254_pit (
+module chip_8254_pit #(
+    parameter int P_TICK_DIV = 1
+) (
     // =========================
     // CPU bus interface
     // =========================
@@ -55,6 +57,18 @@ module chip_8254_pit (
     input  logic         clk,
     input  logic         rst_n
 );
+
+    localparam int LP_TICK_WIDTH = P_TICK_DIV > 1 ? $clog2(P_TICK_DIV) : 1;
+    logic [LP_TICK_WIDTH-1:0] tick_div;
+    logic pit_tick;
+
+    assign pit_tick = tick_div == LP_TICK_WIDTH'(P_TICK_DIV - 1);
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            tick_div <= '0;
+        else
+            tick_div <= pit_tick ? '0 : tick_div + 1'b1;
+    end
 
     localparam logic [ 2: 0] LP_MODE0 = 3'd0;
     localparam logic [ 2: 0] LP_MODE1 = 3'd1;
@@ -383,7 +397,7 @@ module chip_8254_pit (
                             mode3_low_ticks[ch_i]  <= f_mode3_low_ticks(reload[ch_i]);
                             mode3_phase_ticks[ch_i] <= f_mode3_high_ticks(reload[ch_i]);
                         end
-                    end else if (run_en[ch_i]) begin
+                    end else if (run_en[ch_i] && pit_tick) begin
                         unique case (mode[ch_i])
                             LP_MODE0,
                             LP_MODE1: begin

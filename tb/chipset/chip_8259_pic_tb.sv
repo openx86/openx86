@@ -46,7 +46,8 @@ module chip_8259_pic_tb;
     logic [ 7: 0] wdata;
     logic [ 7: 0] rdata;
     logic [ 7: 0] ir;
-    logic         intr;
+    logic         intr, inta;
+    logic [ 7: 0] vector;
     logic         hit;
     logic         cs_n;
     logic         wr_n;
@@ -65,8 +66,9 @@ module chip_8259_pic_tb;
         .i_d            ( wdata ),
         .o_d            ( rdata ),
         .i_ir           ( ir ),
+        .i_inta         (inta),
         .o_intr         ( intr ),
-        .o_inta_vector  (),
+        .o_inta_vector  (vector),
         .clk            ( clk ),
         .rst_n          ( rst_n )
     );
@@ -111,6 +113,7 @@ module chip_8259_pic_tb;
     initial begin : main_test
         clk   = 1'b0;
         ir    = 8'h0;
+        inta  = 1'b0;
         rst_n = 1'b0;
         valid = 0;
         we    = 0;
@@ -123,16 +126,29 @@ module chip_8259_pic_tb;
         wr(16'h0020, 8'h13);
         wr(16'h0021, 8'h08);
         wr(16'h0021, 8'h01);
-        wr(16'h0021, 8'hFE);
+        wr(16'h0021, 8'hBF);
         @(negedge clk);
-        ir = 8'h01;
-        #1;
-        if (!intr)
-            $display("FAIL pic intr");
-        else
-            $display("PASS pic intr");
-
-        $display("i8259_pic_tb done");
+        ir = 8'h40;
+        @(negedge clk);
+        ir = 8'h00;
+        repeat (4) @(negedge clk);
+        if (!intr || vector != 8'h0E)
+            $fatal(1, "PIC did not hold IRQ6 pending until INTA");
+        inta = 1'b1;
+        @(negedge clk);
+        inta = 1'b0;
+        if (intr)
+            $fatal(1, "PIC did not accept IRQ6");
+        ir = 8'h40;
+        @(negedge clk);
+        ir = 8'h00;
+        if (intr)
+            $fatal(1, "PIC accepted the same IRQ before EOI");
+        wr(16'h0020, 8'h20);
+        @(negedge clk);
+        if (!intr || vector != 8'h0E)
+            $fatal(1, "PIC did not release pending IRQ6 after EOI");
+        $display("PASS chip_8259_pic_tb");
         $finish;
     end
 

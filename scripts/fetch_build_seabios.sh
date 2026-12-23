@@ -9,7 +9,8 @@ PROFILE="${SEABIOS_BOOT_PROFILE:-freedos}"
 case "$PROFILE" in
   freedos) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios" ;;
   pc) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios-pc" ;;
-  *) echo "error: SEABIOS_BOOT_PROFILE must be freedos or pc" >&2; exit 2 ;;
+  floppy) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios-floppy" ;;
+  *) echo "error: SEABIOS_BOOT_PROFILE must be freedos, pc or floppy" >&2; exit 2 ;;
 esac
 
 OUT_DIR="${SEABIOS_OUT_DIR:-$DEFAULT_OUT_DIR}"
@@ -81,7 +82,13 @@ EOF
 
 echo "Building SeaBIOS ..."
 # Known-good openx86 patches (call-in-place reloc)
-python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR"
+if [ "$PROFILE" = floppy ]; then
+  sed -i 's/^CONFIG_ATA=y$/CONFIG_ATA=n/; s/^CONFIG_FLOPPY=n$/CONFIG_FLOPPY=y/' "$SRC_DIR/.config"
+  python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR" --floppy
+  python3 "$ROOT/scripts/_patch_seabios_floppy_console.py" "$SRC_DIR"
+else
+  python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR"
+fi
 if [ "$PROFILE" = freedos ]; then
   python3 "$ROOT/scripts/_patch_seabios_boot_output.py" "$SRC_DIR"
 fi
@@ -128,6 +135,10 @@ if [ "$PROFILE" = pc ]; then
   python3 "$ROOT/scripts/_embed_int13_stub_rom.py" "$OUT_DIR/bios.bin"
   python3 "$ROOT/scripts/_patch_seabios_pc_ivt.py" "$OUT_DIR/bios.bin"
   echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
+  exit 0
+fi
+
+if [ "$PROFILE" = floppy ]; then
   exit 0
 fi
 

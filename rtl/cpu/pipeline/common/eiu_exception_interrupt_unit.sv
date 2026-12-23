@@ -46,6 +46,7 @@ module eiu_exception_interrupt_unit (
     input  logic         i_protected_mode,
     input  logic [31: 0] i_ss_base,
     input  logic [31: 0] i_current_eip,
+    input  logic [31: 0] i_external_eip,
     input  logic [15: 0] i_current_cs_selector,
     input  logic [15: 0] i_current_ss_selector,
     input  logic [31: 0] i_current_eflags,
@@ -228,7 +229,8 @@ module eiu_exception_interrupt_unit (
                         latched_new_ss      <= 16'h0;
                         latched_new_esp     <= 32'h0;
                         // Soft INT: push next EIP from EXU. Faults/NMI/IRQ: faulting EIP.
-                        latched_eip         <= (!pending_iret && i_software_int_valid &&
+                        latched_eip         <= pending_external ? i_external_eip :
+                                               (!pending_iret && i_software_int_valid &&
                                                 !i_exception_valid && !i_nmi &&
                                                 !(i_external_intr & i_if_flag &
                                                   ~i_reload_in_flight)) ?

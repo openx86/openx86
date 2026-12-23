@@ -43,6 +43,7 @@ module cpu_top (
     input  logic         i_intr,
     input  logic         i_nmi,
     input  logic [ 7: 0] i_inta_vector,
+    output logic         o_inta,
     output logic         o_ferr_n,
 
     input  logic clk,
@@ -130,6 +131,7 @@ module cpu_top (
         .i_intr              (i_intr),
         .i_nmi               (i_nmi),
         .i_inta_vector       (i_inta_vector),
+        .o_inta              (o_inta),
         .o_ferr_n            (o_ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)

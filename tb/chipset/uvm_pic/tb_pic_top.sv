@@ -69,6 +69,7 @@ module tb_pic_top;
         .i_d     ( u_if.d_in ),
         .o_d     ( u_if.d_out ),
         .i_ir    ( ir ),
+        .i_inta  (intr),
         .o_intr  ( intr ),
         .clk     ( clk ),
         .rst_n   ( rst_n )

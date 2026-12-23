@@ -30,7 +30,8 @@ module bus_controller #(
     parameter logic       USE_REAL_PS2 = 1'b0,
     parameter int         PS2_CLK_HZ   = 100_000,
     parameter logic       USE_SDIO_DISK     = 1'b0,
-    parameter int         P_DISK_SECTOR_COUNT = 2880
+    parameter int         P_DISK_SECTOR_COUNT = 2880,
+    parameter bit         P_ENABLE_FLOPPY = 1'b0
 ) (
     // =========================
     // CPU bus interface
@@ -120,6 +121,19 @@ module bus_controller #(
     // Interrupt output
     // =========================
     output logic         o_pic_intr,
+    input  logic         i_pic_inta,
+    output logic         o_floppy_req,
+    output logic         o_floppy_we,
+    output logic [11: 0] o_floppy_lba,
+    input  logic         i_floppy_ready,
+    input  logic         i_floppy_present,
+    input  logic         i_floppy_writable,
+    input  logic         i_floppy_done,
+    input  logic         i_floppy_error,
+    output logic [ 8: 0] o_floppy_byte_addr,
+    output logic         o_floppy_byte_we,
+    output logic [ 7: 0] o_floppy_wdata,
+    input  logic [ 7: 0] i_floppy_rdata,
 
     // =========================
     // NMI / board signals (speaker, fast reset from system port A)
@@ -234,7 +248,14 @@ module bus_controller #(
 
     logic         dma_master_valid;
     logic         dma_master_we;
-    logic         dma_master_io;
+    logic         dma_selected;
+    logic         dma_in_flight;
+    logic         floppy_irq;
+    logic         floppy_drq;
+    logic         floppy_dack;
+    logic         floppy_tc;
+    logic [ 7: 0] floppy_to_dma;
+    logic [ 7: 0] dma_to_floppy;
     logic [31: 0] dma_master_addr;
     logic [ 7: 0] dma_master_wdata;
     logic [ 7: 0] dma_master_rdata;
@@ -245,11 +266,21 @@ module bus_controller #(
     logic [31: 0] mux_addr;
     logic [31: 0] mux_wdata;
 
-    assign mux_valid = dma_master_valid | i_bus_valid;
-    assign mux_we    = dma_master_valid ? dma_master_we : i_bus_write_enable;
-    assign mux_io    = dma_master_valid ? dma_master_io : i_bus_io_access;
-    assign mux_addr  = dma_master_valid ? dma_master_addr : i_bus_address;
-    assign mux_wdata = dma_master_valid ? {24'h0, dma_master_wdata} : i_bus_data_write;
+    // Retain ownership of an SDRAM request until its completion; never steal a CPU response.
+    assign dma_selected = dma_in_flight ||
+                          (dma_master_valid && !i_sdram_busy && !i_sdram_ready);
+    assign mux_valid    = i_bus_valid && !dma_selected;
+    assign mux_we       = i_bus_write_enable;
+    assign mux_io       = i_bus_io_access;
+    assign mux_addr     = i_bus_address;
+    assign mux_wdata    = i_bus_data_write;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            dma_in_flight <= 1'b0;
+        else if (dma_selected)
+            dma_in_flight <= !i_sdram_ready;
+    end
 
     // ============================================================
     // address decode logic
@@ -366,7 +397,7 @@ logic [ 3: 0] mux_be_act;
 logic         vram_wr_twobyte;
 logic [ 7: 0] io_byte_data;
 
-assign mux_be_act = dma_master_valid ? 4'b0001 : ~i_bus_be_n;
+assign mux_be_act = ~i_bus_be_n;
 assign is_main_mem_access = is_ram_access | is_sdram_access;
 assign vram_write_access  = is_vram_access & mux_valid & mux_we;
 assign vram_read_access   = is_vram_access & mux_valid & ~mux_we;
@@ -582,7 +613,9 @@ logic [ 7: 0] inta_vector_s;
 logic [ 7: 0] ir_m;            // master PIC IRR input vector
 logic       rtc_irq;           // aggregated RTC alarm/periodic interrupt sources
 // INTA vector: slave IRQ (cascaded on IR2) takes the slave vector; all others take the master vector
-assign o_pic_inta_vector = intr_s ? inta_vector_s : inta_vector_m;
+logic pic_cascade_selected;
+assign pic_cascade_selected = intr_m && (inta_vector_m[2:0] == 3'd2);
+assign o_pic_inta_vector = pic_cascade_selected ? inta_vector_s : inta_vector_m;
 logic       rtc_nmi_mask;      // 0x70 bit 7 (0 = NMI enabled)
 logic       ps2_kbd_irq;       // 8042 keyboard output buffer full
 logic       ps2_aux_irq;       // 8042 AUX OBF
@@ -593,24 +626,28 @@ assign pic_slave_ir_merged = { 3'b0, ps2_aux_irq, 3'b0, rtc_irq };
 assign ir_m[0]    = pit_out0;
 assign ir_m[1]    = ps2_kbd_irq;
 assign ir_m[2]    = intr_s;
-assign ir_m[ 7: 3]  = 5'b0;
+assign ir_m[ 7: 3] = {1'b0, floppy_irq, 3'b0};
 
 chip_8237_dma u_chip_dma (
-    .clk            (clk),
-    .rst_n          (rst_n),
     .i_cs_n         (cs_dma_n),
     .i_rd_n         (rd_dma_n),
     .i_wr_n         (wr_dma_n),
     .i_addr         (chip_io_addr),
-    .i_d            (i_bus_data_write[ 7: 0]),
+    .i_d            (mux_wdata[7:0]),
     .o_d            (r_dma),
+    .i_drq          (floppy_drq),
+    .o_dack         (floppy_dack),
+    .o_tc           (floppy_tc),
+    .i_device_data  (floppy_to_dma),
+    .o_device_data  (dma_to_floppy),
     .o_master_valid (dma_master_valid),
     .i_master_ready (dma_master_ready),
     .o_master_we    (dma_master_we),
-    .o_master_io    (dma_master_io),
     .o_master_addr  (dma_master_addr),
     .o_master_wdata (dma_master_wdata),
-    .i_master_rdata (dma_master_rdata)
+    .i_master_rdata (dma_master_rdata),
+    .clk            (clk),
+    .rst_n          (rst_n)
 );
 
 chip_8259_pic u_chip_pic_m (
@@ -624,6 +661,7 @@ chip_8259_pic u_chip_pic_m (
     .o_d    (r_pic_m),
     .i_ir   (ir_m),
     .o_intr (intr_m),
+    .i_inta        (i_pic_inta),
     .o_inta_vector (inta_vector_m)
 );
 
@@ -638,11 +676,14 @@ chip_8259_pic u_chip_pic_s (
     .o_d    (r_pic_s),
     .i_ir   (pic_slave_ir_merged),
     .o_intr (intr_s),
+    .i_inta        (i_pic_inta && pic_cascade_selected),
     .o_inta_vector (inta_vector_s)
 );
 
 logic pit_out1_unused;
-chip_8254_pit u_chip_pit (
+chip_8254_pit #(
+    .P_TICK_DIV (P_ENABLE_FLOPPY ? 42 : 1)
+) u_chip_pit (
     .clk    (clk),
     .rst_n  (rst_n),
     .i_cs_n (cs_pit_n),
@@ -703,7 +744,9 @@ chip_pc_sysport u_chip_sysport (
     .o_speaker    (o_speaker)
 );
 
-chip_mc146818_rtc u_chip_rtc (
+chip_mc146818_rtc #(
+    .P_FLOPPY_TYPES (P_ENABLE_FLOPPY ? 8'h20 : 8'h00)
+) u_chip_rtc (
     .clk        (clk),
     .rst_n      (rst_n),
     .i_cs_n     (cs_rtc_n),
@@ -790,15 +833,35 @@ chip_centronics_lpt u_chip_lpt2 (
     .o_d    (r_lpt2)
 );
 
-chip_82077_fdc u_chip_fdc (
-    .clk    (clk),
-    .rst_n  (rst_n),
-    .i_cs_n (cs_fdc_n),
-    .i_rd_n (rd_fdc_n),
-    .i_wr_n (wr_fdc_n),
-    .i_a    (chip_io_addr[ 2: 0]),
-    .i_d    (i_bus_data_write[ 7: 0]),
-    .o_d    (r_fdc)
+chip_82077_fdc #(
+    .P_ENABLE (P_ENABLE_FLOPPY)
+) u_chip_fdc (
+    .i_cs_n            (cs_fdc_n),
+    .i_rd_n            (rd_fdc_n),
+    .i_wr_n            (wr_fdc_n),
+    .i_a               (chip_io_addr[2:0]),
+    .i_d               (mux_wdata[7:0]),
+    .o_d               (r_fdc),
+    .o_irq             (floppy_irq),
+    .o_drq             (floppy_drq),
+    .o_dma_data        (floppy_to_dma),
+    .i_dack            (floppy_dack),
+    .i_tc              (floppy_tc),
+    .i_dma_data        (dma_to_floppy),
+    .o_media_req       (o_floppy_req),
+    .o_media_we        (o_floppy_we),
+    .o_media_lba       (o_floppy_lba),
+    .i_media_ready     (i_floppy_ready),
+    .i_media_present   (i_floppy_present),
+    .i_media_writable  (i_floppy_writable),
+    .i_media_done      (i_floppy_done),
+    .i_media_error     (i_floppy_error),
+    .o_media_byte_addr (o_floppy_byte_addr),
+    .o_media_byte_we   (o_floppy_byte_we),
+    .o_media_wdata     (o_floppy_wdata),
+    .i_media_rdata     (i_floppy_rdata),
+    .clk               (clk),
+    .rst_n             (rst_n)
 );
 
 ide_controller #(
@@ -936,12 +999,13 @@ assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
 
 // SDRAM (32-bit word accesses; conventional RAM and the high window map to the same physical address space, see soc_top)
-assign o_sdram_en       = (is_main_mem_access) && mux_valid;
-assign o_sdram_we       = mux_we;
-assign o_sdram_addr_off = is_ram_access ? decode_addr[23: 0]
-                                        : (decode_addr[23: 0] - MEM_BASE_SDRAM[23: 0]);
-assign o_sdram_wdata    = mux_wdata;
-assign o_sdram_be_n     = i_bus_be_n;
+assign o_sdram_en       = dma_selected ? dma_master_valid : (is_main_mem_access && mux_valid);
+assign o_sdram_we       = dma_selected ? dma_master_we : mux_we;
+assign o_sdram_addr_off = dma_selected ? dma_master_addr[23:0] :
+                          is_ram_access ? decode_addr[23:0] :
+                          (decode_addr[23:0] - MEM_BASE_SDRAM[23:0]);
+assign o_sdram_wdata    = dma_selected ? ({24'h0, dma_master_wdata} << (8 * dma_master_addr[1:0])) : mux_wdata;
+assign o_sdram_be_n     = dma_selected ? ~(4'b0001 << dma_master_addr[1:0]) : i_bus_be_n;
 
 // VGA I/O port access control
 assign o_vga_io_en_w   = is_vga_io_access && mux_valid && mux_we;
@@ -1015,12 +1079,12 @@ always_comb begin
     end
 end
 
-assign dma_master_ready = bus_ready_internal;
-assign dma_master_rdata = io_byte_data;
-assign o_bus_ready      = dma_master_valid ? 1'b0 : bus_ready_internal;
+assign dma_master_ready = dma_selected && i_sdram_ready;
+assign dma_master_rdata = i_sdram_rdata[8 * dma_master_addr[1:0] +: 8];
+assign o_bus_ready      = !dma_selected && bus_ready_internal;
 
 // SDRAM busy: asserted by the controller during multi-cycle transactions
-assign o_bus_busy = dma_master_valid |
+assign o_bus_busy = dma_selected |
                     ((is_main_mem_access) && i_sdram_busy);
 
 endmodule

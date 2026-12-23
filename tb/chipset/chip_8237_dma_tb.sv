@@ -51,6 +51,9 @@ module chip_8237_dma_tb;
     logic [ 7: 0] rdata;
 
     integer fail_count;
+    logic         drq, dack, tc, master_valid, master_ready, master_we;
+    logic [31: 0] master_addr;
+    logic [ 7: 0] master_data, device_data;
 
     // ============================================================
     // internal signals
@@ -92,13 +95,17 @@ module chip_8237_dma_tb;
         .i_addr         ( addr ),
         .i_d            ( wdata ),
         .o_d            ( rdata ),
-        .o_master_valid ( ),
-        .i_master_ready ( 1'b1 ),
-        .o_master_we    ( ),
-        .o_master_io    ( ),
-        .o_master_addr  ( ),
-        .o_master_wdata ( ),
-        .i_master_rdata ( 8'h0 ),
+        .i_drq          (drq),
+        .o_dack         (dack),
+        .o_tc           (tc),
+        .i_device_data  (8'hA7),
+        .o_device_data  (device_data),
+        .o_master_valid (master_valid),
+        .i_master_ready (master_ready),
+        .o_master_we    (master_we),
+        .o_master_addr  (master_addr),
+        .o_master_wdata (master_data),
+        .i_master_rdata (8'h6C),
         .clk            ( clk ),
         .rst_n          ( rst_n )
     );
@@ -198,6 +205,8 @@ module chip_8237_dma_tb;
         rst_n = 1'b1;
         repeat (2) @(posedge clk);
 
+        drq = 1'b0;
+        master_ready = 1'b0;
         io_read(16'h000A, rb);
         expect_eq("reset mask", rb, 8'h0F);
 
@@ -267,6 +276,49 @@ module chip_8237_dma_tb;
         io_write(16'h000C, 8'h00);
         io_read(16'h0000, rb);
         expect_eq("master clear addr lo", rb, 8'h00);
+
+        // A count of zero means one byte, with correct AT page routing and no early DACK.
+        io_write(16'h000C, 8'h00);
+        io_write(16'h0004, 8'hFF);
+        io_write(16'h0004, 8'hFF);
+        io_write(16'h0005, 8'h01);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h0081, 8'h12);
+        io_write(16'h000B, 8'h46);
+        drq = 1'b1;
+        repeat (2) @(negedge clk);
+        if (master_valid)
+            $fatal(1, "Masked DMA channel transferred");
+        io_write(16'h000A, 8'h02);
+        repeat (2) @(negedge clk);
+        if (!master_valid || dack || !master_we || master_addr != 32'h0012_FFFF || master_data != 8'hA7)
+            $fatal(1, "DMA address, direction, data, or backpressure mismatch");
+        master_ready = 1'b1;
+        #1;
+        if (!dack || tc)
+            $fatal(1, "First byte incorrectly signaled terminal count");
+        @(negedge clk);
+        if (!dack || !tc || master_addr != 32'h0012_0000)
+            $fatal(1, "DMA did not wrap within its 64 KiB page");
+        @(negedge clk);
+        if (master_valid)
+            $fatal(1, "DMA continued after terminal count");
+        drq = 1'b0;
+        io_read(16'h0008, rb);
+        expect_eq("terminal count", rb, 8'h04);
+        io_read(16'h0008, rb);
+        expect_eq("terminal count clears on read", rb, 8'h00);
+
+        io_write(16'h000C, 8'h00);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h000B, 8'h4A);
+        drq = 1'b1;
+        #1;
+        if (!dack || !tc || master_we || device_data != 8'h6C)
+            $fatal(1, "DMA RAM-to-floppy direction failed");
+        @(negedge clk);
+        drq = 1'b0;
 
         if (fail_count == 0)
             $display("PASS i8237_dma_tb");

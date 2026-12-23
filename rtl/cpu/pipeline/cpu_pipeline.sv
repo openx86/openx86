@@ -409,6 +409,9 @@ module cpu_pipeline (
 
     logic                exu_ip_enable;
     logic [31: 0]        exu_ip_data;
+    logic [31: 0]        retired_next_eip;
+    logic [31: 0]        sequential_next_eip;
+    logic [31: 0]        external_resume_eip;
     logic                wbu_ip_enable;
     logic [31: 0]        wbu_ip_data;
 
@@ -689,12 +692,30 @@ module cpu_pipeline (
         .rst_n                  (rst_n)
     );
 
+    // A sequential instruction does not drive the EXU branch target. Track
+    // the architectural boundary separately so IRQ delivery can resume it.
+    assign sequential_next_eip = (!i_protected_mode ||
+                                  !i_segment_descriptor[`index_reg_seg__CS][22]) ?
+                                 {16'h0, reg_uop.uop_next_eip[15:0]} : reg_uop.uop_next_eip;
+    assign external_resume_eip = exu_valid ? sequential_next_eip : retired_next_eip;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            retired_next_eip <= 32'h0000_FFF0;
+        else if (wbu_ip_enable)
+            retired_next_eip <= wbu_ip_data;
+        else if (exu_valid && !eiu_flush && !stall_exu)
+            retired_next_eip <= sequential_next_eip;
+    end
+
     eiu_exception_interrupt_unit u_eiu (
         .i_exception_valid     (exc_valid),
         .i_exception_vector    (exc_vector),
         .i_has_error_code      (exc_has_ec),
         .i_error_code          (exc_error_code),
-        .i_external_intr       (i_intr),
+        .i_external_intr       (i_intr && !mem_busy && !exu_mem_valid && !slu_busy &&
+                                 !multicycle_stall && !exu_gpr_esp_we && !exu_flags_enable &&
+                                 !exu_software_int_valid && !exu_iret_valid),
         .i_reload_in_flight    (wbu_ip_enable),
         .i_nmi                 (i_nmi),
         .i_if_flag             (i_if_flag),
@@ -706,10 +727,8 @@ module cpu_pipeline (
         .i_idtr_limit          (i_idtr_limit),
         .i_protected_mode      (i_protected_mode),
         .i_ss_base             (eiu_ss_base),
-        // The external interrupt return address uses the next-instruction IP computed live in EXU (correct trap semantics).
-        // The original i_eip (EIP register file) is updated only on control-flow instructions and stays frozen during sequential execution,
-        // which caused external interrupts to push a stale return address so IRET sent the CPU back to old code in an infinite loop.
         .i_current_eip         (exu_ip_data),
+        .i_external_eip        (external_resume_eip),
         .i_current_cs_selector (i_segment_selector[`index_reg_seg__CS]),
         .i_current_ss_selector (i_segment_selector[`index_reg_seg__SS]),
         .i_current_eflags      (current_eflags),
@@ -1132,7 +1151,9 @@ module cpu_pipeline (
     assign pipe_hlt     = (reg_uop_is_misc) &
                               (reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_HLT) &
                               reg_stage_valid;
-    assign o_data_io_access = exu_data_io;
+    // EIU and SLU addresses always refer to memory, even when interrupt
+    // delivery takes ownership immediately after a port instruction.
+    assign o_data_io_access = exu_data_io && !idu_busy && !slu_busy;
     assign o_data_size      = slu_busy ? 2'b10 :
                               (idu_busy ? eiu_mem_size : exu_mem_size);
     assign o_fpu_exception  = fpu_exception_r;

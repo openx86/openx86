@@ -2,6 +2,7 @@
 # Full regression locally: ./scripts/test_cpu.sh
 tb/common/fifo_tb.sv
 tb/openx86_soc_top_tb.sv
+tb/bus_controller_tb.sv
 tb/cpu/biu/biu_bus_interface_unit_tb.sv
 tb/cpu/biu/biu_uncached_adapter_tb.sv
 tb/cpu/biu/biu_burst_controller_tb.sv
@@ -61,6 +62,8 @@ tb/chipset/chip_8254_pit_tb.sv
 tb/chipset/chip_mc146818_rtc_tb.sv
 tb/chipset/chip_pc_sysport_tb.sv
 tb/chipset/chip_82077_fdc_tb.sv
+tb/peripheral/flash/parallel_nor_flash_tb.sv
+tb/device/floppy_flash_media_tb.sv
 tb/chipset/chip_i440fx_pci_stub_tb.sv
 tb/chipset/chip_pc_bios_eeprom_tb.sv
 tb/chipset/chip_8259_pic_tb.sv
@@ -79,4 +82,5 @@ tb/device/vga/vga_text_color_tb.sv
 tb/device/vga/vga_text_intense_tb.sv
 emulator/tb/seabios_post_tb.sv
 emulator/tb/freedos_boot_tb.sv
+emulator/tb/freedos_floppy_boot_tb.sv
 # Win95 boot validation is deferred in the local _todo directory.

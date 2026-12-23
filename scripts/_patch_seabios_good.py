@@ -4,9 +4,20 @@ from pathlib import Path
 import sys
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/seabios/src")
+floppy = "--floppy" in sys.argv[2:]
+floppy_native = {
+    "openx86: direct ATA INT13",
+    "openx86: minimal block_setup",
+    "openx86: direct ATA startBoot",
+}
 
 
 def patch(path, old, new, name):
+    if floppy and name in floppy_native:
+        return
+    if floppy and name == "openx86: minimal maininit":
+        new = new.replace("/* openx86: skip clock_setup (IRQ0) */",
+                          "clock_setup();\n    kbd_init();")
     p = src / path
     t = p.read_text()
     if name in t:
@@ -934,5 +945,27 @@ startBoot(void)
 }""",
     "openx86: direct ATA startBoot",
 )
+
+if floppy:
+    patch(
+        "src/hw/floppy.c",
+        """    SET_IVT(0x1E, SEGOFF(SEG_BIOS
+                         , (u32)&diskette_param_table2 - BUILD_BIOS_ADDR));""",
+        """    SET_IVT(0x1E, FUNC16(openx86_floppy_dpt)); /* openx86: A: parameter table */""",
+        "openx86: A: parameter table",
+    )
+    patch(
+        "src/hw/floppy.c",
+        """        if (type & 0xf0)
+            addFloppy(0, type >> 4);
+        if (type & 0x0f)
+            addFloppy(1, type & 0x0f);""",
+        """        /* openx86: fixed 1.2 MiB A: configured by CMOS. */
+        if ((type >> 4) == 2) {
+            set_equipment_flags(0x00c1, 0x0001);
+            SET_BDA(floppy_media_state[0], FMS_MEDIA_DRIVE_ESTABLISHED | 0x05);
+        }""",
+        "openx86: fixed 1.2 MiB A:",
+    )
 
 print("all patches applied")

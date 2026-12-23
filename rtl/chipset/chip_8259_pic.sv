@@ -30,7 +30,7 @@
 // - OCW1 (IMR), OCW2 (EOI), and OCW3 (IRR/ISR read selection)
 // - Fully nested priority (IR0 highest, IR7 lowest)
 // - LTIM=0 edge-triggered, LTIM=1 level-triggered
-// Note: this module has no INTA port; an internal automatic-acknowledge approximation advances IRR/ISR.
+// INTA acknowledges the highest eligible request and advances IRR/ISR.
 // ============================================================================
 
 module chip_8259_pic (
@@ -48,6 +48,7 @@ module chip_8259_pic (
     // interrupt interface
     // =========================
     input  logic [ 7: 0] i_ir,
+    input  logic         i_inta,
     output logic         o_intr,
     output logic [ 7: 0] o_inta_vector,
 
@@ -113,12 +114,12 @@ module chip_8259_pic (
     // ============================================================
     logic                io_write_strobe;
     logic                io_read_strobe;
-    logic [ 7: 0]        masked_irr, masked_irr_n;
-    logic                pending_valid, pending_valid_n;
-    logic [ 2: 0]        pending_idx, pending_idx_n;
-    logic                isr_valid, isr_valid_n;
-    logic [ 2: 0]        isr_idx, isr_idx_n;
-    logic                irq_eligible, irq_eligible_n;
+    logic [ 7: 0]        masked_irr;
+    logic                pending_valid;
+    logic [ 2: 0]        pending_idx;
+    logic                isr_valid;
+    logic [ 2: 0]        isr_idx;
+    logic                irq_eligible;
 
     assign io_write_strobe          = !i_cs_n && !i_wr_n;
     assign io_read_strobe          = !i_cs_n && !i_rd_n;
@@ -136,10 +137,10 @@ module chip_8259_pic (
         irq_eligible  = (state == ST_READY) && pending_valid && (!isr_valid || (pending_idx < isr_idx));
     end
 
-    assign o_intr = irq_eligible_n;
-    assign o_inta_vector = inta_vector;
+    assign o_intr = irq_eligible;
+    assign o_inta_vector = irq_eligible ? (icw2_vec + {5'h0, pending_idx}) : inta_vector;
 
-    // Next-state logic and write side effects: ICW/OCW decode, IRR sampling, and internal INTA approximation.
+    // Next-state logic and write side effects: ICW/OCW decode, IRR sampling, and interrupt acknowledgement.
     always_comb begin
         state_n      = state;
         need_icw3_n  = need_icw3;
@@ -229,22 +230,11 @@ module chip_8259_pic (
             end
         end
 
-        masked_irr_n    = irr_n & ~imr_n;
-        pending_valid_n = |masked_irr_n;
-        pending_idx_n   = f_highest_prio_idx(masked_irr_n);
-        isr_valid_n     = |isr_n;
-        isr_idx_n       = f_highest_prio_idx(isr_n);
-        irq_eligible_n  = (state_n == ST_READY) && pending_valid_n && (!isr_valid_n || (pending_idx_n < isr_idx_n));
-
-        // With no host write and a serviceable interrupt, an internal automatic INTA clears IRR and sets ISR (non-AEOI).
-        // o_intr uses irq_eligible_n captured before IRR is cleared, so the interrupt request is still visible in this cycle.
-        if (!io_write_strobe && irq_eligible_n) begin
-            irr_n[pending_idx_n] = 1'b0;
-            if (!aeoi_n) begin
-                isr_n[pending_idx_n] = 1'b1;
-            end
-            // INTA vector latch: ICW2 base plus the currently serviced IRQ, held stable until EOI
-            inta_vector_n = icw2_vec + {5'h0, pending_idx_n};
+        if (i_inta && irq_eligible) begin
+            irr_n[pending_idx] = 1'b0;
+            if (!aeoi)
+                isr_n[pending_idx] = 1'b1;
+            inta_vector_n = icw2_vec + {5'h0, pending_idx};
         end
     end
 

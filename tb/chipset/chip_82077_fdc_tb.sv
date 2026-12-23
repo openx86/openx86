@@ -15,230 +15,199 @@
 // ----------------------------------------------------------------------------
 //  File        : chip_82077_fdc_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_82077_fdc_tb module
-// ----------------------------------------------------------------------------
-//  Module Overview:
-//  Self-checking testbench for chip_82077_fdc that applies directed stimulus,
-//  checks expected behavior and reports PASS/FAIL.
-// ----------------------------------------------------------------------------
-//  Test Objectives:
-//    - Verify register read/write behavior and status/command semantics of the 82077 floppy disk controller
-//    - Verify ignored FIFO writes and fixed no-drive status values
-//  Test Flow:
-//    1. Issue read/write transactions to each register via the wr/rd tasks
-//    2. Check latch readback, fixed FIFO behavior, address decode, and reset
-//    3. Summarize comparisons with check/check_eq and count failures
-//  Key Checkpoints:
-//    - Register readback values match expectations
-//    - Failure count is zero and the test ends with PASS
+//  Description : FDC register, command, DMA, and write-completion regression
 // ============================================================================
 
-// ============================================================================
-// chip_82077_fdc testbench: no-drive stub register semantics (DOR/TAPE latches,
-// MSR=0x80, DIR DSKCHG=1, fixed FIFO/Status values, 0x3F6 not part of FDC)
-// ============================================================================
-`timescale 1ns/1ps
 module chip_82077_fdc_tb;
 
-    // ============================================================
-    // test signals
-    // ============================================================
-    logic        clk = 0;
-    logic        rst_n;
-    logic        valid;
-    logic        we;
-    logic [15: 0] addr;
-    logic [ 7: 0] wdata;
-    logic [ 7: 0] rdata;
+    logic clk, rst_n, cs_n, rd_n, wr_n;
+    logic [ 2: 0] addr;
+    logic [ 7: 0] wdata, rdata, dma_d, dma_q, media_d, media_q;
+    logic irq, drq, dack, tc, media_req, media_we, media_ready, media_done, byte_we;
+    logic media_present, media_writable;
+    logic [11: 0] media_lba;
+    logic [ 8: 0] byte_addr;
+    logic [ 7: 0] write_buffer [0:511];
+    int read_requests, write_requests, irq_count;
 
-    logic hit_fdc;
-    logic cs_n;
-    logic wr_n;
-    logic rd_n;
-
-    // 0x3F6 is the IDE device-control register and is not decoded by the FDC
-    assign hit_fdc = ((addr >= 16'h03F0) && (addr <= 16'h03F5)) ||
-                     (addr == 16'h03F7);
-    assign cs_n = !(valid && hit_fdc);
-    assign wr_n = !(valid && we && hit_fdc);
-    assign rd_n = !(valid && !we && hit_fdc);
-
-    // ============================================================
-    // internal signals
-    // ============================================================
-    int fail_cnt;
-
-    // ============================================================
-    // DUT instantiation
-    // ============================================================
     chip_82077_fdc dut (
-        .clk    ( clk ),
-        .rst_n  ( rst_n ),
-        .i_cs_n ( cs_n ),
-        .i_rd_n ( rd_n ),
-        .i_wr_n ( wr_n ),
-        .i_a    ( addr[2: 0] ),
-        .i_d    ( wdata ),
-        .o_d    ( rdata )
+        .i_cs_n            (cs_n),
+        .i_rd_n            (rd_n),
+        .i_wr_n            (wr_n),
+        .i_a               (addr),
+        .i_d               (wdata),
+        .o_d               (rdata),
+        .o_irq             (irq),
+        .o_drq             (drq),
+        .o_dma_data        (dma_q),
+        .i_dack            (dack),
+        .i_tc              (tc),
+        .i_dma_data        (dma_d),
+        .o_media_req       (media_req),
+        .o_media_we        (media_we),
+        .o_media_lba       (media_lba),
+        .i_media_ready     (media_ready),
+        .i_media_present   (media_present),
+        .i_media_writable  (media_writable),
+        .i_media_done      (media_done),
+        .i_media_error     (1'b0),
+        .o_media_byte_addr (byte_addr),
+        .o_media_byte_we   (byte_we),
+        .o_media_wdata     (media_d),
+        .i_media_rdata     (media_q),
+        .clk               (clk),
+        .rst_n             (rst_n)
     );
 
-    // ============================================================
-    // clock generation
-    // ============================================================
-    // Toggle the initialized clock every 5 ns so bus tasks and the DUT advance
-    // on the same 10 ns clock period throughout the directed test.
-    // Free-running clock generator with a 5 ns half period.
-    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
-    // are driven at a stable, deterministic rate throughout the simulation.
-    always #5 clk = ~clk;
+    assign media_q = byte_addr[7:0] ^ 8'hA3;
+    always #5 clk = !clk;
+    always @(posedge clk) begin
+        if (rst_n) begin
+            if (media_req && media_we)
+                write_requests <= write_requests + 1;
+            if (media_req && !media_we)
+                read_requests <= read_requests + 1;
+            if (byte_we)
+                write_buffer[byte_addr] <= media_d;
+            if (irq)
+                irq_count <= irq_count + 1;
+        end
+    end
 
-    // ============================================================
-    // tasks
-    // ============================================================
-    // Assert a decoded write for one clock interval, then release the bus.
-    // Verification task wr: drive a write transfer on the bus/interface.
-    // Operation:
-    //   - Advance to the next rising edge of the clock.
-    //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
-    task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
-        @(posedge clk);
-        valid = 1;
-        we    = 1;
-        addr  = a;
-        wdata = d;
-        @(posedge clk);
-        valid = 0;
+    task automatic write_port(input logic [ 2: 0] port_num, input logic [ 7: 0] data);
+        @(negedge clk);
+        cs_n  = 1'b0;
+        wr_n  = 1'b0;
+        addr  = port_num;
+        wdata = data;
+        @(negedge clk);
+        cs_n = 1'b1;
+        wr_n = 1'b1;
     endtask
 
-    // Drive a single I/O read cycle and capture the returned data byte.
-    // Operation:
-    //   - Advance to the next rising edge of the clock.
-    //   - Drive the stimulus/control signals valid, we, addr to their programmed values.
-    task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
-        @(posedge clk);
-        valid = 1;
-        we    = 0;
-        addr  = a;
-        @(posedge clk);
-        d     = rdata;
-        valid = 0;
+    task automatic read_port(input logic [ 2: 0] port_num, input logic [ 7: 0] expected);
+        @(negedge clk);
+        cs_n = 1'b0;
+        rd_n = 1'b0;
+        addr = port_num;
+        #1;
+        if (rdata != expected)
+            $fatal(1, "port=%0d data=%h expected=%h", port_num, rdata, expected);
+        @(negedge clk);
+        cs_n = 1'b1;
+        rd_n = 1'b1;
     endtask
 
-    // Record a pass or fail for a boolean condition with a labeled message.
-    // Operation:
-    //   - Check !cond; raise a failure if the condition is violated.
-    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s).
-    //   - Report a labeled PASS diagnostic when the checked condition holds.
-    task automatic check(input logic cond, input string msg);
-        if (!cond) begin
-            fail_cnt++;
-            $error("FAIL: %s", msg);
-        end else begin
-            $display("PASS: %s", msg);
+    task automatic issue_data(input logic [ 7: 0] command);
+        write_port(3'd5, command);
+        read_port(3'd4, 8'h90);
+        write_port(3'd5, 8'h04);
+        write_port(3'd5, 8'h00);
+        write_port(3'd5, 8'h01);
+        write_port(3'd5, 8'h02);
+        write_port(3'd5, 8'h02);
+        write_port(3'd5, 8'h02);
+        write_port(3'd5, 8'h1B);
+        write_port(3'd5, 8'hFF);
+    endtask
+
+    task automatic complete_media();
+        @(negedge clk);
+        media_done = 1'b1;
+        @(negedge clk);
+        media_done = 1'b0;
+    endtask
+
+    task automatic transfer(input bit is_write);
+        for (int i = 0; i < 512; i++) begin
+            @(negedge clk);
+            if (!drq || byte_addr != 9'(i) || (!is_write && dma_q != (8'(i) ^ 8'hA3)))
+                $fatal(1, "DMA byte %0d missing or incorrect", i);
+            dma_d = 8'(i) ^ 8'hB5;
+            dack  = 1'b1;
+            tc    = i == 511;
+            @(negedge clk);
+            dack = 1'b0;
+            tc   = 1'b0;
         end
     endtask
 
-    // Compare an 8-bit observed value against an expectation and report the result.
-    // Operation:
-    //   - Check got !== exp; raise a failure if the condition is violated.
-    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s got=%h exp=%h).
-    //   - Report a labeled PASS diagnostic when the checked condition holds.
-    task automatic check_eq(input logic [ 7: 0] got, input logic [ 7: 0] exp, input string msg);
-        if (got !== exp) begin
-            fail_cnt++;
-            $error("FAIL: %s got=%h exp=%h", msg, got, exp);
-        end else begin
-            $display("PASS: %s", msg);
-        end
+    task automatic result(input logic [ 7: 0] st0, input logic [ 7: 0] st1);
+        read_port(3'd4, 8'hD0);
+        read_port(3'd5, st0);
+        read_port(3'd5, st1);
+        read_port(3'd5, 8'h00);
+        read_port(3'd5, 8'h00);
+        read_port(3'd5, 8'h01);
+        read_port(3'd5, 8'h02);
+        read_port(3'd5, 8'h02);
+        read_port(3'd4, 8'h80);
     endtask
 
-    // ============================================================
-    // test procedure
-    // ============================================================
-    // Initialize the bus and reset the controller before checking its no-drive
-    // register defaults. Exercise writable latches, ignored writes, the IDE
-    // address exclusion, and reset restoration; terminate on any failed check.
-    // Main self-checking stimulus and verification sequence.
-    // Verification objectives:
-    //   - Verify register read/write behavior and status/command semantics of the 82077 floppy disk controller
-    //   - Verify ignored FIFO writes and fixed no-drive status values
-    // Key checkpoints:
-    //   - Register readback values match expectations
-    //   - Failure count is zero and the test ends with PASS
-    // Test sequence:
-    //   - Drive the stimulus/control signals rst_n, valid, we to their programmed values.
-    //   - Drive addr from 16'h03F0.
-    //   - Drive wdata from 8'h00.
-    //   - Wait for 3 posedge clk events before proceeding.
-    //   - Wait for 2 posedge clk events before proceeding.
-    //   - Invoke check_eq to compare an 8-bit observed value against an expectation and report the result.
-    //   - Invoke rd to drive a single I/O read cycle and capture the returned data byte.
-    //   - Invoke wr to drive a write transfer on the bus/interface.
-    //   - Abort the simulation with $fatal when a protocol or data check fails (chip_82077_fdc_tb FAIL: %0d checks failed).
-    //   - Emit a diagnostic/progress message (chip_82077_fdc_tb PASS).
-    initial begin : main_test
-        logic [ 7: 0] v;
-        rst_n = 0;
-        valid = 0;
-        we    = 0;
-        addr  = 16'h03F0;
+    initial begin
+        int irq_before;
+        clk = 1'b0;
+        rst_n = 1'b0;
+        cs_n = 1'b1;
+        rd_n = 1'b1;
+        wr_n = 1'b1;
+        addr = 3'd0;
         wdata = 8'h00;
-        repeat (3) @(posedge clk);
-        rst_n = 1;
-        repeat (2) @(posedge clk);
+        dack = 1'b0;
+        tc = 1'b0;
+        dma_d = 8'h00;
+        media_done = 1'b0;
+        media_ready = 1'b1;
+        media_present = 1'b1;
+        media_writable = 1'b1;
+        read_requests = 0;
+        write_requests = 0;
+        irq_count = 0;
+        repeat (2) @(negedge clk);
+        rst_n = 1'b1;
+        write_port(3'd2, 8'h1C);
+        for (int i = 0; i < 4; i++) begin
+            write_port(3'd5, 8'h08);
+            repeat (2) @(negedge clk);
+            read_port(3'd5, 8'hC0 | 8'(i));
+            read_port(3'd5, 8'h00);
+        end
+        issue_data(8'hE6);
+        wait (read_requests == 1);
+        if (media_lba != 12'd16 || drq)
+            $fatal(1, "FDC issued incorrect CHS request or asserted DRQ before data");
+        complete_media();
+        transfer(1'b0);
+        repeat (2) @(negedge clk);
+        result(8'h04, 8'h00);
 
-        // reset default value
-        rd(16'h03F2, v);
-        check_eq(v, 8'h00, "reset: DOR = 0x00");
-        rd(16'h03F4, v);
-        check_eq(v, 8'h80, "reset: MSR = 0x80 (RQM, idle)");
-        rd(16'h03F7, v);
-        check_eq(v, 8'h80, "reset: DIR DSKCHG=1 (no disk)");
-        rd(16'h03F0, v);
-        check_eq(v, 8'h00, "reset: Status A = 0x00");
-        rd(16'h03F1, v);
-        check_eq(v, 8'h00, "reset: Status B = 0x00");
-        rd(16'h03F5, v);
-        check_eq(v, 8'hFF, "reset: FIFO read = 0xFF");
+        issue_data(8'hC5);
+        wait (drq);
+        irq_before = irq_count;
+        transfer(1'b1);
+        wait (write_requests == 1);
+        repeat (4) @(negedge clk);
+        if (irq_count != irq_before || drq || write_buffer[511] != (8'hFF ^ 8'hB5))
+            $fatal(1, "Write reported completion before medium commit");
+        complete_media();
+        repeat (2) @(negedge clk);
+        if (irq_count != irq_before + 1)
+            $fatal(1, "Committed write did not interrupt");
+        result(8'h04, 8'h00);
 
-        // DOR / TAPE latch readback
-        wr(16'h03F2, 8'h1C);
-        rd(16'h03F2, v);
-        check_eq(v, 8'h1C, "DOR write/readback");
-        wr(16'h03F3, 8'h55);
-        rd(16'h03F3, v);
-        check_eq(v, 8'h55, "TAPE write/readback");
-
-        // MSRs are read-only: writes are ignored; FIFO writes are ignored
-        wr(16'h03F4, 8'hAA);
-        rd(16'h03F4, v);
-        check_eq(v, 8'h80, "MSR write ignored");
-        wr(16'h03F5, 8'h08);
-        rd(16'h03F5, v);
-        check_eq(v, 8'hFF, "FIFO write ignored, read 0xFF");
-
-        // CCR (0x3F7 write) is ignored; DIR still reports no disk
-        wr(16'h03F7, 8'h00);
-        rd(16'h03F7, v);
-        check_eq(v, 8'h80, "CCR write ignored, DIR DSKCHG stays 1");
-
-        // 0x3F6 (IDE) is outside FDC decode: no chip select, readback 0xFF
-        rd(16'h03F6, v);
-        check_eq(v, 8'hFF, "0x3F6 not decoded by FDC");
-
-        // reset DOR back to default
-        wr(16'h03F2, 8'hFF);
-        rst_n = 0;
-        repeat (2) @(posedge clk);
-        rst_n = 1;
-        repeat (2) @(posedge clk);
-        rd(16'h03F2, v);
-        check_eq(v, 8'h00, "reset restores DOR = 0x00");
-
-        if (fail_cnt != 0)
-            $fatal(1, "chip_82077_fdc_tb FAIL: %0d checks failed", fail_cnt);
-        $display("chip_82077_fdc_tb PASS");
+        media_writable = 1'b0;
+        issue_data(8'hC5);
+        repeat (3) @(negedge clk);
+        result(8'h44, 8'h02);
+        if (write_requests != 1)
+            $fatal(1, "Write-protected medium received a write");
+        $display("PASS chip_82077_fdc_tb");
         $finish;
+    end
+
+    initial begin
+        #40000;
+        $fatal(1, "FDC test timed out");
     end
 
 endmodule

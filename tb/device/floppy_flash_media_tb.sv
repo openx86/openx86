@@ -1,0 +1,234 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : floppy_flash_media_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Sector journal persistence and interrupted-write recovery
+// ============================================================================
+
+`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
+module floppy_flash_media_tb;
+
+    logic clk, rst_n, req, we, ready, present, writable, done, error, byte_we;
+    logic [11: 0] lba;
+    logic [ 8: 0] byte_addr;
+    logic [ 7: 0] wdata, rdata;
+    logic nor_req, nor_ready, nor_writable, nor_done, nor_error;
+    logic [ 1: 0] nor_op;
+    logic [22: 0] nor_addr, phy_addr;
+    logic [ 7: 0] nor_d, nor_q, phy_d, phy_q;
+    logic phy_drive, phy_ready, ce_n, oe_n, we_n, reset_n;
+
+    floppy_flash_media dut (
+        .i_req          (req),
+        .i_we           (we),
+        .i_lba          (lba),
+        .o_ready        (ready),
+        .o_present      (present),
+        .o_writable     (writable),
+        .o_done         (done),
+        .o_error        (error),
+        .i_byte_addr    (byte_addr),
+        .i_byte_we      (byte_we),
+        .i_wdata        (wdata),
+        .o_rdata        (rdata),
+        .o_nor_req      (nor_req),
+        .o_nor_op       (nor_op),
+        .o_nor_addr     (nor_addr),
+        .o_nor_wdata    (nor_d),
+        .i_nor_ready    (nor_ready),
+        .i_nor_writable (nor_writable),
+        .i_nor_done     (nor_done),
+        .i_nor_error    (nor_error),
+        .i_nor_rdata    (nor_q),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    parallel_nor_flash #(
+        .P_ACCESS_CYCLES  (2),
+        .P_RESET_CYCLES   (4),
+        .P_TIMEOUT_CYCLES (48)
+    ) controller (
+        .i_req                          (nor_req),
+        .i_op                           (nor_op),
+        .i_addr                         (nor_addr),
+        .i_wdata                        (nor_d),
+        .o_ready                        (nor_ready),
+        .o_writable                     (nor_writable),
+        .o_done                         (nor_done),
+        .o_error                        (nor_error),
+        .o_rdata                        (nor_q),
+        .o_parallel_nor_flash_phy_addr  (phy_addr),
+        .o_parallel_nor_flash_phy_d     (phy_d),
+        .o_parallel_nor_flash_phy_d_oe  (phy_drive),
+        .i_parallel_nor_flash_phy_d     (phy_q),
+        .i_parallel_nor_flash_phy_ready (phy_ready),
+        .o_parallel_nor_flash_phy_ce_n  (ce_n),
+        .o_parallel_nor_flash_phy_oe_n  (oe_n),
+        .o_parallel_nor_flash_phy_we_n  (we_n),
+        .o_parallel_nor_flash_phy_rst_n (reset_n),
+        .o_parallel_nor_flash_phy_wp_n  (),
+        .clk                            (clk),
+        .rst_n                          (rst_n)
+    );
+
+    parallel_nor_flash_model flash (
+        .i_addr       (phy_addr),
+        .i_data       (phy_d),
+        .i_drive      (phy_drive),
+        .i_ce_n       (ce_n),
+        .i_oe_n       (oe_n),
+        .i_we_n       (we_n),
+        .i_rst_n      (reset_n),
+        .i_force_busy (1'b0),
+        .o_data       (phy_q),
+        .o_ready      (phy_ready)
+    );
+
+    always #5 clk = !clk;
+
+    task automatic start_request(input bit write_sector, input logic [11: 0] sector);
+        while (!ready)
+            @(negedge clk);
+        req = 1'b1;
+        we  = write_sector;
+        lba = sector;
+        @(negedge clk);
+        req = 1'b0;
+    endtask
+
+    task automatic wait_success();
+        while (!done)
+            @(negedge clk);
+        if (error)
+            $fatal(1, "Media request failed for sector %0d", lba);
+        @(negedge clk);
+    endtask
+
+    task automatic fill_buffer(input logic [ 7: 0] first, input logic [ 7: 0] last);
+        while (!ready)
+            @(negedge clk);
+        for (int i = 0; i < 512; i++) begin
+            byte_addr = 9'(i);
+            wdata     = i == 0 ? first : i == 511 ? last : 8'hFF;
+            byte_we   = 1'b1;
+            @(negedge clk);
+        end
+        byte_we = 1'b0;
+    endtask
+
+    task automatic check_sector(input logic [11: 0] sector, input logic [ 7: 0] first,
+                                input logic [ 7: 0] last);
+        start_request(1'b0, sector);
+        wait_success();
+        byte_addr = 9'd0;
+        @(negedge clk);
+        if (rdata != first)
+            $fatal(1, "Sector %0d start=%h, expected %h", sector, rdata, first);
+        byte_addr = 9'd511;
+        @(negedge clk);
+        if (rdata != last)
+            $fatal(1, "Sector %0d end=%h, expected %h", sector, rdata, last);
+    endtask
+
+    task automatic reboot();
+        rst_n = 1'b0;
+        repeat (8) @(negedge clk);
+        rst_n = 1'b1;
+        while (!ready)
+            @(negedge clk);
+        if (!present || !writable)
+            $fatal(1, "NOR floppy failed to mount");
+    endtask
+
+    initial begin
+        logic [63: 0] magic;
+        logic [ 7: 0] last_saved;
+        int erase_before;
+        clk = 1'b0;
+        rst_n = 1'b0;
+        req = 1'b0;
+        we = 1'b0;
+        lba = 12'd0;
+        byte_we = 1'b0;
+        byte_addr = 9'd0;
+        wdata = 8'hFF;
+        @(negedge clk);
+        magic = 64'h3143_4446_3638_584F;
+        for (int i = 0; i < 8; i++)
+            flash.mem[23'h10_0000 + 23'(i)] = magic[8*i +: 8];
+        flash.mem[23'h10_0200] = 8'h71;
+        flash.mem[23'h10_03FF] = 8'h72;
+        flash.mem[23'h10_0400] = 8'h73;
+        flash.mem[23'h10_05FF] = 8'h74;
+        reboot();
+        check_sector(12'd0, 8'h71, 8'h72);
+        fill_buffer(8'h22, 8'h44);
+        start_request(1'b1, 12'd0);
+        wait_success();
+        reboot();
+        check_sector(12'd0, 8'h22, 8'h44);
+        check_sector(12'd1, 8'h73, 8'h74);
+        fill_buffer(8'h99, 8'h88);
+        start_request(1'b1, 12'd0);
+        // Remove power before the new record's commit byte is programmed.
+        wait (nor_req && nor_op == 2'd1 && nor_d == 8'h69 && nor_addr[4:0] == 5'd31);
+        @(negedge clk);
+        reboot();
+        check_sector(12'd0, 8'h22, 8'h44);
+        for (int i = 0; i < 120; i++) begin
+            fill_buffer(8'(i), 8'h61);
+            start_request(1'b1, 12'd0);
+            wait_success();
+        end
+        if (flash.erase_count < 2)
+            $fatal(1, "Did not exercise journal rotation");
+        reboot();
+        check_sector(12'd0, 8'd119, 8'h61);
+        check_sector(12'd1, 8'h73, 8'h74);
+
+        erase_before = flash.erase_count;
+        last_saved   = 8'd119;
+        for (int i = 0; i < 121; i++) begin
+            fill_buffer(8'(i), 8'h61);
+            start_request(1'b1, 12'd0);
+            wait (done || (nor_req && nor_op == 2'd1 && nor_d == 8'hA5 && nor_addr[15:0] == 16'd0));
+            if (!done) begin
+                // The new generation has been copied but its commit is still pending.
+                @(negedge clk);
+                reboot();
+                if (flash.erase_count == erase_before)
+                    $fatal(1, "Did not reach erase and copy for journal rotation");
+                check_sector(12'd0, last_saved, 8'h61);
+                check_sector(12'd1, 8'h73, 8'h74);
+                $display("PASS floppy_flash_media_tb");
+                $finish;
+            end
+            if (error)
+                $fatal(1, "Journal write failed before interruption");
+            last_saved = 8'(i);
+            @(negedge clk);
+        end
+        $fatal(1, "Did not interrupt the new generation commit");
+        $finish;
+    end
+
+    initial begin
+        #75000000;
+        $fatal(1, "Floppy media test timed out");
+    end
+
+endmodule

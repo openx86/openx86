@@ -31,7 +31,7 @@
 *.out
 *.app
 
-# 本地仿真输出（Questa work 等）；共享 filelist 放在 sim/filelists/ 并纳入版本库
+# Local simulation outputs (Questa work, etc.); shared filelists live in sim/filelists/ and are version-controlled
 sim/*
 !sim/filelists/
 !sim/filelists/**
