@@ -1,7 +1,7 @@
-    # CI 镜像：预编译 Verilator（固定版本），避免每次跑测试都从零编译。
-# 构建与推送：见 .github/workflows/verilator-ci-image.yml
+ # CI image: prebuilt Verilator (pinned version) to avoid building it from scratch on every test run.
+# Build and push: see .github/workflows/verilator-ci-image.yml
 #
-# 运行时仍需 g++/make：Verilator 会把设计译成 C++ 再在镜像内编译仿真。
+# g++/make are still needed at runtime: Verilator translates the design to C++ and compiles the simulator inside the image.
 
 FROM ubuntu:24.04
 
@@ -36,7 +36,7 @@ RUN git clone --depth 1 --branch "${VERILATOR_REF}" \
     && make install \
     && rm -rf /tmp/verilator-src
 
-# 删除仅用于编译 Verilator 本身的依赖，减小体积；保留 git 供 actions/checkout
+# Remove build-only dependencies of Verilator to reduce image size; keep git for actions/checkout
 RUN apt-get update && apt-get purge -y --auto-remove \
     autoconf flex bison libfl-dev zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
