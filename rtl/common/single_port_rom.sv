@@ -22,9 +22,9 @@
 // ============================================================================
 
 module single_port_rom #(
-    parameter int P_DATA_WIDTH = 8,    // 数据位宽
-    parameter int P_ADDR_WIDTH = 10,   // 地址位宽（深度 = 2^ADDR_WIDTH）
-    parameter int P_DEPTH      = 1 << P_ADDR_WIDTH  // 显式深度参数（可选）
+    parameter int P_DATA_WIDTH = 8,    // Data width in bits
+    parameter int P_ADDR_WIDTH = 10,   // Address width; default depth is 2^P_ADDR_WIDTH
+    parameter int P_DEPTH      = 1 << P_ADDR_WIDTH  // Override the default depth when needed
 ) (
     // =========================
     // read port

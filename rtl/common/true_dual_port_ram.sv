@@ -23,9 +23,9 @@
 // ============================================================================
 
 module true_dual_port_ram #(
-    parameter int P_DATA_WIDTH = 8,    // 数据位宽
-    parameter int P_ADDR_WIDTH = 10,   // 地址位宽（深度 = 2^ADDR_WIDTH）
-    parameter int P_DEPTH      = 1 << P_ADDR_WIDTH  // 显式深度参数（可选）
+    parameter int P_DATA_WIDTH = 8,    // Data width in bits
+    parameter int P_ADDR_WIDTH = 10,   // Address width; default depth is 2^P_ADDR_WIDTH
+    parameter int P_DEPTH      = 1 << P_ADDR_WIDTH  // Override the default depth when needed
 ) (
     // =========================
     // port A (typically for CPU access)
@@ -60,7 +60,7 @@ module true_dual_port_ram #(
     // ============================================================
     always_ff @(posedge clk) begin : ff_port_a_write
         if (~rst_n) begin
-            // 复位时可以选择清零，也可以保持（取决于应用需求）
+            // Preserve memory contents and suppress writes while reset is asserted.
         end else begin
             if (i_wea) begin
                 mem[i_addra] <= i_wdataa;
@@ -84,7 +84,7 @@ module true_dual_port_ram #(
     // ============================================================
     always_ff @(posedge clk) begin : ff_port_b_write
         if (~rst_n) begin
-            // 复位时可以选择清零，也可以保持
+            // Preserve memory contents and suppress writes while reset is asserted.
         end else begin
             if (i_web) begin
                 mem[i_addrb] <= i_wdatab;
