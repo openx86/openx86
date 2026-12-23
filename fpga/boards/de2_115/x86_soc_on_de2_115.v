@@ -215,7 +215,7 @@ reg vga_pix_clk_div;
 always @(posedge CLOCK_50)
     vga_pix_clk_div <= ~vga_pix_clk_div;
 
-// DE2-115 SD 插座：SDIO CLK/CMD/DAT0..3（IDE 盘体走 SD 时使用 USE_SDIO_DISK）
+// DE2-115 SD socket: SDIO CLK/CMD/DAT0..3 (USE_SDIO_DISK when the IDE disk uses SD)
 openx86_soc_top #(
     .P_USE_SDIO_DISK   ( 1'b1 ),
     .P_BEHAVIORAL_MEM ( 1'b0 )
@@ -264,7 +264,7 @@ assign PS2_DAT  = (ps2_kbd_dat_oe && !ps2_kbd_dat_out) ? 1'b0 : 1'bz;
 assign PS2_CLK2 = (ps2_aux_clk_oe && !ps2_aux_clk_out) ? 1'b0 : 1'bz;
 assign PS2_DAT2 = (ps2_aux_dat_oe && !ps2_aux_dat_out) ? 1'b0 : 1'bz;
 
-// SD_CLK / SD_CMD / SD_DAT 已由 u_openx86_soc 原生 PHY 驱动（勿再 assign）
+// SD_CLK / SD_CMD / SD_DAT are already driven by the native PHY in u_openx86_soc (do not reassign)
 
 // 32-bit SDRAM: use lower 16 data bits; mask upper 16-bit lane
 assign DRAM_DQM[3:2]  = 2'b11;
