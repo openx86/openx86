@@ -33,11 +33,29 @@ class pit_smoke_test extends pit_test_base;
 
     `uvm_component_utils(pit_smoke_test)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Smoke test: program a PIT channel and verify mode, count load, and readback.
+    // Smoke test: program a PIT channel and verify mode, count load, and readback.
+    // Verification objectives:
+    //   - Run a smoke test on chip_8254_pit to verify the basic read/write datapath
+    //   - Covers counter mode programming and count value readback
+    // Key checkpoints:
+    //   - All representative read/write transactions return correct data
+    //   - The test drops its objection and terminates normally
+    // Test sequence:
+    //   - Raise a UVM phase objection to keep the test active while stimulus runs.
+    //   - Block until vif.rst_n === 1'b1 becomes true.
+    //   - Wait for 10 posedge vif.clk events before proceeding.
+    //   - Emit a diagnostic/progress message (TEST).
+    //   - Drive wseq.waddr from 16'h0003.
+    //   - Drive wseq.wdata from 8'b00110110.
+    //   - Start the wseq sequence on its sequencer to drive bus transactions.
+    //   - Drive wseq.wdata from 8'hE8.
+    //   - Drive wseq.wdata from 8'h03.
+    //   - Drive wseq.wdata from 8'b00000000.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

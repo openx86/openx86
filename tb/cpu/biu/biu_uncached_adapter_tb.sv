@@ -71,6 +71,9 @@ module biu_uncached_adapter_tb;
     logic [ 3: 0] bus_be_n;
     logic [31: 0] aligned_word_addr;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     biu_uncached_adapter dut (
@@ -107,6 +110,8 @@ module biu_uncached_adapter_tb;
                         memory[aligned_word_addr + 32'd0]};
 
     // Replicate the BIU burst controller lane/BE steering for memory writes.
+    // Operation:
+    //   - When mem_io, execute the guarded control/verification logic.
     always_comb begin
         if (mem_io) begin
             unique case (mem_size)
@@ -150,8 +155,15 @@ module biu_uncached_adapter_tb;
         end
     end
 
-    // Simple BIU-side model: one-cycle registered ready, lane-aware writes and
     // BIU-style low-aligned read extraction.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
+    //   - Drive mem_rdata from 32'h0.
+    //   - Drive last_io_wdata from 32'h0.
+    //   - Evaluate mem_valid & ~mem_ready_r and drive the corresponding conditional behavior.
+    //   - Drive beat_count from beat_count + 1.
+    //   - Evaluate mem_write and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin : ff_mem_model
         if (~rst_n) begin
             mem_ready_r   <= 1'b0;
@@ -168,6 +180,8 @@ module biu_uncached_adapter_tb;
                         last_io_wdata <= bus_lanes;
                         mem_rdata     <= bus_lanes;
                     end else begin
+
+                        // For block: Iterate over int lane = 0; lane < 4; lane++ to apply and verify each directed vector or element.
                         for (int lane = 0; lane < 4; lane++) begin
                             if (~bus_be_n[lane])
                                 memory[aligned_word_addr + 32'(lane)] <= bus_lanes[lane * 8 +: 8];
@@ -201,11 +215,18 @@ module biu_uncached_adapter_tb;
         end
     end
 
-    // Functional block: Wait for the code-port transaction to complete and capture its data.
+    // Wait for the code-port transaction to complete and capture its data.
+    // Operation:
+    //   - Loop while !code_ready && guard < 100 holds, stepping through the operation until completion.
+    //   - Drive guard from guard + 1.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL code transaction timeout).
+    //   - Advance to the next rising edge of the clock.
     task automatic wait_code_done(output logic [31: 0] value);
         int guard;
         begin
             guard = 0;
+
+            // While block: Repeat the loop body while !code_ready && guard < 100 holds, advancing state each iteration until it fails.
             while (!code_ready && guard < 100) begin
                 @(posedge clk);
                 guard = guard + 1;
@@ -217,11 +238,18 @@ module biu_uncached_adapter_tb;
         end
     endtask
 
-    // Functional block: Wait for the data-port transaction to complete and capture its data.
+    // Wait for the data-port transaction to complete and capture its data.
+    // Operation:
+    //   - Loop while !data_ready && guard < 100 holds, stepping through the operation until completion.
+    //   - Drive guard from guard + 1.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL data transaction timeout).
+    //   - Advance to the next rising edge of the clock.
     task automatic wait_data_done(output logic [31: 0] value);
         int guard;
         begin
             guard = 0;
+
+            // While block: Repeat the loop body while !data_ready && guard < 100 holds, advancing state each iteration until it fails.
             while (!data_ready && guard < 100) begin
                 @(posedge clk);
                 guard = guard + 1;
@@ -233,7 +261,24 @@ module biu_uncached_adapter_tb;
         end
     endtask
 
-    // Functional block: Main stimulus: verify byte/word/dword transfers and code/data port precedence.
+    // Main stimulus: verify byte/word/dword transfers and code/data port precedence.
+    // Verification objectives:
+    //   - Verify direct forwarding of code/data transactions by the uncached adapter
+    //   - Verify I/O pass-through and splitting of unaligned/crossing reads and writes
+    // Key checkpoints:
+    //   - Split byte order and data are correct
+    //   - Code/data/I/O transactions have no timeouts
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, code_valid to their programmed values.
+    //   - Drive code_address from 32'h0.
+    //   - Drive the stimulus/control signals data_valid, data_write, data_io to their programmed values.
+    //   - Drive data_size from 2'b00.
+    //   - Drive data_address from 32'h0.
+    //   - Drive data_wdata from 32'h0.
+    //   - Iterate over int i = 0; i < 64; i++ to apply/check each directed vector or index.
+    //   - Drive memory[0] from 8'hAA.
+    //   - Drive memory[1] from 8'hBB.
+    //   - Drive memory[2] from 8'hCC.
     initial begin
         logic [31: 0] result;
         clk          = 1'b0;
@@ -246,6 +291,8 @@ module biu_uncached_adapter_tb;
         data_size    = 2'b00;
         data_address = 32'h0;
         data_wdata   = 32'h0;
+
+        // For block: Iterate over int i = 0; i < 64; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 64; i++)
             memory[i] = 8'h00;
         memory[0]  = 8'hAA;
@@ -336,6 +383,8 @@ module biu_uncached_adapter_tb;
         wait_data_done(result);
         data_valid = 1'b0;
         data_write = 1'b0;
+
+        // If block: Validate memory[21] !== 8'hEF || memory[22] !== 8'hCD || memory[23] !== 8'hAB || memory[24] !== 8'h89 || beat_count != 4; abort or report an error when the condition is violated.
         if (memory[21] !== 8'hEF || memory[22] !== 8'hCD ||
             memory[23] !== 8'hAB || memory[24] !== 8'h89 || beat_count != 4)
             $fatal(1, "FAIL dword split write mem=%h,%h,%h,%h beats=%0d",

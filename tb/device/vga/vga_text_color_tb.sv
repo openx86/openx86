@@ -58,7 +58,9 @@ module vga_text_color_tb;
     // even address: character code; odd address: attribute byte
     logic [ 7: 0] text_vram [ 0: 3999];
 
-    // Functional block: Preload text VRAM with mixed foreground and background color attributes.
+    // Preload text VRAM with mixed foreground and background color attributes.
+    // Programs deterministic character-code/attribute pairs across the 80x25
+    // text buffer so the color palette lookup can be checked against known cells.
     initial begin
         // initialize text VRAM
         // first row: character 'A' (0x41) with various attributes
@@ -67,14 +69,19 @@ module vga_text_color_tb;
             text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'(4'hF - (i % 16))};  // attribute: various foreground colors
         end
 
-        // second row: character '0' (0x30) with a background color
+        // For block: Iterate over int i = 0; i < 80; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 80; i++) begin
             text_vram[160 + i * 2]     = 8'(8'h30 + (i % 10));  // character code: '0' to '9'
             text_vram[160 + i * 2 + 1] = {1'b0, 3'(3'h1 + (i % 7)), 4'hF};  // attribute: various background colors
         end
     end
 
-    // VRAM read emulation (must return character or attribute based on address)
+    // VRAM read emulation (must return character or attribute based on address).
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize vram_char_data.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
+    //   - Drive vram_attr_data from 8'h00.
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             if (vram_rd_addr < 4000) begin
@@ -92,7 +99,11 @@ module vga_text_color_tb;
         end
     end
 
-    // emulated font ROM (simplified: returns the character code as test data)
+    // emulated font ROM (simplified: returns the character code as test data).
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize font_data.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             // simplified: return the low 8 bits of the character code as font data (test only)
@@ -106,7 +117,12 @@ module vga_text_color_tb;
     logic [ 9: 0] h_cnt;
     logic [ 9: 0] v_cnt;
 
-    // Functional block: Model a 640x480 VGA raster with 8x16 character cells.
+    // Model a 640x480 VGA raster with 8x16 character cells.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
+    //   - Drive v_cnt from '0.
+    //   - Evaluate v_cnt == 524 and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             h_cnt        <= '0;
@@ -145,10 +161,29 @@ module vga_text_color_tb;
         .rst_n          (rst_n)
     );
 
-    // clock generation (25.175 MHz, standard VGA pixel clock)
+    // Free-running clock generator with a 19.86 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #19.86 clk = ~clk;
 
-    // Functional block: Verify character addressing and color attribute decoding at screen positions.
+    // Verify character addressing and color attribute decoding at screen positions.
+    // Verification objectives:
+    //   - Verify character positioning and attribute decoding in VGA text mode
+    //   - Verify foreground/background color output and sweeps
+    // Key checkpoints:
+    //   - Character positions and address mapping are correct
+    //   - RGB output is correct for each color combination
+    // Test sequence:
+    //   - Advance simulation time by 100 1 ns.
+    //   - Emit a diagnostic/progress message (=== VGA text color test start ===).
+    //   - Emit a diagnostic/progress message (Time: %t).
+    //   - Emit a diagnostic/progress message (\nTest 1: Check character position).
+    //   - Emit a diagnostic/progress message (Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h).
+    //   - Emit a diagnostic/progress message (Pos (1,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h).
+    //   - Emit a diagnostic/progress message (\nTest 2: Check attribute decode).
+    //   - Drive the stimulus/control signals h_cnt, v_cnt, video_active to their programmed values.
+    //   - Advance simulation time by 200 1 ns.
+    //   - Emit a diagnostic/progress message (Char code: 0x%02h, attr: 0x%02h).
     initial begin
         clk   = 0;
         rst_n = 1'b0;
@@ -197,6 +232,8 @@ module vga_text_color_tb;
 
         // Test 4: Sweep foreground colors
         $display("\nTest 4: Sweep foreground colors");
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             h_cnt = 10'(i * 8);
             v_cnt = 0;

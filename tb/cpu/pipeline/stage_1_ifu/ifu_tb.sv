@@ -80,6 +80,9 @@ module ifu_tb;
     logic                inject_page_fault;
     logic                inject_segment_fault;
 
+    // Verification function function: perform a verification helper operation.
+    // Operation:
+    //   - Drive f_mem_byte from addr[7: 0] ^ 8'h3C.
     function automatic logic [7: 0] f_mem_byte(input logic [31: 0] addr);
         f_mem_byte = addr[7: 0] ^ 8'h3C;
     endfunction
@@ -130,9 +133,15 @@ module ifu_tb;
         .rst_n                   (rst_n)
     );
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
-    // Functional block: Report a labeled failure and stop the simulation when a condition is false.
+    // Report a labeled failure and stop the simulation when a condition is false.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
             $display("FAIL ifu_tb: %s", msg);
@@ -140,7 +149,11 @@ module ifu_tb;
         end
     endtask
 
-    // Functional block: Wait for a valid instruction window within the given cycle bound.
+    // Wait for a valid instruction window within the given cycle bound.
+    // Operation:
+    //   - Loop while !o_instruction_valid && cnt < max_cycles holds, stepping through the operation until completion.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive cnt from cnt + 1.
     task automatic wait_instruction_valid(input int max_cycles);
         int cnt;
         cnt = 0;
@@ -152,7 +165,9 @@ module ifu_tb;
         check_cond(o_instruction_valid, "timeout waiting for o_instruction_valid");
     endtask
 
-    // Functional block: Drive a one-cycle EIP reload pulse.
+    // Drive a one-cycle EIP reload pulse.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
     task automatic do_reload(input logic [31: 0] new_eip);
         @(negedge clk);
         i_reload_eip       = 1'b1;
@@ -161,7 +176,12 @@ module ifu_tb;
         i_reload_eip       = 1'b0;
     endtask
 
-    // Functional block: Compare a range of fetched instruction bytes against the local memory model.
+    // Compare a range of fetched instruction bytes against the local memory model.
+    // Operation:
+    //   - Iterate over int i = 0; i < count; i++ to apply/check each directed vector or index.
+    //   - Drive a from base_eip + 32'(i).
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
     task automatic check_window(input logic [31: 0] base_eip, input int first, input int count);
         for (int i = 0; i < count; i++) begin
             logic [31: 0] a;
@@ -174,7 +194,24 @@ module ifu_tb;
         end
     endtask
 
-    // Functional block: Main stimulus: sequential fetch, reload, fault injection, and window checks.
+    // Main stimulus: sequential fetch, reload, fault injection, and window checks.
+    // Verification objectives:
+    //   - Verify IFU instruction prefetch through a mock MMU/code bus
+    //   - Verify FIFO refill/pop, EIP reload, fault capture, and 16-bit EIP wrap-around
+    // Key checkpoints:
+    //   - Fetch window bytes match memory contents
+    //   - Fault capture and EIP wrap-around behave correctly
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, i_code_ready, i_protected_mode to their programmed values.
+    //   - Drive i_segment_descriptor from '0.
+    //   - Drive i_initial_eip from 32'h0.
+    //   - Drive i_reload_eip_value from 32'h0.
+    //   - Drive i_dec_consume_bytes from 4'h0.
+    //   - Drive the stimulus/control signals i_dec_error, i_stall, inject_page_fault, inject_segment_fault to their programmed values.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_initial_eip from 32'h0000_1000.
+    //   - Invoke wait_instruction_valid to wait for a valid instruction window within the given cycle bound.
     initial begin
         clk                     = 1'b0;
         rst_n                   = 1'b0;
@@ -220,6 +257,8 @@ module ifu_tb;
         begin
             int cnt;
             cnt = 0;
+
+            // While block: Repeat the loop body while (o_fifo_count < 6'd29) && (cnt < 100) holds, advancing state each iteration until it fails.
             while ((o_fifo_count < 6'd29) && (cnt < 100)) begin
                 @(posedge clk);
                 #1;

@@ -67,7 +67,24 @@ module exu_string_tb;
         .o_ecx_next    (ecx_next)
     );
 
-    // Functional block: Verify string step size and address update for byte, word, and dword forms.
+    // Verify string step size and address update for byte, word, and dword forms.
+    // Verification objectives:
+    //   - Verify address stepping of the string unit for different data widths
+    //   - Verify the effect of the direction flag DF on stepping direction
+    // Key checkpoints:
+    //   - Step lengths are correct for each width
+    //   - With DF set, addresses change in the negative direction
+    // Test sequence:
+    //   - Drive src1 from 32'h1000.
+    //   - Drive src2 from 32'h55.
+    //   - Drive ecx from 32'd4.
+    //   - Drive the stimulus/control signals is_store, df, rep, repne, zf to their programmed values.
+    //   - Drive mem_size from 2'b00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         src1     = 32'h1000;
         src2     = 32'h55;

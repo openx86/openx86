@@ -76,9 +76,29 @@ module exu_rdtsc_msr_tb;
         .rst_n           (rst_n)
     );
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
-    // Functional block: Verify TSC advancement and MSR read/write behavior.
+    // Verify TSC advancement and MSR read/write behavior.
+    // Verification objectives:
+    //   - Verify free-running increment behavior of the RDTSC time-stamp counter
+    //   - Verify RDMSR/WRMSR of TSC, SYSENTER, PAT, and MTRR registers
+    // Key checkpoints:
+    //   - The TSC increments monotonically
+    //   - All MSR readback values are correct
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, tsc_en, msr_valid, msr_write to their programmed values.
+    //   - Drive msr_addr from 32'h0.
+    //   - Drive msr_eax_in from 32'h0.
+    //   - Drive msr_edx_in from 32'h0.
+    //   - Advance simulation time by 12 1 ns.
+    //   - Wait for 5 posedge clk events before proceeding.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive msr_addr from 32'h0000_0174.
     initial begin
         clk         = 1'b0;
         rst_n       = 1'b0;
@@ -114,6 +134,8 @@ module exu_rdtsc_msr_tb;
         @(posedge clk);
         #1;
         msr_valid = 1'b0;
+
+        // If block: Guard the following operations with sysenter_cs !== 32'h0000_0010 || sysenter_esp !== 32'h0000_8000 || sysenter_eip !== 32'h0000_9000.
         if (sysenter_cs !== 32'h0000_0010 || sysenter_esp !== 32'h0000_8000 ||
             sysenter_eip !== 32'h0000_9000) begin
             $display("FAIL SYSENTER MSRs: %h %h %h", sysenter_cs, sysenter_esp, sysenter_eip);

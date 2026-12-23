@@ -103,7 +103,15 @@ module ps2_host_phy_tb;
     logic        cap_tx_err;
     logic        cap_rx_err;
 
-    // Functional block: Capture PS/2 receive, transmit-complete, and error events from the PHY.
+    // Capture PS/2 receive, transmit-complete, and error events from the PHY.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize cap_rx_stb, cap_rx_data, cap_tx_done, cap_tx_err, cap_rx_err.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
+    //   - Drive cap_rx_data from '0.
+    //   - Drive the stimulus/control signals cap_tx_done, cap_tx_err, cap_rx_err to their programmed values.
+    //   - Evaluate tx_err and drive the corresponding conditional behavior.
+    //   - Evaluate rx_err and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cap_rx_stb  <= 1'b0;
@@ -125,16 +133,32 @@ module ps2_host_phy_tb;
         end
     end
 
+    // One-time procedural initialization and stimulus block.
+    // Operation:
+    //   - Wait for 50000 posedge clk events before proceeding.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL PS/2 PHY test timed out).
     initial begin
         repeat (50000) @(posedge clk);
         $fatal(1, "FAIL PS/2 PHY test timed out");
     end
 
-    // Functional block: Initialize clock and data lines for the manual PS/2 bit-bang model.
+    // Initialize the clock line to 0 before starting the free-running clock generator.
+    // This one-time assignment removes the initial X state so the manual PS/2
+    // bit-bang stimulus and PHY clock-edge sampling begin from a known value.
     initial clk = 1'b0;
+
+    // Free-running clock generator with a CLK_HALF_NS ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #(CLK_HALF_NS) clk = ~clk;
 
-    // Functional block: Send one byte from device to host using the PS/2 clock/data protocol.
+    // Send one byte from device to host using the PS/2 clock/data protocol.
+    // Operation:
+    //   - Drive the stimulus/control signals use_logic_model, manual_clk, manual_dat to their programmed values.
+    //   - Wait for 4 posedge clk events before proceeding.
+    //   - Wait for PS2_HALF_CYCLES posedge clk events before proceeding.
+    //   - Iterate over n = 0; n < 11; n++ to apply/check each directed vector or index.
+    //   - Wait for 40 posedge clk events before proceeding.
     task automatic device_send_to_host(input logic [ 7: 0] payload);
         automatic logic        odd_par = ~(^payload);
         automatic logic [10: 0] frame = { 1'b1, odd_par, payload, 1'b0 };
@@ -147,6 +171,7 @@ module ps2_host_phy_tb;
         manual_dat = 1'b0;
         repeat (PS2_HALF_CYCLES) @(posedge clk);
 
+        // For block: Iterate over n = 0; n < 11; n++ to apply and verify each directed vector or element.
         for (n = 0; n < 11; n++) begin
             manual_dat = frame[n];
             repeat (PS2_HALF_CYCLES) @(posedge clk);
@@ -159,18 +184,26 @@ module ps2_host_phy_tb;
         repeat (40) @(posedge clk);
     endtask
 
-    // wait for "request-to-send": CLK is pulled high, DATA driven low by the host
+    // wait for "request-to-send": CLK is pulled high, DATA driven low by the host.
+    // Operation:
+    //   - Loop while !(bus_clk == 1'b1 && bus_dat == 1'b0) holds, stepping through the operation until completion.
     task automatic wait_host_request_to_send;
         while (!(bus_clk == 1'b1 && bus_dat == 1'b0))
             @(posedge clk);
     endtask
 
-    // 11 host data-bit clocks + simple ACK (DATA pulled low for one more cycle)
+    // 11 host data-bit clocks + simple ACK (DATA pulled low for one more cycle).
+    // Operation:
+    //   - Iterate over n = 0; n < 11; n++ to apply/check each directed vector or index.
+    //   - Wait for PS2_HALF_CYCLES posedge clk events before proceeding.
+    //   - Wait for 100 posedge clk events before proceeding.
     task automatic device_provide_host_tx_clocks;
         int n;
         dev_pull_clk = 1'b0;
         dev_pull_dat = 1'b0;
         wait_host_request_to_send();
+
+        // For block: Iterate over n = 0; n < 11; n++ to apply and verify each directed vector or element.
         for (n = 0; n < 11; n++) begin
             repeat (PS2_HALF_CYCLES) @(posedge clk);
             dev_pull_clk = 1'b1;
@@ -188,7 +221,24 @@ module ps2_host_phy_tb;
         repeat (100) @(posedge clk);
     endtask
 
-    // Functional block: Main stimulus: verify device-to-host and host-to-device transfers and error paths.
+    // Main stimulus: verify device-to-host and host-to-device transfers and error paths.
+    // Verification objectives:
+    //   - Verify bidirectional transfer of the PS/2 host PHY: device-to-host and host-to-device
+    //   - Verify stop-bit error detection and request-to-send timing
+    // Key checkpoints:
+    //   - Data bytes are correct in both directions
+    //   - Bad stop bits are detected correctly
+    // Test sequence:
+    //   - Drive tx_byte from 8'h00.
+    //   - Drive the stimulus/control signals use_logic_model, dev_pull_clk, dev_pull_dat, manual_clk, manual_dat to their programmed values.
+    //   - Wait for 8 posedge clk events before proceeding.
+    //   - Advance to the next rising edge of the clock.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
+    //   - Wait for 100 posedge clk events before proceeding.
+    //   - Assert active-low reset (rst_n = 0) and set all stimulus/control signals to their inactive defaults.
+    //   - Wait for 3 posedge clk events before proceeding.
     initial begin
         rst_n           = 1'b0;
         tx_req          = 1'b0;
@@ -227,6 +277,8 @@ module ps2_host_phy_tb;
             repeat (20) @(posedge clk);
             manual_dat = 1'b0;
             repeat (PS2_HALF_CYCLES) @(posedge clk);
+
+            // For block: Iterate over k = 0; k < 11; k++ to apply and verify each directed vector or element.
             for (k = 0; k < 11; k++) begin
                 manual_dat = fr[k];
                 repeat (PS2_HALF_CYCLES) @(posedge clk);
@@ -257,6 +309,7 @@ module ps2_host_phy_tb;
         tx_byte         = 8'hEE;
         repeat (4) @(posedge clk);
 
+        // Fork block: Launch concurrent threads and wait for all branches to complete before continuing.
         fork
             device_provide_host_tx_clocks();
             begin

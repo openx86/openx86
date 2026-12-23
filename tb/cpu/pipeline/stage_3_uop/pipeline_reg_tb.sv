@@ -56,7 +56,21 @@ module pipeline_reg_tb;
         .o_selected (selected)
     );
 
-    // Functional block: Verify the selector picks the correct pipeline register entry and control bits.
+    // Verify the selector picks the correct pipeline register entry and control bits.
+    // Verification objectives:
+    //   - Verify input selection of the pipeline register/select datapath
+    //   - Verify the flag-bit datapath (covering EXU result-select infrastructure)
+    // Key checkpoints:
+    //   - Both select datapaths produce correct outputs
+    //   - Flag bits are propagated correctly
+    // Test sequence:
+    //   - Drive select_idx from 6'd0.
+    //   - Advance simulation time by 1 time units.
+    //   - Emit a diagnostic/progress message (pipeline_reg_tb: FAIL select 0).
+    //   - Emit a diagnostic/progress message (pipeline_reg_tb: FAIL select 1).
+    //   - Emit a diagnostic/progress message (pipeline_reg_tb: FAIL flags bit).
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         select_idx = 6'd0;
         #1;

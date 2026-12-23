@@ -99,7 +99,24 @@ module exu_sse_tb;
         .o_mem_bytes  (mem_bytes)
     );
 
-    // Functional block: Exercise SSE packed/scalar operations and verify destination and flag outputs.
+    // Exercise SSE packed/scalar operations and verify destination and flag outputs.
+    // Verification objectives:
+    //   - Verify SSE execution unit packed/scalar floating-point arithmetic, logic, and shuffle
+    //   - Verify comparisons, conversions, integer SSE, and MOVAPS store
+    // Key checkpoints:
+    //   - All floating-point/integer SSE results are correct
+    //   - Comparison flags and store behavior meet expectations
+    // Test sequence:
+    //   - Drive dest_in from 128'h0.
+    //   - Drive src_in from 128'h0.
+    //   - Drive mm_src from 64'h0.
+    //   - Drive gpr_in from 32'h0.
+    //   - Drive mxcsr_in from 32'h0000_1F80.
+    //   - Drive imm8 from 8'h0.
+    //   - Drive dest_in from {64'h0, 32'h4080_0000, 32'h3F80_0000}.
+    //   - Drive src_in from {64'h0, 32'h4100_0000, 32'h4000_0000}.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         dest_in    = 128'h0;
         src_in     = 128'h0;
@@ -186,6 +203,8 @@ module exu_sse_tb;
         dest_in    = {96'h0, 32'h3F80_0000};
         src_in     = {96'h0, 32'h3F80_0000};
         #1;
+
+        // If block: Guard the following operations with !flags_we || !zf || cf || pf.
         if (!flags_we || !zf || cf || pf) begin
             $display("FAIL COMISS eq: zf=%b cf=%b pf=%b", zf, cf, pf);
             $finish(1);

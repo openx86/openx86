@@ -35,6 +35,7 @@ class isa_sequencer extends uvm_sequencer #(isa_transaction);
 
     `uvm_component_utils(isa_sequencer)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction

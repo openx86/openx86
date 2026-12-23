@@ -40,6 +40,12 @@ interface bios_if (
     logic [16: 0] sys_read_address;
     logic [16: 0] ext_read_address;
 
+    // Concurrent sequential logic driving sys_bios_off, ext_bios_off for the verification environment.
+    // Sensitivity: negedge clk or negedge rst_n.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize sys_bios_off, ext_bios_off.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
+    //   - Drive ext_bios_off from 17'd0.
     always_ff @(negedge clk or negedge rst_n) begin
         if (!rst_n) begin
             sys_bios_off <= 17'd0;
@@ -50,7 +56,12 @@ interface bios_if (
         end
     end
 
-    // Functional block: Drive one BIOS window read and sample the returned word.
+    // Drive one BIOS window read and sample the returned word.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Evaluate ext_window and drive the corresponding conditional behavior.
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive data from ext_window ? ext_bios_data : sys_bios_data.
     task automatic read_window(input logic ext_window,
                                input logic [16: 0] address,
                                output logic [31: 0] data);

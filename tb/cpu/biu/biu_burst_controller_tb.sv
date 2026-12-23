@@ -55,9 +55,20 @@ module biu_burst_controller_tb;
     logic [31: 0] bus_data;
     int unsigned  bus_reads;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
     assign bus_data = 32'h0000_005A + bus_reads;
 
+    // Concurrent sequential monitor updating bus_reads and checking for protocol/data violations.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize bus_reads.
+    //   - Otherwise, when bus_valid, update the monitored state and enforce the check.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL unexpected I/O address %08h).
+    //   - Drive bus_reads from bus_reads + 1.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             bus_reads <= 0;
@@ -120,7 +131,12 @@ module biu_burst_controller_tb;
         .rst_n              (rst_n)
     );
 
-    // Functional block: Issue an I/O read request and verify the returned data or fail on timeout.
+    // Issue an I/O read request and verify the returned data or fail on timeout.
+    // Operation:
+    //   - Repeat the following operation 32 times.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL I/O read returned %08h, expected %08h).
+    //   - Advance to the next falling edge of the clock.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL I/O read timed out).
     task automatic read_port(input logic [31: 0] expected);
         req_valid = 1'b1;
         repeat (32) begin
@@ -138,7 +154,22 @@ module biu_burst_controller_tb;
         $fatal(1, "FAIL I/O read timed out");
     endtask
 
-    // Functional block: Verify repeated I/O reads reuse the address phase without extra bus cycles.
+    // Verify repeated I/O reads reuse the address phase without extra bus cycles.
+    // Verification objectives:
+    //   - Verify that each BIU I/O request issues exactly one bus read
+    //   - Verify I/O address decoding and readback data correctness
+    // Key checkpoints:
+    //   - The I/O address points to the expected 0x60
+    //   - Each request triggers exactly one bus read with no timeout
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, req_valid to their programmed values.
+    //   - Wait for 2 negedge clk events before proceeding.
+    //   - Invoke read_port to issue an I/O read request and verify the returned data or fail on timeout.
+    //   - Wait for 12 negedge clk events before proceeding.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL first I/O request issued %0d bus reads).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL repeated I/O address issued %0d bus reads).
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         clk       = 1'b0;
         rst_n     = 1'b0;

@@ -41,6 +41,10 @@ module biu_bus_interface_unit_tb #(
     // ports
 );
 logic clk, rst_n;
+
+// Free-running clock generator with a half period of clock_period/2 time units.
+// Toggles clk continuously so the BIU arbitration FSM and bus handshakes are
+// evaluated on a stable, deterministic clock edge throughout the testbench.
 always #(clock_period/2) clk = ~clk;
 
 logic        i_mmu_valid;
@@ -66,7 +70,22 @@ logic [31: 0] o_bus_address;
 logic [31: 0] i_bus_data_read;
 logic [31: 0] o_bus_data_write;
 
-// Functional block: Exercise code, data, and MMU request arbitration and bus handshaking.
+// Exercise code, data, and MMU request arbitration and bus handshaking.
+// Verification objectives:
+//   - Verify the basic address/data datapath of the bus interface unit
+//   - Verify BIU top-level handshake behavior under directed stimulus
+// Key checkpoints:
+//   - Bus transactions complete correctly
+//   - The test ends with PASS
+// Test sequence:
+//   - Drive the stimulus/control signals clk, rst_n, i_mmu_valid, i_mmu_address, i_code_valid, i_code_address, i_data_valid, i_data_write_enable, i_data_io_access, i_data_address, i_data_data_write, i_bus_ready, i_bus_busy, i_bus_data_read to their programmed values.
+//   - Advance simulation time by clock_period 1 ns.
+//   - Drive i_code_address from 32'h1.
+//   - Drive i_bus_data_read from 32'h1.
+//   - Drive i_data_address from 32'h20.
+//   - Drive i_bus_data_read from 32'h200.
+//   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+//   - Terminate the simulation immediately with $finish.
 initial begin
     clk = 1'b0;
     rst_n = 1'b0;

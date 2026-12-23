@@ -50,6 +50,7 @@ class isa_transaction extends uvm_sequence_item;
         `uvm_field_int(delay, UVM_DEFAULT)
     `uvm_object_utils_end
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name = "isa_transaction");
         super.new(name);
     endfunction

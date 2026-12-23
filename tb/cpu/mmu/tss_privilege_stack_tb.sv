@@ -55,11 +55,18 @@ module tss_privilege_stack_tb;
     logic         bus_ready_r;
     int           pass_count;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign bus_rdata = mem[bus_addr[9: 2]];
     assign bus_ready = bus_ready_r;
 
+    // Concurrent sequential logic driving bus_ready_r for the verification environment.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n)
             bus_ready_r <= 1'b0;
@@ -85,7 +92,24 @@ module tss_privilege_stack_tb;
         .rst_n              (rst_n)
     );
 
-    // Functional block: Verify TSS ESP/SS selection and readback for each target privilege level.
+    // Verify TSS ESP/SS selection and readback for each target privilege level.
+    // Verification objectives:
+    //   - Verify extraction of ESP/SS fields from the TSS
+    //   - Verify loading of stack pointer/segment selector required for privilege switches
+    // Key checkpoints:
+    //   - ESP/SS fields are extracted correctly
+    //   - No field extraction errors
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, start to their programmed values.
+    //   - Drive tss_base from 32'h0000_0100.
+    //   - Drive target_cpl from 2'd0.
+    //   - Iterate over int i = 0; i < 256; i++ to apply/check each directed vector or index.
+    //   - Drive mem[(32'h104) >> 2] from 32'h0000_AAAA.
+    //   - Drive mem[(32'h108) >> 2] from 32'h0000_0018.
+    //   - Drive mem[(32'h10C) >> 2] from 32'h0000_BBBB.
+    //   - Drive mem[(32'h110) >> 2] from 32'h0000_0020.
+    //   - Advance simulation time by 4 1 ns.
+    //   - Advance to the next rising edge of the clock.
     initial begin
         clk         = 1'b0;
         rst_n       = 1'b0;
@@ -93,6 +117,8 @@ module tss_privilege_stack_tb;
         tss_base    = 32'h0000_0100;
         target_cpl  = 2'd0;
         pass_count  = 0;
+
+        // For block: Iterate over int i = 0; i < 256; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 256; i++)
             mem[i] = 32'h0;
         mem[(32'h104) >> 2] = 32'h0000_AAAA;

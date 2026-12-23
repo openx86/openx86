@@ -32,6 +32,7 @@ class uart_coverage extends uvm_subscriber #(isa_transaction);
 
     `uvm_component_utils(uart_coverage)
 
+    // Functional coverage group cg_uart_access collecting design/verification coverage points.
     covergroup cg_uart_access;
         OFF: coverpoint item.addr[2:0] {
             bins rbr_thr_dll = {3'h0};
@@ -52,11 +53,15 @@ class uart_coverage extends uvm_subscriber #(isa_transaction);
 
     isa_transaction item;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive cg_uart_access from new().
     function new(string name, uvm_component parent);
         super.new(name, parent);
         cg_uart_access = new();
     endfunction
 
+    // UVM analysis export callback: capture the observed transaction and update the reference model or coverage state.
     function void write(isa_transaction t);
         item = t;
         cg_uart_access.sample();

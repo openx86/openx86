@@ -37,7 +37,6 @@
 
 `include "openx86_defs.h.sv"
 
-
 module dec_tb;
 
     logic [15: 0][ 7: 0] i_ifu_instruction;
@@ -820,11 +819,20 @@ module dec_tb;
         .rst_n                                                           (rst_n)
     );
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     event timeout_event;
 
-    // Functional block: Load an instruction byte window into the decoder and check that it fires.
+    // Load an instruction byte window into the decoder and check that it fires.
+    // Operation:
+    //   - Drive the stimulus/control signals i_ifu_instruction[1], i_ifu_instruction[2], i_ifu_instruction[3] to their programmed values.
+    //   - Drive i_ifu_fifo_count from {2'b0, count}.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Advance to the next falling edge of the clock.
     task automatic drive_instruction(
         input logic [ 7: 0] b0,
         input logic [ 7: 0] b1,
@@ -832,6 +840,8 @@ module dec_tb;
         input logic [ 7: 0] b3,
         input logic [ 3: 0] count
     );
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             i_ifu_instruction[i] = 8'h00;
         end
@@ -844,6 +854,8 @@ module dec_tb;
         begin
             bit fired;
             fired = 1'b0;
+
+            // Fork block: Launch concurrent threads and wait for all branches to complete before continuing.
             fork
                 begin
                     repeat (20) @(posedge clk);
@@ -865,7 +877,24 @@ module dec_tb;
         @(negedge clk);
     endtask
 
-    // Functional block: Main stimulus: drive representative instruction windows and verify decode outputs.
+    // Main stimulus: drive representative instruction windows and verify decode outputs.
+    // Verification objectives:
+    //   - Verify recognition of multiple instruction classes by the top-level decoder and byte consumption
+    //   - Verify hit flags for NOP, MMX PADDB, SSE ADDSS, CMOVcc, and others
+    // Key checkpoints:
+    //   - Each instruction hits the correct opcode without crosstalk
+    //   - NOP byte consumption and summary signals are correct
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, i_ifu_instruction_valid, i_ifu_segment_fault to their programmed values.
+    //   - Drive i_ifu_fifo_count from 6'd0.
+    //   - Drive i_ifu_eip from 32'd0.
+    //   - Drive the stimulus/control signals i_uop_stage2_ready, i_dec_stall, i_uop_flush, i_default_size_32 to their programmed values.
+    //   - Iterate over int i = 0; i < 16; i++ to apply/check each directed vector or index.
+    //   - Advance to the next falling edge of the clock.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         clk                = 1'b0;
         rst_n              = 1'b0;
@@ -877,6 +906,8 @@ module dec_tb;
         i_dec_stall         = 1'b0;
         i_uop_flush         = 1'b0;
         i_default_size_32   = 1'b0;
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             i_ifu_instruction[i] = 8'h00;
         end

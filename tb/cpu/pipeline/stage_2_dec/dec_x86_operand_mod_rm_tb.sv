@@ -81,7 +81,20 @@ module dec_x86_operand_mod_rm_tb;
         .o_sib_present       (o_sib_present)
     );
 
-    // Functional block: Verify ModR/M decoding of base and index registers for 16/32-bit addressing.
+    // Verify ModR/M decoding of base and index registers for 16/32-bit addressing.
+    // Verification objectives:
+    //   - Verify base/index register valid bits in ModRM byte decode
+    //   - Verify addressing-mode-related fields
+    // Key checkpoints:
+    //   - Base register valid bits match the ModRM encoding
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive i_rm from 3'd0.
+    //   - Drive the stimulus/control signals i_w_present, i_w, i_address_size_32, i_operand_size_32 to their programmed values.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         // Default neutral stimulus
         i_mod = 2'd0;

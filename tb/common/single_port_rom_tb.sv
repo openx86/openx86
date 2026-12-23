@@ -58,6 +58,12 @@ module single_port_rom_tb;
     // ============================================================
     // test data initialization
     // ============================================================
+    // One-time procedural initialization and stimulus block.
+    // Operation:
+    //   - Iterate over int i = 0; i < DEPTH; i++ to apply/check each directed vector or index.
+    //   - Drive test_data[1] from 8'hBB.
+    //   - Drive test_data[2] from 8'hCC.
+    //   - Drive test_data[DEPTH-1] from 8'hFF.
     initial begin : init_test_data
         for (int i = 0; i < DEPTH; i++) begin
             test_data[i] = i[ 7: 0];  // use the low 8 bits of the address as data
@@ -86,10 +92,12 @@ module single_port_rom_tb;
     // ============================================================
     // ROM data initialization
     // ============================================================
+    // One-time procedural initialization and stimulus block.
     initial begin : init_rom_data
         // wait for ROM initialization to complete
         #1;
-        // manually set ROM data (for testing)
+
+        // For block: Iterate over int i = 0; i < DEPTH; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < DEPTH; i++) begin
             dut.rom[i] = test_data[i];
         end
@@ -98,11 +106,32 @@ module single_port_rom_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // test procedure
     // ============================================================
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify read data from a single-port ROM at different addresses
+    //   - Verify sequential reads and boundary addresses
+    // Key checkpoints:
+    //   - Data read at each address matches the preloaded pattern
+    //   - Boundary reads produce no out-of-range errors
+    // Test sequence:
+    //   - Drive addr from '0.
+    //   - Advance simulation time by 10 1 ns.
+    //   - Emit a diagnostic/progress message (=== Single-port ROM test start ===).
+    //   - Emit a diagnostic/progress message (Time: %t).
+    //   - Emit a diagnostic/progress message (\nTest 1: read data from different addresses).
+    //   - Drive addr from 10'h000.
+    //   - Emit a diagnostic/progress message (Read: addr=0x%03h, data=0x%02h (expected: 0xAA)).
+    //   - Report a diagnostic error/warning for a failed expectation ( error: read data mismatch!).
+    //   - Drive addr from 10'h001.
+    //   - Emit a diagnostic/progress message (Read: addr=0x%03h, data=0x%02h (expected: 0xBB)).
     initial begin : main_test
         clk   = 0;
         rst_n = 1'b0;
@@ -135,6 +164,8 @@ module single_port_rom_tb;
 
         // Test 2: sequential reads
         $display("\nTest 2: sequential reads");
+
+        // For block: Iterate over int i = 0; i < 10; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 10; i++) begin
             addr = 10'(i);
             #10;

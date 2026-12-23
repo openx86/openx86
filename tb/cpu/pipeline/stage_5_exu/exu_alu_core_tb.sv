@@ -126,7 +126,9 @@ module exu_alu_core_tb;
     exu_shift_ror u_ror (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(ror_r));
 
-    // Functional block: Compare a 32-bit ALU result against an expectation and tally failures.
+    // Compare a 32-bit ALU result against an expectation and tally failures.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     task automatic check32(input string name, input logic [31: 0] got,
                            input logic [31: 0] exp);
         if (got !== exp) begin
@@ -135,7 +137,9 @@ module exu_alu_core_tb;
         end
     endtask
 
-    // Functional block: Compare a single flag bit against an expectation and tally failures.
+    // Compare a single flag bit against an expectation and tally failures.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     task automatic check1(input string name, input logic got, input logic exp);
         if (got !== exp) begin
             $display("FAIL %s: got=%b exp=%b", name, got, exp);
@@ -143,7 +147,24 @@ module exu_alu_core_tb;
         end
     endtask
 
-    // Functional block: Exercise all ALU operations and verify results and flags.
+    // Exercise all ALU operations and verify results and flags.
+    // Verification objectives:
+    //   - Verify combinational ALU units: bitwise logic, add/sub, increment/decrement, negate, compare, test
+    //   - Verify multiply/divide and shift/rotate units with results and x86 reference flags
+    // Key checkpoints:
+    //   - All arithmetic results match x86 reference behavior
+    //   - Status flags are correct and the error count is zero
+    // Test sequence:
+    //   - Drive src1 from 32'h0000_000F.
+    //   - Drive src2 from 32'h0000_00F0.
+    //   - Drive imm from 32'h0000_0003.
+    //   - Drive mem_size from 2'b10.
+    //   - Drive dividend from 64'd0.
+    //   - Drive ecx from 32'd0.
+    //   - Invoke check32 to compare a 32-bit ALU result against an expectation and tally failures.
+    //   - Invoke check1 to compare a single flag bit against an expectation and tally failures.
+    //   - Drive src2 from 32'h0000_0001.
+    //   - Advance simulation time by 1 1 ns.
     initial begin
         errors   = 0;
         src1     = 32'h0000_000F;

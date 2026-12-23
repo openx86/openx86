@@ -71,9 +71,15 @@ module chip_8259_pic_tb;
         .rst_n          ( rst_n )
     );
 
+    // Free-running clock generator with a 5 time half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
-    // Functional block: Drive a single I/O write cycle to the PIC.
+    // Drive a single I/O write cycle to the PIC.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -84,7 +90,24 @@ module chip_8259_pic_tb;
         valid = 0;
     endtask
 
-    // Functional block: Main stimulus: initialize the PIC, inject IR lines, and verify vector and mask behavior.
+    // Main stimulus: initialize the PIC, inject IR lines, and verify vector and mask behavior.
+    // Verification objectives:
+    //   - Verify initialization and interrupt request response of the 8259 PIC
+    //   - Verify interrupt output and masking/priority behavior
+    // Key checkpoints:
+    //   - Interrupt requests are acknowledged correctly
+    //   - The interrupt output signal is asserted
+    // Test sequence:
+    //   - Drive ir from 8'h0.
+    //   - Drive the stimulus/control signals rst_n, valid, we to their programmed values.
+    //   - Drive addr from 16'h0020.
+    //   - Drive wdata from '0.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Invoke wr to drive a single I/O write cycle to the PIC.
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive ir from 8'h01.
+    //   - Advance simulation time by 1 time units.
     initial begin : main_test
         clk   = 1'b0;
         ir    = 8'h0;

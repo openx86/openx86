@@ -39,11 +39,16 @@ class isa_agent extends uvm_agent;
 
     `uvm_component_utils(isa_agent)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Build the monitor and, in active mode, the driver and sequencer.
+    // Build the monitor and, in active mode, the driver and sequencer.
+    // Operation:
+    //   - Drive mon from isa_monitor::type_id::create("mon", this).
+    //   - Evaluate get_is_active() == UVM_ACTIVE and drive the corresponding conditional behavior.
+    //   - Drive sqr from isa_sequencer::type_id::create("sqr", this).
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         mon = isa_monitor::type_id::create("mon", this);
@@ -53,6 +58,9 @@ class isa_agent extends uvm_agent;
         end
     endfunction
 
+    // Verification function connect_phase: perform a verification helper operation.
+    // Operation:
+    //   - Evaluate get_is_active() == UVM_ACTIVE and drive the corresponding conditional behavior.
     function void connect_phase(uvm_phase phase);
         super.connect_phase(phase);
         if (get_is_active() == UVM_ACTIVE)

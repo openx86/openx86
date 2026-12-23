@@ -87,11 +87,32 @@ module true_dual_port_ram_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // test procedure
     // ============================================================
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify independent read/write on both ports of a true dual-port RAM
+    //   - Verify cross-port visibility for port A write/port B read and vice versa
+    // Key checkpoints:
+    //   - Data written from either port is visible on both ports
+    //   - Reads and writes are conflict-free and data is consistent
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, wea to their programmed values.
+    //   - Drive addra from '0.
+    //   - Drive wdataa from '0.
+    //   - Drive addrb from '0.
+    //   - Drive wdatab from '0.
+    //   - Advance simulation time by 10 1 ns.
+    //   - Emit a diagnostic/progress message (=== True dual-port RAM test start ===).
+    //   - Emit a diagnostic/progress message (Time: %t).
+    //   - Emit a diagnostic/progress message (\nTest 1: port A write, port B read).
+    //   - Drive addra from 10'h010.
     initial begin : main_test
         clk    = 0;
         rst_n  = 1'b0;

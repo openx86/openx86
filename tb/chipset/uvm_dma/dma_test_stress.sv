@@ -33,11 +33,25 @@ class dma_stress_test extends dma_test_base;
 
     `uvm_component_utils(dma_stress_test)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Stress test: drive 300 randomized DMA register cycles.
+    // Stress test: drive 300 randomized DMA register cycles.
+    // Verification objectives:
+    //   - Run a stress test on chip_8237_dma to verify stability under continuous random traffic
+    //   - Increase transaction count and address range to expose state-machine corner cases
+    // Key checkpoints:
+    //   - No comparison errors occur throughout the large random transaction run
+    //   - The DUT does not degrade under sustained stress
+    // Test sequence:
+    //   - Raise a UVM phase objection to keep the test active while stimulus runs.
+    //   - Block until vif.rst_n === 1'b1 becomes true.
+    //   - Wait for 10 posedge vif.clk events before proceeding.
+    //   - Emit a diagnostic/progress message (STRESS).
+    //   - Start the sseq sequence on its sequencer to drive bus transactions.
+    //   - Drop the UVM phase objection so the current phase can complete.
     task run_phase(uvm_phase phase);
         random_stress_seq sseq;
 

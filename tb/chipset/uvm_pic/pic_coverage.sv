@@ -32,6 +32,7 @@ class pic_coverage extends uvm_subscriber #(isa_transaction);
 
     `uvm_component_utils(pic_coverage)
 
+    // Functional coverage group cg_pic_access collecting design/verification coverage points.
     covergroup cg_pic_access;
         A0: coverpoint item.addr[0];
         RW: coverpoint item.read {
@@ -50,11 +51,15 @@ class pic_coverage extends uvm_subscriber #(isa_transaction);
 
     isa_transaction item;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive cg_pic_access from new().
     function new(string name, uvm_component parent);
         super.new(name, parent);
         cg_pic_access = new();
     endfunction
 
+    // UVM analysis export callback: capture the observed transaction and update the reference model or coverage state.
     function void write(isa_transaction t);
         item = t;
         cg_pic_access.sample();

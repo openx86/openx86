@@ -58,6 +58,9 @@ module isa_raw_hazard_tb;
 
     logic [31: 0] code_mem [ 0: 255];
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign mmu_ready      = 1'b1;
@@ -92,8 +95,26 @@ module isa_raw_hazard_tb;
         .rst_n               (rst_n)
     );
 
-    // Functional block: Check that a dependent instruction observes the producer's result without a RAW hazard.
+    // Check that a dependent instruction observes the producer's result without a RAW hazard.
+    // Verification objectives:
+    //   - Verify correctness of back-to-back read-after-write (RAW) dependencies
+    //   - Verify forwarding/stalling prevents reading stale values
+    // Key checkpoints:
+    //   - EAX and EBX both equal the expected value 5
+    //   - No incorrect results caused by RAW hazards
+    // Test sequence:
+    //   - Iterate over int i = 0; i < 256; i++ to apply/check each directed vector or index.
+    //   - Drive code_mem[8'hFD] from 32'hEBC3_0100.
+    //   - Drive code_mem[8'hFE] from 32'h9090_90FE.
+    //   - Advance simulation time by 4 1 ns.
+    //   - Wait for 400 posedge clk events before proceeding.
+    //   - Emit a diagnostic/progress message (RAW_PROBE EAX=%08h EBX=%08h).
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
+
+        // For block: Iterate over int i = 0; i < 256; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 256; i++)
             code_mem[i] = 32'h9090_9090;
         // @FFF0: B8 05 00 00 00  mov eax,5
@@ -110,6 +131,8 @@ module isa_raw_hazard_tb;
         repeat (400) @(posedge clk);
 
         $display("RAW_PROBE EAX=%08h EBX=%08h", dut.u_rf_gpr_eax.register, dut.u_rf_gpr_ebx.register);
+
+        // If block: Guard the following operations with dut.u_rf_gpr_eax.register === 32'h0000_0005 && dut.u_rf_gpr_ebx.register === 32'h0000_0005.
         if (dut.u_rf_gpr_eax.register === 32'h0000_0005 &&
             dut.u_rf_gpr_ebx.register === 32'h0000_0005)
             $display("PASS isa_raw_hazard_tb");

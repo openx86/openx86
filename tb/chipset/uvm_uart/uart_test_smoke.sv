@@ -33,11 +33,29 @@ class uart_smoke_test extends uart_test_base;
 
     `uvm_component_utils(uart_smoke_test)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Smoke test: verify LCR, divisor latch, and transmit/receive register behavior.
+    // Smoke test: verify LCR, divisor latch, and transmit/receive register behavior.
+    // Verification objectives:
+    //   - Run a smoke test on chip_ns16550_com to verify the basic read/write datapath
+    //   - Covers line/Modem control and status registers and basic transmit/receive
+    // Key checkpoints:
+    //   - All representative read/write transactions return correct data
+    //   - The test drops its objection and terminates normally
+    // Test sequence:
+    //   - Raise a UVM phase objection to keep the test active while stimulus runs.
+    //   - Block until vif.rst_n === 1'b1 becomes true.
+    //   - Wait for 10 posedge vif.clk events before proceeding.
+    //   - Emit a diagnostic/progress message (TEST).
+    //   - Drive wseq.waddr from 16'h0003.
+    //   - Drive wseq.wdata from 8'h03.
+    //   - Start the wseq sequence on its sequencer to drive bus transactions.
+    //   - Drive rseq from read_byte_seq::type_id::create("rseq").
+    //   - Drive rseq.raddr from 16'h0003.
+    //   - Start the rseq sequence on its sequencer to drive bus transactions.
     task run_phase(uvm_phase phase);
         write_byte_seq wseq;
         read_byte_seq  rseq;

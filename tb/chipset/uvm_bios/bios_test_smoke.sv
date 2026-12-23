@@ -33,11 +33,23 @@ class bios_smoke_test extends bios_test_base;
 
     `uvm_component_utils(bios_smoke_test)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Smoke test: preload ROM patterns and verify reads at both window boundaries.
+    // Smoke test: preload ROM patterns and verify reads at both window boundaries.
+    // Verification objectives:
+    //   - Run a smoke test on chip_pc_bios_eeprom to verify the basic read/write datapath
+    //   - Covers both the sys and ext read windows and address wrap-around at the ROM tail
+    // Key checkpoints:
+    //   - All representative read/write transactions return correct data
+    //   - The test drops its objection and terminates normally
+    // Test sequence:
+    //   - Raise a UVM phase objection to keep the test active while stimulus runs.
+    //   - Block until vif.rst_n becomes true.
+    //   - Emit a diagnostic/progress message (TEST).
+    //   - Emit a diagnostic/progress message (SMOKE).
     task run_phase(uvm_phase phase);
         logic [31: 0] observed_data;
 

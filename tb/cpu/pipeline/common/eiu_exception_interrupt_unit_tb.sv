@@ -60,10 +60,18 @@ module eiu_exception_interrupt_unit_tb;
     logic         reload_in_flight;
     logic         inta_req;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign mem_rdata = mem[mem_address[13: 2]];
 
+    // Concurrent sequential logic driving mem_ready_r for the verification environment.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
+    //   - Evaluate mem_valid & mem_ready_r & mem_write_enable and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             mem_ready_r <= 1'b0;
@@ -77,7 +85,24 @@ module eiu_exception_interrupt_unit_tb;
 
     assign mem_ready = mem_ready_r;
 
-    // Functional block: Verify external interrupts are gated during EIP reload and accepted afterwards.
+    // Verify external interrupts are gated during EIP reload and accepted afterwards.
+    // Verification objectives:
+    //   - Verify acceptance timing of external interrupts by the exception/interrupt delivery unit
+    //   - Verify pipeline flush, vector, and IF clearing on interrupt delivery
+    // Key checkpoints:
+    //   - No interrupt is accepted incorrectly during EIP reload
+    //   - Interrupt delivery produces the correct vector and processor state
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, external_intr, reload_in_flight to their programmed values.
+    //   - Drive mem[12'h040] from 32'h0010_2000.
+    //   - Drive mem[12'h041] from 32'hABCD_8E00.
+    //   - Release active-low reset (rst_n = 1) so the DUT can begin normal operation.
+    //   - Repeat the following operation 4 times.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL external interrupt accepted during EIP reload).
+    //   - Repeat the following operation 64 times.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL external interrupt delivery flush=%b vector=%h).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL external interrupt delivery timed out).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL interrupt handler EIP=%h clear_if=%b).
     initial begin
         clk              = 1'b0;
         rst_n            = 1'b0;

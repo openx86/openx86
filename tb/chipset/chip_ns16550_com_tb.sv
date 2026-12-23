@@ -80,11 +80,18 @@ module chip_ns16550_com_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Verification task wr: drive a write transfer on the bus/interface.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr, io_wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1;
@@ -96,7 +103,11 @@ module chip_ns16550_com_tb;
         io_we    = 0;
     endtask
 
-    // Functional block: Drive a single UART I/O read cycle and capture the returned byte.
+    // Drive a single UART I/O read cycle and capture the returned byte.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr to their programmed values.
+    //   - Advance simulation time by 1 1 ns.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1;
@@ -108,7 +119,11 @@ module chip_ns16550_com_tb;
         io_valid = 0;
     endtask
 
-    // Functional block: Compare an 8-bit UART readback against an expectation and fail on mismatch.
+    // Compare an 8-bit UART readback against an expectation and fail on mismatch.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_eq(
         input logic [ 7: 0] got,
         input logic [ 7: 0] exp,
@@ -122,7 +137,11 @@ module chip_ns16550_com_tb;
         end
     endtask
 
-    // Functional block: Compare a masked UART readback against an expectation and fail on mismatch.
+    // Compare a masked UART readback against an expectation and fail on mismatch.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_mask_eq(
         input logic [ 7: 0] got,
         input logic [ 7: 0] mask,
@@ -137,7 +156,9 @@ module chip_ns16550_com_tb;
         end
     endtask
 
-    // Functional block: Inject one byte into the UART receiver with a single-cycle push strobe.
+    // Inject one byte into the UART receiver with a single-cycle push strobe.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
     task automatic inject_rx(input logic [ 7: 0] d);
         @(posedge clk);
         rx_data = d;
@@ -147,7 +168,25 @@ module chip_ns16550_com_tb;
     endtask
 
     logic [ 7: 0] rb;
-    // Functional block: Main stimulus: reset, check register defaults, and exercise TX/RX and interrupt behavior.
+
+    // Main stimulus: reset, check register defaults, and exercise TX/RX and interrupt behavior.
+    // Verification objectives:
+    //   - Verify NS16550 UART line/Modem control and status registers
+    //   - Verify loopback mode, baud-rate divisor, and receive data injection
+    // Key checkpoints:
+    //   - Register readback and masked comparisons are correct
+    //   - Loopback and receive datapath behavior meet expectations
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rx_push, rx_data, rst_n, io_valid to their programmed values.
+    //   - Wait for 4 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Invoke check_eq to compare an 8-bit UART readback against an expectation and fail on mismatch.
+    //   - Invoke rd to drive a single UART I/O read cycle and capture the returned byte.
+    //   - Invoke wr to drive a write transfer on the bus/interface.
+    //   - Invoke check_mask_eq to compare a masked UART readback against an expectation and fail on mismatch.
+    //   - Invoke inject_rx to inject one byte into the UART receiver with a single-cycle push strobe.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
     initial begin
         clk    = 0;
         rx_push  = 0;

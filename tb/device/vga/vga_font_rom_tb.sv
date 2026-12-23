@@ -53,10 +53,29 @@ module vga_font_rom_tb;
         .rst_n     (rst_n)
     );
 
-    // clock generation (25.175 MHz, standard VGA pixel clock)
+    // Free-running clock generator with a 19.86 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #19.86 clk = ~clk;
 
-    // Functional block: Load the font ROM hex image and verify glyph data for several characters.
+    // Load the font ROM hex image and verify glyph data for several characters.
+    // Verification objectives:
+    //   - Verify readback of character bitmaps from the VGA font ROM
+    //   - Verify multi-character, per-row, and boundary-address reads
+    // Key checkpoints:
+    //   - Bitmap data for each character is correct
+    //   - Boundary-address reads produce no errors
+    // Test sequence:
+    //   - Drive char_code from '0.
+    //   - Drive row_index from '0.
+    //   - Advance simulation time by 40 1 ns.
+    //   - Emit a diagnostic/progress message (=== VGA font ROM test start ===).
+    //   - Emit a diagnostic/progress message (Time: %t).
+    //   - Emit a diagnostic/progress message (\nTest 1: Read char'A' (ASCII 0x41) all rows).
+    //   - Drive char_code from 8'h41.
+    //   - Emit a diagnostic/progress message (char 'A' row %2d: data=0x%02h (binary: %08b)).
+    //   - Emit a diagnostic/progress message (\nTest 2: Read char'0' (ASCII 0x30) all rows).
+    //   - Drive char_code from 8'h30.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.font_rom_inst.rom);
         clk       = 0;
@@ -75,6 +94,8 @@ module vga_font_rom_tb;
         // Test 1: Read char'A' (ASCII 0x41) all rows
         $display("\nTest 1: Read char'A' (ASCII 0x41) all rows");
         char_code = 8'h41;  // 'A'
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             row_index = i[ 3: 0];
             #40;
@@ -84,6 +105,8 @@ module vga_font_rom_tb;
         // Test 2: Read char'0' (ASCII 0x30) all rows
         $display("\nTest 2: Read char'0' (ASCII 0x30) all rows");
         char_code = 8'h30;  // '0'
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             row_index = i[ 3: 0];
             #40;
@@ -93,6 +116,8 @@ module vga_font_rom_tb;
         // Test 3: Read char'@' (ASCII 0x40) all rows
         $display("\nTest 3: Read char'@' (ASCII 0x40) all rows");
         char_code = 8'h40;  // '@'
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             row_index = i[ 3: 0];
             #40;
@@ -102,6 +127,8 @@ module vga_font_rom_tb;
         // Test 4: read the same row of different characters
         $display("\nTest 4: read row 0 for different characters");
         row_index = 4'h0;
+
+        // For block: Iterate over int i = 0; i < 10; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 10; i++) begin
             char_code = 8'h30 + 8'(i);  // '0' to '9'
             #40;
@@ -146,8 +173,12 @@ module vga_font_rom_tb;
 
         // Test 8: Fast char/row switching
         $display("\nTest 8: Fast char/row switching");
+
+        // For block: Iterate over int c = 0; c < 5; c++ to apply and verify each directed vector or element.
         for (int c = 0; c < 5; c++) begin
             char_code = 8'h41 + 8'(c);  // 'A' to 'E'
+
+            // For block: Iterate over int r = 0; r < 3; r++ to apply and verify each directed vector or element.
             for (int r = 0; r < 3; r++) begin
                 row_index = r[ 3: 0];
                 #40;

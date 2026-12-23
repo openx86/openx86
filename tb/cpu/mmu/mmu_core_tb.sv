@@ -71,10 +71,17 @@ module mmu_core_tb;
 
     localparam logic [63: 0] LP_FLAT_CODE_DESC = 64'h0000_FFFF_00CF_9A00;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign bus_rdata = mem[bus_addr >> 2];
 
+    // Concurrent sequential logic driving bus_ready_r for the verification environment.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             bus_ready_r <= 1'b0;
@@ -118,7 +125,10 @@ module mmu_core_tb;
         .rst_n                   (rst_n)
     );
 
-    // Functional block: Drive one translation request and wait for the MMU to assert ready.
+    // Drive one translation request and wait for the MMU to assert ready.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Loop while ~ready holds, stepping through the operation until completion.
     task automatic do_translate(
         input logic [31: 0] ea,
         input logic         paging_on
@@ -129,13 +139,32 @@ module mmu_core_tb;
             valid               = 1'b0;
             @(posedge clk);
             valid               = 1'b1;
+
+            // While block: Repeat the loop body while ~ready holds, advancing state each iteration until it fails.
             while (~ready) @(posedge clk);
             valid               = 1'b0;
             @(posedge clk);
         end
     endtask
 
-    // Functional block: Set up page tables and segment descriptors, then verify flat and paged translations.
+    // Set up page tables and segment descriptors, then verify flat and paged translations.
+    // Verification objectives:
+    //   - Verify MMU address translation in flat segmentation and paging modes
+    //   - Verify correct segment/page exception flags
+    // Key checkpoints:
+    //   - Flat translation has no segment fault
+    //   - Paged translation has no exception and the physical address is correct
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, protected_mode to their programmed values.
+    //   - Drive cpl from 2'b00.
+    //   - Drive segment_index from `index_reg_seg__CS.
+    //   - Drive page_directory_base from 32'h0.
+    //   - Drive segment_selector from '{default: 16'h0}.
+    //   - Drive segment_descriptor from '{default: 64'h0}.
+    //   - Drive segment_selector[`index_reg_seg__CS] from 16'h0008.
+    //   - Drive mem[32'h0 >> 2] from 32'h0000_2003.
+    //   - Drive mem[32'h2000 >> 2] from 32'h0000_0007.
+    //   - Release active-low reset (rst_n = 1) so the DUT can begin normal operation.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

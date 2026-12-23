@@ -41,19 +41,30 @@ class lpt_scoreboard extends uvm_scoreboard;
     bit [ 7: 0] data_reg;
     bit [ 7: 0] ctrl_reg;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
+    // Verification function reset: initialize signals and apply/restore reset.
+    // Operation:
+    //   - Drive data_reg from 8'h00.
+    //   - Drive ctrl_reg from 8'h0C.
     function void reset();
         data_reg = 8'h00;
         ctrl_reg = 8'h0C;
     endfunction
 
-    // Functional block: Update the LPT model and check read data for the addressed register.
+    // Update the LPT model and check read data for the addressed register.
+    // Operation:
+    //   - When tr.read, execute the guarded control/verification logic.
     function void write(isa_transaction tr);
         if (tr.read) begin
+
+            // Case block: Decode tr.addr[2:0] and select the corresponding branch/operation.
             case (tr.addr[2:0])
                 3'h0: check_read(tr, data_reg, "DATA");
                 3'h1: check_read(tr, 8'hB7, "STATUS");
@@ -61,6 +72,8 @@ class lpt_scoreboard extends uvm_scoreboard;
                 default: check_read(tr, 8'hFF, "INVALID");
             endcase
         end else begin
+
+            // Case block: Decode tr.addr[2:0] and select the corresponding branch/operation.
             case (tr.addr[2:0])
                 3'h0: data_reg = tr.data;
                 3'h2: ctrl_reg = tr.data;
@@ -69,7 +82,9 @@ class lpt_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
-    // Functional block: Compare an LPT read against the model and report a mismatch.
+    // Compare an LPT read against the model and report a mismatch.
+    // Operation:
+    //   - Evaluate tr.data !== expected and drive the corresponding conditional behavior.
     function void check_read(isa_transaction tr, bit [7:0] expected, string regname);
         if (tr.data !== expected)
             `uvm_error("LPT_MISMATCH",

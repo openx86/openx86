@@ -56,6 +56,9 @@ module sdram_controller_tb;
 
     integer cycles;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     sdram_controller #(
@@ -89,10 +92,17 @@ module sdram_controller_tb;
         .i_sdram_dq_in  (phy_dq_in)
     );
 
-    // Functional block: Wait for the SDRAM controller to assert ready within a bounded cycle count.
+    // Wait for the SDRAM controller to assert ready within a bounded cycle count.
+    // Operation:
+    //   - Loop while !ready && cycles < 200 holds, stepping through the operation until completion.
+    //   - Drive cycles from cycles + 1.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
     task automatic wait_ready;
         begin
             cycles = 0;
+
+            // While block: Repeat the loop body while !ready && cycles < 200 holds, advancing state each iteration until it fails.
             while (!ready && cycles < 200) begin
                 @(posedge clk);
                 cycles = cycles + 1;
@@ -106,7 +116,10 @@ module sdram_controller_tb;
         end
     endtask
 
-    // Functional block: Drive one masked write transaction and wait for completion.
+    // Drive one masked write transaction and wait for completion.
+    // Operation:
+    //   - Drive the stimulus/control signals en, we, addr_off, wdata, be_n to their programmed values.
+    //   - Advance to the next rising edge of the clock.
     task automatic do_write (
         input  logic [23: 0] a,
         input  logic [31: 0] d,
@@ -124,7 +137,11 @@ module sdram_controller_tb;
         end
     endtask
 
-    // Functional block: Drive one read transaction and capture the returned dword.
+    // Drive one read transaction and capture the returned dword.
+    // Operation:
+    //   - Drive the stimulus/control signals en, we, addr_off to their programmed values.
+    //   - Drive be_n from 4'h0.
+    //   - Advance to the next rising edge of the clock.
     task automatic do_read (
         input  logic [23: 0] a,
         output logic [31: 0] d
@@ -143,7 +160,24 @@ module sdram_controller_tb;
 
     logic [31: 0] got;
 
-    // Functional block: Verify aligned and byte-masked writes, reads, and adjacent-word integrity.
+    // Verify aligned and byte-masked writes, reads, and adjacent-word integrity.
+    // Verification objectives:
+    //   - Verify byte-enable RMW and aligned dword writes of the SDRAM controller
+    //   - Verify adjacent-dword and extended-RAM read/write correctness
+    // Key checkpoints:
+    //   - RMW does not corrupt adjacent bytes/dwords
+    //   - All readback values match written values
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, en, we to their programmed values.
+    //   - Drive addr_off from 24'h0.
+    //   - Drive wdata from 32'h0.
+    //   - Drive be_n from 4'h0.
+    //   - Drive phy_dq_in from 16'h0.
+    //   - Release active-low reset (rst_n = 1) so the DUT can begin normal operation.
+    //   - Invoke do_read to drive one read transaction and capture the returned dword.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         clk       = 1'b0;
         rst_n     = 1'b0;

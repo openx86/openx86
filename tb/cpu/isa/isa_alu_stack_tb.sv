@@ -63,8 +63,14 @@ module isa_alu_stack_tb;
     int           fail_count;
     bit           trace_en;
     bit           ifu_trace;
-    // ALWB: AL/AH writeback trace (diagnostic for the lost progA mov al,0xFF)
+
+    // ALWB: AL/AH writeback trace (diagnostic for the lost progA mov al,0xFF).
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - Emit a diagnostic/progress message (ALWB t=%0t AL=%b AH=%b EAX=%b dAL=%02h dAH=%02h dEAX=%08h seq=%0d op=%).
     always @(posedge clk) begin
+
+        // If block: Guard the following operations with rst_n && trace_en && (dut.u_pipeline.u_exu.o_wrb_gpr_enable_AL || dut.u_pipeline.u_exu.o_wrb_gpr_enable_AH || dut.u_pipe.
         if (rst_n && trace_en &&
             (dut.u_pipeline.u_exu.o_wrb_gpr_enable_AL ||
              dut.u_pipeline.u_exu.o_wrb_gpr_enable_AH ||
@@ -81,7 +87,12 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.i_uop.uop_opcode);
     end
 
-    // IFU internal probes (+IFU): push/pop/skip/byte stream
+    // IFU internal probes (+IFU): push/pop/skip/byte stream.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - Emit a diagnostic/progress message (FISS t=%0t eip=%04h cnt=%0d next=%04h).
+    //   - Emit a diagnostic/progress message (FPUSH t=%0t skip=%0d pb=%0d d0=%02h d1=%02h d2=%02h d3=%02h d4=%02h d5).
+    //   - Emit a diagnostic/progress message (FPOP t=%0t eip=%04h n=%0d cnt=%0d).
     always @(posedge clk) begin
         if (rst_n && ifu_trace) begin
             if (dut.u_pipeline.u_ifu.fetch_request)
@@ -107,6 +118,9 @@ module isa_alu_stack_tb;
         end
     end
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign mmu_ready      = 1'b1;
@@ -115,7 +129,10 @@ module isa_alu_stack_tb;
     assign code_data_read = code_mem[code_address[ 9: 2]];
     assign data_ready     = data_valid;
 
-    // Data memory: writes merged by size+lane, reads return the naturally lane-aligned dword
+    // Data memory: writes merged by size+lane, reads return the naturally lane-aligned dword.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - When rst_n && data_valid && data_ready && data_write_enable, execute the guarded control/verification logic.
     always_ff @(posedge clk) begin
         if (rst_n && data_valid && data_ready && data_write_enable) begin
             unique case (data_size)
@@ -140,7 +157,14 @@ module isa_alu_stack_tb;
 
     assign data_data_read = data_mem[data_address[11: 2]];
 
+    // Concurrent sequential logic driving t, pa, sz, wd for the verification environment.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - Emit a diagnostic/progress message (MEM t=%0t %s pa=%08h sz=%0d wd=%08h).
+    //   - Emit a diagnostic/progress message (UOP t=%0t op=%0d s1=%0d s2=%0d s3=%0d imm=%08h ma=%b st=%b).
     always @(posedge clk) begin
+
+        // If block: Guard the following operations with rst_n && trace_en && data_valid && data_ready.
         if (rst_n && trace_en && data_valid && data_ready)
             $display("MEM t=%0t %s pa=%08h sz=%0d wd=%08h", $time,
                      data_write_enable ? "WR" : "RD", data_address, data_size,
@@ -156,7 +180,16 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.i_uop.uop_is_store);
     end
 
-    // debug: +TRACE prints the uop stream and register-file writes
+    // debug: +TRACE prints the uop stream and register-file writes.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - Emit a diagnostic/progress message (UOP t=%0t op=%0d dest=%0d s1=%0d s2=%0d s3=%0d imm=%08h ma=%b st=%b).
+    //   - Emit a diagnostic/progress message (MISC t=%0t sub=%02h immfull=%08h disp=%08h uv2=%b lp=%b hdv=%b hwe=%b ).
+    //   - Emit a diagnostic/progress message (ESPW t=%0t ESP<=%08h).
+    //   - Emit a diagnostic/progress message (EAXW t=%0t E=%b W=%b H=%b L=%b d=%08h).
+    //   - Emit a diagnostic/progress message (FSM t=%0t pusha_a=%b step=%0d popa=%b enter_a=%b estep=%0d lp=%b mv=%b).
+    //   - Emit a diagnostic/progress message (PUSHSTART t=%0t wrb=%b lp=%b fc=%b mce=%b tag=%02h act=%b).
+    //   - Emit a diagnostic/progress message (MEM t=%0t %s pa=%08h sz=%0d wd=%08h).
     always @(posedge clk) begin
         if (rst_n && trace_en && dut.u_pipeline.u_exu.i_uop_valid)
             $display("UOP t=%0t op=%0d dest=%0d s1=%0d s2=%0d s3=%0d imm=%08h ma=%b st=%b",
@@ -168,6 +201,8 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.i_uop.uop_immediate,
                      dut.u_pipeline.u_exu.i_uop.uop_mem_access,
                      dut.u_pipeline.u_exu.i_uop.uop_is_store);
+
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_pipeline.u_exu.i_uop_valid && (dut.u_pipeline.u_exu.i_uop.uop_opcode == 6'd51).
         if (rst_n && trace_en && dut.u_pipeline.u_exu.i_uop_valid &&
             (dut.u_pipeline.u_exu.i_uop.uop_opcode == 6'd51))
             $display("MISC t=%0t sub=%02h immfull=%08h disp=%08h uv2=%b lp=%b hdv=%b hwe=%b hadr=%08h md=%b mce=%b",
@@ -183,6 +218,8 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.mem_op_complete_eff);
         if (rst_n && trace_en && dut.u_rf_gpr_esp.i_write_enable_ESP)
             $display("ESPW t=%0t ESP<=%08h", $time, dut.u_rf_gpr_esp.i_write_data_ESP);
+
+        // If block: Guard the following operations with rst_n && trace_en && (dut.u_rf_gpr_eax.i_write_enable_EAX | dut.u_rf_gpr_eax.i_write_enable_AX | dut.u_rf_gpr_eax.i_writ.
         if (rst_n && trace_en && (dut.u_rf_gpr_eax.i_write_enable_EAX |
                                   dut.u_rf_gpr_eax.i_write_enable_AX |
                                   dut.u_rf_gpr_eax.i_write_enable_AH))
@@ -192,6 +229,8 @@ module isa_alu_stack_tb;
                      dut.u_rf_gpr_eax.i_write_enable_AH,
                      dut.u_rf_gpr_eax.i_write_enable_AL,
                      dut.u_rf_gpr_eax.i_write_data_EAX);
+
+        // If block: Guard the following operations with rst_n && trace_en && (dut.u_pipeline.u_exu.pusha_active_r | dut.u_pipeline.u_exu.enter_active_r).
         if (rst_n && trace_en && (dut.u_pipeline.u_exu.pusha_active_r |
                                   dut.u_pipeline.u_exu.enter_active_r))
             $display("FSM t=%0t pusha_a=%b step=%0d popa=%b enter_a=%b estep=%0d lp=%b mv=%b mce=%b uv=%b mvexu=%b dh=%b",
@@ -206,6 +245,8 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.i_uop_valid,
                      dut.u_pipeline.u_exu.mem_valid,
                      dut.u_pipeline.u_exu.disp_handled);
+
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_pipeline.u_exu.i_uop_valid && (dut.u_pipeline.u_exu.i_uop.uop_opcode == 6'd16).
         if (rst_n && trace_en && dut.u_pipeline.u_exu.i_uop_valid &&
             (dut.u_pipeline.u_exu.i_uop.uop_opcode == 6'd16))
             $display("PUSHSTART t=%0t wrb=%b lp=%b fc=%b mce=%b tag=%02h act=%b",
@@ -215,6 +256,8 @@ module isa_alu_stack_tb;
                      dut.u_pipeline.u_exu.mem_op_complete_eff,
                      dut.u_pipeline.u_exu.i_uop.uop_immediate[ 7: 0],
                      dut.u_pipeline.u_exu.pusha_active_r);
+
+        // If block: Guard the following operations with rst_n && trace_en && data_valid && data_ready.
         if (rst_n && trace_en && data_valid && data_ready)
             $display("MEM t=%0t %s pa=%08h sz=%0d wd=%08h", $time,
                      data_write_enable ? "WR" : "RD", data_address, data_size,
@@ -246,7 +289,9 @@ module isa_alu_stack_tb;
         .rst_n               (rst_n)
     );
 
-    // Functional block: Compare a 32-bit observed value against an expectation and tally failures.
+    // Compare a 32-bit observed value against an expectation and tally failures.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     task automatic check32 (input string name, input logic [31: 0] got, exp);
         begin
             if (got !== exp) begin
@@ -256,10 +301,31 @@ module isa_alu_stack_tb;
         end
     endtask
 
-    // Functional block: Run an ALU/stack instruction program and verify final register and memory state.
+    // Run an ALU/stack instruction program and verify final register and memory state.
+    // Verification objectives:
+    //   - Verify end-to-end ALU memory addressing forms and byte lanes
+    //   - Verify push/pop, ENTER/LEAVE, and ESP/EAX writeback
+    // Key checkpoints:
+    //   - ALU and stack operation results match x86 semantics
+    //   - All final check32 comparisons pass
+    // Test sequence:
+    //   - Iterate over int i = 0; i < 256; i++ to apply/check each directed vector or index.
+    //   - Drive trace_en from $test$plusargs("TRACE").
+    //   - Drive ifu_trace from $test$plusargs("IFU").
+    //   - Drive AL from 0x34 // B0 FF mov al,0xFF.
+    //   - Drive EAX from 0x000012FF // 04 01 add al,1.
+    //   - Drive AL from 0, AH retains 0x12, CF=1 // 88 07 mov [bx],al.
+    //   - Drive code_mem[8'hFD] from 32'h0000_A007.
+    //   - Drive code_mem[8'hFE] from 32'h0104_FFB0.
+    //   - Drive code_mem[8'hFF] from 32'hFEEB_0788.
+    //   - Advance simulation time by 4 1 ns.
     initial begin
+
+        // For block: Iterate over int i = 0; i < 256; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 256; i++)
             code_mem[i] = 32'h9090_9090; // NOP slide
+
+        // For block: Iterate over int i = 0; i < 1024; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 1024; i++)
             data_mem[i] = 32'h0;
         fail_count = 0;

@@ -67,10 +67,17 @@ module cpu_core_tb;
 
     localparam logic [63: 0] LP_FLAT_CODE_DESC = 64'h0000_FFFF_004F_CD00;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign mmu_data_read = mmu_mem[mmu_address >> 2];
 
+    // Concurrent sequential logic driving mmu_ready_r for the verification environment.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             mmu_ready_r <= 1'b0;
@@ -81,7 +88,17 @@ module cpu_core_tb;
 
     assign mmu_ready = pf_test_phase ? mmu_ready_r : 1'b1;
 
-    // Functional block: Set up a flat protected-mode paging environment with a valid PDE/PTE pair for fault tests.
+    // Set up a flat protected-mode paging environment with a valid PDE/PTE pair for fault tests.
+    // Operation:
+    //   - Drive mmu_mem[32'h2000 >> 2] from 32'h0000_0000.
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive dut.u_rf_cr0.register from 32'h8000_0001.
+    //   - Drive dut.u_rf_cr3.register from 32'h0000_0000.
+    //   - Drive dut.u_rf_seg_cs.o_selector from 16'h0008.
+    //   - Drive dut.u_pipeline.u_ifu.eip_r from 32'h0000_0000.
+    //   - Drive the stimulus/control signals dut.u_pipeline.u_ifu.page_fault_r, dut.u_pipeline.u_ifu.segment_fault_r, dut.u_pipeline.u_ifu.fetch_active_r, dut.u_pipeline.u_ifu.fetch_code_phase to their programmed values.
+    //   - Drive dut.u_pipeline.u_ifu.fetch_word_idx_r from 3'b000.
+    //   - Drive dut.u_pipeline.u_ifu.u_stage_1_ifu_fifo.count from 6'd0.
     task automatic setup_protected_paging();
         begin
             mmu_mem[32'h0 >> 2]    = 32'h0000_2003;
@@ -102,7 +119,13 @@ module cpu_core_tb;
         end
     endtask
 
-    // Functional block: Initialize clocks, reset, and memory responses; release reset and start the CPU.
+    // Initialize clocks, reset, and memory responses; release reset and start the CPU.
+    // Operation:
+    //   - Drive the stimulus/control signals clk, rst_n, code_ready, data_ready to their programmed values.
+    //   - Drive code_data_read from 32'h9090_9090.
+    //   - Drive data_data_read from 32'h0.
+    //   - Drive the stimulus/control signals code_fetch_count, cycle_count, pf_test_phase, pf_cr2_seen, pf_vector_seen to their programmed values.
+    //   - Release active-low reset (rst_n = 1) so the DUT can begin normal operation.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;
@@ -118,6 +141,17 @@ module cpu_core_tb;
         #8 rst_n = 1'b1;
     end
 
+    // Concurrent sequential logic driving cycle_count, code_fetch_count, pf_test_phase, pf_cr2_seen for the verification environment.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - Evaluate rst_n and drive the corresponding conditional behavior.
+    //   - Evaluate ~pf_test_phase and drive the corresponding conditional behavior.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Invoke setup_protected_paging to set up a flat protected-mode paging environment with a valid PDE/PTE pair for fault tests.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Emit a diagnostic/progress message (INFO cpu_core_tb protected_mode_cr0=1).
     always @(posedge clk) begin
         if (rst_n) begin
             cycle_count <= cycle_count + 1;
@@ -135,6 +169,8 @@ module cpu_core_tb;
                     setup_protected_paging();
                 end
             end else begin
+
+                // If block: Guard the following operations with dut.u_pipeline.o_wrb_cr2_write_enable && (dut.u_pipeline.o_wrb_cr_write_data == 32'h0000_0000).
                 if (dut.u_pipeline.o_wrb_cr2_write_enable &&
                     (dut.u_pipeline.o_wrb_cr_write_data == 32'h0000_0000)) begin
                     pf_cr2_seen <= 1'b1;

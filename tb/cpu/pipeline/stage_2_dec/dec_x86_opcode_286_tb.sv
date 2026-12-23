@@ -77,7 +77,24 @@ module dec_x86_opcode_286_tb;
         .i_instruction                                               (i_instruction)
     );
 
-    // Functional block: Exhaustively apply 286-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply 286-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of 286-generation x86 opcode decode (system/protection instructions)
+    //   - Verify decode of ARPL/CLTS/SGDT/SIDT/SLDT/SMSW/STR/LAR/LSL/VERR
+    // Key checkpoints:
+    //   - Each vector hits the expected opcode
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h06.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'h01.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

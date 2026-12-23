@@ -91,7 +91,24 @@ module dec_x87_operand_tb;
         .i_instruction                    (i_instruction)
     );
 
-    // Functional block: Verify x87 operand classification for register and memory forms.
+    // Verify x87 operand classification for register and memory forms.
+    // Verification objectives:
+    //   - Verify decode of x87 operand types (memory/register stack, STi, real32/64, int16/64)
+    //   - Verify each operand-format flag
+    // Key checkpoints:
+    //   - Operand-type flags match the encoding
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive the stimulus/control signals i_opcode_x87_FST_store_real, i_opcode_x87_FSTP_store_pop_real, i_opcode_x87_FILD_load_int, i_opcode_x87_FIST_store_int, i_opcode_x87_FISTP_store_pop_int, i_opcode_x87_FADD, i_opcode_x87_FMUL, i_opcode_x87_FSUB, i_opcode_x87_FDIV, i_opcode_x87_FLD_STi, i_opcode_x87_FXCH to their programmed values.
+    //   - Drive i_instruction[0] from 8'h00.
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[0] from 8'h0F.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'hC0.
     initial begin
         // Default neutral stimulus
         i_opcode_x87_FLD_load_real = 1'b0;

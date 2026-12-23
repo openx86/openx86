@@ -61,7 +61,24 @@ module dec_x86_opcode_486_tb;
         .i_instruction                                           (i_instruction)
     );
 
-    // Functional block: Exhaustively apply 486-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply 486-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of 486-generation x86 opcode decode
+    //   - Verify hit flags for CMPXCHG/CPUID/INVD/WBINVD/XADD/UD2
+    // Key checkpoints:
+    //   - Each vector hits the expected opcode
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[1] from 8'hB0.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'hA2.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'h08.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

@@ -73,7 +73,24 @@ module dec_x86_opcode_p6_tb;
         .i_instruction                                                            (i_instruction)
     );
 
-    // Functional block: Exhaustively apply P6-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply P6-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of P6-level x86 core and extended opcode decode
+    //   - Verify hit flags for CMOVcc/CMPXCHG8B/SYSENTER/SYSEXIT/FXSAVE/MOVBE/UD0/UD1 and others
+    // Key checkpoints:
+    //   - Each vector hits the expected opcode
+    //   - Decode under extended prefixes is correct
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[1] from 8'h40.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'hC7.
+    //   - Drive i_instruction[2] from 8'h08.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

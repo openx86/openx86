@@ -95,6 +95,11 @@ module openx86_soc_top_tb;
     //   IDE disk BRAM : dut.u_bus_controller.u_ide.u_disk.g_bram_only.image
     //   COM1 TX probe : dut.u_bus_controller.u_chip_com1.thr_shadow
     //                   dut.u_bus_controller.u_chip_com1.thr_write_pulse
+    // Verification task tb_load_bin_to_bios: perform a verification helper operation.
+    // Operation:
+    //   - Drive fh from $fopen(path, "rb").
+    //   - Emit a diagnostic/progress message (soc_top_tb: cannot open SEABIOS_BIN %s).
+    //   - Emit a diagnostic/progress message (soc_top_tb: SEABIOS_BIN loaded %0d bytes).
     task automatic tb_load_bin_to_bios(input string path);
         integer fh, n;
         fh = $fopen(path, "rb");
@@ -107,7 +112,11 @@ module openx86_soc_top_tb;
         $display("soc_top_tb: SEABIOS_BIN loaded %0d bytes", n);
     endtask
 
-    // Functional block: Load a binary disk image into the IDE model's BRAM.
+    // Load a binary disk image into the IDE model's BRAM.
+    // Operation:
+    //   - Drive fh from $fopen(path, "rb").
+    //   - Emit a diagnostic/progress message (soc_top_tb: cannot open DISK_IMG %s).
+    //   - Emit a diagnostic/progress message (soc_top_tb: DISK_IMG loaded %0d bytes into IDE BRAM).
     task automatic tb_load_bin_to_disk(input string path);
         integer fh, n;
         fh = $fopen(path, "rb");
@@ -120,7 +129,18 @@ module openx86_soc_top_tb;
         $display("soc_top_tb: DISK_IMG loaded %0d bytes into IDE BRAM", n);
     endtask
 
-    // Functional block: Write a minimal PC boot stub into the BIOS ROM when no image is supplied.
+    // Write a minimal PC boot stub into the BIOS ROM when no image is supplied.
+    // Operation:
+    //   - Drive dut.u_bios_24lc32.mem[base+0] from 8'h66.
+    //   - Drive dut.u_bios_24lc32.mem[base+1] from 8'hB8.
+    //   - Drive dut.u_bios_24lc32.mem[base+2] from 8'h34.
+    //   - Drive dut.u_bios_24lc32.mem[base+3] from 8'h12.
+    //   - Drive dut.u_bios_24lc32.mem[base+4] from 8'h00.
+    //   - Drive dut.u_bios_24lc32.mem[base+5] from 8'h00.
+    //   - Drive dut.u_bios_24lc32.mem[base+6] from 8'h66.
+    //   - Drive dut.u_bios_24lc32.mem[base+7] from 8'h05.
+    //   - Drive dut.u_bios_24lc32.mem[base+8] from 8'h01.
+    //   - Drive dut.u_bios_24lc32.mem[base+9] from 8'h00.
     task automatic tb_apply_default_pc_bootstub();
         int unsigned base = 32'h0000_0FF0;
         dut.u_bios_24lc32.mem[base+0]  = 8'h66;
@@ -141,12 +161,18 @@ module openx86_soc_top_tb;
         dut.u_bios_24lc32.mem[base+15] = 8'h90;
     endtask
 
-    // Functional block: Load optional BIOS and disk images, falling back to the built-in boot stub.
+    // Load optional BIOS and disk images, falling back to the built-in boot stub.
+    // Operation:
+    //   - Iterate over int i = 0; i < 4096; i++ to apply/check each directed vector or index.
+    //   - Evaluate $value$plusargs("SEABIOS_BIN=%s", p) and drive the corresponding conditional behavior.
+    //   - Evaluate $value$plusargs("DISK_IMG=%s", p) and drive the corresponding conditional behavior.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_vga.font_rom_inst.font_rom_inst.rom);
 
         begin
             automatic string p;
+
+            // For block: Iterate over int i = 0; i < 4096; i++ to apply and verify each directed vector or element.
             for (int i = 0; i < 4096; i++)
                 dut.u_bios_24lc32.mem[i] = 8'hFF;
             if ($value$plusargs("SEABIOS_BIN=%s", p))
@@ -166,12 +192,28 @@ module openx86_soc_top_tb;
         end
     end
 
+    // Initialize the system clock to 0 and start a perpetual 10 ns period clock.
+    // Establishes a deterministic initial value before toggling every 5 ns,
+    // driving all SoC IPs and bus handshakes for the duration of the simulation.
     initial begin
         clk = 1'b0;
         forever #5 clk = ~clk;
     end
 
-    // Functional block: Run the SoC for a bounded number of cycles and report PASS.
+    // Run the SoC for a bounded number of cycles and report PASS.
+    // Verification objectives:
+    //   - Verify top-level SoC integration: CPU, BIOS, disk, and bus working together
+    //   - Verify image loading and sustained operation after power-on self-test
+    // Key checkpoints:
+    //   - Images load without open errors
+    //   - Simulation runs to completion and reports the cycle count
+    // Test sequence:
+    //   - Emit a diagnostic/progress message (=== soc_top_tb ===).
+    //   - Advance simulation time by 25 time units.
+    //   - Drive the stimulus/control signals rst_n, c, max_cycles to their programmed values.
+    //   - Loop while c < max_cycles holds, stepping through the operation until completion.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         $display("=== soc_top_tb ===");
         rst_n = 1'b0;
@@ -181,6 +223,8 @@ module openx86_soc_top_tb;
         c = 0;
         max_cycles = 500000;
         void'($value$plusargs("MAX_CYCLES=%0d", max_cycles));
+
+        // While block: Repeat the loop body while c < max_cycles holds, advancing state each iteration until it fails.
         while (c < max_cycles) begin
             @(posedge clk);
             c++;

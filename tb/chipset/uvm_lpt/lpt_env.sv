@@ -37,11 +37,17 @@ class lpt_env extends uvm_env;
 
     `uvm_component_utils(lpt_env)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Build the ISA agent, LPT scoreboard and coverage, and set the default stress sequence.
+    // Build the ISA agent, LPT scoreboard and coverage, and set the default stress sequence.
+    // Operation:
+    //   - Drive agt from isa_agent::type_id::create("agt", this).
+    //   - Drive sb from lpt_scoreboard::type_id::create("sb", this).
+    //   - Drive cov from lpt_coverage::type_id::create("cov", this).
+    //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         agt = isa_agent::type_id::create("agt", this);
@@ -51,12 +57,14 @@ class lpt_env extends uvm_env;
             random_stress_seq::get_type());
     endfunction
 
+    // Verification function connect_phase: perform a verification helper operation.
     function void connect_phase(uvm_phase phase);
         super.connect_phase(phase);
         agt.mon.mon_ap.connect(sb.mon_export);
         agt.mon.mon_ap.connect(cov.analysis_export);
     endfunction
 
+    // Verification function reset: initialize signals and apply/restore reset.
     function void reset(string kind = "");
         sb.reset();
     endfunction

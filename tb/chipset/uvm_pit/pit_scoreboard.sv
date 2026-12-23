@@ -53,13 +53,25 @@ class pit_scoreboard extends uvm_scoreboard;
 
     counter_state_t cnt[0:2];
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
-    // Functional block: Reset the three PIT channel models to their architectural defaults.
+    // Reset the three PIT channel models to their architectural defaults.
+    // Operation:
+    //   - Iterate over int i = 0; i < 3; i++ to apply/check each directed vector or index.
+    //   - Drive cnt[i].count from 16'd65536.
+    //   - Drive cnt[i].latched from 16'd0.
+    //   - Drive cnt[i].mode from 3'd3.
+    //   - Drive cnt[i].rw_fmt from 2'b11.
+    //   - Drive the stimulus/control signals cnt[i].bcd_en, cnt[i].write_wait_msb, cnt[i].load_pending, cnt[i].run_en, cnt[i].out_r, cnt[i].latch_valid, cnt[i].read_msb_phase to their programmed values.
     function void reset();
+
+        // For block: Iterate over int i = 0; i < 3; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 3; i++) begin
             cnt[i].reload          = 16'd65536;
             cnt[i].count           = 16'd65536;
@@ -76,7 +88,18 @@ class pit_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
-    // Functional block: Update the PIT channel model and check counter readback against it.
+    // Update the PIT channel model and check counter readback against it.
+    // Operation:
+    //   - Evaluate tr.read and drive the corresponding conditional behavior.
+    //   - Evaluate cnt[ch].latch_valid and drive the corresponding conditional behavior.
+    //   - Decode cnt[ch].rw_fmt to select the corresponding register/operation path.
+    //   - Report a UVM fatal/error when a required configuration or check is not met.
+    //   - Evaluate tr.data[5:4] == 2'b00 and drive the corresponding conditional behavior.
+    //   - Drive cnt[ch].latched from cnt[ch].count.
+    //   - Drive cnt[ch].rw_fmt from tr.data[5:4].
+    //   - Drive cnt[ch].bcd_en from tr.data[0].
+    //   - Drive cnt[ch].write_wait_msb from (tr.data[5:4] == 2'b11).
+    //   - Drive the stimulus/control signals cnt[ch].load_pending, cnt[ch].run_en, cnt[ch].latch_valid, cnt[ch].read_msb_phase to their programmed values.
     function void write(isa_transaction tr);
         if (tr.read) begin
             if (tr.addr[1:0] != 2'b11) begin

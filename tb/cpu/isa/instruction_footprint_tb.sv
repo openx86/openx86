@@ -59,6 +59,9 @@ module instruction_footprint_tb;
 
     logic [31: 0] code_mem [0: 255];
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     assign mmu_ready      = 1'b1;
@@ -93,8 +96,22 @@ module instruction_footprint_tb;
         .rst_n               (rst_n)
     );
 
-    // Functional block: Run a short NOP-slide program and confirm the CPU advances without faulting.
+    // Run a short NOP-slide program and confirm the CPU advances without faulting.
+    // Verification objectives:
+    //   - Run a cpu_core instruction sequence in a lightweight manner and collect cycle footprints
+    //   - Serve as a cycle-counting scaffold for ISA regression
+    // Key checkpoints:
+    //   - Simulation runs normally to completion
+    //   - The cycle count is tallied correctly
+    // Test sequence:
+    //   - Iterate over int i = 0; i < 256; i++ to apply/check each directed vector or index.
+    //   - Advance simulation time by 4 1 ns.
+    //   - Repeat the following operation 64 times.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
+
+        // For block: Iterate over int i = 0; i < 256; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 256; i++)
             code_mem[i] = 32'h90909090; // NOP slide
         clk         = 1'b0;

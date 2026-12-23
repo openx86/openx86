@@ -67,7 +67,18 @@ module dec_x86_operand_disp_imm_tb;
         .o_decode_error       (o_decode_error)
     );
 
-    // Functional block: Initialize operand inputs and confirm the default displacement/Immediate decode.
+    // Initialize operand inputs and confirm the default displacement/Immediate decode.
+    // Verification objectives:
+    //   - Verify extraction of displacement and immediate fields in x86 operand decode
+    //   - Verify disp/imm values for different operand widths
+    // Key checkpoints:
+    //   - Displacement and immediate fields are extracted correctly
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive the stimulus/control signals i_disp_size_1b, i_disp_size_2b, i_disp_size_4b, i_imm_size_1b, i_imm_size_2b, i_imm_size_4b, i_imm_size_full to their programmed values.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         // Default neutral stimulus
         i_instruction_bytes = 0;

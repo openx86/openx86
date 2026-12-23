@@ -38,17 +38,29 @@ class isa_driver extends uvm_driver #(isa_transaction);
 
     `uvm_component_utils(isa_driver)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
+    // Verification function build_phase: perform a verification helper operation.
+    // Operation:
+    //   - Evaluate !uvm_config_db#(virtual isa_if)::get(this, "", "vif", vif) and drive the corresponding conditional behavior.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         if (!uvm_config_db#(virtual isa_if)::get(this, "", "vif", vif))
             `uvm_fatal("NOVIF", "isa_if not set via uvm_config_db")
     endfunction
 
-    // Functional block: Fetch queued ISA transactions and drive them one at a time.
+    // Fetch queued ISA transactions and drive them one at a time.
+    // Verification objectives:
+    //   - Convert sequencer transactions into actual ISA bus bus timing
+    //   - Drive address/read-write/data per transaction attributes and capture read data
+    // Key checkpoints:
+    //   - Every transaction is driven correctly on the bus
+    //   - Read data is written back into the transaction
+    // Test sequence:
+    //   - Invoke drive_transaction to apply the programmed delay, execute the bus transfer, and write back read data.
     task run_phase(uvm_phase phase);
         forever begin
             seq_item_port.get_next_item(req);
@@ -57,7 +69,10 @@ class isa_driver extends uvm_driver #(isa_transaction);
         end
     endtask
 
-    // Functional block: Apply the programmed delay, execute the bus transfer, and write back read data.
+    // Apply the programmed delay, execute the bus transfer, and write back read data.
+    // Operation:
+    //   - Wait for tr.delay negedge vif.clk events before proceeding.
+    //   - Evaluate tr.read and drive the corresponding conditional behavior.
     task drive_transaction(isa_transaction tr);
         logic [ 7: 0] read_data;
         repeat (tr.delay) @(negedge vif.clk);

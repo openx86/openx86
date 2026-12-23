@@ -95,7 +95,18 @@ module exu_dispatcher_alu_tb;
         .o_divide_error ()
     );
 
-    // Functional block: Check dispatch of an ADD uop with correct result and write enables.
+    // Check dispatch of an ADD uop with correct result and write enables.
+    // Operation:
+    //   - Drive opcode from `UOP_ADD.
+    //   - Drive src1 from 32'd10.
+    //   - Drive src2 from 32'd32.
+    //   - Drive imm from 32'd0.
+    //   - Drive disp from 32'd0.
+    //   - Drive the stimulus/control signals cf_in, pf_in, af_in, zf_in, sf_in, of_in, has_imm, has_disp, mem_access, is_store to their programmed values.
+    //   - Drive tttn from 4'h0.
+    //   - Drive dividend from 64'd0.
+    //   - Drive cpuid_eax from 32'd0.
+    //   - Advance simulation time by 1 time units.
     task automatic check_add;
         valid      = 1'b1;
         opcode     = `UOP_ADD;
@@ -132,7 +143,17 @@ module exu_dispatcher_alu_tb;
         valid = 1'b0;
     endtask
 
-    // Functional block: Check dispatch of a MOV-immediate uop.
+    // Check dispatch of a MOV-immediate uop.
+    // Operation:
+    //   - Drive opcode from `UOP_MOV.
+    //   - Drive src1 from 32'd0.
+    //   - Drive src2 from 32'd0.
+    //   - Drive imm from 32'h12345678.
+    //   - Drive disp from 32'd0.
+    //   - Advance simulation time by 1 time units.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     task automatic check_mov_imm;
         valid      = 1'b1;
         opcode     = `UOP_MOV;
@@ -154,7 +175,16 @@ module exu_dispatcher_alu_tb;
         valid = 1'b0;
     endtask
 
-    // Functional block: Check that CMP writes flags only and sets ZF for equal operands.
+    // Check that CMP writes flags only and sets ZF for equal operands.
+    // Operation:
+    //   - Drive opcode from `UOP_CMP.
+    //   - Drive src1 from 32'd5.
+    //   - Drive src2 from 32'd5.
+    //   - Advance simulation time by 1 time units.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     task automatic check_cmp;
         valid      = 1'b1;
         opcode     = `UOP_CMP;
@@ -178,7 +208,24 @@ module exu_dispatcher_alu_tb;
         valid = 1'b0;
     endtask
 
-    // Functional block: Main stimulus: run all dispatcher checks in sequence.
+    // Main stimulus: run all dispatcher checks in sequence.
+    // Verification objectives:
+    //   - Verify EXU dispatcher handling of ADD, MOV immediate, and CMP
+    //   - Verify write-enable sets and flag-writeback semantics
+    // Key checkpoints:
+    //   - Each instruction is handled and produces the correct result
+    //   - CMP updates flags only and does not write general-purpose registers
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, valid to their programmed values.
+    //   - Drive opcode from 6'd0.
+    //   - Drive src1 from 32'd0.
+    //   - Drive src2 from 32'd0.
+    //   - Drive imm from 32'd0.
+    //   - Drive disp from 32'd0.
+    //   - Drive the stimulus/control signals cf_in, pf_in, af_in, zf_in, sf_in, of_in, has_imm, has_disp, mem_access, is_store to their programmed values.
+    //   - Drive tttn from 4'h0.
+    //   - Drive dividend from 64'd0.
+    //   - Drive cpuid_eax from 32'd0.
     initial begin
         clk        = 1'b0;
         rst_n      = 1'b1;

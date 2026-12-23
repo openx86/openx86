@@ -66,9 +66,29 @@ module exu_sse_rf_tb;
         .rst_n          (rst_n)
     );
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
-    // Functional block: Verify XMM register and MXCSR write/read behavior.
+    // Verify XMM register and MXCSR write/read behavior.
+    // Verification objectives:
+    //   - Verify dual read ports and synchronous writes of the SSE register file
+    //   - Verify MXCSR reset value and write retention
+    // Key checkpoints:
+    //   - Written XMM data is readable from both ports
+    //   - MXCSR reset and written values are correct
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, we to their programmed values.
+    //   - Drive waddr from 3'd0.
+    //   - Drive wdata from 128'h0.
+    //   - Drive mxcsr_wdata from 32'h0.
+    //   - Drive raddr_a from 3'd0.
+    //   - Drive raddr_b from 3'd1.
+    //   - Advance simulation time by 12 1 ns.
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive waddr from 3'd3.
+    //   - Drive wdata from 128'hDEAD_BEEF_CAFE_BABE_0123_4567_89AB_CDEF.
     initial begin
         clk         = 1'b0;
         rst_n       = 1'b0;

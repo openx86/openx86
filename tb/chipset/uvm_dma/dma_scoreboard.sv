@@ -53,13 +53,27 @@ class dma_scoreboard extends uvm_scoreboard;
     // DMA16 stub (0xC0-0xDF)
     bit [ 7: 0] dma16_stub[0: 31];
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
-    // Functional block: Reset the DMA scoreboard model to its architectural reset values.
+    // Reset the DMA scoreboard model to its architectural reset values.
+    // Operation:
+    //   - Iterate over int i = 0; i < 4; i++ to apply/check each directed vector or index.
+    //   - Drive ch_count[i] from 16'h0000.
+    //   - Drive reg_request from 4'h0.
+    //   - Drive reg_mask from 4'hF.
+    //   - Drive reg_mode_last from 8'h00.
+    //   - Drive reg_tc from 4'h0.
+    //   - Iterate over int j = 0; j < 16; j++ to apply/check each directed vector or index.
+    //   - Iterate over int k = 0; k < 32; k++ to apply/check each directed vector or index.
     function void reset();
+
+        // For block: Iterate over int i = 0; i < 4; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 4; i++) begin
             ch_addr[i]  = 16'h0000;
             ch_count[i] = 16'h0000;
@@ -70,11 +84,22 @@ class dma_scoreboard extends uvm_scoreboard;
         reg_mode_last = 8'h00;
         reg_tc       = 4'h0;
         first_last   = 1'b0;
+
+        // For block: Iterate over int j = 0; j < 16; j++ to apply and verify each directed vector or element.
         for (int j = 0; j < 16; j++) page_reg[j] = 8'h00;
+
+        // For block: Iterate over int k = 0; k < 32; k++ to apply and verify each directed vector or element.
         for (int k = 0; k < 32; k++) dma16_stub[k] = 8'h00;
     endfunction
 
-    // Functional block: Update the DMA reference model for a transaction and check read data against it.
+    // Update the DMA reference model for a transaction and check read data against it.
+    // Operation:
+    //   - When tr.read, execute the guarded control/verification logic.
+    //   - Evaluate !first_last and drive the corresponding conditional behavior.
+    //   - Drive ch_count[i] from 16'h0000.
+    //   - Drive reg_request from 4'h0.
+    //   - Drive reg_mask from 4'hF.
+    //   - Drive reg_tc from 4'h0.
     function void write(isa_transaction tr);
         bit [15:0] a = tr.addr;
 
@@ -118,6 +143,8 @@ class dma_scoreboard extends uvm_scoreboard;
                         4'hB: reg_mode_last = tr.data;
                         4'hC: first_last = 1'b0;
                         4'hD: begin
+
+                            // For block: Iterate over int i = 0; i < 4; i++ to apply and verify each directed vector or element.
                             for (int i = 0; i < 4; i++) begin
                                 ch_addr[i] = 16'h0000;
                                 ch_count[i] = 16'h0000;
@@ -140,6 +167,9 @@ class dma_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
+    // Verification function check_read: perform a verification helper operation.
+    // Operation:
+    //   - Evaluate tr.data !== expected and drive the corresponding conditional behavior.
     function void check_read(isa_transaction tr, bit [7:0] expected, string rgn);
         if (tr.data !== expected)
             `uvm_error("DMA_MISMATCH",

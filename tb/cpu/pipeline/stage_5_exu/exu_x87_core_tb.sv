@@ -68,6 +68,9 @@ module exu_x87_core_tb;
     logic         fsw_we;
     logic         fpu_exception;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     exu_x87_core dut (
@@ -115,7 +118,12 @@ module exu_x87_core_tb;
         .rst_n               (rst_n)
     );
 
-    // Pack a positive finite 80-bit extended value for small integers (exact when power-of-two aligned)
+    // Pack a positive finite 80-bit extended value for small integers (exact when power-of-two aligned).
+    // Operation:
+    //   - Loop while v < 32'h8000_0000 holds, stepping through the operation until completion.
+    //   - Drive shift from shift + 1.
+    //   - Drive exp from 15'd16383 + 15'(31 - shift).
+    //   - Drive pack_int from {1'b0, exp, sig}.
     function automatic logic [79: 0] pack_int(input int unsigned val);
         logic [14: 0] exp;
         logic [63: 0] sig;
@@ -127,6 +135,8 @@ module exu_x87_core_tb;
             end else begin
                 v     = val;
                 shift = 0;
+
+                // While block: Repeat the loop body while v < 32'h8000_0000 holds, advancing state each iteration until it fails.
                 while (v < 32'h8000_0000) begin
                     v     = v << 1;
                     shift = shift + 1;
@@ -139,7 +149,24 @@ module exu_x87_core_tb;
         end
     endfunction
 
-    // Functional block: Exercise x87 stack operations and verify register and status updates.
+    // Exercise x87 stack operations and verify register and status updates.
+    // Verification objectives:
+    //   - Verify x87 core register-stack FADD and FXCH operations
+    //   - Verify st0/st1 contents and top-of-stack behavior
+    // Key checkpoints:
+    //   - FADD result matches expectations
+    //   - FXCH correctly swaps the top two stack entries
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, valid to their programmed values.
+    //   - Drive subop from `EXE_X87_NOP.
+    //   - Drive sti from 3'd0.
+    //   - Drive mem_data from 32'h0.
+    //   - Drive fcw from 16'h037F.
+    //   - Drive fsw from 16'h0000.
+    //   - Drive st0 from pack_int(10).
+    //   - Drive st1 from pack_int(32).
+    //   - Drive st2 from 80'h0.
+    //   - Drive st3 from 80'h0.
     initial begin
         clk      = 1'b0;
         rst_n    = 1'b0;

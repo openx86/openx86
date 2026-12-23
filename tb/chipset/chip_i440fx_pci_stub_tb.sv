@@ -76,6 +76,9 @@ module chip_i440fx_pci_stub_tb;
     // ============================================================
     // Toggle the initialized clock every 5 ns to provide the 10 ns period
     // used by configuration transactions and DUT register updates.
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
@@ -83,6 +86,10 @@ module chip_i440fx_pci_stub_tb;
     // ============================================================
     // Select CF8 or CFC, hold the write strobes for one clock interval, and
     // release them before allowing the next configuration transaction.
+    // Verification task wr_cfg: perform a verification helper operation.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals cs_n, wr_n, addr_n, wdata to their programmed values.
     task automatic wr_cfg(input logic sel_addr, input logic [31: 0] d);
         @(posedge clk);
         cs_n   = 0;
@@ -95,7 +102,12 @@ module chip_i440fx_pci_stub_tb;
         @(posedge clk);
     endtask
 
-    // Functional block: Drive a PCI configuration read cycle and capture the returned dword.
+    // Drive a PCI configuration read cycle and capture the returned dword.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals cs_n, rd_n, addr_n to their programmed values.
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals d, cs_n, rd_n to their programmed values.
     task automatic rd_cfg(input logic sel_addr, output logic [31: 0] d);
         @(posedge clk);
         cs_n   = 0;
@@ -109,7 +121,11 @@ module chip_i440fx_pci_stub_tb;
         @(posedge clk);
     endtask
 
-    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
+    // Record a pass or fail for a boolean condition with a labeled message.
+    // Operation:
+    //   - Check !cond; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -119,7 +135,11 @@ module chip_i440fx_pci_stub_tb;
         end
     endtask
 
-    // Functional block: Compare a 32-bit configuration read against an expected value and report the result.
+    // Compare a 32-bit configuration read against an expected value and report the result.
+    // Operation:
+    //   - Check got !== exp; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s got=%h exp=%h).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_eq(input logic [31: 0] got, input logic [31: 0] exp, input string msg);
         if (got !== exp) begin
             fail_cnt++;
@@ -135,6 +155,24 @@ module chip_i440fx_pci_stub_tb;
     // Reset the configuration interface, then verify CF8 selection and CFC
     // reads of identification, class, and PAM registers. Check writable PAM
     // fields, unmapped offsets, and filtering of non-host-bridge devices.
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify read/write behavior of i440fx PCI stub configuration space registers
+    //   - Verify vendor/device ID and command/status configuration fields
+    // Key checkpoints:
+    //   - Configuration register readback values match expectations
+    //   - Failure count is zero
+    // Test sequence:
+    //   - Drive the stimulus/control signals rst_n, cs_n, rd_n, wr_n, addr_n to their programmed values.
+    //   - Drive wdata from 32'h0.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Invoke check_eq to compare a 32-bit configuration read against an expected value and report the result.
+    //   - Invoke rd_cfg to drive a PCI configuration read cycle and capture the returned dword.
+    //   - Invoke wr_cfg to perform a verification helper operation.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (chip_i440fx_pci_stub_tb FAIL: %0d checks failed).
+    //   - Emit a diagnostic/progress message (chip_i440fx_pci_stub_tb PASS).
+    //   - Terminate the simulation with $finish.
     initial begin : main_test
         logic [31: 0] v;
         rst_n = 0;

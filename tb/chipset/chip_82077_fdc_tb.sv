@@ -87,12 +87,19 @@ module chip_82077_fdc_tb;
     // ============================================================
     // Toggle the initialized clock every 5 ns so bus tasks and the DUT advance
     // on the same 10 ns clock period throughout the directed test.
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
     // Assert a decoded write for one clock interval, then release the bus.
+    // Verification task wr: drive a write transfer on the bus/interface.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -103,7 +110,10 @@ module chip_82077_fdc_tb;
         valid = 0;
     endtask
 
-    // Functional block: Drive a single I/O read cycle and capture the returned data byte.
+    // Drive a single I/O read cycle and capture the returned data byte.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr to their programmed values.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -114,7 +124,11 @@ module chip_82077_fdc_tb;
         valid = 0;
     endtask
 
-    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
+    // Record a pass or fail for a boolean condition with a labeled message.
+    // Operation:
+    //   - Check !cond; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -124,7 +138,11 @@ module chip_82077_fdc_tb;
         end
     endtask
 
-    // Functional block: Compare an 8-bit observed value against an expectation and report the result.
+    // Compare an 8-bit observed value against an expectation and report the result.
+    // Operation:
+    //   - Check got !== exp; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s got=%h exp=%h).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_eq(input logic [ 7: 0] got, input logic [ 7: 0] exp, input string msg);
         if (got !== exp) begin
             fail_cnt++;
@@ -140,6 +158,24 @@ module chip_82077_fdc_tb;
     // Initialize the bus and reset the controller before checking its no-drive
     // register defaults. Exercise writable latches, ignored writes, the IDE
     // address exclusion, and reset restoration; terminate on any failed check.
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify register read/write behavior and status/command semantics of the 82077 floppy disk controller
+    //   - Verify ignored FIFO writes and fixed no-drive status values
+    // Key checkpoints:
+    //   - Register readback values match expectations
+    //   - Failure count is zero and the test ends with PASS
+    // Test sequence:
+    //   - Drive the stimulus/control signals rst_n, valid, we to their programmed values.
+    //   - Drive addr from 16'h03F0.
+    //   - Drive wdata from 8'h00.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Invoke check_eq to compare an 8-bit observed value against an expectation and report the result.
+    //   - Invoke rd to drive a single I/O read cycle and capture the returned data byte.
+    //   - Invoke wr to drive a write transfer on the bus/interface.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (chip_82077_fdc_tb FAIL: %0d checks failed).
+    //   - Emit a diagnostic/progress message (chip_82077_fdc_tb PASS).
     initial begin : main_test
         logic [ 7: 0] v;
         rst_n = 0;

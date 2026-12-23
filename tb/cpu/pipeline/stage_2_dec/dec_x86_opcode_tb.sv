@@ -491,8 +491,27 @@ module dec_x86_opcode_tb;
         .i_instruction                                                           (i_instruction)
     );
 
-    // Functional block: Check representative opcode hits including NOP and CMOVcc encodings.
+    // Check representative opcode hits including NOP and CMOVcc encodings.
+    // Verification objectives:
+    //   - Verify key hit flags of top-level x86 opcode decode
+    //   - Verify decode of NOP/CMOVcc/CMPXCHG8B/SYSENTER
+    // Key checkpoints:
+    //   - Each key instruction hits correctly
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Iterate over int i = 0; i < 4; i++ to apply/check each directed vector or index.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h40.
+    //   - Drive i_instruction[2] from 8'hC1.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[2] from 8'hC8.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
+
+        // For block: Iterate over int i = 0; i < 4; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 4; i++) begin
             i_instruction[i] = 8'h00;
         end

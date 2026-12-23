@@ -185,7 +185,10 @@ module wbu_tb;
         .rst_n                  (rst_n)
     );
 
-    // Functional block: Report a labeled failure and stop the simulation when a condition is false.
+    // Report a labeled failure and stop the simulation when a condition is false.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
             $display("FAIL wbu_tb: %s", msg);
@@ -193,7 +196,24 @@ module wbu_tb;
         end
     endtask
 
-    // Functional block: Exercise writeback of GPRs, segments, flags, IP, and control registers.
+    // Exercise writeback of GPRs, segments, flags, IP, and control registers.
+    // Verification objectives:
+    //   - Verify combinational forwarding of every writeback bus in the writeback stage
+    //   - Verify stage handshake signals
+    // Key checkpoints:
+    //   - Writeback data from every bus is forwarded correctly
+    //   - Handshake signals follow the protocol
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, i_stage4_valid, i_stage5_ready, i_gpr_write_enable to their programmed values.
+    //   - Drive i_gpr_write_index from 3'd0.
+    //   - Drive i_gpr_write_data from 32'h0.
+    //   - Drive i_sreg_write_index from 3'd0.
+    //   - Drive i_sreg_write_selector from 16'h0.
+    //   - Drive i_sreg_write_descriptor from 64'h0.
+    //   - Drive i_flags_write_data from 32'h0.
+    //   - Drive i_ip_write_data from 32'h0.
+    //   - Drive i_cr_write_index from 3'd0.
+    //   - Drive i_cr_write_data from 32'h0.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

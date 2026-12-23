@@ -32,6 +32,7 @@ class dma_coverage extends uvm_subscriber #(isa_transaction);
 
     `uvm_component_utils(dma_coverage)
 
+    // Functional coverage group cg_dma_window collecting design/verification coverage points.
     covergroup cg_dma_window;
         WIN: coverpoint get_window(item.addr) {
             bins ch_addr_count = {0};
@@ -54,12 +55,17 @@ class dma_coverage extends uvm_subscriber #(isa_transaction);
 
     isa_transaction item;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive cg_dma_window from new().
     function new(string name, uvm_component parent);
         super.new(name, parent);
         cg_dma_window = new();
     endfunction
 
-    // Functional block: Bin a DMA register address into its functional coverage window.
+    // Bin a DMA register address into its functional coverage window.
+    // Operation:
+    //   - Evaluate a <= 16'h000F and drive the corresponding conditional behavior.
     function int get_window(bit [15:0] a);
         if (a <= 16'h000F) return (a[3:0] <= 4'h7) ? 0 : 1;
         else if (a >= 16'h0080 && a <= 16'h008F) return 2;
@@ -67,6 +73,7 @@ class dma_coverage extends uvm_subscriber #(isa_transaction);
         else return -1;
     endfunction
 
+    // UVM analysis export callback: capture the observed transaction and update the reference model or coverage state.
     function void write(isa_transaction t);
         item = t;
         cg_dma_window.sample();

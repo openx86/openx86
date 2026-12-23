@@ -56,9 +56,29 @@ module soc_bus_bridge_tb;
     logic [31: 0] bus_read_data;
     logic [31: 0] bus_write_data;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    // Functional block: Drive bridge-side requests and check address/data and ready handshaking.
+    // Drive bridge-side requests and check address/data and ready handshaking.
+    // Verification objectives:
+    //   - Verify bridging of 80486 CPU bus transactions to the SoC bus
+    //   - Verify that the bus valid signal deasserts promptly after a transaction completes
+    // Key checkpoints:
+    //   - The transaction is bridged and completes correctly
+    //   - bus_valid is not stuck high after completion
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, ads_n to their programmed values.
+    //   - Drive address from 32'h0.
+    //   - Drive data_out from 32'h0.
+    //   - Drive the stimulus/control signals data_oe, wr_n, mio_n, blast_n, bus_ready, bus_busy to their programmed values.
+    //   - Drive bus_read_data from 32'hDEAD_BEEF.
+    //   - Release active-low reset (rst_n = 1) so the DUT can begin normal operation.
+    //   - Drive address from 32'h1000.
+    //   - Advance simulation time by 2 1 ns.
+    //   - Drive the stimulus/control signals bus_ready, ads_n, blast_n to their programmed values.
+    //   - Advance simulation time by 4 1 ns.
     initial begin
         clk             = 1'b0;
         rst_n           = 1'b0;

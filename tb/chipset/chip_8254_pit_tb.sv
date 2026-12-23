@@ -88,11 +88,18 @@ module chip_8254_pit_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Verification task wr: drive a write transfer on the bus/interface.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -103,7 +110,10 @@ module chip_8254_pit_tb;
         valid = 0;
     endtask
 
-    // Functional block: Drive a single I/O read cycle and capture the returned data byte.
+    // Drive a single I/O read cycle and capture the returned data byte.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr to their programmed values.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(posedge clk);
         valid = 1;
@@ -114,7 +124,11 @@ module chip_8254_pit_tb;
         valid = 0;
     endtask
 
-    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
+    // Record a pass or fail for a boolean condition with a labeled message.
+    // Operation:
+    //   - Check !cond; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -124,7 +138,10 @@ module chip_8254_pit_tb;
         end
     endtask
 
-    // Functional block: Program a counter with the control word and the bytes required by the RW format.
+    // Program a counter with the control word and the bytes required by the RW format.
+    // Operation:
+    //   - Invoke wr to drive a write transfer on the bus/interface.
+    //   - Decode ctrl[ 5: 4] to select the corresponding register/operation path.
     task automatic program_ch0(input logic [ 7: 0] ctrl, input logic [15: 0] init_count);
         wr(16'h0043, ctrl);
         unique case (ctrl[ 5: 4])
@@ -142,23 +159,31 @@ module chip_8254_pit_tb;
         endcase
     endtask
 
-    // Functional block: Measure the durations of the current OUT high and low phases in clock cycles.
+    // Measure the durations of the current OUT high and low phases in clock cycles.
+    // Operation:
+    //   - Drive o_high_len from 0.
+    //   - Drive o_low_len from 0.
+    //   - Loop while (out0 === 1'b1) && (o_high_len < 64) holds, stepping through the operation until completion.
     task automatic measure_phase_lengths(output int o_high_len, output int o_low_len);
         o_high_len = 0;
         o_low_len  = 0;
 
+        // While block: Repeat the loop body while (out0 === 1'b1) && (o_high_len < 64) holds, advancing state each iteration until it fails.
         while ((out0 === 1'b1) && (o_high_len < 64)) begin
             @(posedge clk);
             o_high_len++;
         end
 
+        // While block: Repeat the loop body while (out0 === 1'b0) && (o_low_len < 64) holds, advancing state each iteration until it fails.
         while ((out0 === 1'b0) && (o_low_len < 64)) begin
             @(posedge clk);
             o_low_len++;
         end
     endtask
 
-    // Functional block: Wait up to a cycle bound for the first OUT low transition after programming.
+    // Wait up to a cycle bound for the first OUT low transition after programming.
+    // Operation:
+    //   - Iterate over n = 0; n < max_cycles; n = n + 1 to apply/check each directed vector or index.
     task automatic wait_first_low(input int max_cycles, output logic seen_low);
         int n;
         seen_low = 1'b0;
@@ -173,7 +198,24 @@ module chip_8254_pit_tb;
 
     logic seen_low;
 
-    // Functional block: Main stimulus: check modes 0, 2, 3, 4, and 5 waveform and count behavior.
+    // Main stimulus: check modes 0, 2, 3, 4, and 5 waveform and count behavior.
+    // Verification objectives:
+    //   - Verify mode programming and waveform output of the three counter channels of the 8254 PIT
+    //   - Verify count loading and OUT phase lengths
+    // Key checkpoints:
+    //   - OUT waveform phase lengths match the programmed counts
+    //   - Register readback and counter behavior are consistent
+    // Test sequence:
+    //   - Drive the stimulus/control signals rst_n, valid, we to their programmed values.
+    //   - Drive addr from '0.
+    //   - Drive wdata from '0.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Invoke check to record a pass or fail for a boolean condition with a labeled message.
+    //   - Advance to the next rising edge of the clock.
+    //   - Invoke wait_first_low to wait up to a cycle bound for the first OUT low transition after programming.
+    //   - Evaluate seen_low and drive the corresponding conditional behavior.
+    //   - Invoke measure_phase_lengths to measure the durations of the current OUT high and low phases in clock cycles.
     initial begin
         rst_n = 1'b0;
         valid = 0;

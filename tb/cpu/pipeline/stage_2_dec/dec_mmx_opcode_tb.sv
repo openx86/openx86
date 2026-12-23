@@ -161,7 +161,24 @@ module dec_mmx_opcode_tb;
         .i_instruction                                                   (i_instruction)
     );
 
-    // Functional block: Exhaustively apply MMX opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply MMX opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of MMX opcode decode: MOVQ/MOVD, packed add/sub, saturating arithmetic
+    //   - Verify decode of MMX compare, logical, shift, pack/unpack, and EMMS instructions
+    // Key checkpoints:
+    //   - Each vector hits the expected MMX opcode
+    //   - The o_opcode_mmx_any summary signal is correct
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[1] from 8'h6F.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h6E.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'hFC.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

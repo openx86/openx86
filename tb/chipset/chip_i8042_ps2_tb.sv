@@ -99,11 +99,30 @@ module chip_i8042_ps2_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 time half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // test procedure
     // ============================================================
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify access to the i8042 keyboard/mouse controller data and status registers
+    //   - Verify PS/2 FIFO read/write and status bits
+    // Key checkpoints:
+    //   - FIFO readback equals the expected value 5A
+    //   - Status bits match expectations
+    // Test sequence:
+    //   - Drive the stimulus/control signals kbd_push, clk, rst_n, io_valid to their programmed values.
+    //   - Wait for 3 negedge clk events before proceeding.
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive kbd_data from 8'h5A.
+    //   - Drive io_addr from 16'h0060.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (PS/2 FIFO read: expected 5A, got %02h).
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin : main_test
         kbd_push = 0;
         clk      = 1'b0;

@@ -36,20 +36,28 @@ class bios_scoreboard extends uvm_scoreboard;
     localparam int LP_ROM_BYTES = 131072;
     logic [ 7: 0] ref_mem [0:LP_ROM_BYTES - 1];
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
+    // Verification function reset: initialize signals and apply/restore reset.
+    // Operation:
+    //   - Iterate over int i = 0; i < LP_ROM_BYTES; i++ to apply/check each directed vector or index.
     function void reset();
         for (int i = 0; i < LP_ROM_BYTES; i++)
             ref_mem[i] = 8'hFF;
     endfunction
 
+    // Verification function preload: perform a verification helper operation.
+    // Operation:
+    //   - Evaluate addr >= 0 && addr < LP_ROM_BYTES and drive the corresponding conditional behavior.
     function void preload(int addr, bit [7:0] data);
         if (addr >= 0 && addr < LP_ROM_BYTES)
             ref_mem[addr] = data;
     endfunction
 
+    // Verification function function: perform a verification helper operation.
     function logic [31: 0] expected_read(input logic [16: 0] offset);
         return {ref_mem[17'(offset + 17'd3)], ref_mem[17'(offset + 17'd2)],
                 ref_mem[17'(offset + 17'd1)], ref_mem[offset]};

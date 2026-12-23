@@ -56,12 +56,23 @@ class pic_scoreboard extends uvm_scoreboard;
     // external inputs
     bit [ 7:0] ir_driven;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
-    // Functional block: Reset the PIC reference model to its post-init state.
+    // Reset the PIC reference model to its post-init state.
+    // Operation:
+    //   - Drive the stimulus/control signals state, need_icw3, need_icw4, ltim, aeoi, read_isr to their programmed values.
+    //   - Drive icw2_vec from 8'h00.
+    //   - Drive imr from 8'hFF.
+    //   - Drive irr from 8'h00.
+    //   - Drive isr from 8'h00.
+    //   - Drive ir_prev from 8'h00.
+    //   - Drive ir_driven from 8'h00.
     function void reset();
         state     = ST_RESET;
         need_icw3 = 1'b0;
@@ -77,14 +88,29 @@ class pic_scoreboard extends uvm_scoreboard;
         ir_driven = 8'h00;
     endfunction
 
-    // highest priority index finder
+    // highest priority index finder.
+    // Operation:
+    //   - Iterate over int i = 0; i < 8; i++ to apply/check each directed vector or index.
     function logic [2:0] highest_prio(logic [7:0] vec);
+
+        // For block: Iterate over int i = 0; i < 8; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 8; i++)
             if (vec[i]) return i[2:0];
         return 3'd0;
     endfunction
 
-    // Functional block: Track ICW/OCW programming and verify IRR/ISR/IMR readback.
+    // Track ICW/OCW programming and verify IRR/ISR/IMR readback.
+    // Operation:
+    //   - Evaluate tr.read and drive the corresponding conditional behavior.
+    //   - Evaluate tr.addr[0] == 1'b0 and drive the corresponding conditional behavior.
+    //   - Evaluate tr.data !== expected and drive the corresponding conditional behavior.
+    //   - Drive need_icw4 from tr.data[0].
+    //   - Drive ltim from tr.data[3].
+    //   - Drive icw2_vec from 8'h00.
+    //   - Drive imr from 8'h00.
+    //   - Drive irr from 8'h00.
+    //   - Drive isr from 8'h00.
+    //   - Drive state from need_icw3 ? ST_ICW3 : (need_icw4 ? ST_ICW4 : ST_READY).
     function void write(isa_transaction tr);
         if (tr.read) begin
             bit [7:0] expected;
@@ -127,7 +153,8 @@ class pic_scoreboard extends uvm_scoreboard;
                     end
                 end
             end else begin
-                // data port
+
+                // Case block: Decode state and select the corresponding branch/operation.
                 case (state)
                     ST_RESET: ;
                     ST_ICW2: begin
@@ -149,7 +176,18 @@ class pic_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
-    // update IR lines and check intr output
+    // update IR lines and check intr output.
+    // Operation:
+    //   - Evaluate ltim and drive the corresponding conditional behavior.
+    //   - Drive masked from irr & ~imr.
+    //   - Drive pending_valid from |masked.
+    //   - Drive pending_idx from highest_prio(masked).
+    //   - Drive isr_valid from |isr.
+    //   - Drive isr_idx from highest_prio(isr).
+    //   - Drive intr_expected from (state == ST_READY) && pending_valid && (!isr_valid || (pending_idx < isr_idx)).
+    //   - Evaluate intr_expected and drive the corresponding conditional behavior.
+    //   - Evaluate !aeoi and drive the corresponding conditional behavior.
+    //   - Report a UVM fatal/error when a required configuration or check is not met.
     function void update_ir(logic [7:0] ir, logic intr_actual);
         logic [7:0] masked;
         logic       pending_valid;

@@ -53,7 +53,24 @@ module dec_x86_opcode_p5_tb;
         .i_instruction                                       (i_instruction)
     );
 
-    // Functional block: Exhaustively apply P5-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply P5-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of Pentium-level x86 opcode decode
+    //   - Verify hit flags for RDTSC/RDMSR/WRMSR/RSM
+    // Key checkpoints:
+    //   - Each vector hits the expected opcode
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[1] from 8'h31.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h32.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'h30.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

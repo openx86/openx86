@@ -56,12 +56,26 @@ class uart_scoreboard extends uvm_scoreboard;
     bit [ 3:0] msr_status;
     bit [ 3:0] msr_delta;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
-    // Functional block: Reset the UART register model, FIFOs, and interrupt state.
+    // Reset the UART register model, FIFOs, and interrupt state.
+    // Operation:
+    //   - Drive rbr from 8'h00.
+    //   - Drive ier from 8'h00.
+    //   - Drive fcr from 8'h00.
+    //   - Drive lcr from 8'h00.
+    //   - Drive mcr from 8'h00.
+    //   - Drive scr from 8'h00.
+    //   - Drive dll from 8'h01.
+    //   - Drive dlm from 8'h00.
+    //   - Drive the stimulus/control signals thr_empty, tx_empty, thre_irq_pending to their programmed values.
+    //   - Drive msr_status from 4'b0000.
     function void reset();
         rbr       = 8'h00;
         rbr_valid = 1'b0;
@@ -79,11 +93,22 @@ class uart_scoreboard extends uvm_scoreboard;
         msr_delta        = 4'b0000;
     endfunction
 
+    // Verification function get_dlab: perform a verification helper operation.
     function bit get_dlab();
         return lcr[7];
     endfunction
 
-    // Functional block: Update the UART model and check register readback and IIR encoding.
+    // Update the UART model and check register readback and IIR encoding.
+    // Operation:
+    //   - Evaluate tr.read and drive the corresponding conditional behavior.
+    //   - Evaluate off == 3'd0 and drive the corresponding conditional behavior.
+    //   - Evaluate irq_rda and drive the corresponding conditional behavior.
+    //   - Drive expected from {fcr[0] ? 2'b11 : 2'b00, 2'b00, iir_code[3:1], iir_code[0]}.
+    //   - Evaluate tr.data !== expected and drive the corresponding conditional behavior.
+    //   - Evaluate mcr[4] and drive the corresponding conditional behavior.
+    //   - Evaluate !ier[1] && tr.data[1] && thr_empty and drive the corresponding conditional behavior.
+    //   - Evaluate tr.data[0] && tr.data[1] and drive the corresponding conditional behavior.
+    //   - Evaluate tr.data[0] && tr.data[2] and drive the corresponding conditional behavior.
     function void write(isa_transaction tr);
         bit [2:0] off = tr.addr[2:0];
 
@@ -158,7 +183,7 @@ class uart_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
-    // simulate RX byte injection
+    // simulate RX byte injection.
     function void inject_rx(bit [7:0] data);
         rbr       = data;
         rbr_valid = 1'b1;

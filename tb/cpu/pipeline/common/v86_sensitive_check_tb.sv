@@ -63,7 +63,24 @@ module v86_sensitive_check_tb;
         .o_trap_gp  (trap_gp)
     );
 
-    // Functional block: Verify v86-mode #GP traps for CLI/STI/IN/OUT under the programmed IOPL.
+    // Verify v86-mode #GP traps for CLI/STI/IN/OUT under the programmed IOPL.
+    // Verification objectives:
+    //   - Verify IOPL checking of sensitive instructions in v86 mode
+    //   - Verify general-protection fault (#GP) on violations
+    // Key checkpoints:
+    //   - Legal accesses produce no #GP
+    //   - Violations correctly trigger #GP
+    // Test sequence:
+    //   - Drive iopl from 2'd0.
+    //   - Drive the stimulus/control signals op_cli, op_sti, op_pushf, op_popf, op_int, op_iret, op_in, op_out to their programmed values.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Evaluate ~trap_gp and drive the corresponding conditional behavior.
+    //   - Drive iopl from 2'd2.
+    //   - Evaluate trap_gp and drive the corresponding conditional behavior.
+    //   - Drive iopl from 2'd3.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL v86_sensitive_check).
     initial begin
         pass_count = 0;
         vm         = 1'b0; iopl = 2'd0;

@@ -40,8 +40,14 @@ module tb_bios_top;
     logic clk;
     logic rst_n;
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
+    // One-time procedural initialization and stimulus block.
+    // Operation:
+    //   - Wait for 5 negedge clk events before proceeding.
     initial begin
         clk   = 1'b0;
         rst_n = 1'b0;
@@ -65,7 +71,17 @@ module tb_bios_top;
         .rst_n               ( rst_n )
     );
 
-    // Functional block: Preload the ROM image, publish the virtual interface, and start the UVM test.
+    // Preload the ROM image, publish the virtual interface, and start the UVM test.
+    // Operation:
+    //   - Drive u_dut.mem[0] from 8'h11.
+    //   - Drive u_dut.mem[1] from 8'h22.
+    //   - Drive u_dut.mem[2] from 8'h33.
+    //   - Drive u_dut.mem[3] from 8'h44.
+    //   - Drive u_dut.mem[131068] from 8'hAA.
+    //   - Drive u_dut.mem[131069] from 8'hBB.
+    //   - Drive u_dut.mem[131070] from 8'hCC.
+    //   - Drive u_dut.mem[131071] from 8'hDD.
+    //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
         u_dut.mem[0]      = 8'h11;
         u_dut.mem[1]      = 8'h22;

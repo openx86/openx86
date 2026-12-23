@@ -109,7 +109,24 @@ module dec_x86_opcode_386_tb;
         .i_instruction                                           (i_instruction)
     );
 
-    // Functional block: Exhaustively apply 386-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply 386-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of 386-generation x86 opcode decode (bit operations and conversion)
+    //   - Verify decode of BSF/BSR/BT/BTC/BTR/BTS, CDQ/CWDE, Jcc, and LFS/LGS/LSS
+    // Key checkpoints:
+    //   - Each vector hits the expected opcode
+    //   - No omissions or false positives
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[1] from 8'hBC.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'hBD.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'hBA.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

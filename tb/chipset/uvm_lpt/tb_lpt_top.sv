@@ -44,8 +44,14 @@ module tb_lpt_top;
     logic clk;
     logic rst_n;
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
+    // One-time procedural initialization and stimulus block.
+    // Operation:
+    //   - Wait for 5 posedge clk events before proceeding.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;
@@ -75,6 +81,9 @@ module tb_lpt_top;
     // ============================================================
     // UVM run
     // ============================================================
+    // One-time procedural initialization and stimulus block.
+    // Operation:
+    //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
         uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
         run_test();

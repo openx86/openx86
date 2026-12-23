@@ -93,6 +93,9 @@ module segment_load_unit_tb;
         .o_descriptor                                (expected_descriptor)
     );
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     segment_load_unit dut (
@@ -132,6 +135,10 @@ module segment_load_unit_tb;
 
     assign bus_rdata = mem[bus_addr >> 2];
 
+    // Concurrent sequential logic driving bus_ready_r for the verification environment.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             bus_ready_r <= 1'b0;
@@ -142,7 +149,10 @@ module segment_load_unit_tb;
 
     assign bus_ready = bus_ready_r;
 
-    // Functional block: Drive a far segment operation and wait for completion.
+    // Drive a far segment operation and wait for completion.
+    // Operation:
+    //   - Drive the stimulus/control signals far_offset, far_selector, valid to their programmed values.
+    //   - Advance to the next rising edge of the clock.
     task automatic do_far_op(
         input logic [ 1: 0] op,
         input logic [31: 0] f_offset,
@@ -155,13 +165,18 @@ module segment_load_unit_tb;
             valid        = 1'b0;
             @(posedge clk);
             valid        = 1'b1;
-            // Sample completion strobes on the ready cycle (IDLE clears them next).
+
+            // While block: Repeat the loop body while ~ready holds, advancing state each iteration until it fails.
             while (~ready) @(posedge clk);
             valid        = 1'b0;
         end
     endtask
 
-    // Functional block: Drive a MOV-to-segment operation and wait for completion.
+    // Drive a MOV-to-segment operation and wait for completion.
+    // Operation:
+    //   - Drive target_seg_index from `sreg_index_DS.
+    //   - Advance to the next rising edge of the clock.
+    //   - Loop while ~ready holds, stepping through the operation until completion.
     task automatic do_mov_ds(input logic [15: 0] sel);
         begin
             selector          = sel;
@@ -170,12 +185,31 @@ module segment_load_unit_tb;
             valid             = 1'b0;
             @(posedge clk);
             valid             = 1'b1;
+
+            // While block: Repeat the loop body while ~ready holds, advancing state each iteration until it fails.
             while (~ready) @(posedge clk);
             valid             = 1'b0;
         end
     endtask
 
-    // Functional block: Set up GDT entries and verify descriptor loads and fault classification.
+    // Set up GDT entries and verify descriptor loads and fault classification.
+    // Verification objectives:
+    //   - Verify segment load unit handling of MOV DS, FAR JMP, and FAR RET
+    //   - Verify GDT descriptor loading, selector writeback, and exception detection
+    // Key checkpoints:
+    //   - Written selector, index, and descriptor are correct
+    //   - Exception flags are set correctly on illegal segment operations
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, valid, op_type, protected_mode to their programmed values.
+    //   - Drive cpl from 2'b00.
+    //   - Drive selector from 16'h0.
+    //   - Drive target_seg_index from `sreg_index_DS.
+    //   - Drive gdtr_base from 32'h0000_1000.
+    //   - Drive gdtr_limit from 16'h0040.
+    //   - Drive ldtr_selector from 16'h0.
+    //   - Drive ldtr_descriptor from 64'h0.
+    //   - Drive far_offset from 32'h0.
+    //   - Drive far_selector from 16'h0.
     initial begin
         clk              = 1'b0;
         rst_n            = 1'b0;
@@ -227,6 +261,8 @@ module segment_load_unit_tb;
             $fatal(1, "FAIL FAR JMP fault np=%b ss=%b gp=%b", segment_not_present,
                    stack_segment_fault, segment_fault);
         end
+
+        // If block: Validate ~seg_write_enable || (seg_write_index != `sreg_index_CS) || (seg_write_selector != 16'h0018) || (seg_write_descriptor !=; abort or report an error when the condition is violated.
         if (~seg_write_enable || (seg_write_index != `sreg_index_CS) ||
             (seg_write_selector != 16'h0018) || (seg_write_descriptor != expected_descriptor) ||
             ~ip_write_enable || (ip_write_data != 32'h0000_5678)) begin
@@ -240,6 +276,8 @@ module segment_load_unit_tb;
             $fatal(1, "FAIL FAR RET fault np=%b ss=%b gp=%b", segment_not_present,
                    stack_segment_fault, segment_fault);
         end
+
+        // If block: Validate ~seg_write_enable || (seg_write_index != `sreg_index_CS) || (seg_write_selector != 16'h0018) || ~ip_write_enable || (ip_; abort or report an error when the condition is violated.
         if (~seg_write_enable || (seg_write_index != `sreg_index_CS) ||
             (seg_write_selector != 16'h0018) || ~ip_write_enable ||
             (ip_write_data != 32'h0000_1234)) begin
@@ -249,7 +287,8 @@ module segment_load_unit_tb;
 
         protected_mode = 1'b0;
         do_mov_ds(16'h0020);
-        // Real-mode loads fill hidden cache: base=sel<<4, limit=FFFF, AR=93
+
+        // If block: Validate ~seg_write_enable || (seg_write_selector != 16'h0020) || (seg_write_descriptor != 64'h0200_FFFF_0000_9300); abort or report an error when the condition is violated.
         if (~seg_write_enable || (seg_write_selector != 16'h0020) ||
             (seg_write_descriptor != 64'h0200_FFFF_0000_9300)) begin
             $fatal(1, "FAIL real-mode MOV DS sel=%h desc=%h", seg_write_selector, seg_write_descriptor);

@@ -343,7 +343,24 @@ module dec_x86_opcode_186_tb;
         .i_instruction                                     (i_instruction)
     );
 
-    // Functional block: Exhaustively apply 186-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply 186-era x86 opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of 186-generation x86 opcode decode (AAA/AAD/AAM/ADC/ADD/AND, etc.)
+    //   - Verify hit flags for arithmetic and ASCII-adjust instructions
+    // Key checkpoints:
+    //   - Each vector hits the expected opcode
+    //   - No omissions or false positives
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h0A.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

@@ -126,13 +126,32 @@ module decode_x87_tb;
         .i_op_x87_is_memory               (is_mem)
     );
 
-    // Functional block: Check x87 FADD and FXCH decoding including ST(i) selection.
+    // Check x87 FADD and FXCH decoding including ST(i) selection.
+    // Verification objectives:
+    //   - Verify fine-grained x87 decode: D8 C1 maps to FADD ST0,ST1
+    //   - Verify D9 C9 maps to FXCH with correct sub-opcode/STi/RM fields
+    // Key checkpoints:
+    //   - D8 C1 correctly produces EXE_X87_FADD
+    //   - D9 C9 is correctly decoded as FXCH
+    // Test sequence:
+    //   - Drive instruction[0] from 8'hD8.
+    //   - Drive instruction[1] from 8'hC1.
+    //   - Drive instruction[2] from 8'h00.
+    //   - Drive instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive instruction[1] from 8'hC9.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
     initial begin
         instruction[0] = 8'hD8;
         instruction[1] = 8'hC1;
         instruction[2] = 8'h00;
         instruction[3] = 8'h00;
         #1;
+
+        // If block: Guard the following operations with !fadd_flag || !any_flag || (exe_subop != `EXE_X87_FADD) || (sti != 3'd1).
         if (!fadd_flag || !any_flag || (exe_subop != `EXE_X87_FADD) || (sti != 3'd1)) begin
             $display("FAIL D8 C1 FADD ST0,ST1 fadd=%b any=%b subop=%0d sti=%0d rm=%0d",
                      fadd_flag, any_flag, exe_subop, sti, instruction[1][ 2: 0]);

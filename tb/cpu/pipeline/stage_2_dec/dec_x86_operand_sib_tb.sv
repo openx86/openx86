@@ -65,6 +65,18 @@ module dec_x86_operand_sib_tb;
         .o_ea_undefined    (o_ea_undefined)
     );
 
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify decode of the SIB byte (scale/index/base)
+    //   - Verify SIB-related operand-field outputs
+    // Key checkpoints:
+    //   - SIB decode results match expectations
+    //   - The test ends with PASS
+    // Test sequence:
+    //   - Drive i_mod_from_modrm from 2'd0.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         // Default neutral stimulus
         i_sib_byte = 8'd0;

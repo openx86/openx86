@@ -52,6 +52,9 @@ module tlb_simple_tb;
     logic [31: 0] invlpg_linear;
     int           pass_count;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     tlb_simple dut (
@@ -73,7 +76,24 @@ module tlb_simple_tb;
         .rst_n              (rst_n)
     );
 
-    // Functional block: Verify TLB fill, lookup hit/miss, single-page invalidate, and invalidate-all.
+    // Verify TLB fill, lookup hit/miss, single-page invalidate, and invalidate-all.
+    // Verification objectives:
+    //   - Verify TLB lookup, fill, and invalidation behavior
+    //   - Verify INVLPG and invalidate-all operations
+    // Key checkpoints:
+    //   - Hit/miss and fill results are correct
+    //   - Entries no longer hit after invalidation
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, lookup_valid to their programmed values.
+    //   - Drive lookup_linear from 32'h0.
+    //   - Drive fill_linear from 32'h0.
+    //   - Drive fill_phys from 32'h0.
+    //   - Drive invlpg_linear from 32'h0.
+    //   - Advance simulation time by 4 1 ns.
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive fill_linear from 32'h0001_2000.
+    //   - Drive fill_phys from 32'h00AB_C000.
+    //   - Drive lookup_linear from 32'h0001_2345.
     initial begin
         clk            = 1'b0;
         rst_n          = 1'b0;

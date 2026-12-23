@@ -35,15 +35,20 @@ class bios_env extends uvm_env;
 
     `uvm_component_utils(bios_env)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
+    // Verification function build_phase: perform a verification helper operation.
+    // Operation:
+    //   - Drive sb from bios_scoreboard::type_id::create("sb", this).
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         sb = bios_scoreboard::type_id::create("sb", this);
     endfunction
 
+    // Verification function reset: initialize signals and apply/restore reset.
     function void reset();
         sb.reset();
     endfunction

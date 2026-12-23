@@ -56,6 +56,9 @@ module ide_controller_tb;
     assign wr_n    = !(io_valid && io_we && ide_hit);
     assign rd_n    = !(io_valid && !io_we && ide_hit);
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     ide_controller #(
@@ -80,7 +83,11 @@ module ide_controller_tb;
         .rst_n          (rst_n)
     );
 
-    // Functional block: Drive a 16-bit IDE I/O write cycle.
+    // Drive a 16-bit IDE I/O write cycle.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr to their programmed values.
+    //   - Drive io_wdata from {8'h0, d}.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1'b1;
@@ -91,7 +98,10 @@ module ide_controller_tb;
         io_valid = 1'b0;
     endtask
 
-    // Functional block: Drive a 16-bit IDE I/O read cycle and capture the returned word.
+    // Drive a 16-bit IDE I/O read cycle and capture the returned word.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr to their programmed values.
     task automatic rd(input logic [15: 0] a, output logic [15: 0] d);
         @(negedge clk);
         io_valid = 1'b1;
@@ -103,7 +113,25 @@ module ide_controller_tb;
     endtask
 
     logic [15: 0] rb;
-    // Functional block: Program a disk read and verify data returned from the IDE model.
+
+    // Program a disk read and verify data returned from the IDE model.
+    // Verification objectives:
+    //   - Verify IDE controller sector reads and LBA addressing
+    //   - Verify out-of-range, zero-count, and recovery after a rejected command
+    // Key checkpoints:
+    //   - Sector data is correct and LBA addressing has no aliasing
+    //   - Abnormal commands report errors and recover correctly
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, io_valid, io_we to their programmed values.
+    //   - Drive io_addr from 16'h0.
+    //   - Drive io_wdata from 16'h0.
+    //   - Drive dut.u_disk.g_bram_only.image[512] from 8'hA5.
+    //   - Drive dut.u_disk.g_bram_only.image[513] from 8'h5A.
+    //   - Wait for 3 negedge clk events before proceeding.
+    //   - Invoke wr to drive a 16-bit IDE I/O write cycle.
+    //   - Invoke rd to drive a 16-bit IDE I/O read cycle and capture the returned word.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL IDE sector 1 first word %h).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL IDE command aliased the high LBA nibble, status %h).
     initial begin
         clk                               = 1'b0;
         rst_n                             = 1'b0;

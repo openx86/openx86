@@ -39,14 +39,23 @@ class rtc_scoreboard extends uvm_scoreboard;
     bit [ 7:0] index_reg;
     bit [ 7:0] cmos_ram[0:127];
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
-    // Functional block: Reset the CMOS RAM model and restore register A, B, and century defaults.
+    // Reset the CMOS RAM model and restore register A, B, and century defaults.
+    // Operation:
+    //   - Drive index_reg from 8'h00.
+    //   - Iterate over int i = 0; i < 128; i++ to apply/check each directed vector or index.
+    //   - Drive cmos_ram[10] from 8'h26.
     function void reset();
         index_reg = 8'h00;
+
+        // For block: Iterate over int i = 0; i < 128; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 128; i++)
             cmos_ram[i] = 8'h00;
         cmos_ram[10] = 8'h26;  // reg A default
@@ -54,7 +63,12 @@ class rtc_scoreboard extends uvm_scoreboard;
         cmos_ram[50] = 8'h19;  // century default
     endfunction
 
-    // Functional block: Track index/data writes and verify CMOS register readback.
+    // Track index/data writes and verify CMOS register readback.
+    // Operation:
+    //   - Evaluate tr.read and drive the corresponding conditional behavior.
+    //   - Decode idx to select the corresponding register/operation path.
+    //   - Report a UVM fatal/error when a required configuration or check is not met.
+    //   - Evaluate idx == 7'h0A and drive the corresponding conditional behavior.
     function void write(isa_transaction tr);
         if (tr.read) begin
             if (tr.addr[0] == 1'b0) begin

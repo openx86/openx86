@@ -36,11 +36,15 @@ class bios_test_base extends uvm_test;
 
     `uvm_component_utils(bios_test_base)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Build the BIOS env and retrieve the virtual interface from the config DB.
+    // Build the BIOS env and retrieve the virtual interface from the config DB.
+    // Operation:
+    //   - Drive env from bios_env::type_id::create("env", this).
+    //   - Evaluate !uvm_config_db#(virtual bios_if)::get(this, "", "vif", vif) and drive the corresponding conditional behavior.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         env = bios_env::type_id::create("env", this);
@@ -48,11 +52,15 @@ class bios_test_base extends uvm_test;
             `uvm_fatal("NOVIF", "bios_if not set")
     endfunction
 
+    // Verification function end_of_elaboration_phase: perform a verification helper operation.
     function void end_of_elaboration_phase(uvm_phase phase);
         uvm_top.print_topology();
     endfunction
 
-    // Functional block: Report TEST PASSED/FAILED based on the UVM error count.
+    // Report TEST PASSED/FAILED based on the UVM error count.
+    // Operation:
+    //   - Drive svr from uvm_report_server::get_server().
+    //   - Emit a diagnostic/progress message (RESULT).
     function void report_phase(uvm_phase phase);
         uvm_report_server svr;
         svr = uvm_report_server::get_server();

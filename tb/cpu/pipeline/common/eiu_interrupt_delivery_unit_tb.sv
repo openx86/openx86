@@ -103,6 +103,9 @@ module eiu_interrupt_delivery_unit_tb;
     logic [31: 0] mem_lane_wdata;
     logic [31: 0] mem_lane_mask;
 
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     logic [31: 0] mem_word_address;
@@ -118,7 +121,11 @@ module eiu_interrupt_delivery_unit_tb;
     assign inta_vector       = 8'h21;
     assign inta_vector_valid = inta_req;
 
-    // Functional block: Model byte-lane masking and write data for the delivery unit's bus requests.
+    // Model byte-lane masking and write data for the delivery unit's bus requests.
+    // Operation:
+    //   - Decode mem_size to select the corresponding register/operation path.
+    //   - Drive mem_lane_wdata from {24'h0, mem_write_data[ 7: 0]} << (mem_address[ 1: 0] * 8).
+    //   - Drive mem_lane_wdata from {16'h0, mem_write_data[15: 0]} << (mem_address[ 1: 0] * 8).
     always_comb begin
         unique case (mem_size)
             2'b00: begin
@@ -136,7 +143,13 @@ module eiu_interrupt_delivery_unit_tb;
         endcase
     end
 
-    // Functional block: Model memory handshake and apply lane-masked writes to the local test memory.
+    // Model memory handshake and apply lane-masked writes to the local test memory.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL interrupt delivery kept the previous memory request valid).
+    //   - Drive mem_completed_r from mem_valid && mem_ready_r.
+    //   - Evaluate mem_valid & mem_ready_r & mem_write_enable and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             mem_ready_r     <= 1'b0;
@@ -201,10 +214,16 @@ module eiu_interrupt_delivery_unit_tb;
         .rst_n                 (rst_n)
     );
 
-    // Functional block: Wait for the delivery unit to assert done, failing on a timeout.
+    // Wait for the delivery unit to assert done, failing on a timeout.
+    // Operation:
+    //   - Loop while ~done holds, stepping through the operation until completion.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
     task automatic wait_done();
         begin
             wait_timeout = 0;
+
+            // While block: Repeat the loop body while ~done holds, advancing state each iteration until it fails.
             while (~done) begin
                 @(posedge clk);
                 wait_timeout++;
@@ -218,7 +237,24 @@ module eiu_interrupt_delivery_unit_tb;
         end
     endtask
 
-    // Functional block: Main stimulus: verify interrupt and IRET delivery, frame contents, and fault paths.
+    // Main stimulus: verify interrupt and IRET delivery, frame contents, and fault paths.
+    // Verification objectives:
+    //   - Verify INT delivery: IDT gate fetch, stack pushes, and CS/EIP loading
+    //   - Verify IRET return for same-privilege and stack-switch push scenarios
+    // Key checkpoints:
+    //   - Interrupt delivery leaves no stale memory request
+    //   - All pushed values and IRET restoration values are correct
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, start, is_iret, is_external, vector, has_error_code to their programmed values.
+    //   - Drive error_code from 32'h0.
+    //   - Drive the stimulus/control signals saved_eip, saved_cs_selector, saved_eflags, saved_esp, idtr_base, idtr_limit, protected_mode to their programmed values.
+    //   - Drive ss_base from 32'h0.
+    //   - Drive cpl from 2'b00.
+    //   - Drive gate_dpl from 2'b00.
+    //   - Drive new_ss from 16'h0.
+    //   - Drive new_esp from 32'h0.
+    //   - Drive current_ss from 16'h0018.
+    //   - Drive mem[(LP_GATE_ADDR + 32'd4) >> 2] from {LP_HANDLER_EIP[31: 16], 8'h8E, 8'h00}.
     initial begin
         clk               = 1'b0;
         rst_n             = 1'b0;
@@ -412,6 +448,8 @@ module eiu_interrupt_delivery_unit_tb;
         @(negedge clk);
         start = 1'b0;
         wait_done();
+
+        // If block: Validate new_eip !== 32'h0000_1234 || new_cs_selector !== 16'h5678 || eflags_write_data !== 32'h0000_0202 || esp_write_data !== L; abort or report an error when the condition is violated.
         if (new_eip !== 32'h0000_1234 || new_cs_selector !== 16'h5678 ||
             eflags_write_data !== 32'h0000_0202 || esp_write_data !== LP_SAVED_ESP + 32'd9)
             $fatal(1, "Odd IRET frame restored %04h:%08h, EFLAGS=%08h, ESP=%08h",

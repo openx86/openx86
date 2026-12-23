@@ -71,7 +71,24 @@ module exu_cmov_movbe_tb;
         .o_result    (movbe_r)
     );
 
-    // Functional block: Verify CMOV condition evaluation for taken and not-taken cases.
+    // Verify CMOV condition evaluation for taken and not-taken cases.
+    // Verification objectives:
+    //   - Verify conditional move CMOV for taken and not-taken conditions
+    //   - Verify byte-swap semantics of MOVBE for 16-bit and 32-bit operands
+    // Key checkpoints:
+    //   - CMOV selects the source based on the condition
+    //   - MOVBE byte-swap results are correct
+    // Test sequence:
+    //   - Drive src1 from 32'hDEAD_BEEF.
+    //   - Drive src2 from 32'h1234_5678.
+    //   - Drive tttn from 4'h4.
+    //   - Drive the stimulus/control signals pf, zf, sf, of to their programmed values.
+    //   - Drive mem_size from 2'b10.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         src1     = 32'hDEAD_BEEF;
         src2     = 32'h1234_5678;

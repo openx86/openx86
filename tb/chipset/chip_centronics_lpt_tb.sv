@@ -76,11 +76,18 @@ module chip_centronics_lpt_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Verification task wr: drive a write transfer on the bus/interface.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr, io_wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input  logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1;
@@ -91,7 +98,10 @@ module chip_centronics_lpt_tb;
         io_valid = 0;
     endtask
 
-    // Functional block: Drive a single LPT I/O read cycle and capture the returned byte.
+    // Drive a single LPT I/O read cycle and capture the returned byte.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr to their programmed values.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
         @(negedge clk);
         io_valid = 1;
@@ -106,7 +116,24 @@ module chip_centronics_lpt_tb;
     // test procedure
     // ============================================================
     logic [ 7: 0] rb;
-    // Functional block: Main stimulus: reset, program the data register, and verify readback and idle status.
+
+    // Main stimulus: reset, program the data register, and verify readback and idle status.
+    // Verification objectives:
+    //   - Verify read/write of the Centronics parallel port data and status registers
+    //   - Verify data readback and idle status encoding
+    // Key checkpoints:
+    //   - Data readback equals the written value A5
+    //   - Idle status readback equals 7B
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, io_valid to their programmed values.
+    //   - Wait for 4 negedge clk events before proceeding.
+    //   - Wait for 2 negedge clk events before proceeding.
+    //   - Invoke wr to drive a write transfer on the bus/interface.
+    //   - Invoke rd to drive a single LPT I/O read cycle and capture the returned byte.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (LPT data readback: expected A5, got %02h).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (LPT idle status: expected 7B, got %02h).
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin : main_test
         clk      = 1'b0;
         rst_n    = 1'b0;

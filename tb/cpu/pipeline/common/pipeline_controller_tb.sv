@@ -75,9 +75,15 @@ module pipeline_controller_tb;
         .rst_n                (rst_n)
     );
 
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
-    // Functional block: Report a labeled failure and stop the simulation when a condition is false.
+    // Report a labeled failure and stop the simulation when a condition is false.
+    // Operation:
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
     task automatic check_cond(input logic cond, input string msg);
         if (!cond) begin
             $display("FAIL pipeline_controller_tb: %s", msg);
@@ -85,7 +91,21 @@ module pipeline_controller_tb;
         end
     endtask
 
-    // Functional block: Exercise stall, flush, halt, and wake behavior of the pipeline controller.
+    // Exercise stall, flush, halt, and wake behavior of the pipeline controller.
+    // Verification objectives:
+    //   - Verify generation of stall, flush, and halt by the pipeline controller
+    //   - Cover memory stalls, multi-cycle stalls, branches, exceptions, and HLT
+    // Key checkpoints:
+    //   - Control signals match expectations in every scenario
+    //   - Failure count is zero and the test ends with PASS
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, i_branch_taken, i_mem_stall, i_multicycle_stall, i_exception_valid, i_hlt to their programmed values.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Invoke check_cond to report a labeled failure and stop the simulation when a condition is false.
+    //   - Advance to the next rising edge of the clock.
+    //   - Emit a diagnostic/progress message (pipeline_controller_tb PASS).
+    //   - Terminate the simulation with $finish.
     initial begin
         clk = 1'b0;
         rst_n = 1'b0;

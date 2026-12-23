@@ -57,6 +57,9 @@ module vga_text_intense_tb;
     // emulated text VRAM (80x25 = 2000 characters = 4000 bytes)
     logic [ 7: 0] text_vram [ 0: 3999];
 
+    // One-time procedural initialization of the emulated text-mode VRAM.
+    // Programs deterministic character-code/attribute pairs across the 80x25
+    // text buffer so the intense/dim palette lookup can be checked at known cells.
     initial begin
         // initialize text VRAM
         // first row: character 'A' (0x41) with various attributes
@@ -66,7 +69,12 @@ module vga_text_intense_tb;
         end
     end
 
-    // VRAM read emulation
+    // VRAM read emulation.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize vram_char_data.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
+    //   - Drive vram_attr_data from 8'h00.
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             if (vram_rd_addr < 4000) begin
@@ -82,7 +90,11 @@ module vga_text_intense_tb;
         end
     end
 
-    // emulated font ROM
+    // emulated font ROM.
+    // Sensitivity: posedge clk.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize font_data.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             font_data <= font_char_code;
@@ -95,7 +107,12 @@ module vga_text_intense_tb;
     logic [ 9: 0] h_cnt;
     logic [ 9: 0] v_cnt;
 
-    // Functional block: Model a 640x480 VGA raster with 8x16 character cells.
+    // Model a 640x480 VGA raster with 8x16 character cells.
+    // Sensitivity: posedge clk or negedge rst_n.
+    // Operation:
+    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
+    //   - Drive v_cnt from '0.
+    //   - Evaluate v_cnt == 524 and drive the corresponding conditional behavior.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             h_cnt        <= '0;
@@ -134,10 +151,29 @@ module vga_text_intense_tb;
         .rst_n          (rst_n)
     );
 
-    // clock generation (25.175 MHz, standard VGA pixel clock)
+    // Free-running clock generator with a 19.86 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #19.86 clk = ~clk;
 
-    // Functional block: Verify high-intensity foreground color decoding.
+    // Verify high-intensity foreground color decoding.
+    // Verification objectives:
+    //   - Verify high-intensity foreground color output in VGA text mode
+    //   - Verify background color, reset, and blanking-region behavior
+    // Key checkpoints:
+    //   - High-intensity foreground colors are correct
+    //   - RGB behavior during reset and blanking meets expectations
+    // Test sequence:
+    //   - Advance simulation time by 100 1 ns.
+    //   - Emit a diagnostic/progress message (=== VGA text intense test start ===).
+    //   - Emit a diagnostic/progress message (Time: %t).
+    //   - Emit a diagnostic/progress message (\nTest 1: Check character position).
+    //   - Emit a diagnostic/progress message (Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h).
+    //   - Emit a diagnostic/progress message (\nTest 2: Check high-intensity foreground).
+    //   - Drive the stimulus/control signals h_cnt, v_cnt, video_active to their programmed values.
+    //   - Advance simulation time by 300 1 ns.
+    //   - Emit a diagnostic/progress message (High-intensity FG: RGB=(%1d,%1d,%1d)).
+    //   - Emit a diagnostic/progress message (\nTest 3: Sweep high-intensity foreground).
     initial begin
         clk   = 0;
         rst_n = 1'b0;
@@ -168,6 +204,8 @@ module vga_text_intense_tb;
 
         // Test 3: Sweep high-intensity foreground
         $display("\nTest 3: Sweep high-intensity foreground");
+
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             h_cnt = 10'(i * 8);
             v_cnt = 0;

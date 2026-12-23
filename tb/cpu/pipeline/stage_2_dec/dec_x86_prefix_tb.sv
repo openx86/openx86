@@ -83,8 +83,26 @@ module dec_x86_prefix_tb;
         .o_error                         (o_error)
     );
 
-    // Functional block: Verify multi-prefix sequences and consumed-byte counts.
+    // Verify multi-prefix sequences and consumed-byte counts.
+    // Verification objectives:
+    //   - Verify prefix sequence handling: single, double, and repeated prefixes of the same group
+    //   - Verify prefix-group coverage and duplicate suppression
+    // Key checkpoints:
+    //   - Multi-prefix combinations are recognized correctly
+    //   - Duplicate prefixes do not cause misdecoding
+    // Test sequence:
+    //   - Iterate over int i = 0; i < 4; i++ to apply/check each directed vector or index.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'h66.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'hF0.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
+
+        // For block: Iterate over int i = 0; i < 4; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 4; i++) begin
             i_instruction[i] = 8'h00;
         end

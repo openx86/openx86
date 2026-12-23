@@ -32,6 +32,7 @@ class lpt_coverage extends uvm_subscriber #(isa_transaction);
 
     `uvm_component_utils(lpt_coverage)
 
+    // Functional coverage group cg_lpt_access collecting design/verification coverage points.
     covergroup cg_lpt_access;
         ADDR: coverpoint item.addr[2:0] {
             bins data   = {3'h0};
@@ -53,11 +54,15 @@ class lpt_coverage extends uvm_subscriber #(isa_transaction);
 
     isa_transaction item;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive cg_lpt_access from new().
     function new(string name, uvm_component parent);
         super.new(name, parent);
         cg_lpt_access = new();
     endfunction
 
+    // UVM analysis export callback: capture the observed transaction and update the reference model or coverage state.
     function void write(isa_transaction t);
         item = t;
         cg_lpt_access.sample();

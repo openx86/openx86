@@ -122,7 +122,18 @@ module instruction_matrix_tb;
         .o_divide_error ()
     );
 
-    // Functional block: Populate the uop test matrix with expected results and control signals.
+    // Populate the uop test matrix with expected results and control signals.
+    // Operation:
+    //   - Drive rom[0] from '{opcode: `UOP_ADD, src1: 32'd100, src2: 32'd23, imm: 32'd0, disp: 32'd0, has_im.
+    //   - Drive rom[1] from '{opcode: `UOP_MUL, src1: 32'd1000, src2: 32'd7, imm: 32'd0, disp: 32'd0, has_im.
+    //   - Drive rom[2] from '{opcode: `UOP_IMUL, src1: 32'hFFFF_FFFF, src2: 32'd2, imm: 32'd0, disp: 32'd0, .
+    //   - Drive rom[3] from '{opcode: `UOP_DIV, src1: 32'h0000_0100, src2: 32'h0000_0100, imm: 32'd0, disp: .
+    //   - Drive rom[4] from '{opcode: `UOP_BT, src1: 32'h0000_0008, src2: 32'd3, imm: 32'd0, disp: 32'd0, ha.
+    //   - Drive rom[5] from '{opcode: `UOP_BSF, src1: 32'h0000_0010, src2: 32'd0, imm: 32'd0, disp: 32'd0, h.
+    //   - Drive rom[6] from '{opcode: `UOP_BSR, src1: 32'h8000_0000, src2: 32'd0, imm: 32'd0, disp: 32'd0, h.
+    //   - Drive rom[7] from '{opcode: `UOP_XADD, src1: 32'd5, src2: 32'd7, imm: 32'd0, disp: 32'd0, has_imm:.
+    //   - Drive rom[8] from '{opcode: `UOP_CMPXCHG, src1: 32'd10, src2: 32'd10, imm: 32'd0, disp: 32'd0, has.
+    //   - Drive rom[9] from '{opcode: `UOP_SETCC, src1: 32'd0, src2: 32'd0, imm: 32'd0, disp: 32'd0, has_imm.
     task automatic init_rom;
         rom[0]  = '{opcode: `UOP_ADD, src1: 32'd100, src2: 32'd23, imm: 32'd0,
                     disp: 32'd0, has_imm: 1'b0, has_disp: 1'b0, tttn: 4'h0,
@@ -225,7 +236,18 @@ module instruction_matrix_tb;
                     exp_mem_valid: 1'b0, exp_mem_we: 1'b0};
     endtask
 
-    // Functional block: Apply one matrix entry to the DUT and check every expected output.
+    // Apply one matrix entry to the DUT and check every expected output.
+    // Operation:
+    //   - Drive opcode from entry.opcode.
+    //   - Drive src1 from entry.src1.
+    //   - Drive src2 from entry.src2.
+    //   - Drive imm from entry.imm.
+    //   - Drive disp from entry.disp.
+    //   - Drive has_imm from entry.has_imm.
+    //   - Drive has_disp from entry.has_disp.
+    //   - Drive tttn from entry.tttn.
+    //   - Drive cf_in from entry.cf_in.
+    //   - Drive pf_in from entry.pf_in.
     task automatic run_case(input int idx);
         matrix_entry_t entry;
         begin
@@ -290,7 +312,24 @@ module instruction_matrix_tb;
         end
     endtask
 
-    // Functional block: Initialize the matrix environment and run all cases.
+    // Initialize the matrix environment and run all cases.
+    // Verification objectives:
+    //   - Verify EXU dispatcher using a ROM-driven instruction matrix
+    //   - Cover handled flag, result, CF/ZF, IP writeback, and memory access attributes
+    // Key checkpoints:
+    //   - Handled flag and result match expectations for every case
+    //   - Flags and writeback signals all match
+    // Test sequence:
+    //   - Drive opcode from 6'd0.
+    //   - Drive src1 from 32'd0.
+    //   - Drive src2 from 32'd0.
+    //   - Drive imm from 32'd0.
+    //   - Drive disp from 32'd0.
+    //   - Drive the stimulus/control signals cf_in, pf_in, af_in, zf_in, sf_in, of_in, has_imm, has_disp, mem_access, is_store to their programmed values.
+    //   - Drive tttn from 4'h0.
+    //   - Drive dividend from 64'd0.
+    //   - Drive cpuid_eax from 32'd0.
+    //   - Iterate over int i = 0; i < LP_NUM_TESTS; i++ to apply/check each directed vector or index.
     initial begin
         valid      = 1'b0;
         opcode     = 6'd0;

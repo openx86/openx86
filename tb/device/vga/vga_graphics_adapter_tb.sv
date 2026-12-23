@@ -78,9 +78,29 @@ module vga_graphics_adapter_tb;
         .rst_n      (rst_n)
     );
 
+    // Free-running clock generator with a 20 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #20 clk = ~clk;
 
-    // Functional block: Verify mode-13 palette readback and RGB expansion.
+    // Verify mode-13 palette readback and RGB expansion.
+    // Verification objectives:
+    //   - Verify VGA graphics adapter register readback and mode 13h pixel output
+    //   - Verify sync signals and RGB zeroing during reset
+    // Key checkpoints:
+    //   - Register readback and pixel output are correct
+    //   - RGB is zero during reset
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, io_en_w, io_en_r to their programmed values.
+    //   - Drive io_addr from '0.
+    //   - Drive io_data_w from '0.
+    //   - Drive mem_addr from '0.
+    //   - Drive mem_data_w from '0.
+    //   - Drive the stimulus/control signals fail_count, saw_vsync_fall, saw_hsync_fall to their programmed values.
+    //   - Wait for 4 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Emit a diagnostic/progress message (=== VGA graphics adapter test start ===).
+    //   - Drive io_addr from 16'h03C2.
     initial begin
         $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.font_rom_inst.font_rom_inst.rom);
         clk            = 1'b0;
@@ -126,6 +146,8 @@ module vga_graphics_adapter_tb;
         io_en_w = 1'b0;
 
         mem_en_w = 1'b1;
+
+        // For block: Iterate over int i = 0; i < 4; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 4; i++) begin
             mem_addr   = i[19: 0];
             mem_data_w = 8'hAA + i[ 7: 0];
@@ -148,6 +170,7 @@ module vga_graphics_adapter_tb;
         @(posedge clk);
         mem_en_w = 1'b0;
 
+        // Fork block: Launch concurrent threads and wait for all branches to complete before continuing.
         fork
             begin
                 @(negedge vga_vsync);

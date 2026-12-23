@@ -62,12 +62,25 @@ class ps2_scoreboard extends uvm_scoreboard;
     bit        aux_tx_pending;
     bit [ 7:0] aux_tx_hold;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive mon_export from new("mon_export", this).
     function new(string name, uvm_component parent);
         super.new(name, parent);
         mon_export = new("mon_export", this);
     endfunction
 
-    // Functional block: Reset the PS/2 scoreboard FIFOs and command state.
+    // Reset the PS/2 scoreboard FIFOs and command state.
+    // Operation:
+    //   - Drive kbd_wptr from '0.
+    //   - Drive kbd_rptr from '0.
+    //   - Drive kbd_count from '0.
+    //   - Drive aux_wptr from '0.
+    //   - Drive aux_rptr from '0.
+    //   - Drive aux_count from '0.
+    //   - Drive the stimulus/control signals use_aux_out, kbd_if_en, aux_if_en, kbd_irq_en, aux_irq_en, last_wr_cmd, next_wr_to_aux, cmd_d2_pending, cmd_d3_pending, kbd_parity_err, aux_parity_err, kbd_tx_pending to their programmed values.
+    //   - Drive kbd_tx_hold from '0.
+    //   - Drive aux_tx_hold from '0.
     function void reset();
         kbd_wptr      = '0;
         kbd_rptr      = '0;
@@ -92,16 +105,28 @@ class ps2_scoreboard extends uvm_scoreboard;
         aux_tx_hold    = '0;
     endfunction
 
+    // Verification function kbd_obf: perform a verification helper operation.
     function bit kbd_obf(); return (kbd_count != 5'h0); endfunction
+
+    // Verification function aux_obf: perform a verification helper operation.
     function bit aux_obf(); return (aux_count != 5'h0); endfunction
+
+    // Verification function obf_stat: perform a verification helper operation.
     function bit obf_stat(); return kbd_obf() | aux_obf(); endfunction
+
+    // Verification function obf_from_aux: perform a verification helper operation.
     function bit obf_from_aux(); return aux_obf() && (use_aux_out || !kbd_obf()); endfunction
+
+    // Verification function ibf_stat: perform a verification helper operation.
     function bit ibf_stat(); return kbd_tx_pending | aux_tx_pending | next_wr_to_aux | cmd_d2_pending | cmd_d3_pending; endfunction
 
+    // Verification function function: perform a verification helper operation.
     function bit [7:0] kbd_head(); return kbd_fifo[kbd_rptr]; endfunction
+
+    // Verification function function: perform a verification helper operation.
     function bit [7:0] aux_head(); return aux_fifo[aux_rptr]; endfunction
 
-    // Functional block: Compose the expected PS/2 status byte from the model state.
+    // Compose the expected PS/2 status byte from the model state.
     function bit [7:0] expected_status();
         return {
             kbd_parity_err | aux_parity_err,
@@ -115,7 +140,9 @@ class ps2_scoreboard extends uvm_scoreboard;
         };
     endfunction
 
-    // Functional block: Select the next data byte from the auxiliary or keyboard output FIFO.
+    // Select the next data byte from the auxiliary or keyboard output FIFO.
+    // Operation:
+    //   - Evaluate obf_from_aux() && aux_obf() and drive the corresponding conditional behavior.
     function bit [7:0] expected_data();
         if (obf_from_aux() && aux_obf())
             return aux_head();
@@ -125,7 +152,12 @@ class ps2_scoreboard extends uvm_scoreboard;
             return 8'h00;
     endfunction
 
-    // Functional block: Enqueue a keyboard byte into the model FIFO.
+    // Enqueue a keyboard byte into the model FIFO.
+    // Operation:
+    //   - Evaluate kbd_count < 5'd16 and drive the corresponding conditional behavior.
+    //   - Drive kbd_wptr from kbd_wptr + 4'h1.
+    //   - Drive kbd_count from kbd_count + 5'h1.
+    //   - Evaluate (kbd_count == 5'h0) && (aux_count == 5'h0) and drive the corresponding conditional behavior.
     function void push_kbd(bit [7:0] data);
         if (kbd_count < 5'd16) begin
             kbd_fifo[kbd_wptr] = data;
@@ -136,7 +168,12 @@ class ps2_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
-    // Functional block: Enqueue an auxiliary byte into the model FIFO.
+    // Enqueue an auxiliary byte into the model FIFO.
+    // Operation:
+    //   - Evaluate aux_count < 5'd16 and drive the corresponding conditional behavior.
+    //   - Drive aux_wptr from aux_wptr + 4'h1.
+    //   - Drive aux_count from aux_count + 5'h1.
+    //   - Evaluate (kbd_count == 5'h0) && (aux_count == 5'h0) and drive the corresponding conditional behavior.
     function void push_aux(bit [7:0] data);
         if (aux_count < 5'd16) begin
             aux_fifo[aux_wptr] = data;
@@ -147,7 +184,18 @@ class ps2_scoreboard extends uvm_scoreboard;
         end
     endfunction
 
-    // Functional block: Update the PS/2 model on each transaction and check status/data readback.
+    // Update the PS/2 model on each transaction and check status/data readback.
+    // Operation:
+    //   - Evaluate tr.read and drive the corresponding conditional behavior.
+    //   - Drive aux_count from aux_count - 5'h1.
+    //   - Evaluate (aux_count == 5'h1) && kbd_obf() and drive the corresponding conditional behavior.
+    //   - Drive kbd_count from kbd_count - 5'h1.
+    //   - Evaluate (kbd_count == 5'h1) && aux_obf() and drive the corresponding conditional behavior.
+    //   - Report a UVM fatal/error when a required configuration or check is not met.
+    //   - Decode tr.data to select the corresponding register/operation path.
+    //   - Evaluate cmd_d2_pending and drive the corresponding conditional behavior.
+    //   - Drive kbd_wptr from kbd_wptr + 4'h1.
+    //   - Drive kbd_count from kbd_count + 5'h1.
     function void write(isa_transaction tr);
         if (tr.read) begin
             if (tr.addr[0] == 1'b0) begin

@@ -87,7 +87,20 @@ module dec_x87_encode_tb;
         .i_op_x87_is_memory               (i_op_x87_is_memory)
     );
 
-    // Functional block: Map decoded x87 opcode hits to execution suboperations and memory flags.
+    // Map decoded x87 opcode hits to execution suboperations and memory flags.
+    // Verification objectives:
+    //   - Verify x87 instruction encoding: FADD arithmetic encoding and FST store encoding
+    //   - Verify x87 sub-opcode and any summary signals
+    // Key checkpoints:
+    //   - FADD/FST encoding and sub-opcodes are correct
+    //   - The o_x87_any summary signal is correct
+    // Test sequence:
+    //   - Drive the stimulus/control signals i_opcode_x87_FLD_load_real, i_opcode_x87_FST_store_real, i_opcode_x87_FSTP_store_pop_real, i_opcode_x87_FILD_load_int, i_opcode_x87_FIST_store_int, i_opcode_x87_FISTP_store_pop_int, i_opcode_x87_FADD, i_opcode_x87_FMUL, i_opcode_x87_FCOM, i_opcode_x87_FCOMP, i_opcode_x87_FSUB, i_opcode_x87_FSUBR, i_opcode_x87_FDIV, i_opcode_x87_FDIVR, i_opcode_x87_FLD_STi, i_opcode_x87_FXCH, i_opcode_x87_FST_STi, i_op_x87_is_memory to their programmed values.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         i_opcode_x87_FLD_load_real       = 1'b0;
         i_opcode_x87_FST_store_real      = 1'b0;

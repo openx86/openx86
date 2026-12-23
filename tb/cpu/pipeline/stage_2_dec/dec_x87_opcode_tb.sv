@@ -91,7 +91,24 @@ module dec_x87_opcode_tb;
         .i_instruction                    (i_instruction)
     );
 
-    // Functional block: Exhaustively apply x87 opcode encodings and verify one-hot decode output.
+    // Exhaustively apply x87 opcode encodings and verify one-hot decode output.
+    // Verification objectives:
+    //   - Directed verification of x87 opcode decode (FLD/FST/FSTP/FILD/FIST and arithmetic)
+    //   - Verify hit flags for the FADD/FMUL/FCOM/FSUB/FDIV families
+    // Key checkpoints:
+    //   - Each vector hits the expected x87 opcode
+    //   - No omissions or false positives
+    // Test sequence:
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h10.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Drive i_instruction[1] from 8'h18.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     initial begin
         // Default neutral stimulus
         i_instruction[0] = 8'h00;

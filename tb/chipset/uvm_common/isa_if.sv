@@ -53,6 +53,10 @@ interface isa_if (
         input cs_n, rd_n, wr_n, addr, d_in, d_out;
     endclocking
 
+    // One-time procedural initialization and stimulus block.
+    // Operation:
+    //   - Drive request_address from 16'd0.
+    //   - Drive request_wdata from 8'd0.
     initial begin
         request_valid   = 1'b0;
         request_read    = 1'b0;
@@ -60,7 +64,15 @@ interface isa_if (
         request_wdata   = 8'd0;
     end
 
-    // Functional block: Drive chip-select, read/write strobes, address, and write data from the request fields.
+    // Drive chip-select, read/write strobes, address, and write data from the request fields.
+    // Sensitivity: negedge clk or negedge rst_n.
+    // Operation:
+    //   - On active-low reset (rst_n = 0), clear/initialize cs_n, rd_n, wr_n, addr, d_in.
+    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
+    //   - Drive addr from 16'd0.
+    //   - Drive d_in from 8'd0.
+    //   - Drive rd_n from !(request_valid && request_read).
+    //   - Drive wr_n from !(request_valid && !request_read).
     always_ff @(negedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cs_n <= 1'b1;
@@ -77,7 +89,11 @@ interface isa_if (
         end
     end
 
-    // Functional block: Perform one complete ISA bus transfer and return the sampled read data.
+    // Perform one complete ISA bus transfer and return the sampled read data.
+    // Operation:
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive the stimulus/control signals request_address, request_wdata, request_read, request_valid to their programmed values.
+    //   - Advance to the next falling edge of the clock.
     task automatic transfer(input logic [15: 0] address,
                             input logic read_cycle,
                             input logic [ 7: 0] write_data,

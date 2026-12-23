@@ -32,6 +32,7 @@ class ps2_coverage extends uvm_subscriber #(isa_transaction);
 
     `uvm_component_utils(ps2_coverage)
 
+    // Functional coverage group cg_ps2_access collecting design/verification coverage points.
     covergroup cg_ps2_access;
         PORT: coverpoint item.addr[0] {
             bins data   = {0};
@@ -45,11 +46,15 @@ class ps2_coverage extends uvm_subscriber #(isa_transaction);
 
     isa_transaction item;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive cg_ps2_access from new().
     function new(string name, uvm_component parent);
         super.new(name, parent);
         cg_ps2_access = new();
     endfunction
 
+    // UVM analysis export callback: capture the observed transaction and update the reference model or coverage state.
     function void write(isa_transaction t);
         item = t;
         cg_ps2_access.sample();

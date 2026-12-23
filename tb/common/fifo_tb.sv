@@ -84,6 +84,9 @@ module fifo_tb;
     // ============================================================
     // tasks
     // ============================================================
+    // Verification task tick: advance the clock or simulation time.
+    // Operation:
+    //   - Advance simulation time by 5 1 ns.
     task automatic tick;
         begin
             #5 clk = 1'b1;
@@ -94,6 +97,24 @@ module fifo_tb;
     // ============================================================
     // test procedure
     // ============================================================
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify FIFO behavior across reset, full-write, read, and wrap-around scenarios
+    //   - Verify push/pop byte counts, window data, and full/empty flags
+    // Key checkpoints:
+    //   - Flags are correct at each full/empty and wrap-around stage
+    //   - Window data and pop behavior match item by item
+    // Test sequence:
+    //   - Drive the stimulus/control signals clk, rst_n, i_push_valid to their programmed values.
+    //   - Drive i_push_data from '0.
+    //   - Drive i_push_bytes from 5'd0.
+    //   - Drive i_pop_bytes from 5'd0.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (fifo should be empty after reset).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (fifo should be full after pushing 16 bytes).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (fifo window mismatch after full push).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (fifo pop-3 behavior mismatch).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (fifo pop-5 behavior mismatch).
+    //   - Iterate over int i = 0; i < 8; i++ to apply/check each directed vector or index.
     initial begin : main_test
         clk         = 1'b0;
         rst_n       = 1'b0;
@@ -111,6 +132,7 @@ module fifo_tb;
             $fatal(1, "fifo should be empty after reset");
         end
 
+        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 16; i++) begin
             i_push_data[i] = 8'(i);
         end
@@ -149,6 +171,8 @@ module fifo_tb;
         end
 
         i_push_data = '0;
+
+        // For block: Iterate over int i = 0; i < 8; i++ to apply and verify each directed vector or element.
         for (int i = 0; i < 8; i++) begin
             i_push_data[i] = 8'(16 + i);
         end

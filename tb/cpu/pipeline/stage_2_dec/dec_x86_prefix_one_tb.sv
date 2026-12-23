@@ -75,7 +75,24 @@ module dec_x86_prefix_one_tb;
         .o_segment_override_index        (o_segment_override_index)
     );
 
-    // Functional block: Verify single-prefix recognition for LOCK, REP, operand-size, and address-size bytes.
+    // Verify single-prefix recognition for LOCK, REP, operand-size, and address-size bytes.
+    // Verification objectives:
+    //   - Verify single-byte prefix decode (LOCK/REP/66/67/segment prefixes, etc.)
+    //   - Verify hit flags and the any summary signal for each prefix
+    // Key checkpoints:
+    //   - Each prefix byte hits correctly
+    //   - The prefix summary signal is correct
+    // Test sequence:
+    //   - Drive i_instruction from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction from 8'hF0.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
     initial begin
         i_instruction = 8'h00;
         #1;

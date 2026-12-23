@@ -32,6 +32,7 @@ class pit_coverage extends uvm_subscriber #(isa_transaction);
 
     `uvm_component_utils(pit_coverage)
 
+    // Functional coverage group cg_pit_access collecting design/verification coverage points.
     covergroup cg_pit_access;
         CH: coverpoint item.addr[1:0] {
             bins cnt0  = {2'h0};
@@ -48,11 +49,15 @@ class pit_coverage extends uvm_subscriber #(isa_transaction);
 
     isa_transaction item;
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
+    // Operation:
+    //   - Drive cg_pit_access from new().
     function new(string name, uvm_component parent);
         super.new(name, parent);
         cg_pit_access = new();
     endfunction
 
+    // UVM analysis export callback: capture the observed transaction and update the reference model or coverage state.
     function void write(isa_transaction t);
         item = t;
         cg_pit_access.sample();

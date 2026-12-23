@@ -55,7 +55,11 @@ module exu_mmx_tb;
         .o_result (result)
     );
 
-    // Functional block: Compare the MMX result against an expected 64-bit pattern and stop on mismatch.
+    // Compare the MMX result against an expected 64-bit pattern and stop on mismatch.
+    // Operation:
+    //   - Advance simulation time by 1 1 ns.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
     task automatic check(input string name, input logic [63: 0] exp);
         #1;
         if (result !== exp) begin
@@ -64,7 +68,24 @@ module exu_mmx_tb;
         end
     endtask
 
-    // Functional block: Exercise MMX arithmetic and saturation suboperations with representative operands.
+    // Exercise MMX arithmetic and saturation suboperations with representative operands.
+    // Verification objectives:
+    //   - Verify MMX execution unit packed arithmetic, saturation, multiply, compare, and logic
+    //   - Verify shift, pack, and unpack operations on 64-bit operands
+    // Key checkpoints:
+    //   - Each MMX vector produces the correct result
+    //   - No failing items
+    // Test sequence:
+    //   - Drive src1 from 64'h0102_0304_0506_0708.
+    //   - Drive src2 from 64'h1010_1010_1010_1010.
+    //   - Drive imm8 from 8'd0.
+    //   - Drive subop from `MMX_OP_PADDB.
+    //   - Invoke check to compare the MMX result against an expected 64-bit pattern and stop on mismatch.
+    //   - Drive subop from `MMX_OP_PADDW.
+    //   - Drive src1 from 64'h0001_0002_0003_0004.
+    //   - Drive src2 from 64'h0001_0001_0001_0001.
+    //   - Drive subop from `MMX_OP_PSUBD.
+    //   - Drive src1 from 64'h0000_000A_0000_0005.
     initial begin
         src1 = 64'h0102_0304_0506_0708;
         src2 = 64'h1010_1010_1010_1010;

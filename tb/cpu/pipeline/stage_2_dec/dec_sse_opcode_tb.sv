@@ -183,7 +183,24 @@ module dec_sse_opcode_tb;
         .i_instruction            (i_instruction)
     );
 
-    // Functional block: Exhaustively apply SSE opcodes and assert exactly one opcodehit per encoding.
+    // Exhaustively apply SSE opcodes and assert exactly one opcodehit per encoding.
+    // Verification objectives:
+    //   - Directed verification of SSE opcode decode: MOV family and arithmetic instructions
+    //   - Verify decode of ADD/SUB/MUL packed and scalar instructions
+    // Key checkpoints:
+    //   - Each vector hits the expected SSE opcode
+    //   - The o_opcode_sse_any summary signal is correct
+    // Test sequence:
+    //   - Drive i_instruction[0] from 8'h00.
+    //   - Drive i_instruction[1] from 8'h00.
+    //   - Drive i_instruction[2] from 8'h00.
+    //   - Drive i_instruction[3] from 8'h00.
+    //   - Advance simulation time by 1 1 ns.
+    //   - Drive i_instruction[0] from 8'h0F.
+    //   - Drive i_instruction[1] from 8'h28.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Terminate the simulation with $finish.
+    //   - Drive i_instruction[1] from 8'h10.
     initial begin
         // Default neutral stimulus
         i_prefix_f2 = 1'b0;

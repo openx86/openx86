@@ -71,6 +71,9 @@ module chip_mc146818_rtc_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 1 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
     // ============================================================
@@ -94,6 +97,10 @@ module chip_mc146818_rtc_tb;
     // ============================================================
     // tasks
     // ============================================================
+    // Verification task io_write: perform a verification helper operation.
+    // Operation:
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr, io_wdata to their programmed values.
+    //   - Advance to the next rising edge of the clock.
     task automatic io_write(input logic [15: 0] a, input  logic [ 7: 0] d);
         io_valid = 1;
         io_we    = 1;
@@ -104,7 +111,10 @@ module chip_mc146818_rtc_tb;
         @(posedge clk);
     endtask
 
-    // Functional block: Drive an I/O read cycle and capture the returned CMOS register byte.
+    // Drive an I/O read cycle and capture the returned CMOS register byte.
+    // Operation:
+    //   - Drive the stimulus/control signals io_valid, io_we, io_addr to their programmed values.
+    //   - Advance to the next rising edge of the clock.
     task automatic io_read(input logic [15: 0] a, output logic [ 7: 0] d);
         io_valid = 1;
         io_we    = 0;
@@ -115,10 +125,16 @@ module chip_mc146818_rtc_tb;
         @(posedge clk);
     endtask
 
+    // Verification task set_index: perform a verification helper operation.
+    // Operation:
+    //   - Invoke io_write to perform a verification helper operation.
     task automatic set_index(input logic [ 6: 0] idx);
         io_write(16'h0070, {1'b0, idx});
     endtask
 
+    // Verification task read_data: drive a read transfer and capture the returned data.
+    // Operation:
+    //   - Invoke io_read to drive an I/O read cycle and capture the returned CMOS register byte.
     task automatic read_data(output logic [ 7: 0] d);
         io_read(16'h0071, d);
     endtask
@@ -126,6 +142,24 @@ module chip_mc146818_rtc_tb;
     // ============================================================
     // test procedure
     // ============================================================
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify MC146818 RTC time/date registers and BCD encoding
+    //   - Verify NMI masking, SET freeze, periodic interrupt, and flag clearing
+    // Key checkpoints:
+    //   - Time registers advance correctly per BCD rules
+    //   - NMI masking and interrupt flag behavior meet the specification
+    // Test sequence:
+    //   - Drive the stimulus/control signals rst_n, io_valid, io_we to their programmed values.
+    //   - Wait for 4 posedge clk events before proceeding.
+    //   - Advance to the next rising edge of the clock.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL reset nmi_mask got %b).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL nmi_mask set got %b).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL nmi_mask clear got %b).
+    //   - Invoke set_index to perform a verification helper operation.
+    //   - Invoke read_data to drive a read transfer and capture the returned data.
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL sec0 got %h).
+    //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL year BCD got %h).
     initial begin : main_test
         logic [ 7: 0] v;
         rst_n  = 0;

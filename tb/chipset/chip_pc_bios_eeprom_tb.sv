@@ -76,12 +76,20 @@ module chip_pc_bios_eeprom_tb;
     // ============================================================
     // Toggle the initialized clock every 5 ns; the write task drives its bus
     // signals on falling edges and the DUT samples writes on rising edges.
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
     // Write one system-window word, holding write enable across a rising edge.
+    // Verification task wr_sys: perform a verification helper operation.
+    // Operation:
+    //   - Drive the stimulus/control signals sys_off, sys_wdata, sys_we to their programmed values.
+    //   - Advance to the next rising edge of the clock.
+    //   - Advance to the next falling edge of the clock.
     task automatic wr_sys(input logic [16: 0] off, input logic [31: 0] d);
         // Stimulus is driven and removed on negedge to avoid racing the DUT sampling edge
         @(negedge clk);
@@ -93,7 +101,11 @@ module chip_pc_bios_eeprom_tb;
         sys_we     = 0;
     endtask
 
-    // Functional block: Record a pass or fail for a boolean condition with a labeled message.
+    // Record a pass or fail for a boolean condition with a labeled message.
+    // Operation:
+    //   - Check !cond; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check(input logic cond, input string msg);
         if (!cond) begin
             fail_cnt++;
@@ -103,7 +115,11 @@ module chip_pc_bios_eeprom_tb;
         end
     endtask
 
-    // Functional block: Compare a 32-bit BIOS read against an expected value and report the result.
+    // Compare a 32-bit BIOS read against an expected value and report the result.
+    // Operation:
+    //   - Check got !== exp; raise a failure if the condition is violated.
+    //   - Report a diagnostic error/warning for a failed expectation (FAIL: %s got=%h exp=%h).
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_eq(input logic [31: 0] got, input logic [31: 0] exp, input string msg);
         if (got !== exp) begin
             fail_cnt++;
@@ -120,6 +136,24 @@ module chip_pc_bios_eeprom_tb;
     // offsets, and verify both system and extended-window reads. Finally seed
     // the underlying ROM, assert reset, and check that shadow data is discarded
     // and writes during reset do not replace the original ROM contents.
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify shadow writes and readback through the PC BIOS system window
+    //   - Verify extended-window aliasing and restoration of ROM data on reset
+    // Key checkpoints:
+    //   - Read data matches the shadow or underlying ROM content as appropriate
+    //   - Failure count is zero
+    // Test sequence:
+    //   - Drive sys_off from 17'h00000.
+    //   - Drive sys_wdata from 32'h0.
+    //   - Drive ext_off from 17'h00000.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Drive sys_off from 17'h1FFF0.
+    //   - Advance to the next falling edge of the clock.
+    //   - Invoke check_eq to compare a 32-bit BIOS read against an expected value and report the result.
+    //   - Drive sys_off from 17'h00010.
+    //   - Drive ext_off from 17'h00010.
     initial begin : main_test
         rst_n     = 0;
         sys_off   = 17'h00000;

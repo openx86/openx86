@@ -63,6 +63,15 @@ module chip_8237_dma_tb;
     logic wr_n;
     logic rd_n;
 
+    // Concurrent combinational logic driving hit_lo, addr, hit_page, hit_hi for the verification environment.
+    // Operation:
+    //   - Drive hit_lo from (addr <= 16'h000F).
+    //   - Drive hit_page from (addr >= 16'h0080) && (addr <= 16'h008F).
+    //   - Drive hit_hi from (addr >= 16'h00C0) && (addr <= 16'h00DF).
+    //   - Drive hit from hit_lo | hit_page | hit_hi.
+    //   - Drive cs_n from !(valid && hit).
+    //   - Drive wr_n from !(valid && we && hit).
+    //   - Drive rd_n from !(valid && !we && hit).
     always_comb begin : decode_chip_select
         hit_lo   = (addr <= 16'h000F);
         hit_page = (addr >= 16'h0080) && (addr <= 16'h008F);
@@ -97,11 +106,19 @@ module chip_8237_dma_tb;
     // ============================================================
     // clock generation
     // ============================================================
+    // Free-running clock generator with a 5 ns half period.
+    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
+    // are driven at a stable, deterministic rate throughout the simulation.
     always #5 clk = ~clk;
 
     // ============================================================
     // tasks
     // ============================================================
+    // Verification task io_write: perform a verification helper operation.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
+    //   - Advance to the next rising edge of the clock.
     task automatic io_write(input logic [15: 0] i_a, input logic [ 7: 0] i_d);
         @(negedge clk);
         valid = 1'b1;
@@ -114,7 +131,12 @@ module chip_8237_dma_tb;
         we    = 1'b0;
     endtask
 
-    // Functional block: Drive an I/O read cycle on the negedge clock and sample the returned byte.
+    // Drive an I/O read cycle on the negedge clock and sample the returned byte.
+    // Operation:
+    //   - Advance to the next falling edge of the clock.
+    //   - Drive the stimulus/control signals valid, we, addr to their programmed values.
+    //   - Advance to the next rising edge of the clock.
+    //   - Drive o_q from rdata.
     task automatic io_read(input logic [15: 0] i_a, output logic [ 7: 0] o_q);
         @(negedge clk);
         valid = 1'b1;
@@ -126,7 +148,11 @@ module chip_8237_dma_tb;
         valid = 1'b0;
     endtask
 
-    // Functional block: Compare an 8-bit readback with an expected value and report a tagged result.
+    // Compare an 8-bit readback with an expected value and report a tagged result.
+    // Operation:
+    //   - Check i_got !== i_exp; raise a failure if the condition is violated.
+    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic expect_eq(
         input string      i_tag,
         input logic [7: 0] i_got,
@@ -142,7 +168,24 @@ module chip_8237_dma_tb;
 
     logic [7: 0] rb;
 
-    // Functional block: Main stimulus: verify reset defaults, channel programming, mask handling, and transfer behavior.
+    // Main stimulus: verify reset defaults, channel programming, mask handling, and transfer behavior.
+    // Verification objectives:
+    //   - Verify programming and readback of 8237 DMA controller channel registers
+    //   - Verify address/count loading and DMA request/acknowledge behavior
+    // Key checkpoints:
+    //   - Channel register readback values are correct
+    //   - No failing items
+    // Test sequence:
+    //   - Drive the stimulus/control signals fail_count, rst_n, valid, we to their programmed values.
+    //   - Drive addr from 16'h0000.
+    //   - Drive wdata from 8'h00.
+    //   - Wait for 3 posedge clk events before proceeding.
+    //   - Wait for 2 posedge clk events before proceeding.
+    //   - Invoke io_read to drive an I/O read cycle on the negedge clock and sample the returned byte.
+    //   - Invoke expect_eq to compare an 8-bit readback with an expected value and report a tagged result.
+    //   - Invoke io_write to perform a verification helper operation.
+    //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
+    //   - Terminate the simulation immediately with $finish.
     initial begin
         fail_count = 0;
         rst_n    = 1'b0;

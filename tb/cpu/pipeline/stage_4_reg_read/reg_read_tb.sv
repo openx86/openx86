@@ -136,6 +136,7 @@ module reg_read_tb;
     // ============================================================
     // Clock generation
     // ============================================================
+    // One-time procedural initialization and stimulus block.
     initial begin
         clk = 0;
         forever #5 clk = ~clk;
@@ -144,6 +145,24 @@ module reg_read_tb;
     // ============================================================
     // Test stimulus
     // ============================================================
+    // Main self-checking stimulus and verification sequence.
+    // Verification objectives:
+    //   - Verify register-read stage reads two source operands from the GPR file
+    //   - Verify source-1/source-2 data for different register combinations
+    // Key checkpoints:
+    //   - Source operands are read correctly for each combination
+    //   - No register-read crosstalk
+    // Test sequence:
+    //   - Drive i_uop from '0.
+    //   - Drive i_gpr_eax from 32'h11111111.
+    //   - Drive i_gpr_ebx from 32'h22222222.
+    //   - Drive i_gpr_ecx from 32'h33333333.
+    //   - Drive i_gpr_edx from 32'h44444444.
+    //   - Drive i_gpr_esp from 32'h55555555.
+    //   - Drive i_gpr_ebp from 32'h66666666.
+    //   - Drive i_gpr_esi from 32'h77777777.
+    //   - Drive i_gpr_edi from 32'h88888888.
+    //   - Drive the stimulus/control signals i_flag_cf, i_flag_pf, i_flag_af, i_flag_zf, i_flag_sf, i_flag_of to their programmed values.
     initial begin
         // Reset
         rst_n = 0;

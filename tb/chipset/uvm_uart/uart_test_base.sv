@@ -36,11 +36,15 @@ class uart_test_base extends uvm_test;
 
     `uvm_component_utils(uart_test_base)
 
+    // Component constructor: create the object and forward the instance name and parent to the base class.
     function new(string name, uvm_component parent);
         super.new(name, parent);
     endfunction
 
-    // Functional block: Build the UART env and retrieve the virtual interface from the config DB.
+    // Build the UART env and retrieve the virtual interface from the config DB.
+    // Operation:
+    //   - Drive env from uart_env::type_id::create("env", this).
+    //   - Evaluate !uvm_config_db#(virtual isa_if)::get(this, "", "vif", vif) and drive the corresponding conditional behavior.
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         env = uart_env::type_id::create("env", this);
@@ -49,11 +53,23 @@ class uart_test_base extends uvm_test;
         uvm_config_db#(virtual isa_if)::set(this, "env.agt.*", "vif", vif);
     endfunction
 
+    // Verification function end_of_elaboration_phase: perform a verification helper operation.
     function void end_of_elaboration_phase(uvm_phase phase);
         uvm_top.print_topology();
     endfunction
 
-    // Functional block: Raise an objection, reset the environment, wait for release, then drop the objection.
+    // Raise an objection, reset the environment, wait for release, then drop the objection.
+    // Verification objectives:
+    //   - Provide a common base test for all chip_ns16550_com UVM tests
+    //   - Unify environment construction, topology printing, and end-of-test error accounting
+    // Key checkpoints:
+    //   - The env and virtual interface are configured correctly
+    //   - report_phase declares a pass when no UVM errors are reported
+    // Test sequence:
+    //   - Raise a UVM phase objection to keep the test active while stimulus runs.
+    //   - Block until vif.rst_n === 1'b1 becomes true.
+    //   - Wait for 10 posedge vif.clk events before proceeding.
+    //   - Drop the UVM phase objection so the current phase can complete.
     task run_phase(uvm_phase phase);
         phase.raise_objection(this);
         env.reset();
@@ -62,7 +78,10 @@ class uart_test_base extends uvm_test;
         phase.drop_objection(this);
     endtask
 
-    // Functional block: Report TEST PASSED/FAILED based on the UVM error count.
+    // Report TEST PASSED/FAILED based on the UVM error count.
+    // Operation:
+    //   - Drive svr from uvm_report_server::get_server().
+    //   - Emit a diagnostic/progress message (RESULT).
     function void report_phase(uvm_phase phase);
         uvm_report_server svr;
         svr = uvm_report_server::get_server();
