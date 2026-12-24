@@ -18,7 +18,7 @@
 //  Description : Sector journal persistence and interrupted-write recovery
 // ============================================================================
 
-`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
+`include "devices_model/flash/parallel_nor_flash_model.svh"
 module floppy_flash_media_tb;
 
     logic clk, rst_n, req, we, ready, present, writable, done, error, byte_we;

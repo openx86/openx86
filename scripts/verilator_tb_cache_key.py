@@ -4,15 +4,45 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
+
+INCLUDE_RE = re.compile(r"`include\s+\"([^\"]+)\"")
+INCLUDE_DIRS = (
+    Path("."),
+    Path("include"),
+    Path("rtl/cpu"),
+    Path("rtl/cpu/include"),
+    Path("rtl/cpu/pipeline/stage_5_exu"),
+)
+HDL_SUFFIXES = {".sv", ".svh", ".v", ".vh", ".inc"}
 
 
 def add(digest, value):
     data = value if isinstance(value, bytes) else str(value).encode("utf-8")
     digest.update(len(data).to_bytes(8, "big"))
     digest.update(data)
+
+
+def included_hdl_paths(start):
+    """Return HDL files reachable via `include, or None if any include is unresolved."""
+    seen = {start}
+    queue = [start]
+    while queue:
+        current = queue.pop()
+        for name in INCLUDE_RE.findall(current.read_text(errors="replace")):
+            for base in (current.parent, *INCLUDE_DIRS):
+                candidate = base / name
+                if candidate.is_file():
+                    if candidate not in seen:
+                        seen.add(candidate)
+                        queue.append(candidate)
+                    break
+            else:
+                return None
+    return seen
 
 
 def main():
@@ -32,7 +62,16 @@ def main():
     roots = [Path("rtl"), Path("include"), Path("tb"), Path("emulator/rtl"), Path("emulator/tb"), Path(testbench).parent]
     for root in roots:
         if root.is_dir():
-            paths.update(path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in {".sv", ".svh", ".v", ".vh", ".inc"})
+            paths.update(path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in HDL_SUFFIXES)
+    # Hash only the device models reachable from this TB so that unrelated TBs
+    # keep their cache entries when a single device model is updated.
+    deps = included_hdl_paths(Path(testbench))
+    if deps is None:
+        if Path("devices_model").is_dir():
+            paths.update(path for path in Path("devices_model").rglob("*")
+                         if path.is_file() and path.suffix.lower() in HDL_SUFFIXES)
+    else:
+        paths.update(path for path in deps if str(path).startswith("devices_model/"))
     for path in sorted(paths, key=lambda item: str(item)):
         add(digest, str(path))
         add(digest, path.read_bytes())

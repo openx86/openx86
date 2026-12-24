@@ -210,9 +210,17 @@ module sdram_controller #(
     logic [31: 0] lat_wdata;  // latched write data
     logic [23: 0] lat_addr_off; // latched host byte offset (for behavioral memory)
     logic [ 3: 0] lat_be_n;   // latched byte enables (active low)
+    // A BL=2 burst starting at an odd column visits the odd column first,
+    // so swap the two halfwords and their DQM masks for unaligned bursts.
+    logic         lat_halfword_odd;
+    assign lat_halfword_odd = lat_addr_off[1];
+    logic [ 1: 0] beat0_mask;
+    logic [ 1: 0] beat1_mask;
+    assign beat0_mask = lat_halfword_odd ? lat_be_n[ 3: 2] : lat_be_n[ 1: 0];
+    assign beat1_mask = lat_halfword_odd ? lat_be_n[ 1: 0] : lat_be_n[ 3: 2];
     // DQM masks the two byte lanes of the current 16-bit write beat.
     assign o_sdram_dqm = (lat_we && dq_oe_r) ?
-                         ((st == ST_WRITE_BEAT0) ? lat_be_n[ 1: 0] : lat_be_n[ 3: 2]) : 2'b00;
+                         ((st == ST_WRITE_BEAT0) ? beat0_mask : beat1_mask) : 2'b00;
     logic [31: 0] be_byte_mask;
     assign be_byte_mask = {{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}},
                            {8{~lat_be_n[1]}}, {8{~lat_be_n[0]}}};
@@ -412,7 +420,7 @@ module sdram_controller #(
                 ST_RW_CMD: begin
                     if (lat_we) begin // write transaction: two beats of DQ output
                         cmd <= CMD_WRITE_AP;
-                        dq_out_r <= lat_wdata[15: 0];
+                        dq_out_r <= lat_halfword_odd ? lat_wdata[31: 16] : lat_wdata[15: 0];
                         dq_oe_r  <= 1'b1;
                         st  <= ST_WRITE_BEAT0;
                     end else begin // read transaction: wait for CAS latency then sample two beats
@@ -430,27 +438,27 @@ module sdram_controller #(
                     end else ctr <= ctr + 1;
                 end
                 ST_READ_BEAT0: begin
-                    // Lower 16 bits
+                    // First burst beat is the low halfword unless the column is odd.
                     if (P_BEHAVIORAL_MEM)
                         o_rdata[15: 0] <= behav_rdata[15: 0];
                     else
-                        o_rdata[15: 0] <= i_sdram_dq_in;
+                        o_rdata[(lat_halfword_odd ? 16 : 0) +: 16] <= i_sdram_dq_in;
                     st <= ST_READ_BEAT1;
                 end
                 ST_READ_BEAT1: begin
-                    // Upper 16 bits
+                    // Second burst beat completes the aligned 32-bit word.
                     if (P_BEHAVIORAL_MEM)
                         o_rdata[31: 16] <= behav_rdata[31: 16];
                     else
-                        o_rdata[31: 16] <= i_sdram_dq_in;
+                        o_rdata[(lat_halfword_odd ? 0 : 16) +: 16] <= i_sdram_dq_in;
                     st <= ST_DONE;
                 end
 
                 // Write path: drive 2 beats then wait tWR
                 ST_WRITE_BEAT0: begin
-                    dq_out_r <= lat_wdata[31: 16];
+                    dq_out_r <= lat_halfword_odd ? lat_wdata[15: 0] : lat_wdata[31: 16];
                     dq_oe_r  <= 1'b1;
-                    // Low halfword lanes [1:0]; high lanes applied in BEAT1.
+                    // First burst beat carries the low halfword unless the column is odd.
                     if (P_BEHAVIORAL_MEM && behav_addr_valid)
                         behav_mem[behav_word_idx] <=
                             (behav_mem[behav_word_idx] &

@@ -18,7 +18,7 @@
 //  Description : Shared SoC platform for emulator boot scenarios
 // ============================================================================
 
-`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
+`include "devices_model/flash/parallel_nor_flash_model.svh"
 
 module emu_soc_platform #(
     parameter bit P_USE_SDIO_DISK      = 1'b0,

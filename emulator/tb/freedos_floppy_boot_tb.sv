@@ -18,7 +18,7 @@
 //  Description : Cold-boot and persistent FreeDOS file test using the NOR pins
 // ============================================================================
 
-`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
+`include "devices_model/flash/parallel_nor_flash_model.svh"
 module freedos_floppy_boot_tb;
 
     logic clk, rst_n, ps2_clk, ps2_data;

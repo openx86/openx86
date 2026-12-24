@@ -19,13 +19,13 @@
 // ============================================================================
 
 `include "fpga/boards/de2_115/x86_soc_on_de2_115.v"
-`include "tb/peripheral/sdram/is42s16320b_model.svh"
-`include "tb/peripheral/eeprom/eeprom_24lc32_model.svh"
-`include "tb/peripheral/ps2/ps2_keyboard_model.svh"
-`include "tb/peripheral/ps2/ps2_mouse_model.svh"
-`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
-`include "tb/peripheral/sram/is61wv102416_model.svh"
-`include "tb/peripheral/sdcard/sd_card_model.svh"
+`include "devices_model/sdram/is42s16320b_model.svh"
+`include "devices_model/eeprom/eeprom_24lc32_model.svh"
+`include "devices_model/ps2/ps2_keyboard_model.svh"
+`include "devices_model/ps2/ps2_mouse_model.svh"
+`include "devices_model/flash/parallel_nor_flash_model.svh"
+`include "devices_model/sram/is61wv102416_model.svh"
+`include "devices_model/sdcard/sd_card_model.svh"
 module x86_soc_on_de2_115_tb;
 
     logic clk, rst_n, vga_clk, vga_blank_n, vga_sync_n;

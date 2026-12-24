@@ -1,0 +1,137 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : is61wv102416_model_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Asynchronous SRAM byte enable and chip select regression
+// ============================================================================
+
+`include "devices_model/sram/is61wv102416_model.svh"
+module is61wv102416_model_tb;
+
+    logic [19: 0] addr;
+    logic [15: 0] data_in, data_out;
+    logic [ 1: 0] data_oe;
+    logic ce_n, oe_n, we_n, lb_n, ub_n, clk, rst_n;
+
+    is61wv102416_model dut (
+        .i_addr    (addr),
+        .i_data    (data_in),
+        .i_ce_n    (ce_n),
+        .i_oe_n    (oe_n),
+        .i_we_n    (we_n),
+        .i_lb_n    (lb_n),
+        .i_ub_n    (ub_n),
+        .o_data    (data_out),
+        .o_data_oe (data_oe),
+        .clk       (clk),
+        .rst_n     (rst_n)
+    );
+
+    initial begin
+        clk     = 1'b0;
+        rst_n   = 1'b1;
+        addr    = 20'h12345;
+        data_in = 16'h1234;
+        ce_n    = 1'b1;
+        oe_n    = 1'b1;
+        we_n    = 1'b1;
+        lb_n    = 1'b0;
+        ub_n    = 1'b0;
+        #10;
+        ce_n = 1'b0;
+        we_n = 1'b0;
+        #10;
+        we_n = 1'b1;
+        #10;
+        oe_n = 1'b0;
+        #10;
+        if (data_out !== 16'h1234 || data_oe !== 2'b11)
+            $fatal(1, "SRAM full word read failed");
+        oe_n    = 1'b1;
+        data_in = 16'habcd;
+        ub_n    = 1'b1;
+        we_n    = 1'b0;
+        #10;
+        ce_n = 1'b1;
+        #10;
+        we_n = 1'b1;
+        #10;
+        ce_n = 1'b0;
+        oe_n = 1'b0;
+        ub_n = 1'b0;
+        #10;
+        if (data_out !== 16'h12cd || data_oe !== 2'b11)
+            $fatal(1, "SRAM lower byte write failed");
+        oe_n    = 1'b1;
+        data_in = 16'h5678;
+        lb_n    = 1'b1;
+        we_n    = 1'b0;
+        #10;
+        we_n = 1'b1;
+        #10;
+        oe_n = 1'b0;
+        lb_n = 1'b0;
+        #10;
+        if (data_out !== 16'h56cd || data_oe !== 2'b11)
+            $fatal(1, "SRAM upper byte write failed");
+        lb_n = 1'b1;
+        #10;
+        if (data_oe !== 2'b10)
+            $fatal(1, "SRAM byte output enable failed");
+        ce_n = 1'b1;
+        #10;
+        if (data_oe !== 2'b00)
+            $fatal(1, "SRAM chip deselect failed");
+        oe_n    = 1'b1;
+        lb_n    = 1'b0;
+        data_in = 16'hffff;
+        we_n    = 1'b0;
+        #10;
+        we_n = 1'b1;
+        #10;
+        ce_n = 1'b0;
+        oe_n = 1'b0;
+        #10;
+        if (data_out !== 16'h56cd)
+            $fatal(1, "Deselected SRAM accepted a write");
+        oe_n = 1'b1;
+        data_in = 16'h1357;
+        #10;
+        we_n = 1'b0;
+        #10;
+        lb_n = 1'b1;
+        #10;
+        ub_n = 1'b1;
+        #10;
+        we_n = 1'b1;
+        lb_n = 1'b0;
+        ub_n = 1'b0;
+        oe_n = 1'b0;
+        #10;
+        if (data_out !== 16'h1357)
+            $fatal(1, "Byte-enable terminated SRAM writes failed");
+        if ($test$plusargs("TEST_BAD_WRITE_PULSE")) begin
+            oe_n = 1'b1;
+            #10 we_n = 1'b0;
+            #4 we_n = 1'b1;
+            #10;
+            $fatal(1, "SRAM write timing violation was not detected");
+        end
+        $display("PASS is61wv102416_model_tb");
+        $finish;
+    end
+
+endmodule

@@ -18,7 +18,7 @@
 //  Description : FDC command and parallel NOR media regression
 // ============================================================================
 
-`include "tb/peripheral/flash/parallel_nor_flash_model.svh"
+`include "devices_model/flash/parallel_nor_flash_model.svh"
 module chip_82077_fdc_tb;
 
     logic clk, rst_n, cs_n, rd_n, wr_n;

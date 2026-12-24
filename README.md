@@ -27,7 +27,7 @@ openx86 是一个面向 bring-up 和持续演进的 x86 SoC/CPU RTL 仓库。
 - `tb/cpu/biu/`、`tb/cpu/iu/`、`tb/cpu/eu/`、`tb/cpu/wb/`（与 `rtl/cpu/` 功能划分一致）
 - `tb/device/`
 - `tb/memory/`
-- `tb/peripheral/`
+- `devices_model/`
 - `tb/top/`（SoC 顶层 TB）
 - `tb/integration/`（系统集成类 TB）
 
