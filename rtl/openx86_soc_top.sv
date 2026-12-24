@@ -36,7 +36,7 @@ module openx86_soc_top #(
     parameter int P_FLASH_ACCESS_CYCLES = 8,
     parameter int P_FLASH_RESET_CYCLES = 2_500,
     parameter int P_FLASH_TIMEOUT_CYCLES = 225_000_000,
-    parameter logic [22: 0] P_FLOPPY_IMAGE_BASE = 23'h10_0000,
+    parameter logic [22: 0] P_FLOPPY_IMAGE_BASE = 23'h01_0000,
     parameter logic [22: 0] P_FLOPPY_JOURNAL_BASE = 23'h23_0000
 ) (
     // =========================
@@ -351,7 +351,7 @@ module openx86_soc_top #(
     );
 
     if (P_ENABLE_FLOPPY) begin : g_floppy
-        localparam logic [22: 0] LP_JOURNAL_END = P_FLOPPY_JOURNAL_BASE + 23'h4C_0000;
+        localparam logic [22: 0] LP_JOURNAL_END = P_FLOPPY_JOURNAL_BASE + 23'h5A_0000;
         logic         nor_req, nor_ready, nor_writable, nor_done, nor_error;
         logic [ 1: 0] nor_op;
         logic [22: 0] nor_addr;

@@ -53,8 +53,8 @@ entry_openx86_floppy_int13:
         movb $0x01, %ah
         jmp .Lfd_error
 .Lfd_geometry:
-        movb $0x02, %bl
-        movw $0x4f0f, %cx
+        movb $0x04, %bl
+        movw $0x4f12, %cx
         movw $0x0101, %dx
 .Lfd_dpt:
         pushw %cs
@@ -100,7 +100,7 @@ entry_openx86_floppy_int13:
         jae .Lfd_invalid
         cmpb $1, %cl
         jb .Lfd_invalid
-        cmpb $15, %cl
+        cmpb $18, %cl
         ja .Lfd_invalid
         pushw %bx
         pushw %cx
@@ -234,7 +234,7 @@ entry_openx86_floppy_int13:
         addw $512, -24(%bp)
         adcw $0, -22(%bp)
         incb -18(%bp)
-        cmpb $16, -18(%bp)
+        cmpb $19, -18(%bp)
         jb .Lfd_one_sector
         movb $1, -18(%bp)
         xorb $1, -17(%bp)
@@ -370,4 +370,4 @@ entry_openx86_floppy_int13:
 
         .global openx86_floppy_dpt
 openx86_floppy_dpt:
-        .byte 0xdf, 0x02, 37, 2, 15, 0x1b, 0xff, 0x54, 0xf6, 15, 8
+        .byte 0xdf, 0x02, 37, 2, 18, 0x1b, 0xff, 0x54, 0xf6, 15, 8

@@ -551,3 +551,4 @@ tb/cpu/register_file/rf_x87_fpu_st7_tb.sv
 tb/peripheral/sram/is61wv102416_model_tb.sv
 tb/peripheral/flash/parallel_nor_flash_model_tb.sv
 tb/peripheral/rs232/zt3232e_model_tb.sv
+tb/peripheral/ir/irm_v538n7_model_tb.sv

@@ -170,14 +170,17 @@ module floppy_flash_media_tb;
         @(negedge clk);
         magic = 64'h3143_4446_3638_584F;
         for (int i = 0; i < 8; i++)
-            flash.mem[23'h10_0000 + 23'(i)] = magic[8*i +: 8];
-        flash.mem[23'h10_0200] = 8'h71;
-        flash.mem[23'h10_03FF] = 8'h72;
-        flash.mem[23'h10_0400] = 8'h73;
-        flash.mem[23'h10_05FF] = 8'h74;
+            flash.mem[23'h01_0000 + 23'(i)] = magic[8*i +: 8];
+        flash.mem[23'h01_0200] = 8'h71;
+        flash.mem[23'h01_03FF] = 8'h72;
+        flash.mem[23'h01_0400] = 8'h73;
+        flash.mem[23'h01_05FF] = 8'h74;
+        flash.mem[23'h17_8000] = 8'h75;
+        flash.mem[23'h17_81FF] = 8'h76;
         reboot();
         check_sector(13'd0, 8'h71, 8'h72);
-        start_request(1'b0, 13'd4096);
+        check_sector(13'd2879, 8'h75, 8'h76);
+        start_request(1'b0, 13'd2880);
         while (!done)
             @(negedge clk);
         if (!error)
@@ -186,9 +189,13 @@ module floppy_flash_media_tb;
         fill_buffer(8'h22, 8'h44);
         start_request(1'b1, 13'd0);
         wait_success();
+        fill_buffer(8'h55, 8'h66);
+        start_request(1'b1, 13'd2879);
+        wait_success();
         reboot();
         check_sector(13'd0, 8'h22, 8'h44);
         check_sector(13'd1, 8'h73, 8'h74);
+        check_sector(13'd2879, 8'h55, 8'h66);
         fill_buffer(8'h99, 8'h88);
         start_request(1'b1, 13'd0);
         // Remove power before the new record's commit byte is programmed.

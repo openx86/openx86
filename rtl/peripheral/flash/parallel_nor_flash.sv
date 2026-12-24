@@ -23,7 +23,7 @@ module parallel_nor_flash #(
     parameter int P_RESET_CYCLES = 2_500,
     parameter int P_TIMEOUT_CYCLES = 225_000_000,
     parameter logic [22: 0] P_WRITE_BASE = 23'h23_0000,
-    parameter logic [22: 0] P_WRITE_END  = 23'h6F_0000
+    parameter logic [22: 0] P_WRITE_END  = 23'h7D_0000
 ) (
     input  logic         i_req,
     input  logic [ 1: 0] i_op,

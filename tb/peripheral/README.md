@@ -18,7 +18,7 @@ the exact ordering suffix populated on a particular board.
 | Video DAC | ADV7123 | Not yet modeled here |
 | RS-232 transceiver | ZT3232E | Digital two-channel level inversion model |
 | Character LCD | CFAH1602BTMCJP | Not yet modeled here |
-| Infrared receiver | IRM-V538N7 | Not yet modeled here |
+| Infrared receiver | IRM-V538N7 | Ideal demodulated envelope model |
 | PS/2 keyboard and mouse | PS/2 | Not yet modeled here |
 | SD card | SD | Not yet modeled here |
 
@@ -35,6 +35,10 @@ partial; in particular this is not a complete S29GL064N implementation.
 The RS-232 model represents positive line voltage as digital high and negative
 line voltage as digital low. It does not simulate analog thresholds, slew,
 charge-pump startup, disconnected inputs, or propagation delay.
+
+The IR model accepts an already validated 38 kHz burst envelope. It models
+active-low output polarity only; carrier discrimination, optical sensitivity,
+minimum burst length, automatic gain control, and propagation delay are absent.
 
 Run a model test in WSL, for example:
 

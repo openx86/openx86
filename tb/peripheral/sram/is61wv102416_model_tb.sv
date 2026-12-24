@@ -75,6 +75,18 @@ module is61wv102416_model_tb;
         #10;
         if (data_out !== 16'h12cd || data_oe !== 2'b11)
             $fatal(1, "SRAM lower byte write failed");
+        oe_n    = 1'b1;
+        data_in = 16'h5678;
+        lb_n    = 1'b1;
+        we_n    = 1'b0;
+        #10;
+        we_n = 1'b1;
+        #10;
+        oe_n = 1'b0;
+        lb_n = 1'b0;
+        #10;
+        if (data_out !== 16'h56cd || data_oe !== 2'b11)
+            $fatal(1, "SRAM upper byte write failed");
         lb_n = 1'b1;
         #10;
         if (data_oe !== 2'b10)
@@ -83,6 +95,18 @@ module is61wv102416_model_tb;
         #10;
         if (data_oe !== 2'b00)
             $fatal(1, "SRAM chip deselect failed");
+        oe_n    = 1'b1;
+        lb_n    = 1'b0;
+        data_in = 16'hffff;
+        we_n    = 1'b0;
+        #10;
+        we_n = 1'b1;
+        #10;
+        ce_n = 1'b0;
+        oe_n = 1'b0;
+        #10;
+        if (data_out !== 16'h56cd)
+            $fatal(1, "Deselected SRAM accepted a write");
         $display("PASS is61wv102416_model_tb");
         $finish;
     end

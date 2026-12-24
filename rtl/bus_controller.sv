@@ -747,7 +747,7 @@ chip_pc_sysport u_chip_sysport (
 );
 
 chip_mc146818_rtc #(
-    .P_FLOPPY_TYPES (P_ENABLE_FLOPPY ? 8'h20 : 8'h00)
+    .P_FLOPPY_TYPES (P_ENABLE_FLOPPY ? 8'h40 : 8'h00)
 ) u_chip_rtc (
     .clk        (clk),
     .rst_n      (rst_n),

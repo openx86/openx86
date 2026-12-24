@@ -26,7 +26,7 @@
 // ----------------------------------------------------------------------------
 //  Test Objectives:
 //    - Load the minimal 128 KiB floppy SeaBIOS ROM (SEABIOS_BOOT_PROFILE=floppy)
-//    - Mount the boot sector in the flash-backed 1.2 MiB floppy image at LBA0
+//    - Mount the boot sector in the flash-backed 1.44 MiB floppy image at LBA0
 //      using the OX86FDC1 base-image header
 //    - Verify SeaBIOS initializes the FDC path, reads LBA0 through INT 13h DMA
 //      to 0000:7C00, and executes the loaded boot sector
@@ -48,11 +48,11 @@ module changwei_boot_tb;
     import emu_trace_pkg::*;
 
     localparam int            LP_BIOS_BYTES       = 128 * 1024;
-    localparam int            LP_FLOPPY_SECTORS   = 2400;
+    localparam int            LP_FLOPPY_SECTORS   = 2880;
     localparam int            LP_SECTOR_BYTES     = 512;
     localparam int            LP_FLOPPY_MAX_BYTES = LP_FLOPPY_SECTORS * LP_SECTOR_BYTES;
     localparam int            LP_MAGIC_BYTES      = 512;
-    localparam int            LP_FLOPPY_BASE      = 'h10_0000;
+    localparam int            LP_FLOPPY_BASE      = 'h01_0000;
     localparam int            LP_TEXT_CELLS       = 80 * 25;
     localparam int            LP_VGA_TEXT_OFFSET  = 'h18000;
     localparam int            LP_BOOT_SECTOR_WORD = 'h7DFE >> 2;
@@ -65,6 +65,8 @@ module changwei_boot_tb;
 
     logic         clk;
     logic         rst_n;
+    logic         ps2_clk;
+    logic         ps2_data;
     logic [15: 0] cs_selector;
     logic [31: 0] fetch_eip;
     logic [15: 0] boot_signature;
@@ -82,6 +84,8 @@ module changwei_boot_tb;
     logic [ 7: 0] reference_font [0: 4095];
     logic [ 7: 0] r_disk_image [0: LP_FLOPPY_MAX_BYTES - 1];
     int unsigned  r_disk_bytes;
+    logic [31: 0] previous_fetch_eip;
+    logic [15: 0] previous_cs;
 
     emu_soc_platform #(
         .P_USE_SDIO_DISK (1'b0),
@@ -94,10 +98,10 @@ module changwei_boot_tb;
         .o_vga_b           (),
         .o_ps2_kbd_clk_out (),
         .o_ps2_kbd_clk_oe  (),
-        .i_ps2_kbd_clk_in  (1'b1),
+        .i_ps2_kbd_clk_in  (ps2_clk),
         .o_ps2_kbd_dat_out (),
         .o_ps2_kbd_dat_oe  (),
-        .i_ps2_kbd_dat_in  (1'b1),
+        .i_ps2_kbd_dat_in  (ps2_data),
         .o_ps2_aux_clk_out (),
         .o_ps2_aux_clk_oe  (),
         .i_ps2_aux_clk_in  (1'b1),
@@ -151,7 +155,7 @@ module changwei_boot_tb;
         for (int index = 0; index < LP_TEXT_CELLS; index++) begin
             character = dut.u_soc.u_vga.vram_inst.mem[LP_VGA_TEXT_OFFSET + (index * 2)];
             if ((character >= 8'h20) && (character <= 8'h7E))
-                screen_text.putc(index, character);
+                screen_text.putc(index, 32'(character));
         end
         return screen_text;
     endfunction
@@ -202,7 +206,7 @@ module changwei_boot_tb;
         bytes_read = $fread(r_disk_image, file_handle);
         if ($fgetc(file_handle) != -1) begin
             $fclose(file_handle);
-            $fatal(1, "Floppy image %s exceeds the 1.2 MiB volume", image_path);
+            $fatal(1, "Floppy image %s exceeds the 1.44 MiB volume", image_path);
         end
         $fclose(file_handle);
         if ((bytes_read < LP_SECTOR_BYTES) || ((bytes_read % LP_SECTOR_BYTES) != 0) ||
@@ -219,6 +223,104 @@ module changwei_boot_tb;
         r_disk_bytes = bytes_read;
         $display("Mounted floppy %s (%0d bytes, %0d sectors) at NOR base %05h",
                  image_path, bytes_read, bytes_read / LP_SECTOR_BYTES, LP_FLOPPY_BASE);
+    endtask
+
+    task automatic send_ps2_byte(input logic [ 7: 0] scan);
+        logic [10: 0] frame;
+        frame = {1'b1, ~^scan, scan, 1'b0};
+        for (int index = 0; index < 11; index++) begin
+            @(negedge clk);
+            ps2_data = frame[index];
+            repeat (32) @(negedge clk);
+            ps2_clk = 1'b0;
+            repeat (32) @(negedge clk);
+            ps2_clk = 1'b1;
+        end
+        ps2_data = 1'b1;
+    endtask
+
+    function automatic logic [ 7: 0] dos_scan(input byte character);
+        case (character)
+            "a": return 8'h1C;
+            "c": return 8'h21;
+            "d": return 8'h23;
+            "e": return 8'h24;
+            "m": return 8'h3A;
+            "n": return 8'h31;
+            "o": return 8'h44;
+            "r": return 8'h2D;
+            "v": return 8'h2A;
+            8'h0D: return 8'h5A;
+            default: return 8'h00;
+        endcase
+    endfunction
+
+    task automatic type_dos_command(input string command);
+        logic [ 7: 0] scan;
+        for (int index = 0; index < command.len(); index++) begin
+            scan = dos_scan(command.getc(index));
+            if (scan == 8'h00)
+                $fatal(1, "Unsupported DOS test key %02h", command.getc(index));
+            send_ps2_byte(scan);
+            send_ps2_byte(8'hF0);
+            send_ps2_byte(scan);
+            repeat (4000) @(negedge clk);
+        end
+    endtask
+
+    function automatic bit has_dos_prompt(input string text);
+        return contains_text(text, "A:>") || contains_text(text, "A:\\>") || contains_text(text, "A>");
+    endfunction
+
+    task automatic verify_dos_boot();
+        string current_screen;
+        string recent_uart;
+        int    uart_start;
+        bit    observed;
+        while (cycle_count < max_cycles && !(boot_sector_executed && cs_selector == 16'h0070))
+            @(negedge clk);
+        if (cycle_count >= max_cycles)
+            $fatal(1, "DOS did not enter IO.SYS before the timeout");
+        // F5 skips the installation disk's AUTOEXEC.BAT and CONFIG.SYS.
+        send_ps2_byte(8'h03);
+        send_ps2_byte(8'hF0);
+        send_ps2_byte(8'h03);
+        observed = 1'b0;
+        while (cycle_count < max_cycles && !observed) begin
+            repeat (LP_VGA_POLL_PERIOD) @(negedge clk);
+            current_screen = read_vga_text();
+            observed = has_dos_prompt(current_screen) || has_dos_prompt(uart_output);
+        end
+        if (!observed)
+            $fatal(1, "DOS command prompt not reached: VGA='%s' UART='%s'", current_screen, uart_output);
+        $display("DOS command prompt reached at cycle %0d", cycle_count);
+        uart_start = uart_output.len();
+        type_dos_command("command\r");
+        observed = 1'b0;
+        while (cycle_count < max_cycles && !observed) begin
+            repeat (LP_VGA_POLL_PERIOD) @(negedge clk);
+            current_screen = read_vga_text();
+            recent_uart = uart_output.len() > uart_start ? uart_output.substr(uart_start, uart_output.len() - 1) : "";
+            observed = has_dos_prompt(recent_uart);
+        end
+        if (!observed)
+            $fatal(1, "COMMAND.COM did not return a prompt: VGA='%s' UART='%s'", current_screen, uart_output);
+        uart_start = uart_output.len();
+        type_dos_command("ver\r");
+        observed = 1'b0;
+        while (cycle_count < max_cycles && !observed) begin
+            repeat (LP_VGA_POLL_PERIOD) @(negedge clk);
+            recent_uart = uart_output.len() > uart_start ? uart_output.substr(uart_start, uart_output.len() - 1) : "";
+            observed = contains_text(recent_uart, "MS-DOS Version 6.22");
+        end
+        if (!observed)
+            $fatal(1, "VER did not report DOS 6.22: UART='%s' VGA='%s'", uart_output, read_vga_text());
+        emu_info(cycle_count, "dos_version", "MS-DOS Version 6.22");
+        emu_trace_flush();
+        if (dut.capture_enabled)
+            emu_finish(cycle_count, "PASS", "DOS 6.22 COMMAND.COM and VER");
+        $display("PASS changwei_boot_tb DOS 6.22 COMMAND.COM and VER");
+        $finish;
     endtask
 
     // Functional block: compare the 512-byte sector read into 0000:7C00
@@ -326,6 +428,8 @@ module changwei_boot_tb;
     // text-output checkpoints with cycle timestamps and trace milestones.
     always @(negedge clk) begin
         if (!rst_n) begin
+            previous_fetch_eip    = 32'h0000_0000;
+            previous_cs           = 16'h0000;
             cycle_count          = 0;
             uart_output          = "";
             banner_seen          = 1'b0;
@@ -367,6 +471,29 @@ module changwei_boot_tb;
                 $display("TRACE boot_sector cycle=%0d cs=%04h eip=%08h",
                          cycle_count, cs_selector, fetch_eip);
             end
+            if ($test$plusargs("DOS_TRACE") && cs_selector != previous_cs)
+                $display("SEG_TRACE cycle=%0d from=%04h:%04h to=%04h:%04h",
+                         cycle_count, previous_cs, previous_fetch_eip[15: 0],
+                         cs_selector, fetch_eip[15: 0]);
+            previous_cs        = cs_selector;
+            previous_fetch_eip = fetch_eip;
+            if ($test$plusargs("DOS_TRACE") && dut.u_soc.u_bus_controller.o_floppy_req) begin
+                $display("FLOPPY_TRACE cycle=%0d lba=%0d dma=%08h cs=%04h eip=%08h",
+                         cycle_count, dut.u_soc.floppy_lba,
+                         dut.u_soc.u_bus_controller.dma_master_addr, cs_selector, fetch_eip);
+            end
+            if ($test$plusargs("DOS_TRACE") && (cycle_count % 1_000_000 == 0)) begin
+                $display("DOS_MEMORY 0700=%02h%02h%02h%02h 7c00=%02h%02h%02h%02h",
+                         read_ram_byte(32'h700), read_ram_byte(32'h701),
+                         read_ram_byte(32'h702), read_ram_byte(32'h703),
+                         read_ram_byte(32'h7c00), read_ram_byte(32'h7c01),
+                         read_ram_byte(32'h7c02), read_ram_byte(32'h7c03));
+                $display("DOS_TRACE cycle=%0d cs=%04h eip=%08h fdc=%0d media=%0d lba=%0d uart='%s'",
+                         cycle_count, cs_selector, fetch_eip,
+                         dut.u_soc.u_bus_controller.u_chip_fdc.fdc_state,
+                         dut.u_soc.g_floppy.u_media.media_state,
+                         dut.u_soc.floppy_lba, uart_output);
+            end
             if (boot_sector_executed && !vga_message_seen &&
                 ((cycle_count % LP_VGA_POLL_PERIOD) == 0)) begin
                 vga_text = read_vga_text();
@@ -387,6 +514,8 @@ module changwei_boot_tb;
         int    capture_wait;
         logic [31: 0] capture_target;
         rst_n        = 1'b0;
+        ps2_clk      = 1'b1;
+        ps2_data     = 1'b1;
         max_cycles   = 20_000_000;
         uart_output  = "";
         vga_text     = "";
@@ -404,6 +533,9 @@ module changwei_boot_tb;
         load_floppy_image(disk_path);
         repeat (4) @(negedge clk);
         rst_n = 1'b1;
+        if (r_disk_bytes == LP_FLOPPY_MAX_BYTES && r_disk_image[3] == "M" &&
+            r_disk_image[4] == "S" && r_disk_image[5] == "D")
+            verify_dos_boot();
         while ((cycle_count < max_cycles) && !(vga_message_seen && uart_message_seen))
             @(negedge clk);
         vga_text = read_vga_text();

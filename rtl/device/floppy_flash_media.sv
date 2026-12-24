@@ -15,13 +15,13 @@
 // ----------------------------------------------------------------------------
 //  File        : floppy_flash_media.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Persistent 1.2 MiB floppy sectors over parallel NOR
+//  Description : Persistent 1.44 MiB floppy sectors over parallel NOR
 // ============================================================================
 
 module floppy_flash_media #(
-    parameter logic [22: 0] P_IMAGE_BASE   = 23'h10_0000,
+    parameter logic [22: 0] P_IMAGE_BASE   = 23'h01_0000,
     parameter logic [22: 0] P_JOURNAL_BASE = 23'h23_0000,
-    parameter int P_SECTORS = 2400
+    parameter int P_SECTORS = 2880
 ) (
     input  logic         i_req,
     input  logic         i_we,

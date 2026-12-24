@@ -20,7 +20,7 @@
 
 module chip_82077_fdc #(
     parameter bit P_ENABLE = 1'b1,
-    parameter logic [ 7: 0] P_SECTORS_PER_TRACK = 8'd15
+    parameter logic [ 7: 0] P_SECTORS_PER_TRACK = 8'd18
 ) (
     input  logic         i_cs_n,
     input  logic         i_rd_n,

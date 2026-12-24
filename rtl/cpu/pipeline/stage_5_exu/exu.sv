@@ -1047,13 +1047,18 @@ module exu (
                                             (exchange_result == 32'h0000_0000);
     assign exchange_sf = exchange_result[alu_sign_index];
     assign exchange_pf = compute_pf(exchange_result);
-    assign exchange_aux_wb = exchange_issue &&
-                             (((uop_opcode == `UOP_XADD) &&
-                               (i_uop.uop_src1_reg != i_uop.uop_src2_reg ||
-                                i_uop.uop_rm_high != i_uop.uop_reg_high)) ||
-                              ((uop_opcode == `UOP_CMPXCHG) && !exchange_equal));
-    assign exchange_aux_reg = (uop_opcode == `UOP_CMPXCHG) ? 3'd0 : i_uop.uop_src2_reg;
-    assign exchange_aux_data = f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high) <<
+    assign exchange_aux_wb = (exchange_issue &&
+                              (((uop_opcode == `UOP_XADD) &&
+                                (i_uop.uop_src1_reg != i_uop.uop_src2_reg ||
+                                 i_uop.uop_rm_high != i_uop.uop_reg_high)) ||
+                               ((uop_opcode == `UOP_CMPXCHG) && !exchange_equal))) ||
+                             (i_uop_valid && !load_pending_r && !far_call_pending_r && !mem_access &&
+                              uop_is_xchg && !mem_size_is_byte && i_uop.uop_src1_reg != 3'd0 &&
+                              i_uop.uop_src1_reg != dest_reg);
+    assign exchange_aux_reg = uop_is_xchg ? i_uop.uop_src1_reg :
+                              (uop_opcode == `UOP_CMPXCHG) ? 3'd0 : i_uop.uop_src2_reg;
+    assign exchange_aux_data = uop_is_xchg ? src2_data :
+                               f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high) <<
                                ((mem_size_is_byte && i_uop.uop_reg_high &&
                                  (uop_opcode == `UOP_XADD)) ? 8 : 0);
 
@@ -4167,7 +4172,8 @@ module exu (
     logic         xchg_acc_wb;
     logic [31: 0] xchg_acc_data;
     assign xchg_acc_wb   = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                           (uop_is_xchg) & (dest_reg != 3'd0);
+                           (uop_is_xchg) & (dest_reg != 3'd0) &
+                           (i_uop.uop_src1_reg == 3'd0);
     assign xchg_acc_data = (mem_size_is_word) ?
                            {src1_data[31: 16], src2_data[15: 0]} : src2_data;
 

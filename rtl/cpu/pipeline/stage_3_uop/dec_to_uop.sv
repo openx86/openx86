@@ -513,10 +513,7 @@ module dec_to_uop (
                     uop_next.uop_dest_reg = f_gpr_parent(i_eee, dec_is_byte_op);
                     uop_next.uop_src2_reg = rm_reg_parent;
                     uop_next.uop_rm_high  = reg_field_high_byte;
-                    // 8A/8B dest = ModRM.reg (eee): the memory-form writeback channel uses reg_high,
-                    // previously base_reg_index[2] (rm register) was used by mistake, so 8A loading [bx+1] wrote into
-                    // AL instead of AH (the INT13 stub's mov al,ss:[bx+1] was the first victim)
-                    uop_next.uop_reg_high = reg_field_high_byte;
+                    uop_next.uop_reg_high = rm_reg_high_byte;
                 end
             end else if (i_opcode_mov_imm_to_reg_mem || i_opcode_mov_imm_to_reg) begin
                 // C6/C7: r/m <- imm ; B0+r / B8+r: reg <- imm
@@ -629,11 +626,13 @@ module dec_to_uop (
             else if (i_opcode_add_reg_to_reg_mem || i_opcode_add_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_ADD;
                 if (modrm_is_reg) begin
-                    uop_next.uop_dest_reg = rm_reg_parent;
-                    uop_next.uop_src1_reg = rm_reg_parent;
-                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
-                    uop_next.uop_rm_high  = rm_reg_high_byte;
-                    uop_next.uop_reg_high = reg_field_high_byte;
+                    uop_next.uop_dest_reg = i_opcode_add_reg_mem_to_reg ?
+                                            f_gpr_parent(i_eee, dec_is_byte_op) : rm_reg_parent;
+                    uop_next.uop_src1_reg = uop_next.uop_dest_reg;
+                    uop_next.uop_src2_reg = i_opcode_add_reg_mem_to_reg ?
+                                            rm_reg_parent : f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = i_opcode_add_reg_mem_to_reg ? reg_field_high_byte : rm_reg_high_byte;
+                    uop_next.uop_reg_high = i_opcode_add_reg_mem_to_reg ? rm_reg_high_byte : reg_field_high_byte;
                 end else begin
                     uop_next = f_alu_mem_form(uop_next,
                                               i_dec_base_reg_index, i_dec_base_reg_is_present,
@@ -708,11 +707,13 @@ module dec_to_uop (
             end else if (i_opcode_sub_reg_to_reg_mem || i_opcode_sub_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_SUB;
                 if (modrm_is_reg) begin
-                    uop_next.uop_dest_reg = rm_reg_parent;
-                    uop_next.uop_src1_reg = rm_reg_parent;
-                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
-                    uop_next.uop_rm_high  = rm_reg_high_byte;
-                    uop_next.uop_reg_high = reg_field_high_byte;
+                    uop_next.uop_dest_reg = i_opcode_sub_reg_mem_to_reg ?
+                                            f_gpr_parent(i_eee, dec_is_byte_op) : rm_reg_parent;
+                    uop_next.uop_src1_reg = uop_next.uop_dest_reg;
+                    uop_next.uop_src2_reg = i_opcode_sub_reg_mem_to_reg ?
+                                            rm_reg_parent : f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = i_opcode_sub_reg_mem_to_reg ? reg_field_high_byte : rm_reg_high_byte;
+                    uop_next.uop_reg_high = i_opcode_sub_reg_mem_to_reg ? rm_reg_high_byte : reg_field_high_byte;
                 end else begin
                     uop_next = f_alu_mem_form(uop_next,
                                               i_dec_base_reg_index, i_dec_base_reg_is_present,
@@ -941,11 +942,13 @@ module dec_to_uop (
             end else if (i_opcode_or_reg_to_reg_mem || i_opcode_or_reg_mem_to_reg) begin
                 uop_next.uop_opcode = `UOP_OR;
                 if (modrm_is_reg) begin
-                    uop_next.uop_dest_reg = rm_reg_parent;
-                    uop_next.uop_src1_reg = rm_reg_parent;
-                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
-                    uop_next.uop_rm_high  = rm_reg_high_byte;
-                    uop_next.uop_reg_high = reg_field_high_byte;
+                    uop_next.uop_dest_reg = i_opcode_or_reg_mem_to_reg ?
+                                            f_gpr_parent(i_eee, dec_is_byte_op) : rm_reg_parent;
+                    uop_next.uop_src1_reg = uop_next.uop_dest_reg;
+                    uop_next.uop_src2_reg = i_opcode_or_reg_mem_to_reg ?
+                                            rm_reg_parent : f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = i_opcode_or_reg_mem_to_reg ? reg_field_high_byte : rm_reg_high_byte;
+                    uop_next.uop_reg_high = i_opcode_or_reg_mem_to_reg ? rm_reg_high_byte : reg_field_high_byte;
                 end else begin
                     uop_next = f_alu_mem_form(uop_next,
                                               i_dec_base_reg_index, i_dec_base_reg_is_present,

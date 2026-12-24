@@ -539,6 +539,75 @@ module isa_alu_stack_tb;
         check32("inc_dec_mem_byte", data_mem[10'h080], 32'hAABB_FF00);
         check32("inc_dec_preserves_cf", dut.u_rf_eflags.flags_reg & 32'h0000_0001, 32'h0000_0001);
 
+        // DOS boot computes ceil(224 * 32 / 512) with ADD AX,BX.
+        code_mem[8'h00] = 32'hBB1C_00B8;
+        code_mem[8'h01] = 32'hC303_0200;
+        code_mem[8'h02] = 32'hF7D2_3148;
+        code_mem[8'h03] = 32'h90FE_EBF3;
+        rst_n           = 1'b0;
+        #4;
+        rst_n = 1'b1;
+        repeat (2000) @(posedge clk);
+        check32("dos_root_sector_count", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'd14);
+        check32("add_reg_destination", dut.u_rf_gpr_ebx.register & 32'h0000_FFFF, 32'd512);
+
+        // Register-direction byte adds select the correct high-byte lanes.
+        code_mem[8'h00] = 32'hBB12_03B8;
+        code_mem[8'h01] = 32'hE302_1005;
+        code_mem[8'h02] = 32'hFEEB_DC02;
+        rst_n           = 1'b0;
+        #4;
+        rst_n = 1'b1;
+        repeat (2000) @(posedge clk);
+        check32("add_ah_bl", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_1703);
+        check32("add_bl_ah", dut.u_rf_gpr_ebx.register & 32'h0000_FFFF, 32'h0000_101C);
+
+        // DOS IO.SYS relocates itself with SUB AX,DX.
+        code_mem[8'h00] = 32'hBAA0_00B8;
+        code_mem[8'h01] = 32'hC22B_0021;
+        code_mem[8'h02] = 32'h9090_FEEB;
+        rst_n           = 1'b0;
+        #4;
+        rst_n = 1'b1;
+        repeat (2000) @(posedge clk);
+        check32("sub_reg_destination", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_9FDF);
+        check32("sub_reg_source", dut.u_rf_gpr_edx.register & 32'h0000_FFFF, 32'h0000_0021);
+
+        // DOS IO.SYS builds a CHS sector number with OR AH,BL.
+        code_mem[8'h00] = 32'hBB10_00B8;
+        code_mem[8'h01] = 32'hE30A_0002;
+        code_mem[8'h02] = 32'h9090_FEEB;
+        rst_n           = 1'b0;
+        #4;
+        rst_n = 1'b1;
+        repeat (2000) @(posedge clk);
+        check32("or_high_reg_destination", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_1200);
+        check32("or_reg_source", dut.u_rf_gpr_ebx.register & 32'h0000_FFFF, 32'h0000_0002);
+
+        // DOS transfers the CHS sector between AH, CH and CL.
+        code_mem[8'h00] = 32'hB902_00B8;
+        code_mem[8'h01] = 32'hE88A_0006;
+        code_mem[8'h02] = 32'hFEEB_CC8A;
+        rst_n           = 1'b0;
+        #4;
+        rst_n = 1'b1;
+        repeat (2000) @(posedge clk);
+        check32("mov_ch_al_cl_ah", dut.u_rf_gpr_ecx.register & 32'h0000_FFFF, 32'h0000_0002);
+        check32("mov_byte_source", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_0200);
+
+        // DOS exchanges SI and DI while saving interrupt vectors.
+        code_mem[8'h00] = 32'hBEAA_A0B8;
+        code_mem[8'h01] = 32'h20BF_0100;
+        code_mem[8'h02] = 32'hEBF7_8700;
+        code_mem[8'h03] = 32'h9090_90FE;
+        rst_n           = 1'b0;
+        #4;
+        rst_n = 1'b1;
+        repeat (2000) @(posedge clk);
+        check32("xchg_si_di_si", dut.u_rf_gpr_esi.register & 32'h0000_FFFF, 32'h0000_0020);
+        check32("xchg_si_di_di", dut.u_rf_gpr_edi.register & 32'h0000_FFFF, 32'h0000_0100);
+        check32("xchg_si_di_preserves_ax", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_AAA0);
+
         // DIV BX uses DX:AX and preserves the upper halves of EAX and EDX.
         code_mem[8'h00] = 32'h002D_B866;
         code_mem[8'h01] = 32'hBA66_3412;
