@@ -2,6 +2,7 @@
 # Full regression locally: ./scripts/test_cpu.sh
 tb/common/fifo_tb.sv
 tb/openx86_soc_top_tb.sv
+tb/x86_soc_on_de2_115_tb.sv
 tb/bus_controller_tb.sv
 tb/cpu/biu/biu_bus_interface_unit_tb.sv
 tb/cpu/biu/biu_uncached_adapter_tb.sv
@@ -550,5 +551,12 @@ tb/cpu/register_file/rf_x87_fpu_st6_tb.sv
 tb/cpu/register_file/rf_x87_fpu_st7_tb.sv
 tb/peripheral/sram/is61wv102416_model_tb.sv
 tb/peripheral/flash/parallel_nor_flash_model_tb.sv
-tb/peripheral/rs232/zt3232e_model_tb.sv
-tb/peripheral/ir/irm_v538n7_model_tb.sv
+tb/peripheral/sdram/is42s16320b_model_tb.sv
+tb/peripheral/sdram/is42s16320b_controller_tb.sv
+tb/peripheral/eeprom/eeprom_24lc32_model_tb.sv
+tb/peripheral/ps2/ps2_keyboard_model_tb.sv
+tb/peripheral/ps2/ps2_mouse_model_tb.sv
+tb/peripheral/sdcard/sd_card_model_tb.sv
+tb/peripheral/sdcard/sd_card_host_tb.sv
+tb/peripheral/sdcard/sd_card_ide_tb.sv
+tb/peripheral/sdcard/sd_card_timeout_tb.sv

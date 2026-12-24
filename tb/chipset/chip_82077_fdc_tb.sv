@@ -94,7 +94,7 @@ module chip_82077_fdc_tb;
     );
 
     parallel_nor_flash #(
-        .P_ACCESS_CYCLES  (2),
+        .P_ACCESS_CYCLES  (4),
         .P_RESET_CYCLES   (4),
         .P_TIMEOUT_CYCLES (48)
     ) controller (
@@ -129,6 +129,7 @@ module chip_82077_fdc_tb;
         .i_oe_n       (oe_n),
         .i_we_n       (we_n),
         .i_rst_n      (reset_n),
+        .i_wp_n       (1'b1),
         .i_force_busy (force_busy),
         .o_data       (phy_q),
         .o_ready      (phy_ready)

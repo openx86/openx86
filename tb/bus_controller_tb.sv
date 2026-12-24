@@ -228,7 +228,7 @@ module bus_controller_tb;
         io_write(16'h0021, 8'h01);
         io_write(16'h0021, 8'hBF);
         io_write(16'h0070, 8'h10);
-        io_read(16'h0071, 8'h20);
+        io_read(16'h0071, 8'h40);
         io_write(16'h03F2, 8'h1C);
         irq6();
         for (int i = 0; i < 4; i++) begin

@@ -960,12 +960,12 @@ if floppy:
             addFloppy(0, type >> 4);
         if (type & 0x0f)
             addFloppy(1, type & 0x0f);""",
-        """        /* openx86: fixed 1.2 MiB A: configured by CMOS. */
-        if ((type >> 4) == 2) {
+        """        /* openx86: fixed 1.44 MiB A: configured by CMOS. */
+        if ((type >> 4) == 4) {
             set_equipment_flags(0x00c1, 0x0001);
-            SET_BDA(floppy_media_state[0], FMS_MEDIA_DRIVE_ESTABLISHED | 0x05);
+            SET_BDA(floppy_media_state[0], FMS_MEDIA_DRIVE_ESTABLISHED | 0x07);
         }""",
-        "openx86: fixed 1.2 MiB A:",
+        "openx86: fixed 1.44 MiB A:",
     )
 
 print("all patches applied")

@@ -1,4 +1,6 @@
-module x86_soc_on_de2_115 (
+module x86_soc_on_de2_115 #(
+    parameter P_BIOS_INIT_FILE = "bios-floppy.hex"
+) (
 	//////// CLOCK //////////
 	input          CLOCK_50,
 	input          CLOCK2_50,
@@ -214,15 +216,18 @@ wire        ps2_aux_dat_out, ps2_aux_dat_oe;
 
 // Approx. 25MHz pixel clock for VGA DAC (640x480 class timing uses ~25MHz)
 reg vga_pix_clk_div;
-always @(posedge CLOCK_50)
-    vga_pix_clk_div <= ~vga_pix_clk_div;
+always @(posedge CLOCK_50 or negedge KEY[0])
+    if (!KEY[0])
+        vga_pix_clk_div <= 1'b0;
+    else
+        vga_pix_clk_div <= ~vga_pix_clk_div;
 
 // DE2-115 SD socket: SDIO CLK/CMD/DAT0..3 (USE_SDIO_DISK when the IDE disk uses SD)
 openx86_soc_top #(
     .P_USE_SDIO_DISK   ( 1'b1 ),
     .P_BEHAVIORAL_MEM (1'b0),
     .P_ENABLE_FLOPPY  (1'b1),
-    .P_BIOS_INIT_FILE ("bios-floppy.hex")
+    .P_BIOS_INIT_FILE (P_BIOS_INIT_FILE)
 ) u_openx86_soc (
     .clk                ( CLOCK_50 ),
     .rst_n                          (KEY[0]),

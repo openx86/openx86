@@ -4,7 +4,7 @@ OpenX86 将板载 U18 8 MiB 并行 Flash 用作 PC/AT 软驱 A: 的介质。系�
 
 ## 准备镜像与编译
 
-当前 RTL 使用 1.44 MiB 软盘布局。下面的 FreeDOS 镜像生成脚本、BIOS 配置和启动测试仍针对旧的 1.2 MiB 布局，尚未适配；不要将其输出作为当前 RTL 的软盘镜像烧录。
+当前 RTL 使用 1.44 MiB 软盘布局。镜像生成脚本可将标准 FreeDOS 1.2 MiB FAT12 镜像扩展到该布局，并保留文件的簇编号。烧录前应先完成下面的启动和持久化测试。
 
 在仓库根目录的 WSL 环境执行以下命令。
 
@@ -34,7 +34,7 @@ ROM 初始化文件每行一个字节，容量为 128 KiB。用支持 Cyclone IV
 
 ## 验证
 
-以下完整 SoC 启动测试仍使用旧版 1.2 MiB 镜像，需完成固件和镜像适配后才能验证新的布局。
+完整 SoC 启动测试使用准备好的 1.44 MiB 镜像，并检查目录、写入和冷启动后的读回。
 
 ```sh
 ./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_floppy_boot_tb.sv

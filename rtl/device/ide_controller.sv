@@ -62,7 +62,8 @@ module ide_controller #(
         ST_IDLE,
         ST_WAIT_SECTOR,
         ST_DRQ,
-        ST_WRITE_DRQ
+        ST_WRITE_DRQ,
+        ST_COMMIT_SECTOR
     } ide_state_t;
 
     ide_state_t state;
@@ -99,6 +100,7 @@ module ide_controller #(
     logic [ 7: 0] disk_rdata;
     logic [ 7: 0] disk_rdata_next;
     logic         disk_sector_ready;
+    logic         disk_sector_error;
     logic         disk_sector_req;
 
     // ============================================================
@@ -109,6 +111,7 @@ module ide_controller #(
     localparam logic [ 7: 0] LP_ST_BSY  = 8'h80;
     localparam logic [ 7: 0] LP_ST_ERR  = 8'h01;
     localparam logic [ 7: 0] LP_ERR_IDNF = 8'h10;
+    localparam logic [ 7: 0] LP_ERR_ABRT = 8'h04;
 
     localparam int LP_DISK_BYTES = P_SECTOR_BYTES * P_SECTOR_COUNT;
 
@@ -128,7 +131,7 @@ module ide_controller #(
     assign disk_we_hi       = disk_we;
     assign disk_wdata       = wdata_low;
     assign disk_wdata_hi    = i_wdata[15: 8];
-    assign disk_sector_req  = async_on && state_is_wait_sector;
+    assign disk_sector_req  = async_on && (state_is_wait_sector || state_is_commit_sector);
     assign command_lba      = {drv_head[ 3: 0], lba_hi, lba_mid, lba_lo};
     assign command_count    = sector_cnt == 8'd0 ? 9'd256 : {1'b0, sector_cnt};
     assign command_in_range = ({1'b0, command_lba} + 29'(command_count)) <= 29'(P_SECTOR_COUNT);
@@ -139,6 +142,7 @@ module ide_controller #(
     logic         state_is_drq;
     logic         state_is_write_drq;
     logic         state_is_wait_sector;
+    logic         state_is_commit_sector;
     logic [ 7: 0] wdata_low;
     logic         cmd_is_read;
     logic         cmd_is_write;
@@ -152,6 +156,7 @@ module ide_controller #(
     assign state_is_drq           = (state == ST_DRQ);
     assign state_is_write_drq     = (state == ST_WRITE_DRQ);
     assign state_is_wait_sector   = (state == ST_WAIT_SECTOR);
+    assign state_is_commit_sector = (state == ST_COMMIT_SECTOR);
     assign wdata_low              = i_wdata[ 7: 0];
     assign cmd_is_read            = (wdata_low == 8'h20);
     assign cmd_is_write           = (wdata_low == 8'h30);
@@ -175,7 +180,9 @@ module ide_controller #(
         .i_disk_we                       (disk_we),
         .i_disk_we_hi                    (disk_we_hi),
         .i_disk_sector_req               (disk_sector_req),
+        .i_disk_sector_write             (state_is_commit_sector),
         .o_disk_sector_ready             (disk_sector_ready),
+        .o_disk_sector_error             (disk_sector_error),
         .o_sdcard_controller_phy_clk     (o_sdio_clk),
         .o_sdcard_controller_phy_cmd_out (o_sdio_cmd_out),
         .o_sdcard_controller_phy_cmd_oe  (o_sdio_cmd_oe),
@@ -206,10 +213,25 @@ module ide_controller #(
             identify_active   <= 1'b0;
             identify_words    <= '0;
         end else begin
-            if (async_on && (state_is_wait_sector) && disk_sector_ready) begin
+            if (async_on && (state_is_wait_sector || state_is_commit_sector) && disk_sector_error) begin
+                state    <= ST_IDLE;
+                status_r <= LP_ST_RDY | LP_ST_ERR;
+                error_r  <= LP_ERR_ABRT;
+            end else if (async_on && (state_is_wait_sector) && disk_sector_ready) begin
                 state    <= ST_DRQ;
                 buf_ptr  <= '0;
                 status_r <= LP_ST_DRQ | LP_ST_RDY;
+            end else if (async_on && state_is_commit_sector && disk_sector_ready) begin
+                buf_ptr <= '0;
+                if (sectors_left <= 9'd1) begin
+                    state    <= ST_IDLE;
+                    status_r <= LP_ST_RDY;
+                end else begin
+                    sectors_left <= sectors_left - 9'd1;
+                    mem_off      <= mem_off + 32'd1;
+                    state        <= ST_WRITE_DRQ;
+                    status_r     <= LP_ST_DRQ | LP_ST_RDY;
+                end
             end else if (io_write_strobe) begin
                 unique case (i_addr)
                     16'h01F2: sector_cnt <= wdata_low;
@@ -294,7 +316,11 @@ module ide_controller #(
 
             if (wr_data_d && !data_port_write_event) begin
                 if (buf_ptr >= (9'(P_SECTOR_BYTES) - 9'd2)) begin
-                    if (sectors_left <= 9'd1) begin
+                    if (async_on) begin
+                        state    <= ST_COMMIT_SECTOR;
+                        status_r <= LP_ST_BSY;
+                        buf_ptr  <= '0;
+                    end else if (sectors_left <= 9'd1) begin
                         state    <= ST_IDLE;
                         status_r <= LP_ST_RDY;
                         buf_ptr  <= '0;

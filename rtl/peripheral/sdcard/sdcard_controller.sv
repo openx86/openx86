@@ -35,7 +35,9 @@ module sdcard_controller #(
     input  logic         i_disk_we,    // write enable (BRAM image path)
     input  logic         i_disk_we_hi, // write enable for waddr+1
     input  logic         i_disk_sector_req, // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
+    input  logic         i_disk_sector_write,
     output logic         o_disk_sector_ready, // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
+    output logic         o_disk_sector_error,
     output logic         o_sdcard_controller_phy_clk, // SD clock down to PHY/card
     output logic         o_sdcard_controller_phy_cmd_out, // CMD line drive data
     output logic         o_sdcard_controller_phy_cmd_oe, // CMD output enable
@@ -74,6 +76,7 @@ module sdcard_controller #(
                     o_disk_rdata_next = 8'h00;
             end
             assign o_disk_sector_ready = 1'b0;
+            assign o_disk_sector_error = 1'b0;
             assign o_sdcard_controller_phy_clk     = 1'b0;
             assign o_sdcard_controller_phy_cmd_out = 1'b1;
             assign o_sdcard_controller_phy_cmd_oe  = 1'b0;
@@ -84,6 +87,7 @@ module sdcard_controller #(
             logic          sector_loaded;      // a sector with valid data is loaded
             logic [31: 0]  hold_lba;           // LBA of the currently loaded sector
             logic          sd_start;           // pulse to start the native host
+            logic          sd_write;
             logic [31: 0]  sd_lba;             // block address passed to the host
             logic          sd_busy;            // host busy
             logic          sd_done;          // host completed one block
@@ -93,6 +97,8 @@ module sdcard_controller #(
             logic [ 7: 0]  sd_payload_data;
             logic          sd_active;        // load issued and awaiting completion
             logic          sector_ready_hold; // ready latch for handshake with the upstream request
+            logic          sector_error_hold;
+            logic [ 8: 0]  sd_write_addr;
 
             // SDIO path: schedule CMD17 to fill sector_buf and maintain sector handshake with IDE
             always_ff @(posedge clk or negedge rst_n) begin
@@ -100,32 +106,47 @@ module sdcard_controller #(
                     sector_loaded        <= 1'b0;
                     hold_lba             <= '0;
                     sd_start             <= 1'b0;
+                    sd_write             <= 1'b0;
                     sd_lba               <= '0;
                     sd_active            <= 1'b0;
                     sector_ready_hold    <= 1'b0;
+                    sector_error_hold    <= 1'b0;
                 end else begin
                     sd_start <= 1'b0;
 
                     if (sd_payload_we)
                         sector_buf[sd_payload_addr] <= sd_payload_data;
 
+                    if (i_disk_we && i_disk_waddr < P_BYTE_DEPTH) begin
+                        sector_buf[i_disk_waddr[ 8: 0]] <= i_disk_wdata;
+                        sector_loaded <= 1'b0;
+                    end
+                    if (i_disk_we_hi && (i_disk_waddr + 32'd1) < P_BYTE_DEPTH) begin
+                        sector_buf[i_disk_waddr[ 8: 0] + 9'd1] <= i_disk_wdata_hi;
+                        sector_loaded <= 1'b0;
+                    end
+
                     if (sd_start)
                         sector_loaded <= 1'b0;
 
-                    if (!i_disk_sector_req) // upstream request dropped: clear the ready latch
+                    if (!i_disk_sector_req) begin // upstream request dropped: clear completion latches
                         sector_ready_hold <= 1'b0;
-                    else if (sd_err && sd_active) begin // transfer failed: end the active state
+                        sector_error_hold <= 1'b0;
+                    end else if (sd_err && sd_active) begin
                         sd_active <= 1'b0;
+                        sector_error_hold <= 1'b1;
                     end else if (sd_done && sd_active) begin // success: record the LBA and mark the buffer valid
                         sd_active         <= 1'b0;
                         hold_lba          <= sd_lba;
                         sector_loaded     <= 1'b1;
                         sector_ready_hold <= 1'b1;
-                    end else if (i_disk_sector_req && !sd_busy && !sd_active) begin
-                        if (sector_loaded && ((i_disk_raddr >> 9) == hold_lba)) // hit in the cached sector
+                    end else if (i_disk_sector_req && !sd_busy && !sd_active &&
+                                 !sector_error_hold && !sector_ready_hold) begin
+                        if (!i_disk_sector_write && sector_loaded && ((i_disk_raddr >> 9) == hold_lba))
                             sector_ready_hold <= 1'b1;
                         else begin // sector miss: initiate an SDIO read
                             sd_lba    <= i_disk_raddr >> 9;
+                            sd_write  <= i_disk_sector_write;
                             sd_start  <= 1'b1;
                             sd_active <= 1'b1;
                         end
@@ -145,10 +166,14 @@ module sdcard_controller #(
             end
 
             assign o_disk_sector_ready = sector_ready_hold;
+            assign o_disk_sector_error = sector_error_hold;
 
             sdcard_native_host_4bit u_sd_host (
                 .i_start        ( sd_start ),
+                .i_write        ( sd_write ),
                 .i_lba          ( sd_lba ),
+                .i_write_data   ( sector_buf[sd_write_addr] ),
+                .o_write_addr   ( sd_write_addr ),
                 .o_busy         ( sd_busy ),
                 .o_done         ( sd_done ),
                 .o_err          ( sd_err ),

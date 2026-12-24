@@ -131,6 +131,7 @@ module emu_soc_platform #(
             .i_oe_n       (phy_flash_oe_n),
             .i_we_n       (phy_flash_we_n),
             .i_rst_n      (phy_flash_rst_n),
+            .i_wp_n       (phy_flash_wp_n),
             .i_force_busy (1'b0),
             .o_data       (phy_flash_q),
             .o_ready      (phy_flash_ready)

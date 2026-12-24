@@ -107,6 +107,29 @@ module is61wv102416_model_tb;
         #10;
         if (data_out !== 16'h56cd)
             $fatal(1, "Deselected SRAM accepted a write");
+        oe_n = 1'b1;
+        data_in = 16'h1357;
+        #10;
+        we_n = 1'b0;
+        #10;
+        lb_n = 1'b1;
+        #10;
+        ub_n = 1'b1;
+        #10;
+        we_n = 1'b1;
+        lb_n = 1'b0;
+        ub_n = 1'b0;
+        oe_n = 1'b0;
+        #10;
+        if (data_out !== 16'h1357)
+            $fatal(1, "Byte-enable terminated SRAM writes failed");
+        if ($test$plusargs("TEST_BAD_WRITE_PULSE")) begin
+            oe_n = 1'b1;
+            #10 we_n = 1'b0;
+            #4 we_n = 1'b1;
+            #10;
+            $fatal(1, "SRAM write timing violation was not detected");
+        end
         $display("PASS is61wv102416_model_tb");
         $finish;
     end

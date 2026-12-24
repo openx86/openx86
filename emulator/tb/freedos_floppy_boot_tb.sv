@@ -86,6 +86,7 @@ module freedos_floppy_boot_tb;
         .i_oe_n       (flash_oe_n),
         .i_we_n       (flash_we_n),
         .i_rst_n      (flash_rst_n),
+        .i_wp_n       (1'b1),
         .i_force_busy (1'b0),
         .o_data       (flash_q),
         .o_ready      (flash_ready)
@@ -258,9 +259,9 @@ module freedos_floppy_boot_tb;
         file_handle = $fopen(disk_path, "rb");
         if (file_handle == 0)
             $fatal(1, "Cannot open NOR image %s", disk_path);
-        bytes_read = $fread(flash.mem, file_handle, 32'h0010_0000, 512 + 2400 * 512);
+        bytes_read = $fread(flash.mem, file_handle, 32'h0001_0000, 512 + 2880 * 512);
         $fclose(file_handle);
-        if (bytes_read != 512 + 2400 * 512)
+        if (bytes_read != 512 + 2880 * 512)
             $fatal(1, "Incomplete NOR image");
         power_cycle(bios_path);
         wait_prompt(0);

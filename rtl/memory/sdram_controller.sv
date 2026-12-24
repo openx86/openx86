@@ -25,10 +25,8 @@
 module sdram_controller #(
     // Clock frequency (Hz) used for init delay and refresh period
     parameter int CLK_HZ = 50_000_000,
-    // Post-reset idle wait before init commands. Full JEDEC 200us is
-    // CLK_HZ/5000 (@50MHz = 10000). Keep short so Verilator SoC boots
-    // are not blocked for thousands of cycles before first DRAM access.
-    parameter int INIT_WAIT_CYCLES = 32,
+    // Wait 200 us after reset before issuing initialization commands.
+    parameter int INIT_WAIT_CYCLES = CLK_HZ / 5000,
     // When set, host read/write data is backed by an on-chip array so
     // simulation works without a physical SDRAM device on DQ.
     parameter bit P_BEHAVIORAL_MEM = 1'b1,
@@ -147,7 +145,7 @@ module sdram_controller #(
     logic [ 1: 0] bank;  // bank number
     logic [ 8: 0] col;   // starting column address (first column of BL=2 burst)
 
-    assign halfword_addr = i_addr_off[23: 1];
+    assign halfword_addr = lat_addr_off[23: 1];
     assign row           = halfword_addr[22: 10];
     assign bank          = halfword_addr[ 9: 8];
     assign col           = {1'b0, halfword_addr[ 7: 0]};
@@ -183,10 +181,8 @@ module sdram_controller #(
         ST_INIT_WAIT,      // wait at least 200 us after power-up/reset
         ST_INIT_PRE,       // issue precharge-all banks
         ST_INIT_TRP,       // wait for tRP
-        ST_INIT_AR1,       // first auto-refresh
-        ST_INIT_TRFC1,     // wait for tRFC (after the first refresh)
-        ST_INIT_AR2,       // second auto-refresh
-        ST_INIT_TRFC2,     // wait for tRFC (after the second refresh)
+        ST_INIT_AR1,       // issue an initialization auto-refresh
+        ST_INIT_TRFC1,     // wait for tRFC before the next command
         ST_INIT_MRS,       // load mode register
         ST_INIT_TMRD,      // wait for tMRD
         ST_IDLE,           // idle: accepts host requests or schedules refresh
@@ -208,13 +204,15 @@ module sdram_controller #(
     st_t st;
     // shared wait counter (reused across states)
     int unsigned ctr;
+    logic [ 3: 0] init_refresh_count;
 
     logic         lat_we;      // latched read/write direction
     logic [31: 0] lat_wdata;  // latched write data
     logic [23: 0] lat_addr_off; // latched host byte offset (for behavioral memory)
     logic [ 3: 0] lat_be_n;   // latched byte enables (active low)
-    // PHY DQM: active-high mask from active-low BE (low / high halfword)
-    assign o_sdram_dqm = {&lat_be_n[ 3: 2], &lat_be_n[ 1: 0]};
+    // DQM masks the two byte lanes of the current 16-bit write beat.
+    assign o_sdram_dqm = (lat_we && dq_oe_r) ?
+                         ((st == ST_WRITE_BEAT0) ? lat_be_n[ 1: 0] : lat_be_n[ 3: 2]) : 2'b00;
     logic [31: 0] be_byte_mask;
     assign be_byte_mask = {{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}},
                            {8{~lat_be_n[1]}}, {8{~lat_be_n[0]}}};
@@ -230,10 +228,15 @@ module sdram_controller #(
     assign behav_addr_valid = {10'd0, lat_addr_off[23: 2]} < 32'(LP_BEHAVIORAL_DEPTH);
     assign behav_rdata      = behav_addr_valid ? behav_mem[behav_word_idx] : 32'h0;
 
-    logic refresh_due;        // refresh counter expired; schedule a refresh when idle
-    int unsigned refresh_ctr; // refresh tick counter accumulated during idle cycles
+    // Reserve time for the longest in-flight transfer before its refresh deadline.
+    localparam int LP_REFRESH_MARGIN = T_RCD + CAS + T_WR + 12;
+    localparam int LP_REFRESH_TRIGGER = REFRESH_CYCLES > LP_REFRESH_MARGIN ?
+                                        REFRESH_CYCLES - LP_REFRESH_MARGIN : 1;
+    logic refresh_due;
+    logic init_done;
+    int unsigned refresh_ctr;
 
-    assign refresh_due = (refresh_ctr >= REFRESH_CYCLES-1);
+    assign refresh_due = (refresh_ctr >= LP_REFRESH_TRIGGER);
 
     // Write path: DQ output register and output enable
     logic [15: 0] dq_out_r;
@@ -274,17 +277,14 @@ module sdram_controller #(
         endcase
     end
 
-    // Accumulate the refresh interval counter only in idle; the main FSM consumes the refresh at threshold
+    // Count elapsed cycles during transactions as well as idle cycles.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             refresh_ctr <= 0;
-        end else begin
-            if (st == ST_IDLE) begin
-                if (refresh_ctr >= REFRESH_CYCLES-1)
-                    refresh_ctr <= 0;
-                else
-                    refresh_ctr <= refresh_ctr + 1;
-            end
+        end else if (!init_done || st == ST_REFRESH) begin
+            refresh_ctr <= 0;
+        end else if (refresh_ctr < REFRESH_CYCLES) begin
+            refresh_ctr <= refresh_ctr + 1;
         end
     end
 
@@ -293,6 +293,8 @@ module sdram_controller #(
         if (!rst_n) begin
             st           <= ST_INIT_WAIT;
             ctr          <= 0;
+            init_refresh_count <= 4'h0;
+            init_done    <= 1'b0;
             cmd          <= CMD_NOP;
             o_ready      <= 1'b0;
             o_rdata      <= 32'h0;
@@ -334,23 +336,19 @@ module sdram_controller #(
                 ST_INIT_AR1: begin
                     cmd <= CMD_AUTO_REFRESH;
                     ctr <= 0;
+                    if (init_refresh_count == 4'd7)
+                        init_done <= 1'b1;
                     st  <= ST_INIT_TRFC1;
                 end
                 ST_INIT_TRFC1: begin
                     if (ctr >= T_RFC-1) begin
                         ctr <= 0;
-                        st  <= ST_INIT_AR2;
-                    end else ctr <= ctr + 1;
-                end
-                ST_INIT_AR2: begin
-                    cmd <= CMD_AUTO_REFRESH;
-                    ctr <= 0;
-                    st  <= ST_INIT_TRFC2;
-                end
-                ST_INIT_TRFC2: begin
-                    if (ctr >= T_RFC-1) begin
-                        ctr <= 0;
-                        st  <= ST_INIT_MRS;
+                        if (init_refresh_count == 4'd7)
+                            st <= ST_INIT_MRS;
+                        else begin
+                            init_refresh_count <= init_refresh_count + 4'd1;
+                            st <= ST_INIT_AR1;
+                        end
                     end else ctr <= ctr + 1;
                 end
                 ST_INIT_MRS: begin
@@ -414,6 +412,8 @@ module sdram_controller #(
                 ST_RW_CMD: begin
                     if (lat_we) begin // write transaction: two beats of DQ output
                         cmd <= CMD_WRITE_AP;
+                        dq_out_r <= lat_wdata[15: 0];
+                        dq_oe_r  <= 1'b1;
                         st  <= ST_WRITE_BEAT0;
                     end else begin // read transaction: wait for CAS latency then sample two beats
                         cmd <= CMD_READ_AP;
@@ -424,7 +424,7 @@ module sdram_controller #(
 
                 // Read path: wait CAS then sample 2 beats (16-bit each)
                 ST_READ_WAIT: begin
-                    if (ctr >= CAS-1) begin
+                    if (ctr >= CAS) begin
                         st  <= ST_READ_BEAT0;
                         ctr <= 0;
                     end else ctr <= ctr + 1;
@@ -448,7 +448,7 @@ module sdram_controller #(
 
                 // Write path: drive 2 beats then wait tWR
                 ST_WRITE_BEAT0: begin
-                    dq_out_r <= lat_wdata[15: 0];
+                    dq_out_r <= lat_wdata[31: 16];
                     dq_oe_r  <= 1'b1;
                     // Low halfword lanes [1:0]; high lanes applied in BEAT1.
                     if (P_BEHAVIORAL_MEM && behav_addr_valid)
@@ -460,8 +460,6 @@ module sdram_controller #(
                     st       <= ST_WRITE_BEAT1;
                 end
                 ST_WRITE_BEAT1: begin
-                    dq_out_r <= lat_wdata[31: 16];
-                    dq_oe_r  <= 1'b1;
                     if (P_BEHAVIORAL_MEM && behav_addr_valid)
                         behav_mem[behav_word_idx] <=
                             (behav_mem[behav_word_idx] &

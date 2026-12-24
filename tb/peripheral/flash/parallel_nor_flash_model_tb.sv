@@ -23,7 +23,7 @@ module parallel_nor_flash_model_tb;
 
     logic [22: 0] addr;
     logic [ 7: 0] data_in, bottom_data, top_data;
-    logic ce_n, oe_n, we_n, rst_n;
+    logic ce_n, oe_n, we_n, rst_n, wp_n;
 
     parallel_nor_flash_model #(
         .P_BOOT_LAYOUT (1)
@@ -35,6 +35,7 @@ module parallel_nor_flash_model_tb;
         .i_oe_n       (oe_n),
         .i_we_n       (we_n),
         .i_rst_n      (rst_n),
+        .i_wp_n       (wp_n),
         .i_force_busy (1'b0),
         .o_data       (bottom_data),
         .o_ready      ()
@@ -50,6 +51,7 @@ module parallel_nor_flash_model_tb;
         .i_oe_n       (oe_n),
         .i_we_n       (we_n),
         .i_rst_n      (rst_n),
+        .i_wp_n       (wp_n),
         .i_force_busy (1'b0),
         .o_data       (top_data),
         .o_ready      ()
@@ -58,11 +60,11 @@ module parallel_nor_flash_model_tb;
     task automatic write_byte(input logic [22: 0] a, input logic [7: 0] d);
         addr    = a;
         data_in = d;
-        #1;
+        #40;
         we_n = 1'b0;
-        #1;
+        #40;
         we_n = 1'b1;
-        #1;
+        #40;
     endtask
 
     task automatic erase_sector(input logic [22: 0] a);
@@ -74,6 +76,24 @@ module parallel_nor_flash_model_tb;
         write_byte(a, 8'h30);
     endtask
 
+    task automatic write_byte_ce(input logic [22: 0] a, input logic [ 7: 0] d);
+        ce_n = 1'b1;
+        addr = a;
+        data_in = d;
+        we_n = 1'b0;
+        #50 ce_n = 1'b0;
+        #50 ce_n = 1'b1;
+        #50 we_n = 1'b1;
+        #50 ce_n = 1'b0;
+    endtask
+
+    task automatic program_byte(input logic [22: 0] a, input logic [ 7: 0] d);
+        write_byte(23'h000aaa, 8'haa);
+        write_byte(23'h000555, 8'h55);
+        write_byte(23'h000aaa, 8'ha0);
+        write_byte(a, d);
+    endtask
+
     initial begin
         addr    = 23'h0;
         data_in = 8'h0;
@@ -81,8 +101,49 @@ module parallel_nor_flash_model_tb;
         oe_n    = 1'b1;
         we_n    = 1'b1;
         rst_n   = 1'b0;
+        wp_n    = 1'b1;
         #2;
         rst_n = 1'b1;
+        if ($test$plusargs("TEST_BAD_WRITE_PULSE")) begin
+            #40 we_n = 1'b0;
+            #10 we_n = 1'b1;
+            #40;
+            $fatal(1, "NOR write timing violation was not detected");
+        end
+        addr = 23'h0000aa;
+        data_in = 8'h00;
+        #40 we_n = 1'b0;
+        #10 data_in = 8'h98;
+        #40 we_n = 1'b1;
+        #40;
+        oe_n = 1'b0;
+        addr = 23'h000020;
+        #1;
+        if (bottom_data !== 8'h51 || top_data !== 8'h51)
+            $fatal(1, "NOR command was not latched at the end of the write cycle");
+        oe_n = 1'b1;
+        write_byte(23'h000000, 8'hf0);
+        write_byte_ce(23'h0000aa, 8'h98);
+        addr = 23'h000020;
+        oe_n = 1'b0;
+        #10;
+        if (bottom_data !== 8'h51 || top_data !== 8'h51)
+            $fatal(1, "NOR CE-controlled write failed");
+        oe_n = 1'b1;
+        write_byte(23'h000000, 8'hf0);
+        wp_n = 1'b0;
+        program_byte(23'h000100, 8'h5a);
+        program_byte(23'h7fff00, 8'ha5);
+        if (bottom.mem[23'h000100] !== 8'hff || top.mem[23'h7fff00] !== 8'hff ||
+            top.mem[23'h000100] !== 8'h5a || bottom.mem[23'h7fff00] !== 8'ha5)
+            $fatal(1, "NOR hardware write protection mismatch");
+        bottom.mem[23'h000100] = 8'h00;
+        top.mem[23'h7fff00] = 8'h00;
+        erase_sector(23'h000100);
+        erase_sector(23'h7fff00);
+        if (bottom.mem[23'h000100] !== 8'h00 || top.mem[23'h7fff00] !== 8'h00)
+            $fatal(1, "NOR protected sector was erased");
+        wp_n = 1'b1;
         bottom.mem[23'h001fff] = 8'h00;
         bottom.mem[23'h002000] = 8'h12;
         top.mem[23'h7f1fff]    = 8'h00;
