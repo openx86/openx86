@@ -20,7 +20,9 @@
 
 `ifndef OPENX86_PARALLEL_NOR_FLASH_MODEL
 `define OPENX86_PARALLEL_NOR_FLASH_MODEL
-module parallel_nor_flash_model (
+module parallel_nor_flash_model #(
+    parameter int P_BOOT_LAYOUT = 0
+) (
     input  logic [22: 0] i_addr,
     input  logic [ 7: 0] i_data,
     input  logic         i_drive,
@@ -38,6 +40,7 @@ module parallel_nor_flash_model (
     int         sequence_step;
     int         program_count;
     int         erase_count;
+    int         erase_size;
     logic [22:0] erase_base;
 
     initial begin
@@ -59,11 +62,16 @@ module parallel_nor_flash_model (
                     23'h26: o_data = 8'h02;
                     23'h28: o_data = 8'h00;
                     23'h4E: o_data = 8'h17;
-                    23'h58: o_data = 8'h01;
-                    23'h5A: o_data = 8'h7F;
+                    23'h58: o_data = P_BOOT_LAYOUT == 0 ? 8'h01 : 8'h02;
+                    23'h5A: o_data = P_BOOT_LAYOUT == 1 ? 8'h07 :
+                                             P_BOOT_LAYOUT == 2 ? 8'h7E : 8'h7F;
                     23'h5C: o_data = 8'h00;
-                    23'h5E: o_data = 8'h00;
-                    23'h60: o_data = 8'h01;
+                    23'h5E: o_data = P_BOOT_LAYOUT == 1 ? 8'h20 : 8'h00;
+                    23'h60: o_data = P_BOOT_LAYOUT == 1 ? 8'h00 : 8'h01;
+                    23'h62: o_data = P_BOOT_LAYOUT == 1 ? 8'h7E : 8'h07;
+                    23'h64: o_data = 8'h00;
+                    23'h66: o_data = P_BOOT_LAYOUT == 2 ? 8'h20 : 8'h00;
+                    23'h68: o_data = P_BOOT_LAYOUT == 1 ? 8'h01 : 8'h00;
                     default: o_data = 8'h00;
                 endcase
             end else begin
@@ -85,8 +93,15 @@ module parallel_nor_flash_model (
                 sequence_step = 0;
             end else if (sequence_step == 6 && i_data == 8'h30) begin
                 if (!i_force_busy) begin
-                    erase_base = {i_addr[22:16], 16'h0000};
-                    for (int i = 0; i < 65536; i++)
+                    if ((P_BOOT_LAYOUT == 1 && i_addr < 23'h010000) ||
+                        (P_BOOT_LAYOUT == 2 && i_addr >= 23'h7f0000)) begin
+                        erase_base = {i_addr[22:13], 13'h0000};
+                        erase_size = 8192;
+                    end else begin
+                        erase_base = {i_addr[22:16], 16'h0000};
+                        erase_size = 65536;
+                    end
+                    for (int i = 0; i < erase_size; i++)
                         mem[erase_base + 23'(i)] = 8'hFF;
                     erase_count = erase_count + 1;
                 end
