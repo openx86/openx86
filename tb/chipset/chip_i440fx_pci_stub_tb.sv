@@ -43,7 +43,7 @@ module chip_i440fx_pci_stub_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic        rst_n;
     logic        cs_n;
     logic        rd_n;
@@ -175,6 +175,7 @@ module chip_i440fx_pci_stub_tb;
     //   - Terminate the simulation with $finish.
     initial begin : main_test
         logic [31: 0] v;
+        clk = 1'b0;
         rst_n = 0;
         cs_n  = 1;
         rd_n  = 1;

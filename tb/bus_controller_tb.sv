@@ -28,7 +28,7 @@ module bus_controller_tb;
     logic [31: 0] mem_wdata, mem_rdata;
     logic [ 3: 0] mem_be_n;
     logic floppy_req, floppy_we, floppy_byte_we, floppy_done;
-    logic [11: 0] floppy_lba;
+    logic [12: 0] floppy_lba;
     logic [ 8: 0] floppy_byte_addr;
     logic [ 7: 0] floppy_wdata;
     logic [31: 0] memory [0:8191];
@@ -135,7 +135,7 @@ module bus_controller_tb;
             end
             floppy_done <= floppy_req;
             if (floppy_req) begin
-                if (floppy_lba != 12'd0)
+                if (floppy_lba != 13'd0)
                     $fatal(1, "Unexpected flash sector %0d", floppy_lba);
                 if (floppy_we)
                     write_requests <= write_requests + 1;

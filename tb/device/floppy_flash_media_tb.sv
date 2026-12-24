@@ -22,7 +22,7 @@
 module floppy_flash_media_tb;
 
     logic clk, rst_n, req, we, ready, present, writable, done, error, byte_we;
-    logic [11: 0] lba;
+    logic [12: 0] lba;
     logic [ 8: 0] byte_addr;
     logic [ 7: 0] wdata, rdata;
     logic nor_req, nor_ready, nor_writable, nor_done, nor_error;
@@ -100,7 +100,7 @@ module floppy_flash_media_tb;
 
     always #5 clk = !clk;
 
-    task automatic start_request(input bit write_sector, input logic [11: 0] sector);
+    task automatic start_request(input bit write_sector, input logic [12: 0] sector);
         while (!ready)
             @(negedge clk);
         req = 1'b1;
@@ -130,7 +130,7 @@ module floppy_flash_media_tb;
         byte_we = 1'b0;
     endtask
 
-    task automatic check_sector(input logic [11: 0] sector, input logic [ 7: 0] first,
+    task automatic check_sector(input logic [12: 0] sector, input logic [ 7: 0] first,
                                 input logic [ 7: 0] last);
         start_request(1'b0, sector);
         wait_success();
@@ -154,15 +154,16 @@ module floppy_flash_media_tb;
             $fatal(1, "NOR floppy failed to mount");
     endtask
 
-    initial begin
+    initial begin : main_test
         logic [63: 0] magic;
         logic [ 7: 0] last_saved;
         int erase_before;
+        bit interrupted;
         clk = 1'b0;
         rst_n = 1'b0;
         req = 1'b0;
         we = 1'b0;
-        lba = 12'd0;
+        lba = 13'd0;
         byte_we = 1'b0;
         byte_addr = 9'd0;
         wdata = 8'hFF;
@@ -175,36 +176,43 @@ module floppy_flash_media_tb;
         flash.mem[23'h10_0400] = 8'h73;
         flash.mem[23'h10_05FF] = 8'h74;
         reboot();
-        check_sector(12'd0, 8'h71, 8'h72);
+        check_sector(13'd0, 8'h71, 8'h72);
+        start_request(1'b0, 13'd4096);
+        while (!done)
+            @(negedge clk);
+        if (!error)
+            $fatal(1, "Out-of-range 13-bit sector was accepted");
+        @(negedge clk);
         fill_buffer(8'h22, 8'h44);
-        start_request(1'b1, 12'd0);
+        start_request(1'b1, 13'd0);
         wait_success();
         reboot();
-        check_sector(12'd0, 8'h22, 8'h44);
-        check_sector(12'd1, 8'h73, 8'h74);
+        check_sector(13'd0, 8'h22, 8'h44);
+        check_sector(13'd1, 8'h73, 8'h74);
         fill_buffer(8'h99, 8'h88);
-        start_request(1'b1, 12'd0);
+        start_request(1'b1, 13'd0);
         // Remove power before the new record's commit byte is programmed.
         wait (nor_req && nor_op == 2'd1 && nor_d == 8'h69 && nor_addr[4:0] == 5'd31);
         @(negedge clk);
         reboot();
-        check_sector(12'd0, 8'h22, 8'h44);
+        check_sector(13'd0, 8'h22, 8'h44);
         for (int i = 0; i < 120; i++) begin
             fill_buffer(8'(i), 8'h61);
-            start_request(1'b1, 12'd0);
+            start_request(1'b1, 13'd0);
             wait_success();
         end
         if (flash.erase_count < 2)
             $fatal(1, "Did not exercise journal rotation");
         reboot();
-        check_sector(12'd0, 8'd119, 8'h61);
-        check_sector(12'd1, 8'h73, 8'h74);
+        check_sector(13'd0, 8'd119, 8'h61);
+        check_sector(13'd1, 8'h73, 8'h74);
 
         erase_before = flash.erase_count;
         last_saved   = 8'd119;
+        interrupted  = 1'b0;
         for (int i = 0; i < 121; i++) begin
             fill_buffer(8'(i), 8'h61);
-            start_request(1'b1, 12'd0);
+            start_request(1'b1, 13'd0);
             wait (done || (nor_req && nor_op == 2'd1 && nor_d == 8'hA5 && nor_addr[15:0] == 16'd0));
             if (!done) begin
                 // The new generation has been copied but its commit is still pending.
@@ -212,17 +220,19 @@ module floppy_flash_media_tb;
                 reboot();
                 if (flash.erase_count == erase_before)
                     $fatal(1, "Did not reach erase and copy for journal rotation");
-                check_sector(12'd0, last_saved, 8'h61);
-                check_sector(12'd1, 8'h73, 8'h74);
-                $display("PASS floppy_flash_media_tb");
-                $finish;
+                check_sector(13'd0, last_saved, 8'h61);
+                check_sector(13'd1, 8'h73, 8'h74);
+                interrupted = 1'b1;
+                break;
             end
             if (error)
                 $fatal(1, "Journal write failed before interruption");
             last_saved = 8'(i);
             @(negedge clk);
         end
-        $fatal(1, "Did not interrupt the new generation commit");
+        if (!interrupted)
+            $fatal(1, "Did not interrupt the new generation commit");
+        $display("PASS floppy_flash_media_tb");
         $finish;
     end
 

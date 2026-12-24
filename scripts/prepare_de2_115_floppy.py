@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("artifacts/de2-115-floppy"))
     args = parser.parse_args()
 
-    image = args.disk.read_bytes()
+    image = bytearray(args.disk.read_bytes())
     geometry = tuple(struct.unpack_from("<H", image, index)[0] for index in (11, 19, 24, 26))
     volume_size = SECTORS * SECTOR_BYTES
     if (
@@ -34,6 +34,10 @@ def main():
     bios = args.bios.read_bytes()
     if len(bios) != ROM_BYTES:
         parser.error("expected a 128 KiB SeaBIOS ROM")
+
+    # The source image may use the hard-disk drive number in its FAT12 BPB.
+    # Its boot code reads this field for INT 13h, so set it to floppy A:.
+    image[0x24] = 0x00
 
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "flash-base.bin").write_bytes(MAGIC.ljust(SECTOR_BYTES, b"\xff") + image[:volume_size])

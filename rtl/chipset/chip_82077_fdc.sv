@@ -19,7 +19,8 @@
 // ============================================================================
 
 module chip_82077_fdc #(
-    parameter bit P_ENABLE = 1'b1
+    parameter bit P_ENABLE = 1'b1,
+    parameter logic [ 7: 0] P_SECTORS_PER_TRACK = 8'd15
 ) (
     input  logic         i_cs_n,
     input  logic         i_rd_n,
@@ -35,7 +36,7 @@ module chip_82077_fdc #(
     input  logic [ 7: 0] i_dma_data,
     output logic         o_media_req,
     output logic         o_media_we,
-    output logic [11: 0] o_media_lba,
+    output logic [12: 0] o_media_lba,
     input  logic         i_media_ready,
     input  logic         i_media_present,
     input  logic         i_media_writable,
@@ -50,7 +51,7 @@ module chip_82077_fdc #(
 );
 
     localparam logic [ 7: 0] LP_CYLINDERS = 8'd80;
-    localparam logic [ 7: 0] LP_SECTORS   = 8'd15;
+    localparam logic [ 7: 0] LP_SECTORS   = P_SECTORS_PER_TRACK;
 
     typedef enum logic [ 3: 0] {
         FDC_IDLE, FDC_PARAMS, FDC_DECODE, FDC_READ_REQ, FDC_READ_WAIT,
@@ -82,7 +83,8 @@ module chip_82077_fdc #(
                           cylinder < LP_CYLINDERS && position == cylinder && params[2] <= 8'd1 &&
                           params[4] == 8'd2 && sector != 8'd0 && sector <= end_sector && end_sector <= LP_SECTORS));
     assign o_media_we = fdc_state == FDC_WRITE_REQ;
-    assign o_media_lba = 12'(cylinder) * 12'd30 + (head ? 12'd15 : 12'd0) + 12'(sector) - 12'd1;
+    assign o_media_lba = 13'(cylinder) * (13'(LP_SECTORS) * 13'd2) +
+                         (head ? 13'(LP_SECTORS) : 13'd0) + 13'(sector) - 13'd1;
     assign o_media_byte_addr = byte_index;
     assign o_media_byte_we = o_drq && i_dack && write_data;
     assign o_media_wdata = i_dma_data;

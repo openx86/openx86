@@ -48,7 +48,7 @@ module chip_mc146818_rtc_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic        rst_n;
     logic        io_valid;
     logic        io_we;
@@ -162,6 +162,7 @@ module chip_mc146818_rtc_tb;
     //   - Abort the simulation with $fatal when a protocol or data check fails (FAIL year BCD got %h).
     initial begin : main_test
         logic [ 7: 0] v;
+        clk = 1'b0;
         rst_n  = 0;
         io_valid = 0;
         io_we    = 0;

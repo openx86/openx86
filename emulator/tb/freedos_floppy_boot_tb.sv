@@ -106,7 +106,7 @@ module freedos_floppy_boot_tb;
                     $write("%c", dut.u_bus_controller.u_chip_com1.thr_shadow);
             end
             if (dut.u_bus_controller.floppy_dack && dut.u_bus_controller.dma_master_we &&
-                dut.u_bus_controller.dma_master_addr == 32'h0000_7DFF && dut.floppy_lba == 12'd0)
+                dut.u_bus_controller.dma_master_addr == 32'h0000_7DFF && dut.floppy_lba == 13'd0)
                 flash_boot_dma <= 1'b1;
             if (flash_boot_dma && dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector == 16'h0000 &&
                 dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip >= 32'h0000_7C00 &&

@@ -43,7 +43,7 @@ module chip_pc_bios_eeprom_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic        rst_n;
     logic [16: 0] sys_off;
     logic [31: 0] sys_rdata;
@@ -155,6 +155,7 @@ module chip_pc_bios_eeprom_tb;
     //   - Drive sys_off from 17'h00010.
     //   - Drive ext_off from 17'h00010.
     initial begin : main_test
+        clk = 1'b0;
         rst_n     = 0;
         sys_off   = 17'h00000;
         sys_wdata = 32'h0;

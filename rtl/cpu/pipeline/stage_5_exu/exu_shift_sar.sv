@@ -49,7 +49,7 @@ module exu_shift_sar (
     assign result_flags_valid = (shift_count != 5'd0);
 
     assign o_result.result           = result_unsigned;
-    assign o_result.cf               = result_flags_valid ? i_src1_data[shift_count - 1'b1] : 1'b0;
+    assign o_result.cf               = result_flags_valid ? shift_operand[shift_count - 1'b1] : 1'b0;
     assign o_result.pf               = result_flags_valid ? compute_pf(result_unsigned) : 1'b0;
     assign o_result.af               = 1'b0;
     assign o_result.zf               = result_flags_valid ? compute_zf(result_unsigned) : 1'b0;

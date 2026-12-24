@@ -22,7 +22,7 @@
 //  Testbench: Boot the 512-byte floppy image artifacts/changwei/changwei.bin
 //  (assembled from emulator/assets/changwei_boot.asm) through the minimal floppy
 //  SeaBIOS profile (artifacts/seabios-changwei/bios.bin) and verify that the
-//  INT 10h teletype output writes "www.changwei.me" to the VGA text buffer.
+//  INT 10h teletype output writes "www.changwei.m1" to the VGA text buffer.
 // ----------------------------------------------------------------------------
 //  Test Objectives:
 //    - Load the minimal 128 KiB floppy SeaBIOS ROM (SEABIOS_BOOT_PROFILE=floppy)
@@ -31,7 +31,7 @@
 //    - Verify SeaBIOS initializes the FDC path, reads LBA0 through INT 13h DMA
 //      to 0000:7C00, and executes the loaded boot sector
 //    - Verify the boot sector's INT 10h AH=0x0E output appears in VGA text VRAM
-//      at B8000 with attribute 0x07 as "www.changwei.me"
+//      at B8000 with attribute 0x07 as "www.changwei.m1"
 //  Test Flow:
 //    1. Load the 128 KiB floppy SeaBIOS ROM, check the reset vector
 //    2. Build the flash-backed floppy base image (magic sector + changwei.bin)
@@ -41,7 +41,7 @@
 //  Key Checkpoints:
 //    - CP1: SeaBIOS banner from the minimal floppy profile on COM1
 //    - CP2: ATA-free floppy INT 13h transfer and execution at 0000:7C00
-//    - CP3: "www.changwei.me" in VGA text memory with attribute 0x07
+//    - CP3: "www.changwei.m1" in VGA text memory with attribute 0x07
 // ============================================================================
 
 module changwei_boot_tb;
@@ -57,7 +57,7 @@ module changwei_boot_tb;
     localparam int            LP_VGA_TEXT_OFFSET  = 'h18000;
     localparam int            LP_BOOT_SECTOR_WORD = 'h7DFE >> 2;
     localparam int            LP_VGA_POLL_PERIOD  = 4_096;
-    localparam string         LP_BOOT_MESSAGE     = "www.changwei.me";
+    localparam string         LP_BOOT_MESSAGE     = "www.changwei.m1";
     // Floppy flash media base-image magic "OX86FDC1" (little-endian byte order).
     localparam logic [ 7: 0]  LP_FLOPPY_MAGIC [0: 7] = '{
         8'h4F, 8'h58, 8'h38, 8'h36, 8'h46, 8'h44, 8'h43, 8'h31
@@ -151,7 +151,7 @@ module changwei_boot_tb;
         for (int index = 0; index < LP_TEXT_CELLS; index++) begin
             character = dut.u_soc.u_vga.vram_inst.mem[LP_VGA_TEXT_OFFSET + (index * 2)];
             if ((character >= 8'h20) && (character <= 8'h7E))
-                screen_text.putc(index, 32'(character));
+                screen_text.putc(index, character);
         end
         return screen_text;
     endfunction
@@ -303,8 +303,9 @@ module changwei_boot_tb;
                 actual_rgb = {dut.o_vga_r, dut.o_vga_g, dut.o_vga_b};
                 if (actual_rgb !== expected_rgb) begin
                     if (mismatches < 5)
-                        $display("VGA pixel mismatch x=%0d y=%0d got=%03h expected=%03h",
-                                 x, y, actual_rgb, expected_rgb);
+                        $display("VGA pixel mismatch x=%0d y=%0d got=%03h expected=%03h char=%02h glyph=%02h reference=%02h",
+                                 x, y, actual_rgb, expected_rgb,
+                                 dut.u_soc.u_vga.text_char, dut.u_soc.u_vga.text_glyph, glyph_row);
                     mismatches++;
                 end
                 samples++;
@@ -445,8 +446,8 @@ module changwei_boot_tb;
         emu_info(cycle_count, "eip", $sformatf("%08h", fetch_eip));
         emu_trace_flush();
         if (dut.capture_enabled)
-            emu_finish(cycle_count, "PASS", "Minimal SeaBIOS floppy boot and www.changwei.me on VGA");
-        $display("PASS changwei_boot_tb minimal SeaBIOS floppy boot, www.changwei.me on VGA (cycle %0d)",
+            emu_finish(cycle_count, "PASS", "Minimal SeaBIOS floppy boot and www.changwei.m1 on VGA");
+        $display("PASS changwei_boot_tb minimal SeaBIOS floppy boot, www.changwei.m1 on VGA (cycle %0d)",
                  cycle_count);
         $finish;
     end

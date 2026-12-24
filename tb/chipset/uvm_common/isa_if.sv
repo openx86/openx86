@@ -47,6 +47,7 @@ interface isa_if (
     logic         request_read;
     logic [15: 0] request_address;
     logic [ 7: 0] request_wdata;
+    logic         reset_request;
 
     clocking mon_cb @(posedge clk);
         default input #1step;
@@ -59,6 +60,7 @@ interface isa_if (
     //   - Drive request_wdata from 8'd0.
     initial begin
         request_valid   = 1'b0;
+        reset_request   = 1'b0;
         request_read    = 1'b0;
         request_address = 16'd0;
         request_wdata   = 8'd0;

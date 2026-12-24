@@ -93,6 +93,8 @@ class dma_smoke_test extends dma_test_base;
 
         // T3: mask register
         `uvm_info("TEST", "T3: mask channel 2", UVM_LOW)
+        wseq.waddr = 16'h000E; wseq.wdata = 8'h00;
+        wseq.start(env.agt.sqr);
         wseq.waddr = 16'h000A; wseq.wdata = 8'b00000110;
         wseq.start(env.agt.sqr);
 
@@ -126,6 +128,8 @@ class dma_smoke_test extends dma_test_base;
         wseq.waddr = 16'h000C; wseq.wdata = 8'h00;
         wseq.start(env.agt.sqr);
         wseq.waddr = 16'h0000; wseq.wdata = 8'h78;
+        wseq.start(env.agt.sqr);
+        wseq.waddr = 16'h000C; wseq.wdata = 8'h00;
         wseq.start(env.agt.sqr);
 
         rseq.raddr = 16'h0000;

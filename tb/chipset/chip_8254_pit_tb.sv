@@ -42,7 +42,7 @@ module chip_8254_pit_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic        rst_n;
     logic        valid;
     logic        we;
@@ -217,6 +217,7 @@ module chip_8254_pit_tb;
     //   - Evaluate seen_low and drive the corresponding conditional behavior.
     //   - Invoke measure_phase_lengths to measure the durations of the current OUT high and low phases in clock cycles.
     initial begin
+        clk = 1'b0;
         rst_n = 1'b0;
         valid = 0;
         we    = 0;

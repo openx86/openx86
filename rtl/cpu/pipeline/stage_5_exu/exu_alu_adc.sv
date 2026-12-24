@@ -47,7 +47,7 @@ module exu_alu_adc (
     assign o_result.result           = result;
     assign o_result.cf               = add_result[32];
     assign o_result.pf               = compute_pf(result);
-    assign o_result.af               = compute_af(operand1, operand2, 1'b0) | i_cf;
+    assign o_result.af               = operand1[4] ^ operand2[4] ^ result[4];
     assign o_result.zf               = compute_zf(result);
     assign o_result.sf               = compute_sf(result);
     assign o_result.of               = compute_of_adc(operand1, operand2, i_cf);

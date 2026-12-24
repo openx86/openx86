@@ -149,7 +149,7 @@ module freedos_boot_tb;
         for (int index = 0; index < LP_TEXT_CELLS; index++) begin
             character = dut.u_soc.u_vga.vram_inst.mem[LP_VGA_TEXT_OFFSET + (index * 2)];
             if ((character >= 8'h20) && (character <= 8'h7E))
-                screen_text.putc(index, 32'(character));
+                screen_text.putc(index, character);
         end
         return screen_text;
     endfunction

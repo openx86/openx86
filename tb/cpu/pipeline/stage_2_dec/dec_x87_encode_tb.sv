@@ -45,6 +45,8 @@ module dec_x87_encode_tb;
     logic i_opcode_x87_FILD_load_int;
     logic i_opcode_x87_FIST_store_int;
     logic i_opcode_x87_FISTP_store_pop_int;
+    logic i_opcode_x87_FINIT;
+    logic i_opcode_x87_FCLEX;
     logic i_opcode_x87_FADD;
     logic i_opcode_x87_FMUL;
     logic i_opcode_x87_FCOM;
@@ -84,6 +86,8 @@ module dec_x87_encode_tb;
         .i_opcode_x87_FLD_STi             (i_opcode_x87_FLD_STi),
         .i_opcode_x87_FXCH                (i_opcode_x87_FXCH),
         .i_opcode_x87_FST_STi             (i_opcode_x87_FST_STi),
+        .i_opcode_x87_FINIT               (i_opcode_x87_FINIT),
+        .i_opcode_x87_FCLEX               (i_opcode_x87_FCLEX),
         .i_op_x87_is_memory               (i_op_x87_is_memory)
     );
 
@@ -108,6 +112,8 @@ module dec_x87_encode_tb;
         i_opcode_x87_FILD_load_int       = 1'b0;
         i_opcode_x87_FIST_store_int      = 1'b0;
         i_opcode_x87_FISTP_store_pop_int = 1'b0;
+        i_opcode_x87_FINIT               = 1'b0;
+        i_opcode_x87_FCLEX               = 1'b0;
         i_opcode_x87_FADD                = 1'b1;
         i_opcode_x87_FMUL                = 1'b0;
         i_opcode_x87_FCOM               = 1'b0;
@@ -134,6 +140,18 @@ module dec_x87_encode_tb;
             $display("FAIL FST memory encode");
             $finish(1);
         end
+
+        i_opcode_x87_FST_store_real = 1'b0;
+        i_op_x87_is_memory = 1'b0;
+        i_opcode_x87_FINIT = 1'b1;
+        #1;
+        if (!o_x87_any || o_x87_exe_subop !== `EXE_X87_FINIT || o_x87_mem_access)
+            $fatal(1, "FAIL FINIT encode");
+        i_opcode_x87_FINIT = 1'b0;
+        i_opcode_x87_FCLEX = 1'b1;
+        #1;
+        if (!o_x87_any || o_x87_exe_subop !== `EXE_X87_FCLEX || o_x87_mem_access)
+            $fatal(1, "FAIL FCLEX encode");
 
         $display("PASS dec_x87_encode_tb");
         $finish;

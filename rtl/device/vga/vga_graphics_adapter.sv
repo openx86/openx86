@@ -323,7 +323,7 @@ module vga_graphics_adapter (
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             misc_out_reg <= 8'h01; // display enabled by default with standard polarity selection (see the VGA specification)
-            vga_mode     <= MODE_GRAPHICS; // graphics mode by default
+            vga_mode     <= MODE_TEXT_COLOR; // Start in the PC text display mode
         end else begin
             if (io_en_w) begin
                 unique case (io_addr)
@@ -332,10 +332,6 @@ module vga_graphics_adapter (
                     end
                     PORT_MODE_REG: begin
                         vga_mode <= io_data_w[ 1: 0];
-                    end
-                    16'h03D4: begin
-                        if (io_data_w == 8'h13)
-                            vga_mode <= MODE_13H;
                     end
                     default: begin
                         // other ports not yet implemented

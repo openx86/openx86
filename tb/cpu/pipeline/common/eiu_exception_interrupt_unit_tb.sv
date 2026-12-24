@@ -54,7 +54,7 @@ module eiu_exception_interrupt_unit_tb;
     logic [31: 0] mem_write_data;
     logic [31: 0] mem_rdata;
 
-    logic [31: 0] mem [ 0: 4095];
+    logic [31: 0] mem [ 0: 16383];
     logic         mem_ready_r;
     logic         external_intr;
     logic         reload_in_flight;
@@ -65,7 +65,7 @@ module eiu_exception_interrupt_unit_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    assign mem_rdata = mem[mem_address[13: 2]];
+    assign mem_rdata = mem[mem_address[15: 2]];
 
     // Concurrent sequential logic driving mem_ready_r for the verification environment.
     // Sensitivity: posedge clk or negedge rst_n.
@@ -78,7 +78,7 @@ module eiu_exception_interrupt_unit_tb;
         end else begin
             mem_ready_r <= mem_valid;
             if (mem_valid & mem_ready_r & mem_write_enable) begin
-                mem[mem_address[13: 2]] <= mem_write_data;
+                mem[mem_address[15: 2]] <= mem_write_data;
             end
         end
     end
@@ -108,8 +108,8 @@ module eiu_exception_interrupt_unit_tb;
         rst_n            = 1'b0;
         external_intr    = 1'b1;
         reload_in_flight = 1'b1;
-        mem[12'h040]     = 32'h0010_2000;
-        mem[12'h041]     = 32'hABCD_8E00;
+        mem[14'h0040]    = 32'h0010_2000;
+        mem[14'h0041]    = 32'hABCD_8E00;
         #4 rst_n = 1'b1;
 
         repeat (4) begin
@@ -132,8 +132,11 @@ module eiu_exception_interrupt_unit_tb;
             $fatal(1, "FAIL external interrupt delivery timed out");
         else if (new_eip !== 32'hABCD_2000 || !clear_if)
             $fatal(1, "FAIL interrupt handler EIP=%h clear_if=%b", new_eip, clear_if);
-        else if (mem[12'h1FD] !== 32'h0000_0200)
-            $fatal(1, "FAIL interrupt saved EIP=%h", mem[12'h1FD]);
+        else if (mem[14'h23FD] !== 32'h0000_0200 ||
+                 mem[14'h23FE] !== 32'h0000_0008 ||
+                 mem[14'h23FF] !== 32'h0000_0202)
+            $fatal(1, "FAIL interrupt frame EIP=%h CS=%h EFLAGS=%h",
+                   mem[14'h23FD], mem[14'h23FE], mem[14'h23FF]);
         else begin
             $display("PASS eiu_exception_interrupt_unit_tb");
             $finish;

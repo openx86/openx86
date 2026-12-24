@@ -42,7 +42,7 @@ module chip_8237_dma_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic         clk = 0;
+    logic         clk;
     logic         rst_n;
     logic         valid;
     logic         we;
@@ -194,6 +194,7 @@ module chip_8237_dma_tb;
     //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
     //   - Terminate the simulation immediately with $finish.
     initial begin
+        clk = 1'b0;
         fail_count = 0;
         rst_n    = 1'b0;
         valid      = 1'b0;

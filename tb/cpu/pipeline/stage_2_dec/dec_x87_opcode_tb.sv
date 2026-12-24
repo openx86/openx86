@@ -599,7 +599,7 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b1) ||
+            (o_opcode_x87_FLD_load_real !== 1'b0) ||
             (o_opcode_x87_FST_store_real !== 1'b0) ||
             (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
             (o_opcode_x87_FILD_load_int !== 1'b0) ||
@@ -628,7 +628,7 @@ module dec_x87_opcode_tb;
         end
         // Vector 16: o_opcode_x87_FXCH
         i_instruction[0] = 8'hD9;
-        i_instruction[1] = 8'h08;
+        i_instruction[1] = 8'hC8;
         i_instruction[2] = 8'h00;
         i_instruction[3] = 8'h00;
         #1;
@@ -662,7 +662,7 @@ module dec_x87_opcode_tb;
         end
         // Vector 17: o_opcode_x87_FFREE
         i_instruction[0] = 8'hDD;
-        i_instruction[1] = 8'h00;
+        i_instruction[1] = 8'hC0;
         i_instruction[2] = 8'h00;
         i_instruction[3] = 8'h00;
         #1;
@@ -763,7 +763,7 @@ module dec_x87_opcode_tb;
             $finish(1);
         end
         // Vector 20: o_opcode_x87_FINIT
-        i_instruction[0] = 8'hD9;
+        i_instruction[0] = 8'hDB;
         i_instruction[1] = 8'hE3;
         i_instruction[2] = 8'h00;
         i_instruction[3] = 8'h00;
@@ -797,7 +797,7 @@ module dec_x87_opcode_tb;
             $finish(1);
         end
         // Vector 21: o_opcode_x87_FCLEX
-        i_instruction[0] = 8'hD9;
+        i_instruction[0] = 8'hDB;
         i_instruction[1] = 8'hE2;
         i_instruction[2] = 8'h00;
         i_instruction[3] = 8'h00;

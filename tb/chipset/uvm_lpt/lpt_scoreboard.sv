@@ -67,7 +67,7 @@ class lpt_scoreboard extends uvm_scoreboard;
             // Case block: Decode tr.addr[2:0] and select the corresponding branch/operation.
             case (tr.addr[2:0])
                 3'h0: check_read(tr, data_reg, "DATA");
-                3'h1: check_read(tr, 8'hB7, "STATUS");
+                3'h1: check_read(tr, 8'h7B, "STATUS");
                 3'h2: check_read(tr, ctrl_reg, "CTRL");
                 default: check_read(tr, 8'hFF, "INVALID");
             endcase

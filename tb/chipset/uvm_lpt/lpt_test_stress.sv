@@ -74,9 +74,8 @@ class lpt_stress_test extends lpt_test_base;
         `uvm_info("STRESS", "Starting 50 write-read-check cycles", UVM_LOW)
         repeat (50) begin
             wrc = write_read_check_seq::type_id::create("wrc");
-            if (!wrc.randomize()) begin
-                `uvm_error("STRESS", "write_read_check_seq randomization failed")
-            end
+            wrc.waddr = $urandom_range(1, 0) ? 16'h0002 : 16'h0000;
+            wrc.wdata = 8'($urandom);
             wrc.start(env.agt.sqr);
         end
 

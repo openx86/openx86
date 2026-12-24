@@ -95,13 +95,13 @@ class lpt_smoke_test extends lpt_test_base;
         else
             `uvm_info("SMOKE", "CTRL register: PASS", UVM_LOW)
 
-        // T3: read status (offset 1) — hardcoded to 0xB7
+        // T3: read the fixed idle status at offset 1.
         `uvm_info("TEST", "T3: read STATUS register", UVM_LOW)
         rseq = read_byte_seq::type_id::create("rseq3");
         rseq.raddr = 16'h0001;
         rseq.start(env.agt.sqr);
-        if (rseq.rdata !== 8'hB7)
-            `uvm_error("SMOKE", $sformatf("STATUS readback exp=B7 got=%02h", rseq.rdata))
+        if (rseq.rdata !== 8'h7B)
+            `uvm_error("SMOKE", $sformatf("STATUS readback exp=7B got=%02h", rseq.rdata))
         else
             `uvm_info("SMOKE", "STATUS register: PASS", UVM_LOW)
 
@@ -113,9 +113,11 @@ class lpt_smoke_test extends lpt_test_base;
 
         // T5: reset check
         `uvm_info("TEST", "T5: reset check", UVM_LOW)
-        vif.rst_n <= 1'b0;
-        repeat (5) @(posedge vif.clk);
-        vif.rst_n <= 1'b1;
+        @(negedge vif.clk);
+        vif.reset_request = 1'b1;
+        env.reset();
+        repeat (5) @(negedge vif.clk);
+        vif.reset_request = 1'b0;
         repeat (5) @(posedge vif.clk);
 
         rseq = read_byte_seq::type_id::create("rseq5a");

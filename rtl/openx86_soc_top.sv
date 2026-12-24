@@ -182,7 +182,7 @@ module openx86_soc_top #(
     logic         pic_inta;
     logic         floppy_req, floppy_we, floppy_ready, floppy_present, floppy_writable;
     logic         floppy_done, floppy_error, floppy_byte_we;
-    logic [11: 0] floppy_lba;
+    logic [12: 0] floppy_lba;
     logic [ 8: 0] floppy_byte_addr;
     logic [ 7: 0] floppy_wdata, floppy_rdata;
 

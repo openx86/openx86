@@ -43,6 +43,9 @@ module tb_lpt_top;
     // ============================================================
     logic clk;
     logic rst_n;
+    logic base_rst_n;
+
+    assign rst_n = base_rst_n & ~u_if.reset_request;
 
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
@@ -54,9 +57,9 @@ module tb_lpt_top;
     //   - Wait for 5 posedge clk events before proceeding.
     initial begin
         clk = 1'b0;
-        rst_n = 1'b0;
+        base_rst_n = 1'b0;
         repeat (5) @(posedge clk);
-        rst_n = 1'b1;
+        base_rst_n = 1'b1;
     end
 
     // ============================================================

@@ -25,7 +25,7 @@ module chip_82077_fdc_tb;
     logic [ 7: 0] wdata, rdata, dma_d, dma_q, media_d, media_q;
     logic irq, drq, dack, tc, media_req, media_we, media_ready, media_done, byte_we;
     logic media_present, media_writable;
-    logic [11: 0] media_lba;
+    logic [12: 0] media_lba;
     logic [ 8: 0] byte_addr;
     logic [ 7: 0] write_buffer [0:511];
     int read_requests, write_requests, irq_count;
@@ -54,6 +54,40 @@ module chip_82077_fdc_tb;
         .o_media_byte_addr (byte_addr),
         .o_media_byte_we   (byte_we),
         .o_media_wdata     (media_d),
+        .i_media_rdata     (media_q),
+        .clk               (clk),
+        .rst_n             (rst_n)
+    );
+
+    logic [12: 0] large_media_lba;
+    logic         large_media_req;
+
+    chip_82077_fdc #(
+        .P_SECTORS_PER_TRACK (8'd36)
+    ) dut_large (
+        .i_cs_n            (cs_n),
+        .i_rd_n            (rd_n),
+        .i_wr_n            (wr_n),
+        .i_a               (addr),
+        .i_d               (wdata),
+        .o_d               (),
+        .o_irq             (),
+        .o_drq             (),
+        .o_dma_data        (),
+        .i_dack            (dack),
+        .i_tc              (tc),
+        .i_dma_data        (dma_d),
+        .o_media_req       (large_media_req),
+        .o_media_we        (),
+        .o_media_lba       (large_media_lba),
+        .i_media_ready     (media_ready),
+        .i_media_present   (media_present),
+        .i_media_writable  (media_writable),
+        .i_media_done      (media_done),
+        .i_media_error     (1'b0),
+        .o_media_byte_addr (),
+        .o_media_byte_we   (),
+        .o_media_wdata     (),
         .i_media_rdata     (media_q),
         .clk               (clk),
         .rst_n             (rst_n)
@@ -174,7 +208,7 @@ module chip_82077_fdc_tb;
         end
         issue_data(8'hE6);
         wait (read_requests == 1);
-        if (media_lba != 12'd16 || drq)
+        if (media_lba != 13'd16 || drq)
             $fatal(1, "FDC issued incorrect CHS request or asserted DRQ before data");
         complete_media();
         transfer(1'b0);
@@ -201,6 +235,22 @@ module chip_82077_fdc_tb;
         result(8'h44, 8'h02);
         if (write_requests != 1)
             $fatal(1, "Write-protected medium received a write");
+        write_port(3'd5, 8'h0F);
+        write_port(3'd5, 8'h00);
+        write_port(3'd5, 8'd79);
+        repeat (2) @(negedge clk);
+        write_port(3'd5, 8'hE6);
+        write_port(3'd5, 8'h04);
+        write_port(3'd5, 8'd79);
+        write_port(3'd5, 8'h01);
+        write_port(3'd5, 8'd36);
+        write_port(3'd5, 8'h02);
+        write_port(3'd5, 8'd36);
+        write_port(3'd5, 8'h1B);
+        write_port(3'd5, 8'hFF);
+        wait (large_media_req);
+        if (large_media_lba != 13'd5759)
+            $fatal(1, "Incorrect 2.88 MB last sector LBA: %0d", large_media_lba);
         $display("PASS chip_82077_fdc_tb");
         $finish;
     end

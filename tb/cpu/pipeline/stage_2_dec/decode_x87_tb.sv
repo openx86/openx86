@@ -46,6 +46,8 @@ module decode_x87_tb;
     logic [ 2: 0]      sti;
     logic             is_mem;
     logic             is_store;
+    logic             finit_flag;
+    logic             fclex_flag;
 
     dec_x87_opcode u_opcode (
         .i_instruction                    (instruction),
@@ -69,8 +71,8 @@ module decode_x87_tb;
         .o_opcode_x87_FST_STi             (),
         .o_opcode_x87_FINCSTP             (),
         .o_opcode_x87_FDECSTP             (),
-        .o_opcode_x87_FINIT               (),
-        .o_opcode_x87_FCLEX               (),
+        .o_opcode_x87_FINIT               (finit_flag),
+        .o_opcode_x87_FCLEX               (fclex_flag),
         .o_opcode_x87_FNSTSW              ()
     );
 
@@ -123,6 +125,8 @@ module decode_x87_tb;
         .i_opcode_x87_FLD_STi             (1'b0),
         .i_opcode_x87_FXCH                (fxch_flag),
         .i_opcode_x87_FST_STi             (1'b0),
+        .i_opcode_x87_FINIT               (finit_flag),
+        .i_opcode_x87_FCLEX               (fclex_flag),
         .i_op_x87_is_memory               (is_mem)
     );
 
@@ -165,6 +169,16 @@ module decode_x87_tb;
             $display("FAIL D9 C9 FXCH subop=%0d", exe_subop);
             $finish(1);
         end
+
+        instruction[0] = 8'hDB;
+        instruction[1] = 8'hE3;
+        #1;
+        if (!finit_flag || fclex_flag || exe_subop !== `EXE_X87_FINIT)
+            $fatal(1, "FAIL DB E3 FINIT");
+        instruction[1] = 8'hE2;
+        #1;
+        if (!fclex_flag || finit_flag || exe_subop !== `EXE_X87_FCLEX)
+            $fatal(1, "FAIL DB E2 FCLEX");
 
         $display("PASS decode_x87_tb");
         $finish;

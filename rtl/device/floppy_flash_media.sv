@@ -25,7 +25,7 @@ module floppy_flash_media #(
 ) (
     input  logic         i_req,
     input  logic         i_we,
-    input  logic [11: 0] i_lba,
+    input  logic [12: 0] i_lba,
     output logic         o_ready,
     output logic         o_present,
     output logic         o_writable,
@@ -316,12 +316,12 @@ module floppy_flash_media #(
                         end
                     end
                     MEDIA_IDLE: if (i_req) begin
-                        host_lba    <= i_lba;
-                        load_lba    <= i_lba;
+                        host_lba    <= i_lba[11: 0];
+                        load_lba    <= i_lba[11: 0];
                         group_index <= i_lba[11:6];
                         copying     <= 1'b0;
                         new_bank    <= 1'b0;
-                        if (!o_present || i_lba >= 12'(P_SECTORS) || (i_we && !o_writable))
+                        if (!o_present || i_lba >= 13'(P_SECTORS) || (i_we && !o_writable))
                             media_state <= MEDIA_FAILED;
                         else
                             media_state <= i_we ? MEDIA_STORE_PREP : MEDIA_LOAD_SELECT;

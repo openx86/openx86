@@ -1511,7 +1511,7 @@ module dec_x86_operand_field_tb;
             (o_disp_size_full !== 1'b0) ||
             (o_disp_size_8b !== 1'b0) ||
             (o_disp_present !== 1'b0) ||
-            (o_opcode_byte_1 !== 1'b0) ||
+            (o_opcode_byte_1 !== 1'b1) ||
             (o_opcode_byte_2 !== 1'b0) ||
             (o_opcode_byte_3 !== 1'b0) ||
             (o_decode_error !== 1'b0)

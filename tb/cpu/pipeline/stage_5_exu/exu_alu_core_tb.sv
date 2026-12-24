@@ -120,7 +120,7 @@ module exu_alu_core_tb;
     exu_shift_shr u_shr (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(shr_r));
     exu_shift_sar u_sar (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
-                   .i_has_imm(has_imm), .o_result(sar_r));
+                   .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(sar_r));
     exu_shift_rol u_rol (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
                    .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(rol_r));
     exu_shift_ror u_ror (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
@@ -165,6 +165,36 @@ module exu_alu_core_tb;
     //   - Invoke check1 to compare a single flag bit against an expectation and tally failures.
     //   - Drive src2 from 32'h0000_0001.
     //   - Advance simulation time by 1 1 ns.
+    task automatic check_carry_arithmetic;
+        logic [31: 0] operand;
+        logic [31: 0] expected;
+        logic [32: 0] wide;
+        logic signed [63: 0] signed_wide;
+        operand = has_imm ? imm : src2;
+        wide = {1'b0, src1} + {1'b0, operand} + 33'(cf_in);
+        expected = wide[31: 0];
+        signed_wide = $signed({{32{src1[31]}}, src1}) +
+                      $signed({{32{operand[31]}}, operand}) + $signed({63'd0, cf_in});
+        check32("ADC.result", adc_r.result, expected);
+        check1("ADC.cf", adc_r.cf, wide[32]);
+        check1("ADC.af", adc_r.af, src1[4] ^ operand[4] ^ expected[4]);
+        check1("ADC.of", adc_r.of, signed_wide > 64'sd2147483647 || signed_wide < -64'sd2147483648);
+        check1("ADC.zf", adc_r.zf, expected == 32'd0);
+        check1("ADC.sf", adc_r.sf, expected[31]);
+        check1("ADC.pf", adc_r.pf, ~^expected[7: 0]);
+        wide = {1'b0, src1} - {1'b0, operand} - 33'(cf_in);
+        expected = wide[31: 0];
+        signed_wide = $signed({{32{src1[31]}}, src1}) -
+                      $signed({{32{operand[31]}}, operand}) - $signed({63'd0, cf_in});
+        check32("SBB.result", sbb_r.result, expected);
+        check1("SBB.cf", sbb_r.cf, wide[32]);
+        check1("SBB.af", sbb_r.af, src1[4] ^ operand[4] ^ expected[4]);
+        check1("SBB.of", sbb_r.of, signed_wide > 64'sd2147483647 || signed_wide < -64'sd2147483648);
+        check1("SBB.zf", sbb_r.zf, expected == 32'd0);
+        check1("SBB.sf", sbb_r.sf, expected[31]);
+        check1("SBB.pf", sbb_r.pf, ~^expected[7: 0]);
+    endtask
+
     initial begin
         errors   = 0;
         src1     = 32'h0000_000F;
@@ -226,6 +256,35 @@ module exu_alu_core_tb;
         #1;
         check32("SBB", sbb_r.result, 32'd1);
         check1("SBB.cf", sbb_r.cf, 1'b0);
+
+        // Exhaust low-byte carry and borrow boundaries with both operand sources.
+        for (int a = 0; a < 32; a++) begin
+            for (int b = 0; b < 32; b++) begin
+                for (int carry = 0; carry < 2; carry++) begin
+                    for (int immediate = 0; immediate < 2; immediate++) begin
+                        src1 = 32'h7FFF_FFE0 + 32'(a);
+                        src2 = 32'(b);
+                        imm = 32'(b);
+                        cf_in = 1'(carry);
+                        has_imm = 1'(immediate);
+                        #1;
+                        check_carry_arithmetic();
+                    end
+                end
+            end
+        end
+        for (int a = 0; a < 4; a++) begin
+            for (int b = 0; b < 4; b++) begin
+                for (int carry = 0; carry < 2; carry++) begin
+                    src1 = (a < 2) ? (32'h8000_0000 + 32'(a)) : (32'hFFFF_FFFF - 32'(a - 2));
+                    src2 = (b < 2) ? (32'h8000_0000 + 32'(b)) : (32'hFFFF_FFFF - 32'(b - 2));
+                    has_imm = 1'b0;
+                    cf_in = 1'(carry);
+                    #1;
+                    check_carry_arithmetic();
+                end
+            end
+        end
 
         // Multiply / divide
         has_imm  = 1'b0;

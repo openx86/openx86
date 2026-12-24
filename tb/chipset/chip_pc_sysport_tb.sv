@@ -42,7 +42,7 @@ module chip_pc_sysport_tb;
     // ============================================================
     // test signals
     // ============================================================
-    logic        clk = 0;
+    logic        clk;
     logic        rst_n;
     logic        valid;
     logic        we;
@@ -178,6 +178,7 @@ module chip_pc_sysport_tb;
     initial begin : main_test
         logic [ 7: 0] v;
         logic [ 7: 0] v1;
+        clk = 1'b0;
         rst_n    = 0;
         valid    = 0;
         we       = 0;

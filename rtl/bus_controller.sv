@@ -124,7 +124,7 @@ module bus_controller #(
     input  logic         i_pic_inta,
     output logic         o_floppy_req,
     output logic         o_floppy_we,
-    output logic [11: 0] o_floppy_lba,
+    output logic [12: 0] o_floppy_lba,
     input  logic         i_floppy_ready,
     input  logic         i_floppy_present,
     input  logic         i_floppy_writable,
