@@ -16,6 +16,11 @@
 //  File        : rf_x86_cr1_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Verify rf_x86_cr1 reset, write enable, and register views.
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking unit testbench for rf_x86_cr1 (control register slice) that
+//  verifies reset defaults, per-bit write-enable gating and register read
+//  views.
 // ============================================================================
 `timescale 1ns/1ns
 
