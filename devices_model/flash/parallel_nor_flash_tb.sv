@@ -16,6 +16,11 @@
 //  File        : parallel_nor_flash_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Pin-level CFI, NOR write, sector erase, and timeout regression
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the parallel NOR flash controller checking
+//  pin-level CFI reads, program and erase flows and timeout handling against
+//  the device model.
 // ============================================================================
 
 `include "devices_model/flash/parallel_nor_flash_model.svh"

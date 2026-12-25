@@ -16,6 +16,10 @@
 //  File        : is42s16320b_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Exercise the SDRAM controller against a physical device model
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench exercising the SDRAM controller against the
+//  IS42S16320B device model across single and burst transfers.
 // ============================================================================
 
 `include "devices_model/sdram/is42s16320b_model.svh"

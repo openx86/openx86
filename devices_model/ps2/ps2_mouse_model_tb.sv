@@ -16,6 +16,10 @@
 //  File        : ps2_mouse_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PS/2 mouse command, identify and movement packet checks
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the PS/2 mouse model checking command
+//  responses, identify packets and movement packet assembly.
 // ============================================================================
 
 `include "devices_model/ps2/ps2_mouse_model.svh"

@@ -16,6 +16,10 @@
 //  File        : is61wv102416_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Asynchronous SRAM byte enable and chip select regression
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the IS61WV102416 asynchronous SRAM model
+//  checking byte enables, chip select and write behavior.
 // ============================================================================
 
 `include "devices_model/sram/is61wv102416_model.svh"

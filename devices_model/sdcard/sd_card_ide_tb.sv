@@ -16,6 +16,10 @@
 //  File        : sd_card_ide_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ATA sector reads, writes, persistence and SD error propagation
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the ATA-style SD bridge checking sector reads,
+//  writes, persistence and card error propagation.
 // ============================================================================
 
 `include "devices_model/sdcard/sd_card_model.svh"

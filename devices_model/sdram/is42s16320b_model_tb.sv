@@ -16,6 +16,10 @@
 //  File        : is42s16320b_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SDRAM initialization, burst, mask and bank isolation checks
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the IS42S16320B SDRAM model covering
+//  initialization, bursts, DQM masks and bank isolation.
 // ============================================================================
 
 `include "devices_model/sdram/is42s16320b_model.svh"

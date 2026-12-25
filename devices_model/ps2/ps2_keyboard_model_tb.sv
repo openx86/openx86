@@ -16,6 +16,10 @@
 //  File        : ps2_keyboard_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PS/2 keyboard and host PHY bidirectional protocol checks
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the PS/2 keyboard model and host PHY covering
+//  bidirectional clock/data transfers and scancode delivery.
 // ============================================================================
 
 `include "devices_model/ps2/ps2_keyboard_model.svh"

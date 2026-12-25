@@ -16,6 +16,10 @@
 //  File        : sd_card_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Native SDHC initialization, response and block CRC checks
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the SDHC card model covering native
+//  initialization, command responses and block transfer CRC checks.
 // ============================================================================
 
 `include "devices_model/sdcard/sd_card_model.svh"

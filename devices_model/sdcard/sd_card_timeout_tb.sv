@@ -16,6 +16,10 @@
 //  File        : sd_card_timeout_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Check that an absent SD card produces a bounded host error
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench verifying that an absent SD card makes the native
+//  host finish with a bounded error instead of hanging.
 // ============================================================================
 
 module sd_card_timeout_tb;

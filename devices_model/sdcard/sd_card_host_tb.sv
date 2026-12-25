@@ -16,6 +16,10 @@
 //  File        : sd_card_host_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SD host initialization and sector read against card model
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench pairing the SD native host with the card model to
+//  check initialization and sector read data.
 // ============================================================================
 
 `include "devices_model/sdcard/sd_card_model.svh"

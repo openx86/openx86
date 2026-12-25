@@ -16,6 +16,10 @@
 //  File        : parallel_nor_flash_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : NOR boot sector geometry and CFI regression
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the parallel NOR flash model checking
+//  boot-sector layout, CFI geometry queries and address decoding.
 // ============================================================================
 
 `include "devices_model/flash/parallel_nor_flash_model.svh"

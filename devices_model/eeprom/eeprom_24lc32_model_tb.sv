@@ -16,6 +16,10 @@
 //  File        : eeprom_24lc32_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Check EEPROM addressing, page writes, busy and protection
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the 24LC32 I2C EEPROM model covering device
+//  addressing, page writes, busy polling and write-protect behavior.
 // ============================================================================
 
 `include "devices_model/eeprom/eeprom_24lc32_model.svh"
