@@ -16,6 +16,11 @@
 //  File        : openx86_defs.h.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Module
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Shared OpenX86 definitions: segment and descriptor constants, CPUID
+//  identity and feature bits, exception vectors and common architectural
+//  constants.
 // ============================================================================
 
 `ifndef OPENX86_DEFS_SVH
