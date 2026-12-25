@@ -15,236 +15,401 @@
 // ----------------------------------------------------------------------------
 //  File        : sdram_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Byte-enable RMW and aligned dword write for sdram_controller
-// ----------------------------------------------------------------------------
-//  Module Overview:
-//  Testbench: Byte-enable RMW and aligned dword write for sdram_controller.
-// ----------------------------------------------------------------------------
-//  Test Objectives:
-//    - Verify byte-enable RMW and aligned dword writes of the SDRAM controller
-//    - Verify adjacent-dword and extended-RAM read/write correctness
-//  Test Flow:
-//    1. Perform aligned dword write/read round-trips via do_write/do_read
-//    2. Perform byte-0/halfword RMW and check adjacent dwords are not corrupted
-//    3. Verify readback of the extended RAM tail and the last word
-//  Key Checkpoints:
-//    - RMW does not corrupt adjacent bytes/dwords
-//    - All readback values match written values
+//  Description : SDRAM behavioral and PHY access verification
 // ============================================================================
 
 `timescale 1ns/1ns
+`include "devices_model/sdram/is42s16320b_model.svh"
 
 module sdram_controller_tb;
-
     logic         clk;
     logic         rst_n;
     logic         en;
     logic         we;
-    logic [23: 0] addr_off;
+    logic [23: 0] addr;
     logic [31: 0] wdata;
     logic [ 3: 0] be_n;
     logic [31: 0] rdata;
     logic         ready;
     logic         busy;
-    logic         phy_clk, phy_cke, phy_cs_n, phy_ras_n, phy_cas_n, phy_we_n;
-    logic [ 1: 0] phy_ba;
-    logic [12: 0] phy_a;
-    logic [ 1: 0] phy_dqm;
-    logic [15: 0] phy_dq_out;
-    logic         phy_dq_oe;
-    logic [15: 0] phy_dq_in;
+    logic [31: 0] phy_rdata;
+    logic         phy_ready;
+    logic         phy_busy;
+    logic [31: 0] small_rdata;
+    logic         small_ready;
+    logic         small_busy;
+    logic         phy_clk;
+    logic         cke;
+    logic         cs_n;
+    logic         ras_n;
+    logic         cas_n;
+    logic         we_n;
+    logic [ 1: 0] ba;
+    logic [12: 0] a;
+    logic [ 1: 0] dqm;
+    logic [15: 0] dq_out;
+    logic [15: 0] dq_in;
+    logic         dq_oe;
+    logic [ 1: 0] model_oe;
+    logic [ 7: 0] expected_mem [0: 16777215];
+    logic         check_small;
+    int           refresh_count;
+    int           refresh_age;
+    int           transactions;
+    int           active_count;
 
-    integer cycles;
-
-    // Free-running clock generator with a 1 ns half period.
-    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
-    // are driven at a stable, deterministic rate throughout the simulation.
-    always #1 clk = ~clk;
+    always #5 clk = ~clk;
 
     sdram_controller #(
-        .CLK_HZ             (50_000_000),
         .INIT_WAIT_CYCLES   (4),
         .P_BEHAVIORAL_MEM   (1'b1),
-        .P_BEHAVIORAL_WORDS (16 * 1024 * 1024 / 4),
-        .REFRESH_CYCLES     (10000)
-    ) dut (
-        .clk            (clk),
-        .rst_n          (rst_n),
-        .i_en           (en),
-        .i_we           (we),
-        .i_addr_off     (addr_off),
-        .i_wdata        (wdata),
-        .i_be_n         (be_n),
-        .o_rdata        (rdata),
-        .o_ready        (ready),
-        .o_busy         (busy),
-        .o_sdram_clk    (phy_clk),
-        .o_sdram_cke    (phy_cke),
-        .o_sdram_cs_n   (phy_cs_n),
-        .o_sdram_ras_n  (phy_ras_n),
-        .o_sdram_cas_n  (phy_cas_n),
-        .o_sdram_we_n   (phy_we_n),
-        .o_sdram_ba     (phy_ba),
-        .o_sdram_a      (phy_a),
-        .o_sdram_dqm    (phy_dqm),
-        .o_sdram_dq_out (phy_dq_out),
-        .o_sdram_dq_oe  (phy_dq_oe),
-        .i_sdram_dq_in  (phy_dq_in)
+        .P_BEHAVIORAL_WORDS (4194304),
+        .T_RP               (4),
+        .T_RCD              (3),
+        .T_WR               (3),
+        .CAS                (3),
+        .REFRESH_CYCLES     (80)
+    ) behavioral (
+        .i_en               (en),
+        .i_we               (we),
+        .i_addr_off         (addr),
+        .i_wdata            (wdata),
+        .i_be_n             (be_n),
+        .o_rdata            (rdata),
+        .o_ready            (ready),
+        .o_busy             (busy),
+        .o_sdram_clk        (),
+        .o_sdram_cke        (),
+        .o_sdram_cs_n       (),
+        .o_sdram_ras_n      (),
+        .o_sdram_cas_n      (),
+        .o_sdram_we_n       (),
+        .o_sdram_ba         (),
+        .o_sdram_a          (),
+        .o_sdram_dqm        (),
+        .o_sdram_dq_out     (),
+        .o_sdram_dq_oe      (),
+        .i_sdram_dq_in      (16'h0000),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
-    // Wait for the SDRAM controller to assert ready within a bounded cycle count.
-    // Operation:
-    //   - Loop while !ready && cycles < 200 holds, stepping through the operation until completion.
-    //   - Drive cycles from cycles + 1.
-    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
-    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
-    task automatic wait_ready;
-        begin
-            cycles = 0;
+    sdram_controller #(
+        .INIT_WAIT_CYCLES (4),
+        .P_BEHAVIORAL_MEM (1'b0),
+        .T_RP             (4),
+        .T_RCD            (3),
+        .T_WR             (3),
+        .CAS              (3),
+        .REFRESH_CYCLES   (80)
+    ) physical (
+        .i_en               (en),
+        .i_we               (we),
+        .i_addr_off         (addr),
+        .i_wdata            (wdata),
+        .i_be_n             (be_n),
+        .o_rdata            (phy_rdata),
+        .o_ready            (phy_ready),
+        .o_busy             (phy_busy),
+        .o_sdram_clk        (phy_clk),
+        .o_sdram_cke        (cke),
+        .o_sdram_cs_n       (cs_n),
+        .o_sdram_ras_n      (ras_n),
+        .o_sdram_cas_n      (cas_n),
+        .o_sdram_we_n       (we_n),
+        .o_sdram_ba         (ba),
+        .o_sdram_a          (a),
+        .o_sdram_dqm        (dqm),
+        .o_sdram_dq_out     (dq_out),
+        .o_sdram_dq_oe      (dq_oe),
+        .i_sdram_dq_in      (dq_in),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
 
-            // While block: Repeat the loop body while !ready && cycles < 200 holds, advancing state each iteration until it fails.
-            while (!ready && cycles < 200) begin
-                @(posedge clk);
-                cycles = cycles + 1;
+    // A non-power-of-two depth also checks bounds and truncated indices.
+    sdram_controller #(
+        .INIT_WAIT_CYCLES   (4),
+        .P_BEHAVIORAL_MEM   (1'b1),
+        .P_BEHAVIORAL_WORDS (5),
+        .T_RP               (4),
+        .T_RCD              (3),
+        .T_WR               (3),
+        .CAS                (3),
+        .REFRESH_CYCLES     (80)
+    ) small_dut (
+        .i_en               (en),
+        .i_we               (we),
+        .i_addr_off         (addr),
+        .i_wdata            (wdata),
+        .i_be_n             (be_n),
+        .o_rdata            (small_rdata),
+        .o_ready            (small_ready),
+        .o_busy             (small_busy),
+        .o_sdram_clk        (),
+        .o_sdram_cke        (),
+        .o_sdram_cs_n       (),
+        .o_sdram_ras_n      (),
+        .o_sdram_cas_n      (),
+        .o_sdram_we_n       (),
+        .o_sdram_ba         (),
+        .o_sdram_a          (),
+        .o_sdram_dqm        (),
+        .o_sdram_dq_out     (),
+        .o_sdram_dq_oe      (),
+        .i_sdram_dq_in      (16'h0000),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    is42s16320b_model #(
+        .P_TRCD (3),
+        .P_TRP  (4),
+        .P_TRAS (5),
+        .P_TRC  (8),
+        .P_TRFC (3),
+        .P_TWR  (3),
+        .P_TMRD (2)
+    ) memory (
+        .i_addr    (a),
+        .i_ba      (ba),
+        .i_cke     (cke),
+        .i_cs_n    (cs_n),
+        .i_ras_n   (ras_n),
+        .i_cas_n   (cas_n),
+        .i_we_n    (we_n),
+        .i_dqm     (dqm),
+        .i_dq      (dq_out),
+        .i_dq_oe   (dq_oe),
+        .o_dq      (dq_in),
+        .o_dq_oe   (model_oe),
+        .clk       (phy_clk),
+        .rst_n     (rst_n)
+    );
+
+    // Lane 2/3 at an odd halfword precedes lane 0/1 of the next dword.
+    // Bit 0 is represented by the byte enable and does not select a burst.
+    function automatic int unsigned lane_address(
+        input logic [23: 0] address,
+        input int unsigned lane
+    );
+        return (int'(address) & 32'h00FF_FFFC) + lane +
+               ((address[1] && lane < 2) ? 4 : 0);
+    endfunction
+
+    function automatic logic [31: 0] expected_read(
+        input logic [23: 0] address,
+        input int unsigned depth
+    );
+        logic [31: 0] result;
+        int unsigned index;
+        result = 32'h0000_0000;
+        for (int unsigned lane = 0; lane < 4; lane++) begin
+            index = lane_address(address, lane);
+            if (index < depth * 4)
+                result[lane * 8 +: 8] = expected_mem[index];
+        end
+        return result;
+    endfunction
+
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            refresh_age   = 0;
+            refresh_count = 0;
+            active_count  = 0;
+        end else begin
+            if (busy !== phy_busy || ready !== phy_ready ||
+                busy !== small_busy || ready !== small_ready)
+                $fatal(1, "Controller handshakes differ");
+            if (dq_oe && model_oe != 2'b00)
+                $fatal(1, "SDRAM bus contention");
+            refresh_age = refresh_age + 1;
+            if (!cs_n && {ras_n, cas_n, we_n} == 3'b001) begin
+                refresh_age   = 0;
+                refresh_count = refresh_count + 1;
             end
-            if (!ready) begin
-                $display("FAIL: timeout waiting for ready");
-                $fatal(1);
+            if (!cs_n && {ras_n, cas_n, we_n} == 3'b011)
+                active_count = active_count + 1;
+            if (memory.mode_loaded && refresh_age > 80)
+                $fatal(1, "SDRAM refresh interval exceeded");
+        end
+    end
+
+    task automatic transfer(
+        input logic         write_access,
+        input logic [23: 0] address,
+        input logic [31: 0] data,
+        input logic [ 3: 0] mask,
+        input logic         change_host
+    );
+        int unsigned index;
+        int timeout;
+        logic changed;
+        logic [31: 0] expected;
+        @(negedge clk);
+        while (busy || ready) @(negedge clk);
+        en    = 1'b1;
+        we    = write_access;
+        addr  = address;
+        wdata = data;
+        be_n  = mask;
+        timeout = 0;
+        changed = 1'b0;
+        do begin
+            @(negedge clk);
+            timeout++;
+            if (change_host && !changed && !cs_n && {ras_n, cas_n, we_n} == 3'b011) begin
+                addr    = ~address;
+                wdata   = ~data;
+                be_n    = ~mask;
+                we      = ~write_access;
+                changed = 1'b1;
             end
-            @(posedge clk);
-            en = 1'b0;
+        end while (!ready && timeout < 300);
+        if (!ready)
+            $fatal(1, "Transaction timed out at %06h", address);
+        if (change_host && !changed)
+            $fatal(1, "No ACTIVE command observed");
+        if (write_access) begin
+            for (int unsigned lane = 0; lane < 4; lane++) begin
+                index = lane_address(address, lane);
+                if (!mask[lane] && index < 16777216)
+                    expected_mem[index] = data[lane * 8 +: 8];
+            end
+        end else begin
+            expected = expected_read(address, 4194304);
+            if (rdata !== expected || phy_rdata !== expected)
+                $fatal(1, "Read %06h expected %08h behavioral %08h PHY %08h",
+                       address, expected, rdata, phy_rdata);
+            if (check_small) begin
+                expected = expected_read(address, 5);
+                if (small_rdata !== expected)
+                    $fatal(1, "Depth-5 read %06h expected %08h got %08h", address, expected, small_rdata);
+            end
         end
+        transactions++;
+        @(negedge clk);
+        en = 1'b0;
     endtask
 
-    // Drive one masked write transaction and wait for completion.
-    // Operation:
-    //   - Drive the stimulus/control signals en, we, addr_off, wdata, be_n to their programmed values.
-    //   - Advance to the next rising edge of the clock.
-    task automatic do_write (
-        input  logic [23: 0] a,
-        input  logic [31: 0] d,
-        input  logic [ 3: 0] ben
-    );
-        begin
-            @(posedge clk);
-            en       = 1'b1;
-            we       = 1'b1;
-            addr_off = a;
-            wdata    = d;
-            be_n     = ben;
-            @(posedge clk);
-            wait_ready();
-        end
+    task automatic write_word(input logic [23: 0] address, input logic [31: 0] data);
+        transfer(1'b1, address, data, 4'b0000, 1'b0);
     endtask
 
-    // Drive one read transaction and capture the returned dword.
-    // Operation:
-    //   - Drive the stimulus/control signals en, we, addr_off to their programmed values.
-    //   - Drive be_n from 4'h0.
-    //   - Advance to the next rising edge of the clock.
-    task automatic do_read (
-        input  logic [23: 0] a,
-        output logic [31: 0] d
-    );
-        begin
-            @(posedge clk);
-            en       = 1'b1;
-            we       = 1'b0;
-            addr_off = a;
-            be_n     = 4'h0;
-            @(posedge clk);
-            wait_ready();
-            d = rdata;
-        end
+    task automatic read_word(input logic [23: 0] address);
+        transfer(1'b0, address, 32'h0000_0000, 4'b0000, 1'b0);
     endtask
 
-    logic [31: 0] got;
+    task automatic boundary_test(input logic [23: 0] base);
+        write_word(base - 24'd4, 32'h1020_3040);
+        write_word(base,         32'h5060_7080);
+        write_word(base + 24'd4, 32'h90A0_B0C0);
+        transfer(1'b1, base - 24'd2, 32'hABCD_EF12, 4'b0101, 1'b1);
+        read_word(base - 24'd4);
+        read_word(base - 24'd2);
+        read_word(base);
+        read_word(base + 24'd4);
+    endtask
 
-    // Verify aligned and byte-masked writes, reads, and adjacent-word integrity.
-    // Verification objectives:
-    //   - Verify byte-enable RMW and aligned dword writes of the SDRAM controller
-    //   - Verify adjacent-dword and extended-RAM read/write correctness
-    // Key checkpoints:
-    //   - RMW does not corrupt adjacent bytes/dwords
-    //   - All readback values match written values
-    // Test sequence:
-    //   - Drive the stimulus/control signals clk, rst_n, en, we to their programmed values.
-    //   - Drive addr_off from 24'h0.
-    //   - Drive wdata from 32'h0.
-    //   - Drive be_n from 4'h0.
-    //   - Drive phy_dq_in from 16'h0.
-    //   - Release active-low reset (rst_n = 1) so the DUT can begin normal operation.
-    //   - Invoke do_read to drive one read transaction and capture the returned dword.
-    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
-    //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
-    //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
+    task automatic traffic_test;
+        logic [31: 0] random_state;
+        logic [23: 0] address;
+        logic [31: 0] data;
+        logic [ 3: 0] mask;
+        random_state = 32'h6D2B_79F5;
+        for (int unsigned word = 0; word < 17; word++)
+            write_word(24'h002000 + 24'(word * 4), 32'hA5A5_0000 + word);
+        for (int unsigned iteration = 0; iteration < 256; iteration++) begin
+            random_state = {random_state[30: 0],
+                            random_state[31] ^ random_state[21] ^ random_state[1] ^ random_state[0]};
+            address = 24'h002000 + 24'({random_state[5: 0]});
+            data    = random_state ^ 32'hC3D2_E1F0;
+            mask    = random_state[11: 8];
+            transfer(1'b1, address, data, mask, iteration[0]);
+            read_word(address);
+            read_word({address[23: 2], 2'b00});
+        end
+        for (int unsigned word = 0; word < 16; word++)
+            read_word(24'h002000 + 24'(word * 4 + 2));
+    endtask
+
     initial begin
-        clk       = 1'b0;
-        rst_n     = 1'b0;
-        en        = 1'b0;
-        we        = 1'b0;
-        addr_off  = 24'h0;
-        wdata     = 32'h0;
-        be_n      = 4'h0;
-        phy_dq_in = 16'h0;
-        #20 rst_n = 1'b1;
+        clk         = 1'b0;
+        rst_n       = 1'b0;
+        en          = 1'b0;
+        we          = 1'b0;
+        addr        = 24'h000000;
+        wdata       = 32'h0000_0000;
+        be_n        = 4'b1111;
+        check_small = 1'b0;
+        transactions = 0;
+        repeat (4) @(negedge clk);
+        rst_n = 1'b1;
 
-        // Wait for init to reach idle
-        repeat (40) @(posedge clk);
+        // Initialize the low words, including the small instance's boundary.
+        for (int unsigned word = 0; word < 7; word++)
+            write_word(24'(word * 4), 32'h1020_3040 + word * 32'h0101_0101);
+        check_small = 1'b1;
+        for (int unsigned offset = 0; offset < 24; offset++)
+            read_word(24'(offset));
+        transfer(1'b1, 24'd18, 32'hAABB_CCDD, 4'b0000, 1'b1);
+        read_word(24'd16);
+        read_word(24'd18);
+        read_word(24'd20);
 
-        // Aligned dword write
-        do_write(24'h100, 32'hAABB_CCDD, 4'b0000);
-        do_read(24'h100, got);
-        if (got !== 32'hAABB_CCDD) begin
-            $display("FAIL dword: got %08h", got);
-            $fatal(1);
+        // Exhaust all byte enables and all four byte offsets. Reinitialize
+        // neighbors for each case and check both views of the same bytes.
+        for (int unsigned offset = 0; offset < 4; offset++) begin
+            for (int unsigned mask = 0; mask < 16; mask++) begin
+                write_word(24'h001000, 32'h1122_3344);
+                write_word(24'h001004, 32'h5566_7788);
+                transfer(1'b1, 24'h001000 + 24'(offset), 32'hAABB_CCDD, 4'(mask), 1'b1);
+                transfer(1'b0, 24'h001000 + 24'(offset), 32'h0000_0000, 4'(mask), 1'b0);
+                read_word(24'h001000);
+                read_word(24'h001001);
+                read_word(24'h001002);
+                read_word(24'h001003);
+                read_word(24'h001004);
+            end
         end
 
-        // STOSB-style: write only byte 0, preserve others
-        do_write(24'h100, 32'h0000_0011, 4'b1110);
-        do_read(24'h100, got);
-        if (got !== 32'hAABB_CC11) begin
-            $display("FAIL byte0 RMW: got %08h", got);
-            $fatal(1);
-        end
+        // Cross column, bank and row boundaries without aliasing.
+        boundary_test(24'h000200);
+        boundary_test(24'h000400);
+        boundary_test(24'h000800);
+        boundary_test(24'h100000);
+        traffic_test();
+        read_word(24'h001000);
+        read_word(24'h100000);
+        for (int unsigned word = 0; word < 5; word++)
+            read_word(24'(word * 4));
+        write_word(24'hFFFFFC, 32'h1234_5678);
+        transfer(1'b1, 24'hFFFFFE, 32'hAABB_CCDD, 4'b0000, 1'b1);
+        read_word(24'hFFFFFC);
+        read_word(24'hFFFFFE);
+        if (refresh_count <= 8 || active_count < transactions)
+            $fatal(1, "Missing refresh or activation coverage");
 
-        // IVT word at offset 2 within dword (bytes 2-3)
-        do_write(24'h100, 32'h2233_0000, 4'b0011);
-        do_read(24'h100, got);
-        if (got !== 32'h2233_CC11) begin
-            $display("FAIL halfword RMW: got %08h", got);
-            $fatal(1);
-        end
-
-        // Adjacent IVT word at next dword should be untouched after byte stores there
-        do_write(24'h104, 32'hDEAD_BEEF, 4'b0000);
-        do_write(24'h104, 32'h0000_00AA, 4'b1110);
-        do_read(24'h104, got);
-        if (got !== 32'hDEAD_BEAA) begin
-            $display("FAIL adjacent dword byte: got %08h", got);
-            $fatal(1);
-        end
-        do_read(24'h100, got);
-        if (got !== 32'h2233_CC11) begin
-            $display("FAIL neighbor clobber: got %08h", got);
-            $fatal(1);
-        end
-
-        // Addresses above 1 MiB must retain their high address bits.
-        do_write(24'h10_0100, 32'h0123_4567, 4'b0000);
-        do_write(24'hFF_FFFC, 32'h89AB_CDEF, 4'b0000);
-        do_read(24'h10_0100, got);
-        if (got !== 32'h0123_4567)
-            $fatal(1, "FAIL extended RAM readback: got %08h", got);
-        do_read(24'hFF_FFFC, got);
-        if (got !== 32'h89AB_CDEF)
-            $fatal(1, "FAIL last RAM word: got %08h", got);
-        do_read(24'h00_0100, got);
-        if (got !== 32'h2233_CC11)
-            $fatal(1, "FAIL extended RAM aliased low RAM: got %08h", got);
-
-        $display("PASS sdram_controller_tb");
+        // Reset during a read. The backing store must retain its contents.
+        @(negedge clk);
+        while (busy || ready) @(negedge clk);
+        en   = 1'b1;
+        we   = 1'b0;
+        addr = 24'h001002;
+        do @(negedge clk); while (cs_n || {ras_n, cas_n, we_n} != 3'b011);
+        en    = 1'b0;
+        rst_n = 1'b0;
+        repeat (4) @(negedge clk);
+        rst_n = 1'b1;
+        read_word(24'h001000);
+        read_word(24'h001002);
+        read_word(24'hFFFFFE);
+        $display("PASS sdram_controller_tb (%0d transactions)", transactions);
         $finish;
     end
 
+    initial begin
+        #10000000;
+        $fatal(1, "SDRAM test timed out");
+    end
 endmodule
