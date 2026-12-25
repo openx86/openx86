@@ -16,6 +16,10 @@
 //  File        : bus_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PC/AT floppy port decode, IRQ6 and bidirectional DMA integration
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Integration testbench for bus_controller covering PC/AT floppy port
+//  decoding, IRQ6 routing and bidirectional DMA transfers to memory.
 // ============================================================================
 
 module bus_controller_tb;

@@ -17,6 +17,10 @@
 //  File        : uvm_chipset_extra_pkg.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Self-checking UVM tests for FDC, PCI and system ports
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: self-checking FDC, PCI and system port state
+//  tests extending the chipset UVM agent environments.
 // ============================================================================
 
 package uvm_chipset_extra_pkg;

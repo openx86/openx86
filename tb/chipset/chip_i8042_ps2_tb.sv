@@ -16,6 +16,10 @@
 //  File        : chip_i8042_ps2_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Directed 8042 command, interrupt and FIFO tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_i8042_ps2 with directed command, status,
+//  interrupt and keyboard/mouse FIFO tests.
 // ============================================================================
 
 module chip_i8042_ps2_tb;

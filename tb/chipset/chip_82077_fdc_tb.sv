@@ -16,6 +16,10 @@
 //  File        : chip_82077_fdc_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : FDC command and parallel NOR media regression
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for chip_82077_fdc running floppy commands against
+//  the parallel NOR flash media model.
 // ============================================================================
 
 `include "devices_model/flash/parallel_nor_flash_model.svh"

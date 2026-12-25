@@ -17,6 +17,10 @@
 //  File        : tb_fdc_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM top for the fdc controller
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM testbench top binding chip_82077_fdc to isa_if and fdc_media_if and
+//  starting the chipset FDC tests when selected by plusarg.
 // ============================================================================
 
 `timescale 1ns / 1ps

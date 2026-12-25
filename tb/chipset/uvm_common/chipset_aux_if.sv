@@ -17,6 +17,10 @@
 //  File        : chipset_aux_if.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Sideband signals and PCI configuration bus for UVM tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: interfaces collecting sysport sideband pins,
+//  FDC media handshake signals and the PCI configuration access bus.
 // ============================================================================
 
 interface sysport_pins_if;

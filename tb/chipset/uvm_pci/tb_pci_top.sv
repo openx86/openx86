@@ -17,6 +17,10 @@
 //  File        : tb_pci_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM top for the pci controller
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM testbench top binding chip_i440fx_pci_stub to pci_cfg_if and starting
+//  the chipset PCI tests when selected by plusarg.
 // ============================================================================
 
 `timescale 1ns / 1ps

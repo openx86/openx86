@@ -17,6 +17,10 @@
 //  File        : tb_sysport_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : UVM top for the sysport controller
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM testbench top binding chip_pc_sysport to isa_if and sysport_pins_if
+//  and starting the chipset system port tests when selected by plusarg.
 // ============================================================================
 
 `timescale 1ns / 1ps

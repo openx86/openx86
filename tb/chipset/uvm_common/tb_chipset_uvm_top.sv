@@ -16,6 +16,10 @@
 //  File        : tb_chipset_uvm_top.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Combined top for selecting a chipset UVM environment
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  UVM verification component: combined top instantiating every
+//  per-controller chipset UVM testbench top for a shared build.
 // ============================================================================
 
 
