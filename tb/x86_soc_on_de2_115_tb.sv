@@ -16,6 +16,10 @@
 //  File        : x86_soc_on_de2_115_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Board CPU, SDRAM, PS/2 and SD card integration checks
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Board-level integration testbench for the DE2-115 SoC top covering CPU
+//  boot, SDRAM, SRAM, EEPROM, PS/2, flash and SD card paths.
 // ============================================================================
 
 `include "fpga/boards/de2_115/x86_soc_on_de2_115.v"

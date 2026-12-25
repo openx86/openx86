@@ -16,6 +16,10 @@
 //  File        : floppy_flash_media_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Sector journal persistence and interrupted-write recovery
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for floppy_flash_media verifying sector journal
+//  persistence and recovery after interrupted writes.
 // ============================================================================
 
 `include "devices_model/flash/parallel_nor_flash_model.svh"

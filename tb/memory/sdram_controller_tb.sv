@@ -16,6 +16,10 @@
 //  File        : sdram_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : SDRAM behavioral and PHY access verification
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Self-checking testbench for the SDRAM controller checking behavioral and
+//  PHY access paths against the SDRAM device model.
 // ============================================================================
 
 `timescale 1ns/1ns
