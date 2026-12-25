@@ -199,6 +199,15 @@ module chip_pc_bios_eeprom_tb;
         @(negedge clk);
         check_eq(sys_rdata, 32'h99AA_BBCC, "burst word 2 @0x208");
 
+        wr_sys(17'h1FFFE, 32'hDEAD_BEEF);
+        sys_off = 17'h1FFFE;
+        ext_off = 17'h1FFFE;
+        @(negedge clk);
+        check_eq(sys_rdata, 32'hDEAD_BEEF, "word wraps at ROM boundary");
+        check_eq(ext_rdata, 32'hDEAD_BEEF, "wrapped word visible in external window");
+        sys_off = 17'h00000;
+        @(negedge clk);
+        check(sys_rdata[15:0] == 16'hDEAD, "wrapped bytes visible at start");
         // Reset discards the shadow and exposes the original ROM bytes.
         {dut.mem[17'h00033], dut.mem[17'h00032],
          dut.mem[17'h00031], dut.mem[17'h00030]} = 32'h4433_2211;
@@ -211,9 +220,21 @@ module chip_pc_bios_eeprom_tb;
         @(negedge clk);
         check_eq(sys_rdata, 32'h4433_2211, "reset restores ROM and ignores writes");
 
+        // Write every aligned word before reading both aliases to detect address aliasing.
+        for (int word_idx = 0; word_idx < 32768; word_idx++)
+            wr_sys(17'(word_idx * 4), 32'hA5C3_0000 ^ 32'(word_idx * 4));
+        for (int word_idx = 0; word_idx < 32768; word_idx++) begin
+            sys_off = 17'(word_idx * 4);
+            ext_off = 17'(word_idx * 4);
+            @(negedge clk);
+            if (sys_rdata !== (32'hA5C3_0000 ^ 32'(word_idx * 4)) ||
+                ext_rdata !== (32'hA5C3_0000 ^ 32'(word_idx * 4)))
+                $fatal(1, "BIOS word %0d sys=%h ext=%h", word_idx, sys_rdata, ext_rdata);
+        end
+
         if (fail_cnt != 0)
             $fatal(1, "chip_pc_bios_eeprom_tb FAIL: %0d checks failed", fail_cnt);
-        $display("chip_pc_bios_eeprom_tb PASS");
+        $display("PASS chip_pc_bios_eeprom_tb");
         $finish;
     end
 

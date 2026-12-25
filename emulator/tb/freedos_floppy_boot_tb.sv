@@ -27,7 +27,7 @@ module freedos_floppy_boot_tb;
     logic flash_drive, flash_ce_n, flash_oe_n, flash_we_n, flash_rst_n, flash_ready;
     logic flash_boot_dma, boot_execution;
     string console;
-    int cycles;
+    int cycles, last_int13_cycle;
     int max_cycles;
 
     openx86_soc_top #(
@@ -97,6 +97,7 @@ module freedos_floppy_boot_tb;
         if (!rst_n) begin
             console        = "";
             cycles         <= 0;
+            last_int13_cycle = -1000;
             flash_boot_dma <= 1'b0;
             boot_execution <= 1'b0;
         end else begin
@@ -134,6 +135,23 @@ module freedos_floppy_boot_tb;
                              cycles, dut.bus_we, dut.bus_addr[15:0], dut.bus_wdata[7:0],
                              dut.bus_rdata[7:0], dut.u_bus_controller.u_chip_fdc.command,
                              dut.u_bus_controller.u_chip_fdc.fdc_state);
+            end
+            if ($test$plusargs("FLOPPY_INT13_TRACE") && cycles < 110_000_000) begin
+                logic [ 7: 0] ah;
+                ah = dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX[15: 8];
+                if (dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector == 16'hF000 &&
+                    dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip == 32'hE411 &&
+                    cycles - last_int13_cycle > 500) begin
+                    last_int13_cycle = cycles;
+                    $display("INT13 c=%0d AH=%h AX=%h CX=%h DX=%h BX=%h SI=%h DS=%h ES=%h",
+                             cycles, ah, dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX[15: 0],
+                             dut.u_cpu.cpu_core_0.u_rf_gpr_ecx.o_ECX[15: 0],
+                             dut.u_cpu.cpu_core_0.u_rf_gpr_edx.o_EDX[15: 0],
+                             dut.u_cpu.cpu_core_0.u_rf_gpr_ebx.o_EBX[15: 0],
+                             dut.u_cpu.cpu_core_0.u_rf_gpr_esi.o_ESI[15: 0],
+                             dut.u_cpu.cpu_core_0.u_rf_seg_ds.o_selector,
+                             dut.u_cpu.cpu_core_0.u_rf_seg_es.o_selector);
+                end
             end
             if ($test$plusargs("FLOPPY_TRACE") && cycles % 1_000_000 == 0)
                 $display("cycle=%0d CS=%h IP=%h FDC=%0d NOR=%0d DMA=%0b FDCIRQ=%0b PIC=%h if=%b",

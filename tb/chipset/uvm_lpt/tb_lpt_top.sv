@@ -50,7 +50,12 @@ module tb_lpt_top;
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
     // are driven at a stable, deterministic rate throughout the simulation.
-    always #5 clk = ~clk;
+    always #5 begin
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_LPT"))
+`endif
+            clk = ~clk;
+    end
 
     // One-time procedural initialization and stimulus block.
     // Operation:
@@ -88,8 +93,14 @@ module tb_lpt_top;
     // Operation:
     //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
-        uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
-        run_test();
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_LPT")) begin
+`endif
+            uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
+            run_test();
+`ifdef OPENX86_UVM_COMBINED
+        end
+`endif
     end
 
 endmodule

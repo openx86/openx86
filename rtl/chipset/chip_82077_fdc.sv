@@ -256,7 +256,7 @@ module chip_82077_fdc #(
                                 end
                             endcase
                         end
-                        FDC_READ_REQ: if (i_media_ready) begin
+                        FDC_READ_REQ: begin
                             if (!i_media_present || !dor[4] || params[0][1:0] != 2'd0)
                                 finish_data(8'h48, 8'h04);
                             else if (!dma_mode || !dor[3] || cylinder >= LP_CYLINDERS ||
@@ -265,7 +265,7 @@ module chip_82077_fdc #(
                                 finish_data(8'h40, 8'h04);
                             else if (write_data && !i_media_writable)
                                 finish_data(8'h40, 8'h02);
-                            else
+                            else if (i_media_ready)
                                 fdc_state <= write_data ? FDC_DMA : FDC_READ_WAIT;
                         end
                         FDC_READ_WAIT: if (i_media_done) begin
@@ -284,10 +284,10 @@ module chip_82077_fdc #(
                                 byte_index <= byte_index + 9'd1;
                             end
                         end
-                        FDC_WRITE_REQ: if (i_media_ready) begin
+                        FDC_WRITE_REQ: begin
                             if (!i_media_present || !i_media_writable)
                                 finish_data(8'h40, 8'h02);
-                            else
+                            else if (i_media_ready)
                                 fdc_state <= FDC_WRITE_WAIT;
                         end
                         FDC_WRITE_WAIT: if (i_media_done) begin

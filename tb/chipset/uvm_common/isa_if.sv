@@ -48,6 +48,10 @@ interface isa_if (
     logic [15: 0] request_address;
     logic [ 7: 0] request_wdata;
     logic         reset_request;
+    logic [7: 0] irq_in;
+    logic         irq_ack;
+    logic         irq_out;
+    logic [7: 0] irq_vector;
 
     clocking mon_cb @(posedge clk);
         default input #1step;
@@ -59,6 +63,8 @@ interface isa_if (
     //   - Drive request_address from 16'd0.
     //   - Drive request_wdata from 8'd0.
     initial begin
+        irq_in          = 8'h00;
+        irq_ack         = 1'b0;
         request_valid   = 1'b0;
         reset_request   = 1'b0;
         request_read    = 1'b0;

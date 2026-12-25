@@ -321,6 +321,68 @@ module chip_8237_dma_tb;
         @(negedge clk);
         drq = 1'b0;
 
+        // Decrement mode wraps the low address without changing the page.
+        io_write(16'h000C, 8'h00);
+        io_write(16'h0004, 8'h00);
+        io_write(16'h0004, 8'h00);
+        io_write(16'h0005, 8'h01);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h000B, 8'h6A);
+        drq = 1'b1;
+        #1;
+        if (!dack || tc || master_addr != 32'h0012_0000)
+            $fatal(1, "DMA decrement first byte");
+        @(negedge clk);
+        if (!dack || !tc || master_addr != 32'h0012_FFFF)
+            $fatal(1, "DMA decrement page wrap");
+        @(negedge clk);
+        if (master_valid)
+            $fatal(1, "DMA decrement continued after terminal count");
+        drq = 1'b0;
+        @(negedge clk);
+        // Auto-initialize reloads both address and count at terminal count.
+        io_write(16'h000C, 8'h00);
+        io_write(16'h0004, 8'h34);
+        io_write(16'h0004, 8'h12);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h000B, 8'h5A);
+        drq = 1'b1;
+        #1;
+        if (!dack || !tc || master_addr != 32'h0012_1234)
+            $fatal(1, "DMA auto-init first terminal count");
+        @(negedge clk);
+        if (!dack || !tc || master_addr != 32'h0012_1234)
+            $fatal(1, "DMA auto-init failed to reload");
+        drq = 1'b0;
+        // Cross all channel-2 mode bits with mask, disable, request and backpressure.
+        drq = 1'b0;
+        io_write(16'h000C, 8'h00);
+        io_write(16'h0005, 8'h00);
+        io_write(16'h0005, 8'h00);
+        for (int mode = 2; mode < 256; mode += 4)
+            for (int masked = 0; masked < 2; masked++)
+                for (int disabled = 0; disabled < 2; disabled++) begin
+                    io_write(16'h000B, 8'(mode));
+                    io_write(16'h000A, masked ? 8'h06 : 8'h02);
+                    io_write(16'h0008, disabled ? 8'h04 : 8'h00);
+                    for (int request = 0; request < 2; request++)
+                        for (int ready = 0; ready < 2; ready++) begin
+                            logic expected;
+                            @(negedge clk);
+                            drq = 1'(request);
+                            master_ready = 1'(ready);
+                            #1;
+                            expected = 1'(request && !masked && !disabled &&
+                                       (((mode >> 2) & 3) == 1 || ((mode >> 2) & 3) == 2));
+                            if (master_valid !== expected || dack !== (expected && 1'(ready)) ||
+                                tc !== (expected && 1'(ready)) ||
+                                master_we !== (((mode >> 2) & 3) == 1))
+                                $fatal(1, "DMA mode=%h mask=%0d disable=%0d request=%0d ready=%0d",
+                                       8'(mode), masked, disabled, request, ready);
+                            drq = 1'b0;
+                        end
+                end
         if (fail_count == 0)
             $display("PASS i8237_dma_tb");
         else

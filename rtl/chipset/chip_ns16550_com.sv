@@ -73,6 +73,13 @@ module chip_ns16550_com (
     // ============================================================
     logic [ 7: 0] rbr;
     logic         rbr_valid;
+    logic [7: 0] rx_fifo [0:LP_FIFO_D-1];
+    logic [3: 0] rx_wptr, rx_rptr;
+    logic [4: 0] rx_count;
+    logic         rx_overrun, rx_push, rx_pop, rx_clear, rx_space;
+    logic [7: 0] rx_data;
+    logic [4: 0] rx_trigger;
+    logic         rd_r, rd_posedge;
     logic [ 7: 0] ier;
     logic [ 7: 0] fcr;
     logic [ 7: 0] lcr;
@@ -117,6 +124,7 @@ module chip_ns16550_com (
     // ============================================================
     // interrupt conditions
     // ============================================================
+    logic         irq_line;
     logic         irq_rda;
     logic         irq_thre;
     logic         irq_ms;
@@ -129,12 +137,30 @@ module chip_ns16550_com (
     // ============================================================
     logic [ 7: 0] lsr;
 
-    assign irq_rda       = ier[0] && rbr_valid;
+    assign rbr           = rbr_valid ? rx_fifo[rx_rptr] : 8'h00;
+    assign rbr_valid     = rx_count != 5'd0;
+    assign rd_posedge    = io_read_strobe && !rd_r;
+    assign rx_pop        = rd_posedge && off == 3'd0 && !dlab && rbr_valid;
+    assign rx_clear      = wr_posedge && off == 3'd2 &&
+                           ((fcr[0] != i_d[0]) || (i_d[0] && i_d[1]));
+    assign rx_push       = i_rx_push || (wr_posedge && off == 3'd0 && !dlab && mcr[4]);
+    assign rx_data       = wr_posedge && off == 3'd0 && !dlab && mcr[4] ? i_d : i_rx_data;
+    assign rx_space      = rx_count < (fcr[0] ? 5'd16 : 5'd1) || rx_pop;
+    always_comb begin
+        case (fcr[7:6])
+            2'b00: rx_trigger = 5'd1;
+            2'b01: rx_trigger = 5'd4;
+            2'b10: rx_trigger = 5'd8;
+            2'b11: rx_trigger = 5'd14;
+        endcase
+    end
+    assign irq_line      = ier[2] && rx_overrun;
+    assign irq_rda       = ier[0] && rx_count >= (fcr[0] ? rx_trigger : 5'd1);
     assign irq_thre      = ier[1] && thre_irq_pending;
     assign irq_ms        = ier[3] && (|msr_delta);
     assign iir_fifo_bits = fcr[0] ? 2'b11 : 2'b00;
     assign iir           = {iir_fifo_bits, 2'b00, iir_code[3: 1], iir_code[0]};
-    assign lsr           = {1'b0, tx_empty, thr_empty, 1'b0, 1'b0, 1'b0, 1'b0, rbr_valid};
+    assign lsr           = {1'b0, tx_empty, thr_empty, 1'b0, 1'b0, 1'b0, rx_overrun, rbr_valid};
 
     // MSR upper nibble: reflects MCR bits in loopback mode; otherwise unmodeled external modem inputs read as 0.
     always_comb begin
@@ -149,7 +175,9 @@ module chip_ns16550_com (
     // IIR interrupt priority: RDA > THRE > modem status.
     always_comb begin
         // implemented priorities: RDA > THRE > Modem Status
-        if (irq_rda)
+        if (irq_line)
+            iir_code = 4'b0110;
+        else if (irq_rda)
             iir_code = LP_IIR_RDA;
         else if (irq_thre)
             iir_code = LP_IIR_THRE;
@@ -168,8 +196,11 @@ module chip_ns16550_com (
     // Registers, simplified transmit/receive paths, MSR edge detection, and read-to-clear logic.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            rbr       <= 8'h0;
-            rbr_valid <= 1'b0;
+            rx_wptr <= 4'd0;
+            rx_rptr <= 4'd0;
+            rx_count <= 5'd0;
+            rx_overrun <= 1'b0;
+            rd_r <= 1'b0;
             ier       <= 8'h0;
             fcr       <= 8'h0;
             lcr       <= 8'h03;
@@ -207,9 +238,28 @@ module chip_ns16550_com (
                 msr_delta[3] <= 1'b1;
             msr_status_prev <= msr_status;
 
-            if (i_rx_push) begin
-                rbr       <= i_rx_data;
-                rbr_valid <= 1'b1;
+            rd_r <= io_read_strobe;
+            if (rd_posedge && off == 3'd5)
+                rx_overrun <= 1'b0;
+            if (rx_clear) begin
+                rx_wptr <= 4'd0;
+                rx_rptr <= 4'd0;
+                rx_count <= 5'd0;
+                rx_overrun <= 1'b0;
+            end else begin
+                if (rx_push && rx_space) begin
+                    rx_fifo[rx_wptr] <= rx_data;
+                    rx_wptr <= rx_wptr + 4'd1;
+                end
+                if (rx_push && !rx_space)
+                    rx_overrun <= 1'b1;
+                if (rx_pop)
+                    rx_rptr <= rx_rptr + 4'd1;
+                case ({rx_push && rx_space, rx_pop})
+                    2'b10: rx_count <= rx_count + 5'd1;
+                    2'b01: rx_count <= rx_count - 5'd1;
+                    default: ;
+                endcase
             end
             if (wr_posedge) begin
                 unique case (off)
@@ -224,10 +274,6 @@ module chip_ns16550_com (
                             thr_shadow       <= i_d;
                             thr_write_pulse  <= 1'b1;
 
-                            if (mcr[4]) begin
-                                rbr       <= i_d;
-                                rbr_valid <= 1'b1;
-                            end
                         end
                     end
                     3'd1: begin
@@ -251,8 +297,6 @@ module chip_ns16550_com (
                             i_d[0]
                         };
 
-                        if (i_d[0] && i_d[1])
-                            rbr_valid <= 1'b0;
                         if (i_d[0] && i_d[2]) begin
                             thr_empty        <= 1'b1;
                             tx_empty         <= 1'b1;
@@ -268,8 +312,6 @@ module chip_ns16550_com (
                 endcase
             end
 
-            if (io_read_strobe && off == 3'd0 && !dlab && !i_rx_push)
-                rbr_valid <= 1'b0;
 
             if (io_read_strobe && off == 3'd6)
                 msr_delta <= 4'b0000;

@@ -91,12 +91,12 @@ module chip_i440fx_pci_stub_tb;
     //   - Advance to the next rising edge of the clock.
     //   - Drive the stimulus/control signals cs_n, wr_n, addr_n, wdata to their programmed values.
     task automatic wr_cfg(input logic sel_addr, input logic [31: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         cs_n   = 0;
         wr_n   = 0;
         addr_n = sel_addr;
         wdata  = d;
-        @(posedge clk);
+        @(negedge clk);
         cs_n   = 1;
         wr_n   = 1;
         @(posedge clk);
@@ -109,13 +109,14 @@ module chip_i440fx_pci_stub_tb;
     //   - Advance to the next falling edge of the clock.
     //   - Drive the stimulus/control signals d, cs_n, rd_n to their programmed values.
     task automatic rd_cfg(input logic sel_addr, output logic [31: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         cs_n   = 0;
         rd_n   = 0;
         addr_n = sel_addr;
         @(posedge clk);
-        @(negedge clk);
+        #1;
         d = rdata;
+        @(negedge clk);
         cs_n = 1;
         rd_n = 1;
         @(posedge clk);
@@ -246,9 +247,33 @@ module chip_i440fx_pci_stub_tb;
         rd_cfg(1, v);
         check_eq(v, 32'hFFFF_FFFF, "dev1 config space returns 0xFFFFFFFF");
 
+        wr_cfg(0, 32'h0000_0000);
+        rd_cfg(1, v);
+        check_eq(v, 32'hFFFF_FFFF, "disabled configuration cycle");
+        wr_cfg(0, 32'h8001_0000);
+        rd_cfg(1, v);
+        check_eq(v, 32'hFFFF_FFFF, "nonzero bus does not respond");
+        wr_cfg(0, 32'h8000_0100);
+        rd_cfg(1, v);
+        check_eq(v, 32'hFFFF_FFFF, "nonzero function does not respond");
+        // Cross configuration enable, bus, device and function at the vendor ID.
+        for (int bus = 0; bus < 256; bus++)
+            for (int dev = 0; dev < 32; dev++)
+                for (int fn = 0; fn < 8; fn++) begin
+                    wr_cfg(0, 32'h8000_0000 | 32'(bus << 16) | 32'(dev << 11) | 32'(fn << 8));
+                    rd_cfg(1, v);
+                    if (v !== ((bus == 0 && dev == 0 && fn == 0) ? 32'h1237_8086 : 32'hFFFF_FFFF))
+                        $fatal(1, "PCI bus=%0d dev=%0d fn=%0d read=%h", bus, dev, fn, v);
+                end
+        for (int bus = 0; bus < 256; bus++) begin
+            wr_cfg(0, 32'(bus << 16));
+            rd_cfg(1, v);
+            if (v !== 32'hFFFF_FFFF)
+                $fatal(1, "PCI disabled bus=%0d read=%h", bus, v);
+        end
         if (fail_cnt != 0)
             $fatal(1, "chip_i440fx_pci_stub_tb FAIL: %0d checks failed", fail_cnt);
-        $display("chip_i440fx_pci_stub_tb PASS");
+        $display("PASS chip_i440fx_pci_stub_tb");
         $finish;
     end
 

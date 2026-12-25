@@ -44,7 +44,21 @@ class pit_coverage extends uvm_subscriber #(isa_transaction);
             bins read  = {1};
             bins write = {0};
         }
-        CTRL_BYTE: coverpoint item.data;
+        CTRL_CH: coverpoint item.data[7:6]
+            iff (!item.read && item.addr[1:0] == 2'd3 && item.data[7:6] != 2'd3 && item.data[5:4] != 2'd0) {
+            bins channels[] = {[0:2]};
+        }
+        FORMAT: coverpoint item.data[5:4]
+            iff (!item.read && item.addr[1:0] == 2'd3 && item.data[7:6] != 2'd3 && item.data[5:4] != 2'd0) {
+            bins formats[] = {[1:3]};
+        }
+        MODE: coverpoint item.data[3:1]
+            iff (!item.read && item.addr[1:0] == 2'd3 && item.data[7:6] != 2'd3 && item.data[5:4] != 2'd0) {
+            bins modes[] = {[0:7]};
+        }
+        BCD: coverpoint item.data[0]
+            iff (!item.read && item.addr[1:0] == 2'd3 && item.data[7:6] != 2'd3 && item.data[5:4] != 2'd0);
+        CONTROL_CROSS: cross CTRL_CH, FORMAT, MODE, BCD;
     endgroup
 
     isa_transaction item;

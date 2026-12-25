@@ -83,13 +83,31 @@ module chip_8259_pic_tb;
     //   - Advance to the next rising edge of the clock.
     //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         valid = 1;
         we    = 1;
         addr  = a;
         wdata = d;
-        @(posedge clk);
+        @(negedge clk);
         valid = 0;
+    endtask
+
+    task automatic rd(input logic [15: 0] a, input logic [7: 0] expected);
+        @(negedge clk);
+        valid = 1'b1;
+        we = 1'b0;
+        addr = a;
+        #1;
+        if (rdata !== expected)
+            $fatal(1, "PIC read %h got %h expected %h", a, rdata, expected);
+        @(negedge clk);
+        valid = 1'b0;
+    endtask
+    task automatic acknowledge();
+        @(negedge clk);
+        inta = 1'b1;
+        @(negedge clk);
+        inta = 1'b0;
     endtask
 
     // Main stimulus: initialize the PIC, inject IR lines, and verify vector and mask behavior.
@@ -148,6 +166,111 @@ module chip_8259_pic_tb;
         @(negedge clk);
         if (!intr || vector != 8'h0E)
             $fatal(1, "PIC did not release pending IRQ6 after EOI");
+        inta = 1'b1;
+        @(negedge clk);
+        inta = 1'b0;
+        wr(16'h0020, 8'h0B);
+        wr(16'h0020, 8'h66);
+        wr(16'h0020, 8'h13);
+        wr(16'h0021, 8'h2F);
+        wr(16'h0021, 8'h03);
+        wr(16'h0021, 8'h00);
+        ir = 8'h04;
+        @(negedge clk);
+        ir = 8'h00;
+        repeat (2) @(negedge clk);
+        if (!intr || vector != 8'h2A)
+            $fatal(1, "PIC vector base alignment failed");
+        // Simultaneous requests, in-service priority, masking and specific EOI.
+        wr(16'h0020, 8'h13);
+        wr(16'h0021, 8'h20);
+        wr(16'h0021, 8'h01);
+        wr(16'h0021, 8'hF5);
+        @(negedge clk);
+        ir = 8'h0A;
+        @(negedge clk);
+        ir = 8'h00;
+        if (!intr || vector != 8'h21)
+            $fatal(1, "PIC priority selection failed");
+        acknowledge();
+        wr(16'h0020, 8'h0B);
+        rd(16'h0020, 8'h02);
+        if (intr)
+            $fatal(1, "PIC allowed lower priority during service");
+        wr(16'h0021, 8'hFD);
+        wr(16'h0020, 8'h61);
+        if (intr)
+            $fatal(1, "PIC ignored mask");
+        wr(16'h0021, 8'hF5);
+        if (!intr || vector != 8'h23)
+            $fatal(1, "PIC did not retain masked request");
+        acknowledge();
+        wr(16'h0020, 8'h63);
+        rd(16'h0020, 8'h00);
+        // Level mode with automatic EOI reasserts while the input remains high.
+        wr(16'h0020, 8'h1B);
+        wr(16'h0021, 8'h30);
+        wr(16'h0021, 8'h03);
+        wr(16'h0021, 8'hFE);
+        @(negedge clk);
+        ir = 8'h01;
+        repeat (2) @(negedge clk);
+        if (!intr || vector != 8'h30)
+            $fatal(1, "PIC level request missing");
+        acknowledge();
+        repeat (2) @(negedge clk);
+        if (!intr)
+            $fatal(1, "PIC automatic EOI did not reassert level");
+        ir = 8'h00;
+        repeat (2) @(negedge clk);
+        if (intr)
+            $fatal(1, "PIC level request did not clear");
+        // Cross every reachable ISR bitmap, mask and level request.
+        begin : exhaustive_priority
+            int priority_idx[256];
+            for (int bits = 0; bits < 256; bits++) begin
+                priority_idx[bits] = 8;
+                for (int k = 7; k >= 0; k--)
+                    if (bits & (1 << k))
+                        priority_idx[bits] = k;
+            end
+            for (int service = 0; service < 256; service++) begin
+                ir = 8'h00;
+                wr(16'h0020, 8'h1B);
+                wr(16'h0021, 8'h20);
+                wr(16'h0021, 8'h01);
+                wr(16'h0021, 8'h00);
+                for (int k = 7; k >= 0; k--)
+                    if (service & (1 << k)) begin
+                        @(negedge clk);
+                        ir = 8'(1 << k);
+                        @(negedge clk);
+                        if (!intr || vector !== 8'(32 + k))
+                            $fatal(1, "PIC could not enter ISR bit %0d", k);
+                        inta = 1'b1;
+                        @(negedge clk);
+                        inta = 1'b0;
+                        ir = 8'h00;
+                        @(negedge clk);
+                    end
+                for (int mask = 0; mask < 256; mask++) begin
+                    wr(16'h0021, 8'(mask));
+                    for (int req = 0; req < 256; req++) begin
+                        int winner;
+                        winner = priority_idx[req & ~mask & 255];
+                        @(negedge clk);
+                        ir = 8'(req);
+                        @(negedge clk);
+                        if (intr !== (winner < priority_idx[service]) ||
+                            (winner < priority_idx[service] && vector !== 8'(32 + winner)))
+                            $fatal(1, "PIC ISR=%h mask=%h request=%h vector=%h",
+                                   8'(service), 8'(mask), 8'(req), vector);
+                    end
+                end
+            end
+        end
+        @(negedge clk);
+        ir = 8'h00;
         $display("PASS chip_8259_pic_tb");
         $finish;
     end

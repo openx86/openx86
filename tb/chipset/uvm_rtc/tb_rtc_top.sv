@@ -45,7 +45,12 @@ module tb_rtc_top;
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
     // are driven at a stable, deterministic rate throughout the simulation.
-    always #5 clk = ~clk;
+    always #5 begin
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_RTC"))
+`endif
+            clk = ~clk;
+    end
 
     // One-time procedural initialization and stimulus block.
     // Operation:
@@ -69,6 +74,7 @@ module tb_rtc_top;
         .i_d        ( u_if.d_in ),
         .o_d        ( u_if.d_out ),
         .o_rtc_irq  ( rtc_irq ),
+        .o_nmi_mask (),
         .clk        ( clk ),
         .rst_n      ( rst_n )
     );
@@ -77,8 +83,14 @@ module tb_rtc_top;
     // Operation:
     //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
-        uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
-        run_test();
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_RTC")) begin
+`endif
+            uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
+            run_test();
+`ifdef OPENX86_UVM_COMBINED
+        end
+`endif
     end
 
 endmodule

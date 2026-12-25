@@ -209,6 +209,7 @@ module chip_82077_fdc_tb;
     endtask
 
     task automatic issue_data(input logic [ 7: 0] command);
+        $display("FDC command %h at %0t", command, $time);
         write_port(3'd5, command);
         read_port(3'd4, 8'h90);
         write_port(3'd5, 8'h04);
@@ -246,6 +247,7 @@ module chip_82077_fdc_tb;
     task automatic result(input logic [ 7: 0] st0, input logic [ 7: 0] st1,
                           input logic [ 7: 0] cyl = 8'h00, input logic [ 7: 0] hd = 8'h01,
                           input logic [ 7: 0] sec = 8'h02);
+        $display("FDC result %h %h at %0t", st0, st1, $time);
         read_port(3'd4, 8'hD0);
         read_port(3'd5, st0);
         read_port(3'd5, st1);
@@ -456,6 +458,65 @@ module chip_82077_fdc_tb;
         repeat (2) @(negedge clk);
         force_busy = 1'b0;
         result(8'h44, 8'h20, 8'd79, 8'h01, 8'd18);
+        // Missing media must report an error even while the backend is not ready.
+        use_flash = 1'b0;
+        write_port(3'd5, 8'h07);
+        write_port(3'd5, 8'h00);
+        repeat (3) @(negedge clk);
+        media_present = 1'b0;
+        media_ready = 1'b0;
+        issue_data(8'hE6);
+        wait (irq);
+        result(8'h4C, 8'h04);
+        media_present = 1'b1;
+        media_ready = 1'b1;
+        issue_data(8'hE6);
+        wait (media_req);
+        wait (!media_req);
+        complete_media();
+        wait (drq);
+        @(negedge clk);
+        dack = 1'b1;
+        tc = 1'b1;
+        @(negedge clk);
+        dack = 1'b0;
+        tc = 1'b0;
+        result(8'h44, 8'h10);
+        write_port(3'd5, 8'h1F);
+        read_port(3'd5, 8'h80);
+        // Decode every command byte with media absent, including all high-bit aliases.
+        use_flash = 1'b0;
+        media_present = 1'b0;
+        media_ready = 1'b0;
+        media_writable = 1'b1;
+        for (int opcode = 0; opcode < 256; opcode++) begin
+            int nparams;
+            @(negedge clk);
+            rst_n = 1'b0;
+            repeat (2) @(negedge clk);
+            rst_n = 1'b1;
+            write_port(3'd2, 8'h1C);
+            case (opcode & 31)
+                3, 15: nparams = 2;
+                4, 7, 10: nparams = 1;
+                5, 6: nparams = 8;
+                19: nparams = 3;
+                default: nparams = 0;
+            endcase
+            write_port(3'd5, 8'(opcode));
+            for (int p = 0; p < nparams; p++)
+                write_port(3'd5, 8'h00);
+            repeat (3) @(negedge clk);
+            case (opcode & 31)
+                3, 7, 15, 19: read_port(3'd4, 8'h80);
+                4: begin read_port(3'd4, 8'hD0); read_port(3'd5, 8'h18); end
+                5, 6: begin read_port(3'd4, 8'hD0); read_port(3'd5, 8'h48); end
+                8: begin read_port(3'd4, 8'hD0); read_port(3'd5, 8'hC0); end
+                10: begin read_port(3'd4, 8'hD0); read_port(3'd5, 8'h48); end
+                16: begin read_port(3'd4, 8'hD0); read_port(3'd5, 8'h90); end
+                default: begin read_port(3'd4, 8'hD0); read_port(3'd5, 8'h80); end
+            endcase
+        end
         $display("PASS chip_82077_fdc_tb");
         $finish;
     end

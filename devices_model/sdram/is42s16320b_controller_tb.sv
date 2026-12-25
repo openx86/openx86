@@ -171,6 +171,7 @@ module is42s16320b_controller_tb;
         repeat (3) @(negedge clk);
         rst_n = 1'b1;
         transfer(1'b1, 24'h000100, 32'h11223344, 4'b0000, got);
+        transfer(1'b1, 24'h000104, 32'h89abcdef, 4'b0000, got);
         transfer(1'b0, 24'h000100, 32'h00000000, 4'b0000, got);
         if (got !== 32'h11223344)
             $fatal(1, "SDRAM full-word read mismatch: %08x", got);
@@ -179,8 +180,8 @@ module is42s16320b_controller_tb;
         if (got !== 32'h11aa3344)
             $fatal(1, "SDRAM unaligned DMA byte lane corrupted the burst: %08x", got);
         transfer(1'b0, 24'h000102, 32'h00000000, 4'b0000, got);
-        if (got !== 32'h11aa3344)
-            $fatal(1, "SDRAM unaligned read burst returned swapped halfwords: %08x", got);
+        if (got !== 32'h11aacdef)
+            $fatal(1, "SDRAM unaligned read did not use the next halfword: %08x", got);
         transfer(1'b1, 24'h000100, 32'h11223344, 4'b0000, got);
         transfer(1'b1, 24'h000100, 32'haabbccdd, 4'b1010, got);
         transfer(1'b0, 24'h000100, 32'h00000000, 4'b0000, got);

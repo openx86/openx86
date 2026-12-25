@@ -103,12 +103,12 @@ module chip_pc_sysport_tb;
     //   - Advance to the next rising edge of the clock.
     //   - Drive the stimulus/control signals valid, we, addr, wdata to their programmed values.
     task automatic wr(input logic [15: 0] a, input logic [ 7: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         valid = 1;
         we    = 1;
         addr  = a;
         wdata = d;
-        @(posedge clk);
+        @(negedge clk);
         valid = 0;
     endtask
 
@@ -117,12 +117,13 @@ module chip_pc_sysport_tb;
     //   - Advance to the next rising edge of the clock.
     //   - Drive the stimulus/control signals valid, we, addr to their programmed values.
     task automatic rd(input logic [15: 0] a, output logic [ 7: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         valid = 1;
         we    = 0;
         addr  = a;
-        @(posedge clk);
+        #1;
         d     = rdata;
+        @(negedge clk);
         valid = 0;
     endtask
 
@@ -245,9 +246,26 @@ module chip_pc_sysport_tb;
         rd(16'h0062, v);
         check_eq(v, 8'hFF, "non-decoded port returns 0xFF");
 
+        // Cross all port writes with both timer output levels.
+        for (int data = 0; data < 256; data++)
+            for (int timer = 0; timer < 2; timer++) begin
+                @(negedge clk);
+                pit_out2 = 1'(timer);
+                wr(16'h0092, 8'(data));
+                @(negedge clk);
+                if ({a20_en, fast_reset} !== 2'((data & 3)))
+                    $fatal(1, "Port 92 data=%h outputs=%b%b", 8'(data), a20_en, fast_reset);
+                wr(16'h0061, 8'(data));
+                @(negedge clk);
+                if (speaker !== (1'(timer) && 1'(data >> 1)))
+                    $fatal(1, "Port 61 data=%h timer=%0d speaker=%b", 8'(data), timer, speaker);
+                rd(16'h0061, v);
+                if ((v & 8'hCF) !== ((8'(data) & 8'hCF)) || v[5] !== 1'(timer))
+                    $fatal(1, "Port 61 data=%h timer=%0d read=%h", 8'(data), timer, v);
+            end
         if (fail_cnt != 0)
             $fatal(1, "chip_pc_sysport_tb FAIL: %0d checks failed", fail_cnt);
-        $display("chip_pc_sysport_tb PASS");
+        $display("PASS chip_pc_sysport_tb");
         $finish;
     end
 

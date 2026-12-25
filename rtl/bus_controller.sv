@@ -407,13 +407,6 @@ assign vram_offset        = decode_addr[19: 0] - MEM_BASE_VRAM[19: 0];
 assign vram_be_count = {2'b0, mux_be_act[0]} + {2'b0, mux_be_act[1]} +
                        {2'b0, mux_be_act[2]} + {2'b0, mux_be_act[3]};
 
-assign chipset_hit_system  = hit_dma | hit_pic_m | hit_pic_s | hit_pit |
-                             hit_ps2 | hit_sysport | hit_rtc;
-assign chipset_hit_serial  = hit_com | hit_com2 | hit_com3 | hit_com4 |
-                             hit_lpt | hit_lpt2;
-assign chipset_hit_storage = hit_fdc | hit_ide | hit_pci;
-assign chipset_hit_any     = chipset_hit_system | chipset_hit_serial | chipset_hit_storage;
-assign chipset_io_hit      = chip_sel_gate & chipset_hit_any;
 assign bios_data_selected = is_sys_bios_access ? i_bios_rdata : 32'h0;
 assign ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
 assign vram_ready_internal = vram_wr_busy_r ? (vram_wr_count_r == 3'd1) :
@@ -450,6 +443,14 @@ logic hit_lpt2;
 logic hit_fdc;
 logic hit_ide;
 logic hit_pci;
+
+assign chipset_hit_system  = hit_dma | hit_pic_m | hit_pic_s | hit_pit |
+                             hit_ps2 | hit_sysport | hit_rtc;
+assign chipset_hit_serial  = hit_com | hit_com2 | hit_com3 | hit_com4 |
+                             hit_lpt | hit_lpt2;
+assign chipset_hit_storage = hit_fdc | hit_ide | hit_pci;
+assign chipset_hit_any     = chipset_hit_system | chipset_hit_serial | chipset_hit_storage;
+assign chipset_io_hit      = chip_sel_gate & chipset_hit_any;
 
 logic cs_dma_n;
 logic rd_dma_n;

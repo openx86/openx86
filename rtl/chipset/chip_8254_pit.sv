@@ -93,6 +93,10 @@ module chip_8254_pit #(
     logic          out_r          [0: 2];
     logic          latch_valid    [0: 2];
     logic          read_msb_phase [0: 2];
+    logic [ 7: 0] latch_status    [0: 2];
+    logic          status_valid    [0: 2];
+    logic          null_count      [0: 2];
+    logic [ 2: 0] mode_raw        [0: 2];
 
     // ============================================================
     // mode-specific timing signals
@@ -248,6 +252,10 @@ module chip_8254_pit #(
                 out_r[ri]            <= 1'b1;
                 latch_valid[ri]      <= 1'b0;
                 read_msb_phase[ri]   <= 1'b0;
+                latch_status[ri]     <= 8'h00;
+                status_valid[ri]     <= 1'b0;
+                null_count[ri]       <= ri == 0 ? 1'b0 : 1'b1;
+                mode_raw[ri]         <= 3'b011;
                 mode2_low_pulse[ri]  <= 1'b0;
                 mode45_low_pulse[ri] <= 1'b0;
                 mode3_phase_high[ri] <= 1'b1;
@@ -258,34 +266,38 @@ module chip_8254_pit #(
         end else begin
             if (io_write_strobe && (i_a == 2'b11)) begin
                 if (i_d[ 7: 6] == 2'b11) begin
-                    // Read-back command: latch selected counters (SeaBIOS timer_read)
-                    if (i_d[1]) begin
-                        latch_count[0]    <= count[0];
-                        latch_valid[0]    <= 1'b1;
-                        read_msb_phase[0] <= 1'b0;
-                    end
-                    if (i_d[2]) begin
-                        latch_count[1]    <= count[1];
-                        latch_valid[1]    <= 1'b1;
-                        read_msb_phase[1] <= 1'b0;
-                    end
-                    if (i_d[3]) begin
-                        latch_count[2]    <= count[2];
-                        latch_valid[2]    <= 1'b1;
-                        read_msb_phase[2] <= 1'b0;
+                    // COUNT and STATUS are active-low latch requests.
+                    for (int rb_ch = 0; rb_ch < 3; rb_ch++) begin
+                        if (i_d[rb_ch + 1]) begin
+                            if (!i_d[5] && !latch_valid[rb_ch]) begin
+                                latch_count[rb_ch] <= count[rb_ch];
+                                latch_valid[rb_ch] <= 1'b1;
+                                read_msb_phase[rb_ch] <= 1'b0;
+                            end
+                            if (!i_d[4] && !status_valid[rb_ch]) begin
+                                latch_status[rb_ch] <= {out_r[rb_ch], null_count[rb_ch],
+                                                        rw_fmt[rb_ch], mode_raw[rb_ch], bcd_en[rb_ch]};
+                                status_valid[rb_ch] <= 1'b1;
+                            end
+                        end
                     end
                 end else begin
                     ch    = i_d[ 7:  6];
                     cw_rw = i_d[ 5: 4];
 
                     if (cw_rw == 2'b00) begin
-                        latch_count[ch]    <= count[ch];
-                        latch_valid[ch]    <= 1'b1;
-                        read_msb_phase[ch] <= 1'b0;
+                        if (!latch_valid[ch]) begin
+                            latch_count[ch] <= count[ch];
+                            latch_valid[ch] <= 1'b1;
+                            read_msb_phase[ch] <= 1'b0;
+                        end
                     end else begin
                         cw_mode = f_decode_mode(i_d[ 3: 1]);
 
                         mode[ch]             <= cw_mode;
+                        mode_raw[ch]         <= i_d[3:1];
+                        null_count[ch]       <= 1'b1;
+                        status_valid[ch]     <= 1'b0;
                         rw_fmt[ch]           <= cw_rw;
                         bcd_en[ch]           <= i_d[0];
                         write_wait_msb[ch]   <= (cw_rw == 2'b11);
@@ -317,6 +329,7 @@ module chip_8254_pit #(
 
                         reload[ch]           <= new_reload;
                         load_pending[ch]     <= 1'b1;
+                        null_count[ch]       <= 1'b1;
                         run_en[ch]           <= 1'b1;
                         write_wait_msb[ch]   <= 1'b1;
                         latch_valid[ch]      <= 1'b0;
@@ -334,6 +347,7 @@ module chip_8254_pit #(
 
                         reload[ch]           <= new_reload;
                         load_pending[ch]     <= 1'b1;
+                        null_count[ch]       <= 1'b1;
                         run_en[ch]           <= 1'b1;
                         write_wait_msb[ch]   <= 1'b1;
                         latch_valid[ch]      <= 1'b0;
@@ -362,6 +376,7 @@ module chip_8254_pit #(
 
                             reload[ch]           <= new_reload;
                             load_pending[ch]     <= 1'b1;
+                            null_count[ch]       <= 1'b1;
                             run_en[ch]           <= 1'b1;
                             write_wait_msb[ch]   <= 1'b1;
                             latch_valid[ch]      <= 1'b0;
@@ -377,10 +392,16 @@ module chip_8254_pit #(
                         write_wait_msb[ch] <= 1'b1;
                     end
                 endcase
-            end else begin
+            end
+            begin
                 for (int unsigned ch_i = 0; ch_i < 3; ch_i = ch_i + 1) begin
-                    if (load_pending[ch_i]) begin
+                    // Bus programming affects only the selected counter.
+                    if (io_write_strobe && ((i_a != 2'b11 && 32'(i_a) == ch_i) ||
+                        (i_a == 2'b11 && i_d[7:6] != 2'b11 && i_d[5:4] != 2'b00 &&
+                         32'(i_d[7:6]) == ch_i))) begin
+                    end else if (load_pending[ch_i]) begin
                         load_pending[ch_i]    <= 1'b0;
+                        null_count[ch_i]      <= 1'b0;
                         run_en[ch_i]          <= 1'b1;
                         count[ch_i]           <= reload[ch_i];
                         mode2_low_pulse[ch_i] <= 1'b0;
@@ -480,7 +501,9 @@ module chip_8254_pit #(
 
             if (io_read_strobe && (i_a != 2'b11)) begin
                 ch = i_a[ 1: 0];
-                if (rw_fmt[ch] == 2'b11) begin
+                if (status_valid[ch]) begin
+                    status_valid[ch] <= 1'b0;
+                end else if (rw_fmt[ch] == 2'b11) begin
                     if (read_msb_phase[ch]) begin
                         read_msb_phase[ch] <= 1'b0;
                         if (latch_valid[ch])
@@ -509,9 +532,9 @@ module chip_8254_pit #(
         o_d = 8'hFF;
         if (io_read_strobe) begin
             unique case (i_a)
-                2'd0: o_d = f_pick_read_byte(read0, rw_fmt[0], read_msb_phase[0]);
-                2'd1: o_d = f_pick_read_byte(read1, rw_fmt[1], read_msb_phase[1]);
-                2'd2: o_d = f_pick_read_byte(read2, rw_fmt[2], read_msb_phase[2]);
+                2'd0: o_d = status_valid[0] ? latch_status[0] : f_pick_read_byte(read0, rw_fmt[0], read_msb_phase[0]);
+                2'd1: o_d = status_valid[1] ? latch_status[1] : f_pick_read_byte(read1, rw_fmt[1], read_msb_phase[1]);
+                2'd2: o_d = status_valid[2] ? latch_status[2] : f_pick_read_byte(read2, rw_fmt[2], read_msb_phase[2]);
                 default: o_d = 8'hFF;
             endcase
         end

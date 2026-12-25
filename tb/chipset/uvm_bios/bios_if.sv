@@ -32,6 +32,13 @@ interface bios_if (
     input logic clk,
     input logic rst_n
 );
+    logic sys_we;
+    logic [31: 0] sys_wdata;
+
+    initial begin
+        sys_we = 1'b0;
+        sys_wdata = 32'h0000_0000;
+    end
 
     logic [16: 0] sys_bios_off;
     logic [31: 0] sys_bios_data;
@@ -39,6 +46,18 @@ interface bios_if (
     logic [31: 0] ext_bios_data;
     logic [16: 0] sys_read_address;
     logic [16: 0] ext_read_address;
+
+    task automatic write_window(input logic [16: 0] address, input logic [31: 0] data);
+        @(posedge clk);
+        sys_read_address = address;
+        sys_wdata = data;
+        @(negedge clk);
+        #1;
+        sys_we = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        sys_we = 1'b0;
+    endtask
 
     // Concurrent sequential logic driving sys_bios_off, ext_bios_off for the verification environment.
     // Sensitivity: negedge clk or negedge rst_n.

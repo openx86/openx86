@@ -198,6 +198,26 @@ module chip_8254_pit_tb;
 
     logic seen_low;
 
+    task automatic stable_write(input logic [1: 0] port_num, input logic [7: 0] data);
+        @(negedge clk);
+        valid = 1'b1;
+        we = 1'b1;
+        addr = 16'h0040 + 16'(port_num);
+        wdata = data;
+        @(negedge clk);
+        valid = 1'b0;
+    endtask
+    task automatic stable_read(input logic [1: 0] port_num, input logic [7: 0] expected);
+        @(negedge clk);
+        valid = 1'b1;
+        we = 1'b0;
+        addr = 16'h0040 + 16'(port_num);
+        #1;
+        if (rdata !== expected)
+            $fatal(1, "PIT port %0d got %h expected %h", port_num, rdata, expected);
+        @(negedge clk);
+        valid = 1'b0;
+    endtask
     // Main stimulus: check modes 0, 2, 3, 4, and 5 waveform and count behavior.
     // Verification objectives:
     //   - Verify mode programming and waveform output of the three counter channels of the 8254 PIT
@@ -273,8 +293,43 @@ module chip_8254_pit_tb;
         @(posedge clk);
         check(out0 === 1'b1, "rw lsb-only: OUT high on terminal count");
 
+        // Programming channel 1 must not pause channel 0.
+        program_ch0(8'h30, 16'd100);
+        repeat (3) @(negedge clk);
+        valid = 1'b1;
+        we = 1'b1;
+        addr = 16'h0043;
+        wdata = 8'h50;
+        repeat (4) @(negedge clk);
+        valid = 1'b0;
+        check(dut.count[0] < 17'd100, "channel 0 runs during channel 1 programming");
+        // Read-back status takes precedence over the latched count.
+        stable_write(2'd3, 8'h30);
+        stable_write(2'd3, 8'hE2);
+        stable_read(2'd0, 8'h70);
+        stable_write(2'd0, 8'h34);
+        stable_write(2'd0, 8'h12);
+        stable_write(2'd3, 8'hC2);
+        stable_read(2'd0, 8'h30);
+        stable_read(2'd0, dut.latch_count[0][7:0]);
+        stable_read(2'd0, dut.latch_count[0][15:8]);
+        stable_write(2'd3, 8'hE2);
+        stable_read(2'd0, 8'h30);
+        // Cross channel, access format, raw mode and BCD in status read-back.
+        for (int ch = 0; ch < 3; ch++)
+            for (int rw = 1; rw <= 3; rw++)
+                for (int mode = 0; mode < 8; mode++)
+                    for (int bcd = 0; bcd < 2; bcd++) begin
+                        logic [7:0] control, status;
+                        control = 8'((ch << 6) | (rw << 4) | (mode << 1) | bcd);
+                        status = 8'h40 | 8'(rw << 4) | 8'(mode << 1) | 8'(bcd) |
+                                 (mode == 0 ? 8'h00 : 8'h80);
+                        stable_write(2'd3, control);
+                        stable_write(2'd3, 8'hE0 | 8'(2 << ch));
+                        stable_read(2'(ch), status);
+                    end
         if (fail_cnt == 0) begin
-            $display("i8254_pit_tb PASS");
+            $display("PASS chip_8254_pit_tb");
             $finish;
         end else begin
             $fatal(1, "i8254_pit_tb FAIL: %0d checks failed", fail_cnt);

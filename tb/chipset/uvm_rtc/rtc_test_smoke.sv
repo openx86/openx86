@@ -122,6 +122,14 @@ class rtc_smoke_test extends rtc_test_base;
         if (rseq.rdata !== 8'h20)
             `uvm_error("SMOKE", $sformatf("Century exp=20 got=%02h", rseq.rdata))
 
+        // Stop the periodic divider so the second read remains clear.
+        wseq.waddr = 16'h0000;
+        wseq.wdata = 8'h0A;
+        wseq.start(env.agt.sqr);
+        wseq.waddr = 16'h0001;
+        wseq.wdata = 8'h20;
+        wseq.start(env.agt.sqr);
+
         // T5: read reg C (should clear)
         `uvm_info("TEST", "T5: reg C (read-clear)", UVM_LOW)
         wseq.waddr = 16'h0000;

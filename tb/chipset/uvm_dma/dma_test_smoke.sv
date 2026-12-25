@@ -137,6 +137,15 @@ class dma_smoke_test extends dma_test_base;
         if (rseq.rdata !== 8'h78)
             `uvm_error("SMOKE", $sformatf("CH0 addr low after FF clear exp=78 got=%02h", rseq.rdata))
 
+        // Exercise alternating data patterns in the page register window.
+        wseq.waddr = 16'h0080;
+        wseq.wdata = 8'h55;
+        wseq.start(env.agt.sqr);
+        wseq.wdata = 8'hAA;
+        wseq.start(env.agt.sqr);
+        rseq.raddr = 16'h0080;
+        rseq.start(env.agt.sqr);
+        repeat (2) @(negedge vif.clk);
         `uvm_info("SMOKE", "DMA smoke test done", UVM_LOW)
         phase.drop_objection(this);
     endtask

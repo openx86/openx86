@@ -149,6 +149,30 @@ module chip_centronics_lpt_tb;
         rd(16'h0379, rb);
         if (rb !== 8'h7B)
             $fatal(1, "LPT idle status: expected 7B, got %02h", rb);
+        wr(16'h037A, 8'h35);
+        rd(16'h037A, rb);
+        if (rb !== 8'h35)
+            $fatal(1, "LPT control readback: %h", rb);
+        wr(16'h037B, 8'hFF);
+        rd(16'h0378, rb);
+        if (rb !== 8'hA5)
+            $fatal(1, "Unimplemented LPT register changed data: %h", rb);
+        rd(16'h037B, rb);
+        if (rb !== 8'hFF)
+            $fatal(1, "Unimplemented LPT register read: %h", rb);
+        // Cross all data and control register values.
+        for (int data = 0; data < 256; data++) begin
+            wr(16'h0378, 8'(data));
+            for (int control = 0; control < 256; control++) begin
+                wr(16'h037A, 8'(control));
+                rd(16'h0378, rb);
+                if (rb !== 8'(data))
+                    $fatal(1, "LPT data=%h control=%h read=%h", 8'(data), 8'(control), rb);
+                rd(16'h037A, rb);
+                if (rb !== 8'(control))
+                    $fatal(1, "LPT control=%h read=%h", 8'(control), rb);
+            end
+        end
         $display("PASS chip_centronics_lpt_tb");
         $finish;
     end

@@ -160,10 +160,10 @@ module chip_ns16550_com_tb;
     // Operation:
     //   - Advance to the next rising edge of the clock.
     task automatic inject_rx(input logic [ 7: 0] d);
-        @(posedge clk);
+        @(negedge clk);
         rx_data = d;
         rx_push = 1'b1;
-        @(posedge clk);
+        @(negedge clk);
         rx_push = 1'b0;
     endtask
 
@@ -268,6 +268,64 @@ module chip_ns16550_com_tb;
         rd(16'h03FD, rb);
         check_mask_eq(rb, 8'h01, 8'h00, "LSR DR clears after RBR read");
 
+        // FIFO trigger, ordering, overflow, and reset.
+        wr(16'h03FC, 8'h00);
+        wr(16'h03FA, 8'h41);
+        wr(16'h03F9, 8'h01);
+        inject_rx(8'h11);
+        inject_rx(8'h22);
+        inject_rx(8'h33);
+        rd(16'h03FA, rb);
+        check_mask_eq(rb, 8'hCF, 8'hC1, "FIFO below trigger");
+        inject_rx(8'h44);
+        rd(16'h03FA, rb);
+        check_mask_eq(rb, 8'hCF, 8'hC4, "FIFO trigger reached");
+        rd(16'h03F8, rb);
+        check_eq(rb, 8'h11, "FIFO first byte");
+        rd(16'h03F8, rb);
+        check_eq(rb, 8'h22, "FIFO second byte");
+        wr(16'h03FA, 8'h03);
+        rd(16'h03FD, rb);
+        check_mask_eq(rb, 8'h01, 8'h00, "FIFO reset clears data");
+        rd(16'h03F8, rb);
+        check_eq(rb, 8'h00, "empty receiver reads zero");
+        wr(16'h03FA, 8'h00);
+        wr(16'h03F9, 8'h05);
+        inject_rx(8'h55);
+        inject_rx(8'h66);
+        rd(16'h03FA, rb);
+        check_mask_eq(rb, 8'h0F, 8'h06, "line status interrupt has priority");
+        rd(16'h03FD, rb);
+        check_mask_eq(rb, 8'h03, 8'h03, "receiver overrun");
+        rd(16'h03FD, rb);
+        check_mask_eq(rb, 8'h02, 8'h00, "overrun clears on LSR read");
+        rd(16'h03F8, rb);
+        check_eq(rb, 8'h55, "overrun preserves unread byte");
+        // Cross FIFO trigger levels with every occupancy from empty to full.
+        wr(16'h03FC, 8'h00);
+        wr(16'h03F9, 8'h01);
+        for (int trigger = 0; trigger < 4; trigger++)
+            for (int count = 0; count <= 16; count++) begin
+                int threshold;
+                case (trigger)
+                    0: threshold = 1;
+                    1: threshold = 4;
+                    2: threshold = 8;
+                    default: threshold = 14;
+                endcase
+                wr(16'h03FA, 8'h03 | 8'(trigger << 6));
+                for (int i = 0; i < count; i++)
+                    inject_rx(8'(i + count));
+                rd(16'h03FA, rb);
+                if ((rb & 8'hCF) !== (count >= threshold ? 8'hC4 : 8'hC1))
+                    $fatal(1, "UART trigger=%0d count=%0d IIR=%h", trigger, count, rb);
+                for (int i = 0; i < count; i++) begin
+                    rd(16'h03F8, rb);
+                    if (rb !== 8'(i + count))
+                        $fatal(1, "UART trigger=%0d count=%0d byte=%0d read=%h", trigger, count, i, rb);
+                end
+            end
+        $display("PASS chip_ns16550_com_tb");
         $display("com_ns16550_tb done");
         $finish;
     end

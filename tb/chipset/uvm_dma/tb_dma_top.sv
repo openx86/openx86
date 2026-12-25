@@ -44,7 +44,12 @@ module tb_dma_top;
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
     // are driven at a stable, deterministic rate throughout the simulation.
-    always #5 clk = ~clk;
+    always #5 begin
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_DMA"))
+`endif
+            clk = ~clk;
+    end
 
     // One-time procedural initialization and stimulus block.
     // Operation:
@@ -59,22 +64,39 @@ module tb_dma_top;
     isa_if u_if (.*);
 
     chip_8237_dma u_dut (
-        .i_cs_n  ( u_if.cs_n ),
-        .i_rd_n  ( u_if.rd_n ),
-        .i_wr_n  ( u_if.wr_n ),
-        .i_addr  ( u_if.addr ),
-        .i_d     ( u_if.d_in ),
-        .o_d     ( u_if.d_out ),
-        .clk     ( clk ),
-        .rst_n   ( rst_n )
+        .i_cs_n          (u_if.cs_n),
+        .i_rd_n          (u_if.rd_n),
+        .i_wr_n          (u_if.wr_n),
+        .i_addr          (u_if.addr),
+        .i_d             (u_if.d_in),
+        .o_d             (u_if.d_out),
+        .i_drq           (1'b0),
+        .o_dack          (),
+        .o_tc            (),
+        .i_device_data   (8'h00),
+        .o_device_data   (),
+        .o_master_valid  (),
+        .i_master_ready  (1'b0),
+        .o_master_we     (),
+        .o_master_addr   (),
+        .o_master_wdata  (),
+        .i_master_rdata  (8'h00),
+        .clk             (clk),
+        .rst_n           (rst_n)
     );
 
     // One-time procedural initialization and stimulus block.
     // Operation:
     //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
-        uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
-        run_test();
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_DMA")) begin
+`endif
+            uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
+            run_test();
+`ifdef OPENX86_UVM_COMBINED
+        end
+`endif
     end
 
 endmodule

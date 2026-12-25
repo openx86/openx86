@@ -1,30 +1,44 @@
 # ============================================================================
 #  sim_questa.tcl
 #  Description : QuestaSim compile/run script for chipset UVM verification
-#  Usage       : vsim -c -do sim_questa.tcl
+#  Usage       : vsim -c -do "set MODULE pic; do uvm_common/sim_questa.tcl"
 #  Variables   :
-#    MODULE    - module name (lpt|dma|pic|pit|uart|rtc|ps2|eeprom|bios)
+#    MODULE    - module name (lpt|dma|pic|pit|uart|rtc|ps2|bios)
 #    TESTNAME  - UVM test name (default: {module}_smoke_test)
 # ============================================================================
 
 if {[info exists MODULE]} {
     set module $MODULE
 } else {
-    echo "Usage: vsim -c -do sim_questa.tcl -gMODULE=<name>"
-    echo "  where name is: lpt|dma|pic|pit|uart|rtc|ps2|eeprom|bios"
-    echo "Example: vsim -c -do sim_questa.tcl -gMODULE=lpt"
+    puts "Usage: set MODULE <name>; do uvm_common/sim_questa.tcl"
+    puts "  where name is: lpt|dma|pic|pit|uart|rtc|ps2|bios"
+    puts "Example: vsim -c -do "set MODULE lpt; do uvm_common/sim_questa.tcl""
     exit
 }
 
-if {[file exists work]} { vdel -all }
-vlib work
+set script_dir [file dirname [file normalize [info script]]]
+cd [file dirname $script_dir]
+if {![file exists work]} { vlib work }
+proc compile_sv {args} {
+    if {[catch {vlog {*}$args} message]} {
+        error $message
+    }
+}
 
 # UVM library (adjust path to your installation)
-set UVM_HOME [file join $env(MODEL_TECH) .. verilog_src uvm-1.2]
+if {[info exists env(UVM_HOME)]} {
+    set UVM_HOME $env(UVM_HOME)
+} else {
+    set UVM_HOME [file join $env(MODEL_TECH) .. verilog_src uvm-1.2]
+}
+if {![file exists [file join $UVM_HOME src uvm_pkg.sv]]} {
+    error "UVM source not found. Set UVM_HOME to the UVM 1.2 installation directory."
+}
+compile_sv -sv +define+UVM_NO_DPI +incdir+$UVM_HOME/src $UVM_HOME/src/uvm_pkg.sv
 
 # -- 1. Common UVM infrastructure --
-vlog -sv +incdir+uvm_common uvm_common/isa_if.sv || exit
-vlog -sv +incdir+uvm_common +define+UVM_CMDLINE_NO_DPI uvm_common/uvm_chipset_pkg.sv || exit
+compile_sv -sv +incdir+uvm_common uvm_common/isa_if.sv
+compile_sv -sv +incdir+$UVM_HOME/src +incdir+uvm_common +define+UVM_CMDLINE_NO_DPI uvm_common/uvm_chipset_pkg.sv
 
 # -- 2. DUT RTL --
 switch -exact $module {
@@ -77,13 +91,6 @@ switch -exact $module {
         set tb_file tb_ps2_top.sv
         set top tb_ps2_top
     }
-    eeprom {
-        set rtl_file ../../rtl/chipset/chip_at24lc32_eeprom.sv
-        set pkg_dir uvm_eeprom
-        set pkg_file uvm_eeprom_pkg.sv
-        set tb_file tb_eeprom_top.sv
-        set top tb_eeprom_top
-    }
     bios {
         set rtl_file ../../rtl/chipset/chip_pc_bios_eeprom.sv
         set pkg_dir uvm_bios
@@ -92,28 +99,29 @@ switch -exact $module {
         set top tb_bios_top
     }
     default {
-        echo "Unknown module: $module"
+        puts "Unknown module: $module"
         exit
     }
 }
 
-vlog -sv +incdir+../../rtl/chipset $rtl_file || exit
+if {$module eq "bios"} { compile_sv -sv uvm_bios/bios_if.sv }
+compile_sv -sv +incdir+../../rtl/chipset $rtl_file
 
 # -- 3. Module-specific UVM package --
-vlog -sv +incdir+$pkg_dir +incdir+uvm_common $pkg_dir/$pkg_file || exit
+compile_sv -sv +incdir+$UVM_HOME/src +incdir+$pkg_dir +incdir+uvm_common $pkg_dir/$pkg_file
 
 # -- 4. Top-level testbench --
-vlog -sv +incdir+uvm_common +incdir+$pkg_dir $pkg_dir/$tb_file || exit
+compile_sv -sv +incdir+$UVM_HOME/src +incdir+uvm_common +incdir+$pkg_dir $pkg_dir/$tb_file
 
 # -- 5. Elaborate and run --
 if {![info exists TESTNAME]} {
     set TESTNAME "${module}_smoke_test"
 }
 
-echo "========================================"
-echo " Running: MODULE=$module TEST=$TESTNAME"
-echo "========================================"
+puts "========================================"
+puts " Running: MODULE=$module TEST=$TESTNAME"
+puts "========================================"
 
-vsim -voptargs=+acc -sv_lib $UVM_HOME/uvm_dpi work.$top +UVM_TESTNAME=$TESTNAME
+vsim -voptargs=+acc work.$top +UVM_TESTNAME=$TESTNAME
 run -all
 quit

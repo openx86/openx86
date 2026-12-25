@@ -57,6 +57,11 @@ class bios_scoreboard extends uvm_scoreboard;
             ref_mem[addr] = data;
     endfunction
 
+    function void write_word(input logic [16: 0] offset, input logic [31: 0] data);
+        for (int lane = 0; lane < 4; lane++)
+            ref_mem[17'(offset + 17'(lane))] = data[lane * 8 +: 8];
+    endfunction
+
     // Verification function function: perform a verification helper operation.
     function logic [31: 0] expected_read(input logic [16: 0] offset);
         return {ref_mem[17'(offset + 17'd3)], ref_mem[17'(offset + 17'd2)],

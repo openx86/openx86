@@ -65,7 +65,8 @@ module chip_mc146818_rtc #(
     input  logic         rst_n
 );
 
-    localparam int UIP_CYC = ((P_CLK_HZ * 244) / 1_000_000) > 0 ? ((P_CLK_HZ * 244) / 1_000_000) : 1;
+    localparam int UIP_CYC = (64'(P_CLK_HZ) * 64'd244 >= 64'd1_000_000) ?
+                             int'((64'(P_CLK_HZ) * 64'd244) / 64'd1_000_000) : 1;
     localparam int CW      = $clog2(P_CLK_HZ + 1);
     localparam logic [CW-1: 0] SUB_LAST = CW'(P_CLK_HZ - 1);
     localparam logic [CW-1: 0] UIP_START = (P_CLK_HZ > UIP_CYC) ? CW'(P_CLK_HZ - UIP_CYC) : CW'(0);
@@ -132,42 +133,11 @@ module chip_mc146818_rtc #(
     // ============================================================
     // alarm and read control
     // ============================================================
-    logic        alarm_match_d;
+    logic        alarm_check_pending;
     logic read_c_pulse;
     logic read_c_d1;
-    logic rstn_i;
 
     assign read_c_pulse = io_read_strobe && i_a0 && (index_reg[ 6: 0] == 7'h0C);
-    assign rstn_i = (rst_n === 1'b0) ? 1'b0 : 1'b1;
-
-    // ============================================================
-    // power-up initialization
-    // ============================================================
-    initial begin
-        index_reg = '0;
-        for (int i = 0; i < 128; i++)
-            cmos_ram[i] = 8'h00;
-        sec_bin   = 6'd0;
-        min_bin   = 6'd0;
-        hour_bin  = 5'd0;
-        dow_bin   = 3'd2;
-        dom_bin   = 5'd6;
-        month_bin = 4'd10;
-        year_bin  = 8'd97;
-        sub_sec   = '0;
-        uip_phase = 1'b0;
-        reg_c_pf   = 1'b0;
-        reg_c_af   = 1'b0;
-        reg_c_uf   = 1'b0;
-        reg_c_irqf = 1'b0;
-        pie_div    = '0;
-        alarm_match_d = 1'b0;
-        read_c_d1  = 1'b0;
-        cmos_ram[10] = 8'h26;
-        cmos_ram[11] = 8'h02;
-        cmos_ram[16] = P_FLOPPY_TYPES;
-        cmos_ram[50] = 8'h19;
-    end
 
     function automatic logic [ 7: 0] u8_to_bcd(input logic [ 7: 0] v);
         logic [ 7: 0] t;
@@ -352,14 +322,6 @@ module chip_mc146818_rtc #(
         endcase
     end
 
-    // Functional block: Check whether an alarm byte matches the current time byte or is a wildcard (bit 7 set).
-    function automatic logic alarm_field_ok(
-        input  logic [ 7: 0] alarm_byte,
-        input  logic [ 7: 0] time_byte
-    );
-        alarm_field_ok = alarm_byte[7] || (alarm_byte == time_byte);
-    endfunction
-
     logic [ 7: 0] enc_sec;
     logic [ 7: 0] enc_min;
     logic [ 7: 0] enc_hourv;
@@ -377,9 +339,9 @@ module chip_mc146818_rtc #(
     assign enc_mon = dm_bin ? {4'b0, month_bin} : u8_to_bcd({4'b0, month_bin});
     assign enc_year = dm_bin ? year_bin : u8_to_bcd(year_bin);
     assign enc_dow = {5'b0, dow_bin};
-    assign alarm_now = alarm_field_ok(cmos_ram[1], enc_sec)
-                       && alarm_field_ok(cmos_ram[3], enc_min)
-                       && alarm_field_ok(cmos_ram[5], enc_hourv);
+    assign alarm_now = (cmos_ram[1][7] || cmos_ram[1] == enc_sec) &&
+                       (cmos_ram[3][7] || cmos_ram[3] == enc_min) &&
+                       (cmos_ram[5][7] || cmos_ram[5] == enc_hourv);
 
     logic [ 6: 0] rd_idx;
     // Read data port: indexed register or encoded RAM/special register value.
@@ -411,13 +373,14 @@ module chip_mc146818_rtc #(
         end
     end
 
+    assign reg_c_irqf = (reg_c_pf && pie_en) || (reg_c_af && aie_en) || (reg_c_uf && uie_en);
     assign o_rtc_irq = reg_c_irqf;
     // Bit 7 of a 0x70 write is stored in index_reg[7] (0 = NMI enabled) for bus-controller CPU NMI routing
     assign o_nmi_mask = index_reg[7];
 
     // CMOS writes, calendar advance, UIP, PIE/AIE/UIE, and flag clearing on Reg C read.
-    always_ff @(posedge clk or negedge rstn_i) begin
-        if (!rstn_i) begin
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
             index_reg <= '0;
             for (int i = 0; i < 128; i++)
                 cmos_ram[i] <= 8'h00;
@@ -433,24 +396,21 @@ module chip_mc146818_rtc #(
             reg_c_pf   <= 1'b0;
             reg_c_af   <= 1'b0;
             reg_c_uf   <= 1'b0;
-            reg_c_irqf <= 1'b0;
             pie_div    <= '0;
-            alarm_match_d <= 1'b0;
+            alarm_check_pending <= 1'b0;
             read_c_d1  <= 1'b0;
             cmos_ram[10] <= 8'h26;
             cmos_ram[11] <= 8'h02;
             cmos_ram[16] <= P_FLOPPY_TYPES;
             cmos_ram[50] <= 8'h19;
         end else begin
-            alarm_match_d <= alarm_now;
+            alarm_check_pending <= 1'b0;
 
             if (read_c_d1) begin
                 reg_c_pf   <= 1'b0;
                 reg_c_af   <= 1'b0;
                 reg_c_uf   <= 1'b0;
-                reg_c_irqf <= 1'b0;
-            end else begin
-
+            end
             if (io_write_strobe) begin
                     if (!i_a0)
                         index_reg <= i_d;
@@ -489,6 +449,7 @@ module chip_mc146818_rtc #(
                     end else begin
                         sub_sec   <= '0;
                         uip_phase <= 1'b0;
+                        alarm_check_pending <= 1'b1;
                         // second carry chain
                         if (sec_bin != 6'd59)
                             sec_bin <= sec_bin + 1'b1;
@@ -527,28 +488,22 @@ module chip_mc146818_rtc #(
                                 end
                             end
                         end
-                        if (uie_en) begin
-                            reg_c_uf   <= 1'b1;
-                            reg_c_irqf <= 1'b1;
-                        end
+                        reg_c_uf <= 1'b1;
                     end
                 end
 
-            if (pie_en && pie_reload_q > 0) begin
+            if (pie_reload_q > 0) begin
                     if (pie_div >= pie_reload_q - 1) begin
                         pie_div <= '0;
                         reg_c_pf <= 1'b1;
-                        reg_c_irqf <= 1'b1;
                     end else
                         pie_div <= pie_div + 1'b1;
                 end
 
-            if (aie_en && alarm_now && !alarm_match_d) begin
+            if (alarm_check_pending && alarm_now) begin
                 reg_c_af   <= 1'b1;
-                reg_c_irqf <= 1'b1;
             end
 
-            end // else !read_c_d1
 
             read_c_d1 <= read_c_pulse;
         end

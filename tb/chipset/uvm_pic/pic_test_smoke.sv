@@ -116,6 +116,39 @@ class pic_smoke_test extends pic_test_base;
         rseq.start(env.agt.sqr);
         `uvm_info("SMOKE", $sformatf("ISR = %02h", rseq.rdata), UVM_LOW)
 
+        // Exercise a real interrupt acknowledgement independently of INTR.
+        wseq.waddr = 16'h0001;
+        wseq.wdata = 8'hFD;
+        wseq.start(env.agt.sqr);
+        @(negedge vif.clk);
+        vif.irq_in = 8'h02;
+        @(negedge vif.clk);
+        vif.irq_in = 8'h00;
+        if (!vif.irq_out || vif.irq_vector != 8'h09)
+            `uvm_error("PIC_IRQ", "IRQ1 vector or interrupt missing")
+        vif.irq_ack = 1'b1;
+        @(negedge vif.clk);
+        vif.irq_ack = 1'b0;
+        if (vif.irq_out)
+            `uvm_error("PIC_IRQ", "IRQ1 did not clear after acknowledgement")
+        wseq.waddr = 16'h0000;
+        wseq.wdata = 8'h20;
+        wseq.start(env.agt.sqr);
+        // Exercise cascaded initialization and non-specific EOI encodings.
+        wseq.waddr = 16'h0000;
+        wseq.wdata = 8'h11;
+        wseq.start(env.agt.sqr);
+        wseq.waddr = 16'h0001;
+        wseq.wdata = 8'h20;
+        wseq.start(env.agt.sqr);
+        wseq.wdata = 8'h04;
+        wseq.start(env.agt.sqr);
+        wseq.wdata = 8'h01;
+        wseq.start(env.agt.sqr);
+        wseq.waddr = 16'h0000;
+        wseq.wdata = 8'h20;
+        wseq.start(env.agt.sqr);
+        repeat (2) @(negedge vif.clk);
         `uvm_info("SMOKE", "PIC smoke test done", UVM_LOW)
         phase.drop_objection(this);
     endtask

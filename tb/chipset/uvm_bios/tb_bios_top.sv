@@ -43,7 +43,12 @@ module tb_bios_top;
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
     // are driven at a stable, deterministic rate throughout the simulation.
-    always #5 clk = ~clk;
+    always #5 begin
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_BIOS"))
+`endif
+            clk = ~clk;
+    end
 
     // One-time procedural initialization and stimulus block.
     // Operation:
@@ -63,8 +68,8 @@ module tb_bios_top;
     chip_pc_bios_eeprom u_dut (
         .i_sys_bios_byte_off ( u_if.sys_bios_off ),
         .o_sys_bios_rdata    (u_if.sys_bios_data),
-        .i_sys_bios_we       (1'b0),
-        .i_sys_bios_wdata    (32'h0),
+        .i_sys_bios_we       (u_if.sys_we),
+        .i_sys_bios_wdata    (u_if.sys_wdata),
         .i_ext_bios_byte_off ( u_if.ext_bios_off ),
         .o_ext_bios_rdata    ( u_if.ext_bios_data ),
         .clk                 ( clk ),
@@ -83,6 +88,8 @@ module tb_bios_top;
     //   - Drive u_dut.mem[131071] from 8'hDD.
     //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
+        for (int i = 0; i < 131072; i++)
+            u_dut.mem[i] = 8'hFF;
         u_dut.mem[0]      = 8'h11;
         u_dut.mem[1]      = 8'h22;
         u_dut.mem[2]      = 8'h33;
@@ -91,8 +98,14 @@ module tb_bios_top;
         u_dut.mem[131069] = 8'hBB;
         u_dut.mem[131070] = 8'hCC;
         u_dut.mem[131071] = 8'hDD;
-        uvm_config_db#(virtual bios_if)::set(null, "*", "vif", u_if);
-        run_test();
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_BIOS")) begin
+`endif
+            uvm_config_db#(virtual bios_if)::set(null, "*", "vif", u_if);
+            run_test();
+`ifdef OPENX86_UVM_COMBINED
+        end
+`endif
     end
 
 endmodule

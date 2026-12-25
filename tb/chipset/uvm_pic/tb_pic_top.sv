@@ -44,7 +44,12 @@ module tb_pic_top;
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
     // are driven at a stable, deterministic rate throughout the simulation.
-    always #5 clk = ~clk;
+    always #5 begin
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_PIC"))
+`endif
+            clk = ~clk;
+    end
 
     // One-time procedural initialization and stimulus block.
     // Operation:
@@ -58,29 +63,34 @@ module tb_pic_top;
 
     isa_if u_if (.*);
 
-    logic [7:0] ir;
-    logic       intr;
 
     chip_8259_pic u_dut (
-        .i_cs_n  ( u_if.cs_n ),
-        .i_rd_n  ( u_if.rd_n ),
-        .i_wr_n  ( u_if.wr_n ),
-        .i_a0    ( u_if.addr[0] ),
-        .i_d     ( u_if.d_in ),
-        .o_d     ( u_if.d_out ),
-        .i_ir    ( ir ),
-        .i_inta  (intr),
-        .o_intr  ( intr ),
-        .clk     ( clk ),
-        .rst_n   ( rst_n )
+        .i_cs_n         (u_if.cs_n),
+        .i_rd_n         (u_if.rd_n),
+        .i_wr_n         (u_if.wr_n),
+        .i_a0           (u_if.addr[0]),
+        .i_d            (u_if.d_in),
+        .o_d            (u_if.d_out),
+        .i_ir           (u_if.irq_in),
+        .i_inta         (u_if.irq_ack),
+        .o_intr         (u_if.irq_out),
+        .o_inta_vector  (u_if.irq_vector),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     // One-time procedural initialization and stimulus block.
     // Operation:
     //   - Retrieve or publish the virtual interface / configuration object through the UVM config DB.
     initial begin
-        uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
-        run_test();
+`ifdef OPENX86_UVM_COMBINED
+        if ($test$plusargs("CHIPSET_UVM_PIC")) begin
+`endif
+            uvm_config_db#(virtual isa_if)::set(null, "*", "vif", u_if);
+            run_test();
+`ifdef OPENX86_UVM_COMBINED
+        end
+`endif
     end
 
 endmodule

@@ -203,7 +203,7 @@ module chip_8259_pic (
                 unique case (state)
                     ST_RESET: ;
                     ST_ICW2: begin
-                        icw2_vec_n = i_d;
+                        icw2_vec_n = {i_d[7:3], 3'b000};
                         if (need_icw3)
                             state_n = ST_ICW3;
                         else if (need_icw4)

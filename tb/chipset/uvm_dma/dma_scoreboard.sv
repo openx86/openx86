@@ -106,10 +106,16 @@ class dma_scoreboard extends uvm_scoreboard;
         if (tr.read) begin
             if (a <= 16'h000F) begin
                 if (a[3:0] <= 4'h7) begin
-                    // channel addr/count read
+                    int ch;
+                    logic [15:0] value;
+                    ch = int'(a[2:1]);
+                    value = a[0] ? ch_count[ch] : ch_addr[ch];
+                    check_read(tr, first_last ? value[15:8] : value[7:0], "CHANNEL");
+                    first_last = ~first_last;
                 end else begin
                     unique case (a[3:0])
                         4'h8: check_read(tr, {reg_request, reg_tc}, "STATUS");
+                        4'h9: check_read(tr, 8'h00, "REQUEST");
                         4'hA: check_read(tr, {4'h0, reg_mask}, "MASK");
                         4'hB: check_read(tr, reg_mode_last, "MODE");
                         4'hF: check_read(tr, {4'h0, reg_mask}, "ALL_MASK");
@@ -150,6 +156,7 @@ class dma_scoreboard extends uvm_scoreboard;
                                 ch_count[i] = 16'h0000;
                             end
                             reg_command = 8'h00;
+                            reg_mode_last = 8'h00;
                             reg_request = 4'h0;
                             reg_mask = 4'hF;
                             reg_tc = 4'h0;

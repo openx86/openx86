@@ -105,6 +105,24 @@ class pit_smoke_test extends pit_test_base;
         wseq.wdata = 8'h20;  // count = 32
         wseq.start(env.agt.sqr);
 
+        // Program every channel, access format, raw mode and BCD combination.
+        wseq.waddr = 16'h0003;
+        for (int ch = 0; ch < 3; ch++)
+            for (int fmt = 1; fmt <= 3; fmt++)
+                for (int mode = 0; mode < 8; mode++)
+                    for (int bcd = 0; bcd < 2; bcd++) begin
+                        wseq.wdata = 8'((ch << 6) | (fmt << 4) | (mode << 1) | bcd);
+                        wseq.start(env.agt.sqr);
+                    end
+        wseq.waddr = 16'h0003;
+        wseq.wdata = 8'hB0;
+        wseq.start(env.agt.sqr);
+        wseq.waddr = 16'h0002;
+        wseq.wdata = 8'h03;
+        wseq.start(env.agt.sqr);
+        wseq.wdata = 8'h00;
+        wseq.start(env.agt.sqr);
+        repeat (2) @(negedge vif.clk);
         `uvm_info("SMOKE", "PIT smoke test done", UVM_LOW)
         phase.drop_objection(this);
     endtask

@@ -81,7 +81,7 @@ class uart_scoreboard extends uvm_scoreboard;
         rbr_valid = 1'b0;
         ier       = 8'h00;
         fcr       = 8'h00;
-        lcr       = 8'h00;
+        lcr       = 8'h03;
         mcr       = 8'h00;
         scr       = 8'h00;
         dll       = 8'h01;
@@ -115,7 +115,7 @@ class uart_scoreboard extends uvm_scoreboard;
         if (tr.read) begin
             bit [7:0] expected;
             if (off == 3'd0)
-                expected = get_dlab() ? dll : rbr;
+                expected = get_dlab() ? dll : (rbr_valid ? rbr : 8'h00);
             else if (off == 3'd1)
                 expected = get_dlab() ? dlm : ier;
             else if (off == 3'd2) begin
@@ -144,6 +144,8 @@ class uart_scoreboard extends uvm_scoreboard;
             if (tr.data !== expected)
                 `uvm_error("UART_MISMATCH",
                     $sformatf("read off=%01x exp=%02h got=%02h", off, expected, tr.data))
+            if (off == 3'd0 && !get_dlab())
+                rbr_valid = 1'b0;
         end else begin
             if (off == 3'd0) begin
                 if (get_dlab()) dll = tr.data;

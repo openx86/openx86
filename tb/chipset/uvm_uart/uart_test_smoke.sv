@@ -117,6 +117,20 @@ class uart_smoke_test extends uart_test_base;
         else
             `uvm_info("SMOKE", "SCR write/read: PASS", UVM_LOW)
 
+        // Read and write every register offset, including read-only registers.
+        wseq.waddr = 16'h0003;
+        wseq.wdata = 8'h83;
+        wseq.start(env.agt.sqr);
+        for (int off = 0; off < 8; off++) begin
+            wseq.waddr = 16'(off);
+            wseq.wdata = off == 3 ? 8'h03 : 8'h00;
+            wseq.start(env.agt.sqr);
+        end
+        for (int off = 0; off < 8; off++) begin
+            rseq.raddr = 16'(off);
+            rseq.start(env.agt.sqr);
+        end
+        repeat (2) @(negedge vif.clk);
         `uvm_info("SMOKE", "UART smoke test done", UVM_LOW)
         phase.drop_objection(this);
     endtask

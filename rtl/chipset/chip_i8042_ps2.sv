@@ -110,6 +110,8 @@ module chip_i8042_ps2 #(
     logic [ 7: 0] aux_fifo [0:LP_AUX_D-1];
     logic [ 3: 0] kbd_wptr, kbd_rptr;
     logic [ 4: 0] kbd_count;
+    logic [ 3: 0] aux_wptr, aux_rptr;
+    logic [ 4: 0] aux_count;
     logic         kbd_fifo_empty;
     logic         aux_fifo_empty;
     logic         fifos_empty;
@@ -120,8 +122,6 @@ module chip_i8042_ps2 #(
     assign fifos_empty    = kbd_fifo_empty & aux_fifo_empty;
     assign kbd_fifo_has_space = (kbd_count < LP_KBD_D_W);
     assign aux_fifo_has_space = (aux_count < LP_AUX_D_W);
-    logic [ 3: 0] aux_wptr, aux_rptr;
-    logic [ 4: 0] aux_count;
     logic       use_aux_out;
 
     // ============================================================
@@ -142,6 +142,10 @@ module chip_i8042_ps2 #(
     logic aux_irq_en;
     logic last_wr_cmd;
     logic next_wr_to_aux;
+    logic [7: 0] command_byte;
+    logic cmd_byte_pending;
+    logic kbd_push_event, aux_push_event, kbd_pop_event, aux_pop_event;
+    logic [7: 0] kbd_push_data, aux_push_data;
     logic cmd_d2_pending;
     logic cmd_d3_pending;
     logic kbd_parity_err;
@@ -205,6 +209,48 @@ module chip_i8042_ps2 #(
         obf_stat
     };
 
+    assign kbd_pop_event = rd_data_port_d && !(io_read_strobe && !i_a0) && !obf_from_aux && kbd_obf;
+    assign aux_pop_event = rd_data_port_d && !(io_read_strobe && !i_a0) && obf_from_aux && aux_obf;
+    always_comb begin
+        kbd_push_event = 1'b0;
+        aux_push_event = 1'b0;
+        kbd_push_data = 8'h00;
+        aux_push_data = 8'h00;
+        if (P_USE_REAL_PS2 && kbd_rx_str) begin
+            kbd_push_event = 1'b1;
+            kbd_push_data = kbd_rx_dat;
+        end
+        if (i_kbd_push) begin
+            kbd_push_event = 1'b1;
+            kbd_push_data = i_kbd_data;
+        end
+        if (P_USE_REAL_PS2 && aux_rx_str) begin
+            aux_push_event = 1'b1;
+            aux_push_data = aux_rx_dat;
+        end
+        if (i_aux_push) begin
+            aux_push_event = 1'b1;
+            aux_push_data = i_aux_data;
+        end
+        if (io_write_strobe && i_a0) begin
+            case (i_d)
+                8'h20: begin kbd_push_event = 1'b1; kbd_push_data = command_byte; end
+                8'hAA: begin kbd_push_event = 1'b1; kbd_push_data = 8'h55; end
+                8'hAB, 8'hA9: begin kbd_push_event = 1'b1; kbd_push_data = 8'h00; end
+                default: ;
+            endcase
+        end
+        if (io_write_strobe && !i_a0 && cmd_d2_pending) begin
+            kbd_push_event = 1'b1;
+            kbd_push_data = i_d;
+        end
+        if (io_write_strobe && !i_a0 && cmd_d3_pending) begin
+            aux_push_event = 1'b1;
+            aux_push_data = i_d;
+        end
+        kbd_push_event = kbd_push_event && (kbd_fifo_has_space || kbd_pop_event);
+        aux_push_event = aux_push_event && (aux_fifo_has_space || aux_pop_event);
+    end
     generate
         if (P_USE_REAL_PS2) begin : g_phy
             ps2_host_phy #(
@@ -288,6 +334,8 @@ module chip_i8042_ps2 #(
             aux_irq_en     <= 1'b1;
             last_wr_cmd    <= 1'b0;
             next_wr_to_aux <= 1'b0;
+            command_byte   <= 8'h03;
+            cmd_byte_pending <= 1'b0;
             cmd_d2_pending <= 1'b0;
             cmd_d3_pending <= 1'b0;
             kbd_parity_err <= 1'b0;
@@ -315,44 +363,52 @@ module chip_i8042_ps2 #(
             aux_tx_pending <= aux_tx_pending;
             aux_tx_hold    <= aux_tx_hold;
 
-            if (P_USE_REAL_PS2 && kbd_rx_str && (kbd_fifo_has_space)) begin
-                kbd_fifo[kbd_wptr] <= kbd_rx_dat;
-                kbd_wptr           <= kbd_wptr + 4'h1;
-                kbd_count          <= kbd_count + 5'h1;
-                if (fifos_empty)
-                    use_aux_out <= 1'b0;
+            if (kbd_push_event) begin
+                kbd_fifo[kbd_wptr] <= kbd_push_data;
+                kbd_wptr <= kbd_wptr + 4'd1;
             end
+            if (aux_push_event) begin
+                aux_fifo[aux_wptr] <= aux_push_data;
+                aux_wptr <= aux_wptr + 4'd1;
+            end
+            case ({kbd_push_event, kbd_pop_event})
+                2'b10: kbd_count <= kbd_count + 5'd1;
+                2'b01: kbd_count <= kbd_count - 5'd1;
+                default: ;
+            endcase
+            case ({aux_push_event, aux_pop_event})
+                2'b10: aux_count <= aux_count + 5'd1;
+                2'b01: aux_count <= aux_count - 5'd1;
+                default: ;
+            endcase
+            if (kbd_pop_event)
+                kbd_rptr <= kbd_rptr + 4'd1;
+            if (aux_pop_event)
+                aux_rptr <= aux_rptr + 4'd1;
+            if (fifos_empty && (kbd_push_event || aux_push_event))
+                use_aux_out <= !kbd_push_event && aux_push_event;
+            else if (kbd_pop_event && kbd_count == 5'd1 && !kbd_push_event && (aux_obf || aux_push_event))
+                use_aux_out <= 1'b1;
+            else if (aux_pop_event && aux_count == 5'd1 && !aux_push_event && (kbd_obf || kbd_push_event))
+                use_aux_out <= 1'b0;
             if (P_USE_REAL_PS2 && kbd_rx_err)
                 kbd_parity_err <= 1'b1;
-
-            if (P_USE_REAL_PS2 && aux_rx_str && (aux_fifo_has_space)) begin
-                aux_fifo[aux_wptr] <= aux_rx_dat;
-                aux_wptr           <= aux_wptr + 4'h1;
-                aux_count          <= aux_count + 5'h1;
-                if (fifos_empty)
-                    use_aux_out <= 1'b1;
-            end
             if (P_USE_REAL_PS2 && aux_rx_err)
                 aux_parity_err <= 1'b1;
-
-            if (i_kbd_push && (kbd_fifo_has_space)) begin
-                kbd_fifo[kbd_wptr] <= i_kbd_data;
-                kbd_wptr           <= kbd_wptr + 4'h1;
-                kbd_count          <= kbd_count + 5'h1;
-                if (fifos_empty)
-                    use_aux_out <= 1'b0;
-            end
-            if (i_aux_push && (aux_fifo_has_space)) begin
-                aux_fifo[aux_wptr] <= i_aux_data;
-                aux_wptr           <= aux_wptr + 4'h1;
-                aux_count          <= aux_count + 5'h1;
-                if (fifos_empty)
-                    use_aux_out <= 1'b1;
-            end
-
             if (io_write_strobe && i_a0) begin
                 last_wr_cmd <= 1'b1;
+                cmd_byte_pending <= 1'b0;
+                cmd_d2_pending <= 1'b0;
+                cmd_d3_pending <= 1'b0;
+                next_wr_to_aux <= 1'b0;
                 unique case (i_d)
+                    8'h20, 8'hAA, 8'hAB, 8'hA9: ;
+                    8'h60: begin
+                        cmd_byte_pending <= 1'b1;
+                        cmd_d2_pending <= 1'b0;
+                        cmd_d3_pending <= 1'b0;
+                        next_wr_to_aux <= 1'b0;
+                    end
                     8'hD4: begin
                         // Route the next data-port write to AUX
                         next_wr_to_aux <= 1'b1;
@@ -371,31 +427,26 @@ module chip_i8042_ps2 #(
                         cmd_d3_pending <= 1'b1;
                         next_wr_to_aux <= 1'b0;
                     end
-                    8'hAE: kbd_if_en <= 1'b1;
-                    8'hAD: kbd_if_en <= 1'b0;
-                    8'hA7: aux_if_en <= 1'b0;
-                    8'hA8: aux_if_en <= 1'b1;
+                    8'hAE: begin kbd_if_en <= 1'b1; command_byte[4] <= 1'b0; end
+                    8'hAD: begin kbd_if_en <= 1'b0; command_byte[4] <= 1'b1; end
+                    8'hA7: begin aux_if_en <= 1'b0; command_byte[5] <= 1'b1; end
+                    8'hA8: begin aux_if_en <= 1'b1; command_byte[5] <= 1'b0; end
                     default: ;
                 endcase
             end
 
             if (io_write_strobe && !i_a0) begin
                 last_wr_cmd <= 1'b0;
-                if (cmd_d2_pending) begin
-                    if (kbd_fifo_has_space) begin
-                        kbd_fifo[kbd_wptr] <= i_d;
-                        kbd_wptr           <= kbd_wptr + 4'h1;
-                        kbd_count          <= kbd_count + 5'h1;
-                        use_aux_out        <= 1'b0;
-                    end
+                if (cmd_byte_pending) begin
+                    command_byte <= i_d;
+                    kbd_irq_en <= i_d[0];
+                    aux_irq_en <= i_d[1];
+                    kbd_if_en <= !i_d[4];
+                    aux_if_en <= !i_d[5];
+                    cmd_byte_pending <= 1'b0;
+                end else if (cmd_d2_pending) begin
                     cmd_d2_pending <= 1'b0;
                 end else if (cmd_d3_pending) begin
-                    if (aux_fifo_has_space) begin
-                        aux_fifo[aux_wptr] <= i_d;
-                        aux_wptr           <= aux_wptr + 4'h1;
-                        aux_count          <= aux_count + 5'h1;
-                        use_aux_out        <= 1'b1;
-                    end
                     cmd_d3_pending <= 1'b0;
                 end else if (P_USE_REAL_PS2) begin
                     if (next_wr_to_aux) begin
@@ -436,20 +487,6 @@ module chip_i8042_ps2 #(
             end
             if (P_USE_REAL_PS2 && aux_tx_err)
                 aux_tx_pending <= 1'b0;
-
-            if (rd_data_port_d && !(io_read_strobe && !i_a0)) begin
-                if (obf_from_aux && aux_obf) begin
-                    aux_rptr  <= aux_rptr + 4'h1;
-                    aux_count <= aux_count - 5'h1;
-                    if ((aux_count == 5'h1) && kbd_obf)
-                        use_aux_out <= 1'b0;
-                end else if (kbd_obf) begin
-                    kbd_rptr  <= kbd_rptr + 4'h1;
-                    kbd_count <= kbd_count - 5'h1;
-                    if ((kbd_count == 5'h1) && aux_obf)
-                        use_aux_out <= 1'b1;
-                end
-            end
 
             rd_data_port_d <= (io_read_strobe && !i_a0);
 
