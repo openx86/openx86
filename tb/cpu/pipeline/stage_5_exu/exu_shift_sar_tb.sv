@@ -16,6 +16,10 @@
 //  File        : exu_shift_sar_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Check arithmetic right shifts across operand sizes and counts.
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Unit testbench for the EXU arithmetic right shift path checking SAR
+//  results and flags across operand sizes and shift counts.
 // ============================================================================
 
 `timescale 1ns/1ns
