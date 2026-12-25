@@ -16,6 +16,11 @@
 //  File        : emu_soc_platform.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Shared SoC platform for emulator boot scenarios
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Reusable emulator SoC platform that instantiates the CPU, memory, chipset,
+//  VGA, PS/2 and flash models behind a common clock, reset and trace
+//  interface.
 // ============================================================================
 
 `include "devices_model/flash/parallel_nor_flash_model.svh"

@@ -17,7 +17,12 @@
 //  File        : vga_testcard_emulator_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Standalone animated VGA test-card emulator testbench
-// ============================================================================
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Standalone emulator testbench that preloads the VGA adapter VRAM with an
+//  animated RGB332 test card, records scanout pins and periodically traces
+//  state.
+// ----------------------------------------------------------------------------
 //  Test Flow:
 //    1. Preload the real vga_graphics_adapter VRAM with an RGB332 test card
 //    2. Release reset and let the adapter scan out 640x480@60Hz timing

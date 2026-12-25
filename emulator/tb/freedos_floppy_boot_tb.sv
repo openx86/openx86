@@ -16,6 +16,11 @@
 //  File        : freedos_floppy_boot_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Cold-boot and persistent FreeDOS file test using the NOR pins
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  FreeDOS boot testbench that cold-boots from a NOR flash floppy image, runs
+//  native COMMAND.COM commands, writes a file and verifies it survives power
+//  cycling.
 // ============================================================================
 
 `include "devices_model/flash/parallel_nor_flash_model.svh"
