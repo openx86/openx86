@@ -16,6 +16,11 @@
 //  File        : floppy_flash_media.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Persistent 1.44 MiB floppy sectors over parallel NOR
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Persistent 1.44 MiB floppy media backend that stores sectors in parallel
+//  NOR flash using a journaled sector map with snapshot and interrupted-write
+//  recovery.
 // ============================================================================
 
 module floppy_flash_media #(

@@ -16,6 +16,11 @@
 //  File        : sdcard_native_host_4bit.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Native SD initialization and checked four-bit block transfers
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Native SD four-bit host controller handling card initialization, command
+//  framing, CRC-checked block reads/writes and bounded timeout error
+//  reporting.
 // ============================================================================
 
 module sdcard_native_host_4bit #(

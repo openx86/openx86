@@ -16,6 +16,11 @@
 //  File        : parallel_nor_flash.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Byte-mode parallel NOR PHY and AMD-compatible CFI command engine
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Byte-mode parallel NOR flash controller with AMD-compatible unlock, CFI
+//  query, program, sector erase and status polling sequences driving the NOR
+//  PHY pins.
 // ============================================================================
 
 module parallel_nor_flash #(

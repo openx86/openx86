@@ -16,6 +16,11 @@
 //  File        : chip_8237_dma.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PC/AT DMA registers and channel 2 floppy transfers
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  PC/AT 8237-compatible DMA controller with legacy and page register decode,
+//  four-channel address/count state and channel 2 driven floppy transfers
+//  over the master bus interface.
 // ============================================================================
 
 module chip_8237_dma (

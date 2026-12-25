@@ -16,6 +16,11 @@
 //  File        : chip_82077_fdc.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : PC/AT floppy command engine with DMA and a sector backend
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  PC/AT 82077-compatible floppy controller implementing the command/result
+//  FIFO, drive geometry model, DMA channel handshakes and a sector-oriented
+//  media backend interface.
 // ============================================================================
 
 module chip_82077_fdc #(
