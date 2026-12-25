@@ -16,6 +16,10 @@
 //  File        : isa_test_cpuid_features_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end CPUID features tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for CPUID features: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

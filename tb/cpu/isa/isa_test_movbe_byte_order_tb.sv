@@ -16,6 +16,10 @@
 //  File        : isa_test_movbe_byte_order_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end MOVBE byte_order tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for MOVBE byte_order: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

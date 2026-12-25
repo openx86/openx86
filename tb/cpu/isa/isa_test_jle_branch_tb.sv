@@ -16,6 +16,10 @@
 //  File        : isa_test_jle_branch_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end JLE branch tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for JLE branch: runs encoded instruction vectors
+//  through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

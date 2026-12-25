@@ -16,6 +16,10 @@
 //  File        : isa_test_das_adjust_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end DAS adjust tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for DAS adjust: runs encoded instruction vectors
+//  through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

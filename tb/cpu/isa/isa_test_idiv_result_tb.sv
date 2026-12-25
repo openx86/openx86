@@ -16,6 +16,10 @@
 //  File        : isa_test_idiv_result_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end IDIV result tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for IDIV result: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

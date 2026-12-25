@@ -16,6 +16,10 @@
 //  File        : isa_test_pop_segment_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end POP segment tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for POP segment: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

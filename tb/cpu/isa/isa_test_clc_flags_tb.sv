@@ -16,6 +16,10 @@
 //  File        : isa_test_clc_flags_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end CLC flags tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for CLC flags: runs encoded instruction vectors
+//  through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

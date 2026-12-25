@@ -16,6 +16,10 @@
 //  File        : isa_test_cvtsi2ss_float_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end CVTSI2SS float tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for CVTSI2SS float: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

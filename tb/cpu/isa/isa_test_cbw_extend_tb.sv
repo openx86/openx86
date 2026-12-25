@@ -16,6 +16,10 @@
 //  File        : isa_test_cbw_extend_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end CBW extend tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for CBW extend: runs encoded instruction vectors
+//  through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

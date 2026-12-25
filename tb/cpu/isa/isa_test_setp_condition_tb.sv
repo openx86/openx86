@@ -16,6 +16,10 @@
 //  File        : isa_test_setp_condition_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end SETP condition tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for SETP condition: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

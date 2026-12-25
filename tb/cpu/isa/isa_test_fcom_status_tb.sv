@@ -16,6 +16,10 @@
 //  File        : isa_test_fcom_status_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end FCOM status tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for FCOM status: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns

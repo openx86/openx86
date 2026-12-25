@@ -16,6 +16,10 @@
 //  File        : isa_test_prefetcht2_state_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : End-to-end PREFETCHT2 state tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for PREFETCHT2 state: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
 // ============================================================================
 
 `timescale 1ns/1ns
