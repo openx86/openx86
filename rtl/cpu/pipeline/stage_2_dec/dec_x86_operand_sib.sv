@@ -22,15 +22,6 @@
 //  information.
 // ============================================================================
 
-/*
-project: w80386dx
-author: Chang Wei<changwei1006@gmail.com>
-repo: https://github.com/openx86/w80386dx
-module: dec_x86_operand_sib
-create at: 2022-02-25 04:26:25
-description: decode the s-i-b means scale-index-base
-*/
-
 /* ref:
 Intel486(TM) DX MICROPROCESSOR 32-BIT CHMOS MICROPROCESSOR WITH INTEGRATED MEMORY MANAGEMENT
 6.2.3.4 ENCODING OF ADDRESS MODE

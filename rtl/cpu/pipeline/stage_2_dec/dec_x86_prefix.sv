@@ -22,56 +22,6 @@
 //  presence and override bits.
 // ============================================================================
 
-/*
-project: w80386dx
-author: Chang Wei<changwei1006@gmail.com>
-repo: https://github.com/openx86/w80386dx
-module: dec_x86_prefix
-create at: 2021-12-28 16:56:15
-description: decode prefix from instruction
-
-refer to 64-ia-32-architectures-software-developer-vol-2a-manual.pdf
-
-2.1.1 Instruction Prefixes
-
-Instruction prefixes are divided into four groups, each with a set of allowable prefix codes. For each instruction, it
-is only useful to include up to one prefix code from each of the four groups (Groups 1, 2, 3, 4). Groups 1 through 4
-may be placed in any order relative to each other.
-
- Group 1
-— Lock and repeat prefixes:
-• LOCK prefix is encoded using F0H.
-• REPNE/REPNZ prefix is encoded using F2H. Repeat-Not-Zero prefix applies only to string and
-input/output instructions. (F2H is also used as a mandatory prefix for some instructions.),
-• REP or REPE/REPZ is encoded using F3H. The repeat prefix applies only to string and input/output
-instructions. F3H is also used as a mandatory prefix for POPCNT, LZCNT and ADOX instructions.
-— Bound prefix is encoded using F2H if the following conditions are true:
-• CPUID.(EAX=07H, ECX=0):EBX.MPX[bit 14] is set.
-• BNDCFGU.EN and/or IA32_BNDCFGS.EN is set.
-• When the F2 prefix precedes a near CALL, a near RET, a near JMP, or a near Jcc instruction (see Chapter
-17, “Intel® MPX,” of the Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1).
-Group 2
-— Segment override prefixes:
-• 2EH—CS segment override (use with any branch instruction is reserved).
-• 36H—SS segment override prefix (use with any branch instruction is reserved).
-• 3EH—DS segment override prefix (use with any branch instruction is reserved).
-• 26H—ES segment override prefix (use with any branch instruction is reserved).
-• 64H—FS segment override prefix (use with any branch instruction is reserved).
-• 65H—GS segment override prefix (use with any branch instruction is reserved).
-— Branch hints1:
-• 2EH—Branch not taken (used only with Jcc instructions).
-• 3EH—Branch taken (used only with Jcc instructions).
-Group 3
-• Operand-size override prefix is encoded using 66H (66H is also used as a mandatory prefix for some
-instructions).
-Group 4
-• 67H—Address-size override prefix.
-
-Register EXtension(REX) refer to
-This 2002 Hot Chips presentation by AMD expands the acronym on slide 10: "REX (Register Extension)".
-Kevin McGrath and Dave Christie, "The AMD x86-64 Architecture: Extending the x86 to 64 bits", Hot Chips 14, August 2002.
-*/
-
 `include "openx86_defs.h.sv"
 // Consecutive prefix scan: up to 4 bytes, detecting illegal duplicates within each prefix group and collapsing the outputs
 module dec_x86_prefix (

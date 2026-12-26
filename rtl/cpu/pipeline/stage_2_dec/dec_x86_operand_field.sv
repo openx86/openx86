@@ -22,15 +22,6 @@
 //  one-hot opcode decode signals.
 // ============================================================================
 
-/*
-project: w80386dx
-author: Chang Wei<changwei1006@gmail.com>
-repo: https://github.com/openx86/w80386dx
-module: dec_x86_operand_field
-create at: 2022-02-25 02:54:27
-description: decode fileds include w, s, reg, mod_r/m, imm, disp
-*/
-
 `include "openx86_defs.h.sv"
 
 module dec_x86_operand_field (

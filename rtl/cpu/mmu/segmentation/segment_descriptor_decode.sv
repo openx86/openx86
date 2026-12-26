@@ -22,15 +22,6 @@
 //  limit, type and privilege fields.
 // ============================================================================
 
-/*
-project: w80386dx
-author: Chang Wei<changwei1006@gmail.com>
-repo: https://github.com/openx86/w80386dx
-module: segment_descriptor_decode
-create at: 2021-10-23 13:43:22
-description: decode the segment register
-*/
-
 /* ref:
 Intel486(TM) DX MICROPROCESSOR 32-BIT CHMOS MICROPROCESSOR WITH INTEGRATED MEMORY MANAGEMENT
 4.3.4 Descriptors

@@ -22,15 +22,6 @@
 //  group.
 // ============================================================================
 
-/*
-project: w80386dx
-author: Chang Wei<changwei1006@gmail.com>
-repo: https://github.com/openx86/w80386dx
-module: dec_x86_prefix_one
-create at: 2022-02-20 09:24:27
-description: decode single prefix from instruction
-*/
-
 `include "openx86_defs.h.sv"
 // Single-byte prefix decode: classify the byte into one of the four instruction-manual prefix groups and provide the segment-override index
 module dec_x86_prefix_one (

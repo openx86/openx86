@@ -22,15 +22,6 @@
 //  into a 64-bit segment descriptor.
 // ============================================================================
 
-/*
-project: w80386dx
-author: Chang Wei<changwei1006@gmail.com>
-repo: https://github.com/openx86/w80386dx
-module: segment_descriptor_encode
-create at: 2022-01-27 13:23:55
-description: encode the segment information to segment descriptor
-*/
-
 /* ref:
 Intel486(TM) DX MICROPROCESSOR 32-BIT CHMOS MICROPROCESSOR WITH INTEGRATED MEMORY MANAGEMENT
 4.3.4 Descriptors
