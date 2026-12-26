@@ -17,7 +17,7 @@ and name matches. They cannot establish complete semantic coverage.
 | Scalar arithmetic, shifts and bit operations | Generated result, flag and memory vectors cover selected operand widths and boundary counts. Undefined flags are masked. |
 | Transfers, stack and strings | Directed real-mode and protected-mode vectors exercise selected paths. Fault ordering and restart behavior need broader system tests. |
 | Privileged instructions | Directed control-register, interrupt, descriptor and fast-system-call tests exist. Full virtual-8086 transitions and paging fault ordering remain unverified. |
-| x87 | Native-reference arithmetic, conversion, unary and remainder fixtures complement directed stack, exception and environment tests. Transcendental instructions remain unimplemented. |
+| x87 | Native-reference arithmetic, conversion, unary, remainder and transcendental fixtures complement directed stack, exception and environment tests. Transcendental numerical checks allow eight ulps. |
 | MMX and FXSR | Original MMX operations and x87/MMX state transfers have directed and unit tests. SSE and its MMX extensions are disabled. |
 | Bus locking | Instruction-level tests do not establish external bus atomicity. |
 | System integration | The CI list includes boot and peripheral benches that require the artifacts documented in AGENTS.md. |

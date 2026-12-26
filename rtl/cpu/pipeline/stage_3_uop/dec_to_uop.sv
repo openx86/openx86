@@ -1788,6 +1788,11 @@ module dec_to_uop (
                 end
             end
             // x87 instructions
+            else if (i_opcode_x87_esc &&
+                     (i_x87_opcode == 11'h3e0 || i_x87_opcode == 11'h3e1 ||
+                      i_x87_opcode == 11'h3e4)) begin
+                uop_next.uop_opcode = `UOP_NOP;
+            end
             else if (i_opcode_x87_esc && i_x87_exe_subop == `EXE_X87_NOP) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};

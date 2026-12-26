@@ -1258,17 +1258,19 @@ module cpu_pipeline (
     assign mmx_nm = reg_stage_valid & mmx_op & ~mmx_ud & i_cr0_data[3];
 
     assign x87_wait = reg_uop.uop_opcode == `UOP_X87 && reg_uop.uop_eee == `EXE_X87_FWAIT;
-    assign x87_pending = reg_stage_valid & (reg_uop.uop_opcode == `UOP_X87) & ~x87_nm &
+    assign x87_pending = reg_stage_valid &
+                         (((reg_uop.uop_opcode == `UOP_X87) & ~x87_nm &
+                           (reg_uop.uop_eee != `EXE_X87_FCLEX) &
+                           (reg_uop.uop_eee != `EXE_X87_FINIT) &
+                           (reg_uop.uop_eee != `EXE_X87_FSTCW) &
+                           (reg_uop.uop_eee != `EXE_X87_FSTSW) &
+                           !(reg_uop.uop_eee == `EXE_X87_ENV && reg_uop.uop_mem_access &&
+                             (reg_uop.uop_immediate[10: 8] == 3'd1 || reg_uop.uop_immediate[10: 8] == 3'd5) &&
+                             reg_uop.uop_immediate[5: 3] == 3'b110)) |
+                          (mmx_op & ~mmx_ud & ~mmx_nm)) &
                          i_cr0_data[5] & (o_fpu_fsw_we ? o_fpu_fsw_wdata[7] : i_fpu_fsw[7]) &
                          ~(x87_exception_source_valid_r &&
-                           reg_uop.uop_insn_eip == x87_exception_source_eip_r) &
-                         (reg_uop.uop_eee != `EXE_X87_FCLEX) &
-                         (reg_uop.uop_eee != `EXE_X87_FINIT) &
-                         (reg_uop.uop_eee != `EXE_X87_FSTCW) &
-                         (reg_uop.uop_eee != `EXE_X87_FSTSW) &
-                         !(reg_uop.uop_eee == `EXE_X87_ENV && reg_uop.uop_mem_access &&
-                           (reg_uop.uop_immediate[10: 8] == 3'd1 || reg_uop.uop_immediate[10: 8] == 3'd5) &&
-                           reg_uop.uop_immediate[5: 3] == 3'b110);
+                           reg_uop.uop_insn_eip == x87_exception_source_eip_r);
     // A memory instruction can remain in the execute stage after it sets ES.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin

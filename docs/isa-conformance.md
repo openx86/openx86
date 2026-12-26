@@ -46,7 +46,7 @@ benches may require the boot artifacts described in AGENTS.md.
 
 The target is a custom P6-class IA-32 processor with original MMX and x87/FXSR
 state support. SSE and SSE-introduced MMX encodings are rejected. The combined
-WSL run passed 5,455 directed cases across 404 generated testbenches. This
+WSL run passed 5,498 directed cases across 407 generated testbenches. This
 includes real-mode and protected-mode illegal-instruction checks.
 RTL lint and all 106 CPU unit testbenches passed. SeaBIOS POST, ATA FreeDOS
 and Changwei boot also passed. The floppy FreeDOS timeout described below
@@ -153,6 +153,14 @@ mask. Its low two bits select FPREM, FPREM1 or FSCALE.
 - FSQRT, FRNDINT, FPREM, FPREM1, FSCALE, FXTRACT, FXAM, FCMOV and packed BCD
   conversions have directed or native-reference checks. FISTTP is disabled
   with SSE3 and is covered by the illegal-instruction tests.
+- F2XM1, FYL2X, FYL2XP1, FPTAN, FPATAN, FSIN, FCOS and FSINCOS use a
+  multi-cycle arithmetic unit. Directed pipeline tests cover stack results and
+  range handling. Native x87 fixtures check numerical results within eight ulps,
+  exception flags and range status across four rounding modes. The checked-in
+  fixture contains 6,288 vectors, including special values and selected
+  unmasked exceptions.
+- MMX and EMMS check pending x87 exceptions. Variable MMX shifts also check
+  counts with nonzero high bits.
 - FLDENV, FNSTENV, FRSTOR and FNSAVE have round-trip, control-word, tag-word,
   register-layout and reset checks in 16-bit and 32-bit operand sizes.
 - FXSAVE and FXRSTOR transfer x87/MMX state and check alignment. XMM and
@@ -160,9 +168,19 @@ mask. Its low two bits select FPREM, FPREM1 or FSCALE.
 
 ## Remaining limits
 
-These checks do not establish complete architectural conformance. Valid x87
-transcendental instructions F2XM1, FYL2X, FYL2XP1, FPTAN, FPATAN, FSIN, FCOS
-and FSINCOS remain unimplemented and currently raise #UD. The legacy
+These checks do not establish complete architectural conformance. The
+transcendental unit uses fixed-point CORDIC and serial arithmetic. Its numerical
+checks do not establish bit-for-bit agreement with every x87 implementation.
+To regenerate and run the native x87 fixtures on an x86 host in WSL, use
+
+```sh
+cc -O0 scripts/generate_x87_trans_reference.c -o /tmp/x87-trans-reference
+/tmp/x87-trans-reference > /tmp/x87-trans.hex
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/exu_x87_trans_tb.sv \
+  -- +X87_TRANS_REFERENCE=/tmp/x87-trans.hex
+```
+
+The legacy
 FERR/IRQ13 path with CR0.NE clear needs system-level verification. The
 [80486DX roadmap](win95_boot_roadmap.md) records the earlier target. The
 current CPUID identity is a custom P6-class model with MMX, FXSR, CMOV and

@@ -1,0 +1,150 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_mmx_psubd_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Self-checking PSUBD execution unit test
+// ============================================================================
+
+module exu_mmx_psubd_tb;
+    logic [63: 0] src1;
+    logic [63: 0] src2;
+    logic [63: 0] result;
+
+    exu_mmx_psubd u_dut (
+        .i_src1   (src1),
+        .i_src2   (src2),
+        .o_result (result)
+    );
+
+    initial begin
+        src1 = 64'h0000000000000000;
+        src2 = 64'h0000000000000000;
+        #1;
+        if (result !== 64'h0000000000000000) $fatal(1, "Result mismatch");
+        src1 = 64'hffffffffffffffff;
+        src2 = 64'hffffffffffffffff;
+        #1;
+        if (result !== 64'h0000000000000000) $fatal(1, "Result mismatch");
+        src1 = 64'h7f807f807f807f80;
+        src2 = 64'h0101010101010101;
+        #1;
+        if (result !== 64'h7e7f7e7f7e7f7e7f) $fatal(1, "Result mismatch");
+        src1 = 64'h80007fff0001ffff;
+        src2 = 64'hffff000180007fff;
+        #1;
+        if (result !== 64'h80017ffe80018000) $fatal(1, "Result mismatch");
+        src1 = 64'h1122334455667788;
+        src2 = 64'haabbccddeeff0011;
+        #1;
+        if (result !== 64'h6666666766677777) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000000000000000;
+        #1;
+        if (result !== 64'h80017fff0001ffff) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000000000000001;
+        #1;
+        if (result !== 64'h80017fff0001fffe) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h000000000000000f;
+        #1;
+        if (result !== 64'h80017fff0001fff0) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000000000000010;
+        #1;
+        if (result !== 64'h80017fff0001ffef) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h000000000000001f;
+        #1;
+        if (result !== 64'h80017fff0001ffe0) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000000000000020;
+        #1;
+        if (result !== 64'h80017fff0001ffdf) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h000000000000003f;
+        #1;
+        if (result !== 64'h80017fff0001ffc0) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000000000000040;
+        #1;
+        if (result !== 64'h80017fff0001ffbf) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h00000000000000ff;
+        #1;
+        if (result !== 64'h80017fff0001ff00) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000000000000100;
+        #1;
+        if (result !== 64'h80017fff0001feff) $fatal(1, "Result mismatch");
+        src1 = 64'h80017fff0001ffff;
+        src2 = 64'h0000010000000000;
+        #1;
+        if (result !== 64'h80017eff0001ffff) $fatal(1, "Result mismatch");
+        src1 = 64'h463471955bbd3d0d;
+        src2 = 64'h521af7a18a08d58b;
+        #1;
+        if (result !== 64'hf41979f4d1b46782) $fatal(1, "Result mismatch");
+        src1 = 64'hf4522ffe508c365e;
+        src2 = 64'h7934614d89443072;
+        #1;
+        if (result !== 64'h7b1dceb1c74805ec) $fatal(1, "Result mismatch");
+        src1 = 64'hce2a0e8f0f41c56b;
+        src2 = 64'hf5293abf393c8c72;
+        #1;
+        if (result !== 64'hd900d3d0d60538f9) $fatal(1, "Result mismatch");
+        src1 = 64'h0af18d9fa283a49b;
+        src2 = 64'h150d7f11497200f3;
+        #1;
+        if (result !== 64'hf5e40e8e5911a3a8) $fatal(1, "Result mismatch");
+        src1 = 64'h365f7d3a370b9d15;
+        src2 = 64'ha42cc2a05b9cbfa8;
+        #1;
+        if (result !== 64'h9232ba9adb6edd6d) $fatal(1, "Result mismatch");
+        src1 = 64'hb36b84f7024a6b34;
+        src2 = 64'h8150c3d78a1f4641;
+        #1;
+        if (result !== 64'h321ac120782b24f3) $fatal(1, "Result mismatch");
+        src1 = 64'hf8acdc72dbb72ff6;
+        src2 = 64'h0a897562f2d79f8f;
+        #1;
+        if (result !== 64'hee236710e8df9067) $fatal(1, "Result mismatch");
+        src1 = 64'h99a412e3cef7a047;
+        src2 = 64'hd2c28786311757e0;
+        #1;
+        if (result !== 64'hc6e18b5d9de04867) $fatal(1, "Result mismatch");
+        src1 = 64'h002cb9bb2ec273bd;
+        src2 = 64'h564cf4b185cd3056;
+        #1;
+        if (result !== 64'ha9dfc50aa8f54367) $fatal(1, "Result mismatch");
+        src1 = 64'he5aed4a3415d2652;
+        src2 = 64'h9bacc15cbfbf5043;
+        #1;
+        if (result !== 64'h4a021347819dd60f) $fatal(1, "Result mismatch");
+        src1 = 64'he0af71e766c7c9d3;
+        src2 = 64'h97131522032f1f66;
+        #1;
+        if (result !== 64'h499c5cc56398aa6d) $fatal(1, "Result mismatch");
+        src1 = 64'h0652045f5342e46e;
+        src2 = 64'ha53682b8c5f007d3;
+        #1;
+        if (result !== 64'h611b81a78d52dc9b) $fatal(1, "Result mismatch");
+        $display("PASS exu_mmx_psubd_tb");
+        $finish;
+    end
+
+endmodule

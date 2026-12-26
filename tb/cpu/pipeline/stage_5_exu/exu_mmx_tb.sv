@@ -155,6 +155,22 @@ module exu_mmx_tb;
         imm8 = 8'd1;
         check("PSRAW_IMM", 64'hC000_3FFF_C000_0000);
 
+        subop = `MMX_OP_PSLLW;
+        src1 = 64'h0001_0002_0003_0004;
+        src2 = 64'h0000_0000_0000_0100;
+        check("PSLLW count 256", 64'd0);
+        subop = `MMX_OP_PSRLD;
+        src2 = 64'h0000_0001_0000_0000;
+        check("PSRLD high count", 64'd0);
+        subop = `MMX_OP_PSRAW;
+        src1 = 64'h8000_7fff_ffff_0001;
+        src2 = 64'h8000_0000_0000_0000;
+        check("PSRAW high count", 64'hffff_0000_ffff_0000);
+        subop = `MMX_OP_PSRAD;
+        src1 = 64'h8000_7fff_0001_0001;
+        src2 = 64'h0000_0000_0000_0100;
+        check("PSRAD count 256", 64'hffff_ffff_0000_0000);
+
         subop = `MMX_OP_PACKSSWB;
         src1 = 64'h0002_0001_FFFF_FFFE;
         src2 = 64'h0003_0004_0005_0006;

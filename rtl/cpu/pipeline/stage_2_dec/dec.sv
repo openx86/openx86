@@ -1221,6 +1221,8 @@ module dec (
             16'hd9ed: x87_special_subop = `EXE_X87_FLDLN2;
             16'hd9ee: x87_special_subop = `EXE_X87_FLDZ;
             16'hd9fa: x87_special_subop = `EXE_X87_FSQRT;
+            16'hd9f0, 16'hd9f1, 16'hd9f2, 16'hd9f3,
+            16'hd9f9, 16'hd9fb, 16'hd9fe, 16'hd9ff: x87_special_subop = `EXE_X87_FNOP;
             16'hd9fc: x87_special_subop = `EXE_X87_FRNDINT;
             16'hd9f6: x87_special_subop = `EXE_X87_FDECSTP;
             16'hd9f7: x87_special_subop = `EXE_X87_FINCSTP;
@@ -1253,6 +1255,11 @@ module dec (
             endcase
         end
         if ({opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hd9d0) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FNOP;
+        end else if ({opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hdbe0 ||
+                     {opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hdbe1 ||
+                     {opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hdbe4) begin
             x87_special_valid = 1'b1;
             x87_special_subop = `EXE_X87_FNOP;
         end else if (opcode_instruction_bytes[0] == 8'hDD &&

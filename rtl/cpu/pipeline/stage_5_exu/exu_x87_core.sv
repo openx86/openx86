@@ -24,6 +24,10 @@
 
 `include "openx86_defs.h.sv"
 
+`include "exu_x87_arith_req.h.sv"
+`include "exu_x87_compare_req.h.sv"
+`include "exu_x87_mem_req.h.sv"
+
 module exu_x87_core (
     input  logic         i_valid,
     input  logic [ 5: 0] i_x87_subop,
@@ -47,6 +51,11 @@ module exu_x87_core (
     input  logic [79: 0] i_st7,
     input  logic [15: 0] i_fcw,
     input  logic [15: 0] i_fsw,
+    input  logic [79: 0] i_trans_result,
+    input  logic [79: 0] i_trans_aux,
+    input  logic [ 5: 0] i_trans_exceptions,
+    input  logic         i_trans_range,
+    input  logic         i_trans_rounded,
     output logic [79: 0] o_st0,
     output logic [79: 0] o_st1,
     output logic [79: 0] o_st2,
@@ -103,6 +112,7 @@ module exu_x87_core (
     logic [ 2: 0] top_next;
     logic [15: 0] fcw_next;
 
+    exu_x87_arith_req_t arith_req;
     logic op_add;
     logic op_fstp;
     logic op_sub;
@@ -113,6 +123,9 @@ module exu_x87_core (
     logic op_fcmov;
     logic op_fxam;
     logic op_fxtract;
+    logic op_trans;
+    logic trans_push;
+    logic trans_pop;
     logic op_fprem;
     logic op_fprem1;
     logic op_fscale;
@@ -121,42 +134,13 @@ module exu_x87_core (
     logic [3: 0] remainder_cc;
     logic move_condition;
     logic [2: 0] examine_class;
-    logic [95: 0] extract_normalized;
     logic [79: 0] extract_significand;
     logic [79: 0] extract_exponent;
     logic [5: 0] extract_exceptions;
 
-    function automatic logic [95: 0] f_extract_normalize(input logic [79: 0] value);
-        int exponent;
-        int shift;
-        logic [63: 0] significand;
-        exponent = (value[78: 64] == 15'd0 ? 1 : int'(value[78: 64])) - 16383;
-        significand = value[63: 0];
-        shift = 0;
-        for (int k = 0; k < 64; k++)
-            if (significand[k]) shift = 63 - k;
-        significand = significand << shift;
-        exponent = exponent - shift;
-        return {32'(exponent), significand};
-    endfunction
 
-    function automatic logic [79: 0] f_integer_ext(input int value);
-        logic [31: 0] magnitude;
-        int exponent;
-        magnitude = value < 0 ? 32'(-value) : 32'(value);
-        exponent = 0;
-        for (int k = 0; k < 32; k++)
-            if (magnitude[k]) exponent = k;
-        magnitude = magnitude << (31 - exponent);
-        if (value == 0)
-            return 80'd0;
-        return {value < 0, 15'(16383 + exponent), magnitude, 32'd0};
-    endfunction
     logic op_dst_sti;
     logic op_arith_pop;
-    logic op_reverse;
-    logic [79: 0] arith_dst;
-    logic [79: 0] arith_src;
     logic op_load;
     logic op_store;
     logic op_fld_sti;
@@ -170,13 +154,7 @@ module exu_x87_core (
     logic compare_equal;
     logic compare_less;
     logic [79: 0] compare_operand;
-    logic [79: 0] compare_lhs;
-    logic [79: 0] compare_rhs;
     logic [ 5: 0] compare_exceptions;
-    logic compare_nan_lhs;
-    logic compare_nan_rhs;
-    logic compare_bad_lhs;
-    logic compare_bad_rhs;
     logic compare_quiet;
     logic compare_eflags;
     logic stack_push;
@@ -203,143 +181,155 @@ module exu_x87_core (
     assign st0_val = st_phys[stack_top];
     assign sti_val = st_phys[phys_sti[2: 0]];
 
-    assign op_add     = (i_x87_subop == `EXE_X87_FADD) |
-                        (i_x87_subop == `EXE_X87_FADD_STI) |
-                        (i_x87_subop == `EXE_X87_FADDP);
-    assign op_fstp    = op_fbstp | (i_x87_subop == `EXE_X87_FSTP) | (i_x87_subop == `EXE_X87_FISTP) |
-                        (i_x87_subop == `EXE_X87_FISTP16) | (i_x87_subop == `EXE_X87_FSTP80);
-    assign op_sub     = (i_x87_subop == `EXE_X87_FSUB) | (i_x87_subop == `EXE_X87_FSUBR) |
-                        (i_x87_subop == `EXE_X87_FSUB_STI) | (i_x87_subop == `EXE_X87_FSUBR_STI) |
-                        (i_x87_subop == `EXE_X87_FSUBP) | (i_x87_subop == `EXE_X87_FSUBRP);
-    assign op_mul     = (i_x87_subop == `EXE_X87_FMUL) | (i_x87_subop == `EXE_X87_FMUL_STI) |
-                        (i_x87_subop == `EXE_X87_FMULP);
-    assign op_div     = (i_x87_subop == `EXE_X87_FDIV) | (i_x87_subop == `EXE_X87_FDIVR) |
-                        (i_x87_subop == `EXE_X87_FDIV_STI) | (i_x87_subop == `EXE_X87_FDIVR_STI) |
-                        (i_x87_subop == `EXE_X87_FDIVP) | (i_x87_subop == `EXE_X87_FDIVRP);
-    assign op_sqrt    = i_x87_subop == `EXE_X87_FSQRT;
-    assign op_round   = i_x87_subop == `EXE_X87_FRNDINT;
+    exu_x87_mem_req_t mem_req;
+
+    exu_x87_mem_dispatch u_mem_dispatch (
+        .i_subop  (i_x87_subop),
+        .i_opcode (i_x87_opcode),
+        .i_sti    (sti_val),
+        .o_req    (mem_req)
+    );
+
+    assign op_add = arith_req.add;
+    assign op_fstp = mem_req.pop;
+    assign op_sub = arith_req.sub;
+    assign op_mul = arith_req.mul;
+    assign op_div = arith_req.div;
+    assign op_sqrt = arith_req.sqrt;
+    assign op_round = arith_req.round;
     assign op_fcmov   = i_x87_subop == `EXE_X87_FCMOV &&
                         (i_x87_opcode[10: 8] == 3'd2 || i_x87_opcode[10: 8] == 3'd3);
     assign op_fxam    = i_x87_subop == `EXE_X87_FXAM && i_x87_opcode == 11'h1e5;
     assign op_fxtract = i_x87_subop == `EXE_X87_FXTRACT && i_x87_opcode == 11'h1f4;
-    assign op_fprem   = i_x87_subop == `EXE_X87_FPREM && i_x87_opcode == 11'h1f8;
-    assign op_fprem1  = i_x87_subop == `EXE_X87_FPREM1 && i_x87_opcode == 11'h1f5;
-    assign op_fscale  = i_x87_subop == `EXE_X87_FSCALE && i_x87_opcode == 11'h1fd;
-    assign op_fbld    = i_x87_subop == `EXE_X87_FBLD && i_x87_opcode[10: 8] == 3'd7 &&
-                        i_x87_opcode[7: 6] != 2'b11 && i_x87_opcode[5: 3] == 3'b100;
-    assign op_fbstp   = i_x87_subop == `EXE_X87_FBSTP && i_x87_opcode[10: 8] == 3'd7 &&
-                        i_x87_opcode[7: 6] != 2'b11 && i_x87_opcode[5: 3] == 3'b110;
-    assign extract_normalized = f_extract_normalize(st0_val);
-    always_comb begin
-        extract_significand = st0_val;
-        extract_exponent = 80'd0;
-        extract_exceptions = 6'd0;
-        if (op_fxtract) begin
-            if (st0_val[78: 64] != 15'd0 && !st0_val[63]) begin
-                extract_significand = 80'hffff_c000_0000_0000_0000;
-                extract_exponent = extract_significand;
-                extract_exceptions[0] = 1'b1;
-            end else if (st0_val[78: 64] == 15'h7fff) begin
-                if (st0_val[62: 0] != 63'd0) begin
-                    extract_significand[62] = 1'b1;
-                    extract_exponent = extract_significand;
-                    extract_exceptions[0] = !st0_val[62];
-                end else begin
-                    extract_exponent = 80'h7fff_8000_0000_0000_0000;
-                end
-            end else if (st0_val[78: 0] == 79'd0) begin
-                extract_exponent = 80'hffff_8000_0000_0000_0000;
-                extract_exceptions[2] = 1'b1;
-            end else begin
-                extract_significand = {st0_val[79], 15'h3fff, extract_normalized[63: 0]};
-                extract_exponent = f_integer_ext(int'(extract_normalized[95: 64]));
-                extract_exceptions[1] = st0_val[78: 64] == 15'd0;
-            end
-        end
-    end
-    always_comb begin
-        case (i_x87_opcode[4: 3])
-            2'b00: move_condition = i_cf;
-            2'b01: move_condition = i_zf;
-            2'b10: move_condition = i_cf || i_zf;
-            default: move_condition = i_pf;
-        endcase
-        if (i_x87_opcode[10: 8] == 3'd3)
-            move_condition = !move_condition;
-    end
-    always_comb begin
-        if (!i_tags[stack_top])
-            examine_class = 3'b101;
-        else if (st0_val[78: 64] == 15'd0)
-            examine_class = (|st0_val[63: 0]) ? 3'b110 : 3'b100;
-        else if (!st0_val[63])
-            examine_class = 3'b000;
-        else if (st0_val[78: 64] == 15'h7fff)
-            examine_class = (|st0_val[62: 0]) ? 3'b001 : 3'b011;
-        else
-            examine_class = 3'b010;
-    end
-    assign op_arith_pop = (i_x87_subop == `EXE_X87_FADDP) | (i_x87_subop == `EXE_X87_FMULP) |
-                          (i_x87_subop == `EXE_X87_FSUBP) | (i_x87_subop == `EXE_X87_FSUBRP) |
-                          (i_x87_subop == `EXE_X87_FDIVP) | (i_x87_subop == `EXE_X87_FDIVRP);
-    assign op_dst_sti = op_arith_pop |
-                        (i_x87_subop == `EXE_X87_FADD_STI) | (i_x87_subop == `EXE_X87_FMUL_STI) |
-                        (i_x87_subop == `EXE_X87_FSUB_STI) | (i_x87_subop == `EXE_X87_FSUBR_STI) |
-                        (i_x87_subop == `EXE_X87_FDIV_STI) | (i_x87_subop == `EXE_X87_FDIVR_STI);
-    assign op_reverse = (i_x87_subop == `EXE_X87_FSUBR) | (i_x87_subop == `EXE_X87_FDIVR) |
-                        (i_x87_subop == `EXE_X87_FSUBR_STI) | (i_x87_subop == `EXE_X87_FDIVR_STI) |
-                        (i_x87_subop == `EXE_X87_FSUBRP) | (i_x87_subop == `EXE_X87_FDIVRP);
-    assign arith_dst = op_dst_sti ? sti_val : st0_val;
-    assign arith_src = (op_fprem || op_fprem1 || op_fscale) ? st_phys[3'(stack_top + 3'd1)] :
-                       op_dst_sti ? st0_val : (i_mem_access ? ls_result : sti_val);
-    assign op_load    = op_fbld | (i_x87_subop == `EXE_X87_FLD) | (i_x87_subop == `EXE_X87_FLD80) |
-                        (i_x87_subop == `EXE_X87_FILD) |
-                        (i_x87_subop == `EXE_X87_FILD16);
-    assign op_store   = (i_x87_subop == `EXE_X87_FST) | (i_x87_subop == `EXE_X87_FIST) |
-                        (i_x87_subop == `EXE_X87_FIST16) | (op_fstp);
-    assign op_fld_sti = i_x87_subop == `EXE_X87_FLD_STI;
+    assign op_trans = i_x87_subop == `EXE_X87_FNOP && i_x87_opcode[10: 4] == 7'h1f &&
+                      (i_x87_opcode[3: 0] <= 4'h3 || i_x87_opcode[3: 0] == 4'h9 ||
+                       i_x87_opcode[3: 0] == 4'hb || i_x87_opcode[3: 0] == 4'he ||
+                       i_x87_opcode[3: 0] == 4'hf);
+    assign trans_push = op_trans && (i_x87_opcode[3: 0] == 4'h2 || i_x87_opcode[3: 0] == 4'hb) &&
+                        !i_trans_range;
+    assign trans_pop = op_trans && (i_x87_opcode[3: 0] == 4'h1 || i_x87_opcode[3: 0] == 4'h3 ||
+                                    i_x87_opcode[3: 0] == 4'h9);
+    assign op_fprem = arith_req.rem;
+    assign op_fprem1 = arith_req.rem_nearest;
+    assign op_fscale = arith_req.scale;
+    assign op_fbld = (mem_req.bcd && mem_req.load);
+    assign op_fbstp = (mem_req.bcd && mem_req.store);
+    logic [ 5: 0] fxtract_exceptions;
+
+    exu_x87_fxtract u_fxtract (
+        .i_st0         (st0_val),
+        .o_significand (extract_significand),
+        .o_exponent    (extract_exponent),
+        .o_exceptions  (fxtract_exceptions)
+    );
+
+    assign extract_exceptions = op_fxtract ? fxtract_exceptions : 6'd0;
+    exu_x87_fcmov u_fcmov (
+        .i_opcode (i_x87_opcode),
+        .i_cf     (i_cf),
+        .i_pf     (i_pf),
+        .i_zf     (i_zf),
+        .o_move   (move_condition)
+    );
+    exu_x87_fxam u_fxam (
+        .i_tag   (i_tags[stack_top]),
+        .i_st0   (st0_val),
+        .o_class (examine_class)
+    );
+    assign op_arith_pop = arith_req.pop;
+    assign op_dst_sti = arith_req.dst_sti;
+    assign op_load = mem_req.load;
+    assign op_store = mem_req.store;
+    assign op_fld_sti = mem_req.fld_sti;
     assign op_fxch    = i_x87_subop == `EXE_X87_FXCH;
-    assign op_fldcw   = i_x87_subop == `EXE_X87_FLDCW;
-    assign op_fstcw   = i_x87_subop == `EXE_X87_FSTCW;
-    assign op_fstsw   = i_x87_subop == `EXE_X87_FSTSW;
-    assign op_finit   = i_x87_subop == `EXE_X87_FINIT;
-    assign op_compare = (i_x87_subop == `EXE_X87_FCOM) ||
-                        (i_x87_subop == `EXE_X87_FCOMP) ||
-                        (i_x87_subop == `EXE_X87_FCOMPP) ||
-                        (i_x87_subop == `EXE_X87_FUCOM) ||
-                        (i_x87_subop == `EXE_X87_FUCOMP) ||
-                        (i_x87_subop == `EXE_X87_FUCOMPP) ||
-                        compare_eflags ||
-                        (i_x87_subop == `EXE_X87_FTST);
-    assign compare_eflags = (i_x87_subop == `EXE_X87_FCOMI) ||
-                             (i_x87_subop == `EXE_X87_FCOMIP) ||
-                             (i_x87_subop == `EXE_X87_FUCOMI) ||
-                             (i_x87_subop == `EXE_X87_FUCOMIP);
-    assign compare_operand = (i_x87_subop == `EXE_X87_FTST) ? 80'h0 :
-                             i_mem_access ? ls_result : sti_val;
+    assign op_fldcw = mem_req.fldcw;
+    assign op_fstcw = mem_req.fstcw;
+    assign op_fstsw = mem_req.fstsw;
+    assign op_finit = mem_req.finit;
+    assign op_compare = compare_req.active;
+    assign compare_eflags = compare_req.eflags;
+    assign compare_operand = compare_req.operand;
     assign op_constant = i_x87_subop == `EXE_X87_FLD1 || i_x87_subop == `EXE_X87_FLDZ ||
                          i_x87_subop == `EXE_X87_FLDL2T || i_x87_subop == `EXE_X87_FLDL2E ||
                          i_x87_subop == `EXE_X87_FLDPI || i_x87_subop == `EXE_X87_FLDLG2 ||
                          i_x87_subop == `EXE_X87_FLDLN2;
+    logic [79: 0] constant_fld1;
+    logic [79: 0] constant_fldl2t;
+    logic [79: 0] constant_fldl2e;
+    logic [79: 0] constant_fldpi;
+    logic [79: 0] constant_fldlg2;
+    logic [79: 0] constant_fldln2;
+    logic [79: 0] constant_fldz;
+
+    exu_x87_fld1 u_fld1 (
+        .o_value (constant_fld1)
+    );
+    exu_x87_fldl2t u_fldl2t (
+        .i_round (i_fcw[11: 10]),
+        .o_value (constant_fldl2t)
+    );
+    exu_x87_fldl2e u_fldl2e (
+        .i_round (i_fcw[11: 10]),
+        .o_value (constant_fldl2e)
+    );
+    exu_x87_fldpi u_fldpi (
+        .i_round (i_fcw[11: 10]),
+        .o_value (constant_fldpi)
+    );
+    exu_x87_fldlg2 u_fldlg2 (
+        .i_round (i_fcw[11: 10]),
+        .o_value (constant_fldlg2)
+    );
+    exu_x87_fldln2 u_fldln2 (
+        .i_round (i_fcw[11: 10]),
+        .o_value (constant_fldln2)
+    );
+    exu_x87_fldz u_fldz (
+        .o_value (constant_fldz)
+    );
+
     always_comb begin
-        logic round_down;
-        round_down = i_fcw[11: 10] == 2'b01 || i_fcw[11: 10] == 2'b11;
+        constant_value = 80'd0;
         case (i_x87_subop)
-            `EXE_X87_FLD1:   constant_value = 80'h3fff_8000_0000_0000_0000;
-            `EXE_X87_FLDL2T: constant_value = (round_down || i_fcw[11: 10] == 2'b00) ?
-                                              80'h4000_d49a_784b_cd1b_8afe : 80'h4000_d49a_784b_cd1b_8aff;
-            `EXE_X87_FLDL2E: constant_value = round_down ? 80'h3fff_b8aa_3b29_5c17_f0bb : 80'h3fff_b8aa_3b29_5c17_f0bc;
-            `EXE_X87_FLDPI:  constant_value = round_down ? 80'h4000_c90f_daa2_2168_c234 : 80'h4000_c90f_daa2_2168_c235;
-            `EXE_X87_FLDLG2: constant_value = round_down ? 80'h3ffd_9a20_9a84_fbcf_f798 : 80'h3ffd_9a20_9a84_fbcf_f799;
-            `EXE_X87_FLDLN2: constant_value = round_down ? 80'h3ffe_b172_17f7_d1cf_79ab : 80'h3ffe_b172_17f7_d1cf_79ac;
-            default:          constant_value = 80'd0;
+            `EXE_X87_FLD1: constant_value = constant_fld1;
+            `EXE_X87_FLDL2T: constant_value = constant_fldl2t;
+            `EXE_X87_FLDL2E: constant_value = constant_fldl2e;
+            `EXE_X87_FLDPI: constant_value = constant_fldpi;
+            `EXE_X87_FLDLG2: constant_value = constant_fldlg2;
+            `EXE_X87_FLDLN2: constant_value = constant_fldln2;
+            `EXE_X87_FLDZ: constant_value = constant_fldz;
+            default: ;
         endcase
     end
-    assign stack_push = op_load || op_fld_sti || op_constant || op_fxtract;
-    assign stack_pop = op_fstp || op_arith_pop || i_x87_subop == `EXE_X87_FCOMP ||
+    logic [79: 0] fchs_value;
+    logic [79: 0] fabs_value;
+    logic [79: 0] sign_value;
+
+    exu_x87_fchs u_fchs (
+        .i_st0   (st0_val),
+        .o_value (fchs_value)
+    );
+    exu_x87_fabs u_fabs (
+        .i_st0   (st0_val),
+        .o_value (fabs_value)
+    );
+    assign sign_value = (i_x87_subop == `EXE_X87_FCHS) ? fchs_value : fabs_value;
+
+    logic [79: 0] exchange_st0;
+    logic [79: 0] exchange_sti;
+
+    exu_x87_fxch u_fxch (
+        .i_st0 (st0_val),
+        .i_sti (sti_val),
+        .o_st0 (exchange_st0),
+        .o_sti (exchange_sti)
+    );
+
+    assign stack_push = op_load || op_fld_sti || op_constant || op_fxtract || trans_push;
+    assign stack_pop = op_fstp || op_arith_pop || trans_pop || i_x87_subop == `EXE_X87_FCOMP ||
                        i_x87_subop == `EXE_X87_FUCOMP || i_x87_subop == `EXE_X87_FCOMIP ||
                        i_x87_subop == `EXE_X87_FUCOMIP;
-    assign stack_need_st0 = op_add || op_sub || op_mul || op_div || op_sqrt || op_round || op_fcmov || op_fxtract ||
+    assign stack_need_st0 = op_add || op_sub || op_mul || op_div || op_sqrt || op_round || op_fcmov || op_fxtract || op_trans ||
                             op_fprem || op_fprem1 || op_fscale || op_compare || op_store || op_fxch ||
                             i_x87_subop == `EXE_X87_FCHS || i_x87_subop == `EXE_X87_FABS;
     assign stack_need_sti = op_fld_sti || op_fxch || op_fcmov ||
@@ -348,42 +338,40 @@ module exu_x87_core (
     assign stack_overflow = stack_push && i_tags[3'(stack_top - 3'd1)];
     assign stack_fault = stack_overflow || (stack_need_st0 && !i_tags[stack_top]) ||
                          (stack_need_sti && !i_tags[phys_sti]) ||
-                         ((op_fprem || op_fprem1 || op_fscale) && !i_tags[3'(stack_top + 3'd1)]);
-    assign compare_nan_lhs = st0_val[78: 64] == 15'h7fff &&
-                             st0_val[63] && (|st0_val[62: 0]);
-    assign compare_nan_rhs = compare_operand[78: 64] == 15'h7fff &&
-                             compare_operand[63] && (|compare_operand[62: 0]);
-    assign compare_bad_lhs = st0_val[78: 64] != 15'd0 && !st0_val[63];
-    assign compare_bad_rhs = compare_operand[78: 64] != 15'd0 && !compare_operand[63];
-    assign compare_quiet = (i_x87_subop == `EXE_X87_FUCOM) ||
-                           (i_x87_subop == `EXE_X87_FUCOMP) ||
-                           (i_x87_subop == `EXE_X87_FUCOMPP) ||
-                           (i_x87_subop == `EXE_X87_FUCOMI) ||
-                           (i_x87_subop == `EXE_X87_FUCOMIP);
-    assign compare_unordered = compare_nan_lhs || compare_nan_rhs || compare_bad_lhs || compare_bad_rhs;
-    assign compare_lhs = (st0_val[78: 64] == 15'd0 && st0_val[63]) ?
-                         {st0_val[79], 15'd1, st0_val[63: 0]} : st0_val;
-    assign compare_rhs = (compare_operand[78: 64] == 15'd0 && compare_operand[63]) ?
-                         {compare_operand[79], 15'd1, compare_operand[63: 0]} : compare_operand;
-    assign compare_equal = (compare_lhs == compare_rhs) ||
-                           ((compare_lhs[78: 0] == 79'd0) && (compare_rhs[78: 0] == 79'd0));
-    assign compare_less = (compare_lhs[79] != compare_rhs[79]) ?
-                          (compare_lhs[79] && !compare_equal) :
-                          (compare_lhs[79] ? compare_lhs[78: 0] > compare_rhs[78: 0] :
-                                            compare_lhs[78: 0] < compare_rhs[78: 0]);
-    always_comb begin
-        compare_exceptions = 6'd0;
-        if (op_compare) begin
-            if (compare_unordered)
-                compare_exceptions[0] = !compare_quiet || compare_bad_lhs || compare_bad_rhs ||
-                                        (compare_nan_lhs && !st0_val[62]) ||
-                                        (compare_nan_rhs && !compare_operand[62]);
-            else
-                compare_exceptions[1] = ((st0_val[78: 64] == 15'd0) && (|st0_val[63: 0])) ||
-                                        ((compare_operand[78: 64] == 15'd0) && (|compare_operand[63: 0]));
-        end
-    end
+                         ((op_fprem || op_fprem1 || op_fscale || trans_pop) && !i_tags[3'(stack_top + 3'd1)]);
+    exu_x87_compare_req_t compare_req;
 
+    exu_x87_compare_dispatch u_compare_dispatch (
+        .i_subop      (i_x87_subop),
+        .i_sti        (sti_val),
+        .i_mem        (ls_result),
+        .i_mem_access (i_mem_access),
+        .o_req        (compare_req)
+    );
+
+    exu_x87_compare u_compare (
+        .i_st0        (st0_val),
+        .i_operand    (compare_operand),
+        .i_active     (op_compare),
+        .i_quiet      (compare_quiet),
+        .o_unordered  (compare_unordered),
+        .o_equal      (compare_equal),
+        .o_less       (compare_less),
+        .o_exceptions (compare_exceptions)
+    );
+
+    assign compare_quiet = compare_req.quiet;
+
+    exu_x87_arith_dispatch u_arith_dispatch (
+        .i_subop      (i_x87_subop),
+        .i_opcode     (i_x87_opcode),
+        .i_st0        (st0_val),
+        .i_sti        (sti_val),
+        .i_st1        (st_phys[3'(stack_top + 3'd1)]),
+        .i_mem        (ls_result),
+        .i_mem_access (i_mem_access),
+        .o_req        (arith_req)
+    );
     exu_x87_alu u_alu (
         .i_op_add         (op_add),
         .i_op_sub         (op_sub),
@@ -397,8 +385,8 @@ module exu_x87_core (
         .i_round_mode     (i_fcw[11: 10]),
         .i_precision      (i_fcw[9: 8]),
         .i_exception_mask (i_fcw[5: 0]),
-        .i_st0            (op_reverse ? arith_src : arith_dst),
-        .i_sti            (op_reverse ? arith_dst : arith_src),
+        .i_st0            (arith_req.lhs),
+        .i_sti            (arith_req.rhs),
         .o_result         (alu_result),
         .o_exceptions     (alu_exceptions),
         .o_rounded_up     (alu_rounded_up),
@@ -411,18 +399,11 @@ module exu_x87_core (
         .i_load             (i_mem_access && (op_load || op_add || op_sub || op_mul || op_div || op_compare)),
         .i_store            (op_store && i_mem_access),
         .i_real64           (i_mem64),
-        .i_real80           ((i_x87_subop == `EXE_X87_FLD80) || (i_x87_subop == `EXE_X87_FSTP80)),
-        .i_int16            ((i_x87_subop == `EXE_X87_FILD16) ||
-                             (i_x87_subop == `EXE_X87_FIST16) ||
-                             (i_x87_subop == `EXE_X87_FISTP16)),
+        .i_real80           (mem_req.real80),
+        .i_int16            (mem_req.int16),
         .i_round_mode       (i_fcw[11: 10]),
-        .i_bcd              (op_fbld || op_fbstp),
-        .i_integer          (i_integer_mem || (i_x87_subop == `EXE_X87_FILD) ||
-                             (i_x87_subop == `EXE_X87_FILD16) ||
-                             (i_x87_subop == `EXE_X87_FIST) ||
-                             (i_x87_subop == `EXE_X87_FIST16) ||
-                             (i_x87_subop == `EXE_X87_FISTP) ||
-                             (i_x87_subop == `EXE_X87_FISTP16)),
+        .i_bcd              (mem_req.bcd),
+        .i_integer          (i_integer_mem || mem_req.int_mode),
         .i_mem_data         (i_mem_data),
         .i_st_val           (stack_fault ? 80'hffff_c000_0000_0000_0000 : st0_val),
         .o_st_val           (ls_result),
@@ -435,6 +416,8 @@ module exu_x87_core (
 
     always_comb begin
         operation_exceptions = alu_exceptions | compare_exceptions | store_exceptions | load_exceptions | extract_exceptions;
+        if (op_trans)
+            operation_exceptions = operation_exceptions | i_trans_exceptions;
         if (|(store_exceptions[4: 0] & ~i_fcw[4: 0]))
             operation_exceptions[5] = 1'b0;
     end
@@ -456,6 +439,13 @@ module exu_x87_core (
         o_fpu_exception = 1'b0;
 
         if (i_valid) begin
+            if (op_trans) begin
+                fsw_next[9] = i_trans_rounded;
+                if (i_x87_opcode[3: 0] == 4'h2 || i_x87_opcode[3: 0] == 4'hb ||
+                    i_x87_opcode[3: 0] == 4'he || i_x87_opcode[3: 0] == 4'hf)
+                    fsw_next[10] = i_trans_range;
+                o_fsw_we = 1'b1;
+            end
             if (op_add || op_sub || op_mul || op_div || op_sqrt || op_round || op_fscale) begin
                 fsw_next[9] = alu_rounded_up;
                 o_fsw_we = 1'b1;
@@ -483,7 +473,7 @@ module exu_x87_core (
                 fsw_next = 16'h0000;
                 o_fcw_we = 1'b1;
                 o_fsw_we = 1'b1;
-            end else if (i_x87_subop == `EXE_X87_FCLEX) begin
+            end else if (mem_req.fclex) begin
                 fsw_next[7: 0] = 8'h00;
                 fsw_next[15]   = 1'b0;
                 o_fsw_we       = 1'b1;
@@ -494,6 +484,18 @@ module exu_x87_core (
                 o_fpu_exception = fsw_next[7] && !i_fsw[7];
                 o_fcw_we     = 1'b1;
                 o_fsw_we     = 1'b1;
+            end else if (op_trans && !i_trans_range && !result_suppressed) begin
+                if (trans_pop) begin
+                    st_next[3'(stack_top + 3'd1)] = i_trans_result;
+                    st_we[3'(stack_top + 3'd1)] = 1'b1;
+                end else begin
+                    st_next[stack_top] = i_trans_result;
+                    st_we[stack_top] = 1'b1;
+                    if (trans_push) begin
+                        st_next[3'(stack_top - 3'd1)] = i_trans_aux;
+                        st_we[3'(stack_top - 3'd1)] = 1'b1;
+                    end
+                end
             end else if (op_fxtract && !result_suppressed) begin
                 st_next[stack_top] = extract_exponent;
                 st_we[stack_top] = 1'b1;
@@ -511,8 +513,8 @@ module exu_x87_core (
                     st_we[stack_top] = 1'b1;
                 end
             end else if (op_fxch) begin
-                st_next[stack_top]       = st_phys[phys_sti[2: 0]];
-                st_next[phys_sti[2: 0]]  = st_phys[stack_top];
+                st_next[stack_top]       = exchange_st0;
+                st_next[phys_sti[2: 0]]  = exchange_sti;
                 st_we[stack_top]         = 1'b1;
                 st_we[phys_sti[2: 0]]    = 1'b1;
             end else if (op_compare && !result_suppressed) begin
@@ -524,8 +526,7 @@ module exu_x87_core (
                 end
                 o_fsw_we     = 1'b1;
             end else if (i_x87_subop == `EXE_X87_FCHS || i_x87_subop == `EXE_X87_FABS) begin
-                st_next[stack_top]     = st0_val;
-                st_next[stack_top][79] = (i_x87_subop == `EXE_X87_FCHS) ? ~st0_val[79] : 1'b0;
+                st_next[stack_top]     = sign_value;
                 st_we[stack_top]       = 1'b1;
             end else if (op_constant) begin
                 st_next[3'(stack_top - 3'd1)] = constant_value;
@@ -533,7 +534,7 @@ module exu_x87_core (
                 fsw_next[9] = 1'b0;
                 o_fsw_we = 1'b1;
             end else if (op_fld_sti) begin
-                st_next[3'(stack_top - 3'd1)] = sti_val;
+                st_next[3'(stack_top - 3'd1)] = mem_req.stack_value;
                 st_we[3'(stack_top - 3'd1)] = 1'b1;
             end else if (op_load && !result_suppressed) begin
                 st_next[3'(stack_top - 3'd1)] = ls_result;
@@ -547,8 +548,8 @@ module exu_x87_core (
                 st_we[op_dst_sti ? phys_sti : stack_top]   = 1'b1;
             end
 
-            if (i_x87_subop == `EXE_X87_FINCSTP || i_x87_subop == `EXE_X87_FDECSTP) begin
-                top_next = (i_x87_subop == `EXE_X87_FINCSTP) ? stack_top + 3'd1 : stack_top - 3'd1;
+            if (mem_req.inc_top || mem_req.dec_top) begin
+                top_next = mem_req.inc_top ? stack_top + 3'd1 : stack_top - 3'd1;
                 fsw_next[13: 11] = top_next;
                 fsw_next[9]      = 1'b0;
                 o_fsw_we         = 1'b1;
@@ -561,7 +562,7 @@ module exu_x87_core (
                 top_next         = stack_top + 3'd2;
                 fsw_next[13: 11] = top_next;
                 o_fsw_we         = 1'b1;
-            end else if ((op_fstp || op_arith_pop || i_x87_subop == `EXE_X87_FCOMP ||
+            end else if ((op_fstp || op_arith_pop || trans_pop || i_x87_subop == `EXE_X87_FCOMP ||
                           i_x87_subop == `EXE_X87_FUCOMP || i_x87_subop == `EXE_X87_FCOMIP ||
                           i_x87_subop == `EXE_X87_FUCOMIP) &&
                          !result_suppressed) begin
@@ -586,7 +587,7 @@ module exu_x87_core (
                     fsw_next[13: 11] = stack_top - 3'd1;
                     st_next[3'(stack_top - 3'd1)] = 80'hffff_c000_0000_0000_0000;
                     st_we[3'(stack_top - 3'd1)] = 1'b1;
-                    if (op_fxtract && !stack_overflow) begin
+                    if ((op_fxtract || trans_push) && !stack_overflow) begin
                         st_next[stack_top] = 80'hffff_c000_0000_0000_0000;
                         st_we[stack_top] = 1'b1;
                     end
@@ -600,7 +601,10 @@ module exu_x87_core (
                         st_next[phys_sti] = i_tags[stack_top] ? st0_val : 80'hffff_c000_0000_0000_0000;
                         st_we[stack_top] = 1'b1;
                         st_we[phys_sti] = 1'b1;
-                    end else if (op_add || op_sub || op_mul || op_div || op_sqrt || op_round || op_fcmov ||
+                    end else if (trans_pop) begin
+                        st_next[3'(stack_top + 3'd1)] = 80'hffff_c000_0000_0000_0000;
+                        st_we[3'(stack_top + 3'd1)] = 1'b1;
+                    end else if (op_trans || op_add || op_sub || op_mul || op_div || op_sqrt || op_round || op_fcmov ||
                                  op_fprem || op_fprem1 || op_fscale ||
                                  (op_store && !i_mem_access) ||
                                  i_x87_subop == `EXE_X87_FCHS || i_x87_subop == `EXE_X87_FABS) begin

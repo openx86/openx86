@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -15,17 +16,10 @@
 // ----------------------------------------------------------------------------
 //  File        : exu_mmx.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MMX execution unit - packed integer SIMD datapath
-// ----------------------------------------------------------------------------
-//  Module Overview:
-//  Combinational MMX execution unit implementing the full Pentium II MMX
-//  integer instruction set (packed add/subtract with and without saturation,
-//  multiply, compare, logical, shift, pack/unpack, and state control) on
-//  64-bit MMX operands selected by the uop sub-opcode.
+//  Description : MMX execution unit dispatch and result selection
 // ============================================================================
 
 `include "openx86_defs.h.sv"
-`include "exu_common.h.sv"
 
 module exu_mmx (
     input  logic [ 7: 0] i_subop,
@@ -34,413 +28,377 @@ module exu_mmx (
     input  logic [ 7: 0] i_imm8,
     output logic [63: 0] o_result
 );
+    logic [63: 0] result_paddb;
+    logic [63: 0] result_paddw;
+    logic [63: 0] result_paddd;
+    logic [63: 0] result_psubb;
+    logic [63: 0] result_psubw;
+    logic [63: 0] result_psubd;
+    logic [63: 0] result_paddsb;
+    logic [63: 0] result_paddsw;
+    logic [63: 0] result_paddusb;
+    logic [63: 0] result_paddusw;
+    logic [63: 0] result_psubsb;
+    logic [63: 0] result_psubsw;
+    logic [63: 0] result_psubusb;
+    logic [63: 0] result_psubusw;
+    logic [63: 0] result_pmullw;
+    logic [63: 0] result_pmulhw;
+    logic [63: 0] result_pmaddwd;
+    logic [63: 0] result_pcmpeqb;
+    logic [63: 0] result_pcmpeqw;
+    logic [63: 0] result_pcmpeqd;
+    logic [63: 0] result_pcmpgtb;
+    logic [63: 0] result_pcmpgtw;
+    logic [63: 0] result_pcmpgtd;
+    logic [63: 0] result_pand;
+    logic [63: 0] result_pandn;
+    logic [63: 0] result_por;
+    logic [63: 0] result_pxor;
+    logic [63: 0] result_psllw;
+    logic [63: 0] result_psllw_imm;
+    logic [63: 0] result_pslld;
+    logic [63: 0] result_pslld_imm;
+    logic [63: 0] result_psllq;
+    logic [63: 0] result_psllq_imm;
+    logic [63: 0] result_psrlw;
+    logic [63: 0] result_psrlw_imm;
+    logic [63: 0] result_psrld;
+    logic [63: 0] result_psrld_imm;
+    logic [63: 0] result_psrlq;
+    logic [63: 0] result_psrlq_imm;
+    logic [63: 0] result_psraw;
+    logic [63: 0] result_psraw_imm;
+    logic [63: 0] result_psrad;
+    logic [63: 0] result_psrad_imm;
+    logic [63: 0] result_packsswb;
+    logic [63: 0] result_packssdw;
+    logic [63: 0] result_packuswb;
+    logic [63: 0] result_punpcklbw;
+    logic [63: 0] result_punpcklwd;
+    logic [63: 0] result_punpckldq;
+    logic [63: 0] result_punpckhbw;
+    logic [63: 0] result_punpckhwd;
+    logic [63: 0] result_punpckhdq;
 
-    logic [63: 0] result;
-    logic [ 7: 0] shamt;
-    logic [ 8: 0] u8_sum;
-    logic [ 8: 0] u8_diff;
-    logic [16: 0] u16_sum;
-    logic [16: 0] u16_diff;
-    logic signed [ 7: 0] s8_a;
-    logic signed [ 7: 0] s8_b;
-    logic signed [ 8: 0] s8_sum;
-    logic signed [ 8: 0] s8_diff;
-    logic signed [15: 0] s16_a;
-    logic signed [15: 0] s16_b;
-    logic signed [16: 0] s16_sum;
-    logic signed [16: 0] s16_diff;
-    logic signed [31: 0] s32_a;
-    logic signed [31: 0] s32_b;
-    logic signed [31: 0] pmadd_tmp;
-    logic signed [32: 0] pmadd_acc;
-    logic [31: 0] mul_tmp;
-    logic [15: 0] sh16;
-    logic [31: 0] sh32;
-    logic [63: 0] sh64;
-    logic [ 7: 0] pack8;
-    logic [15: 0] pack16;
+    exu_mmx_paddb u_paddb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddb)
+    );
+    exu_mmx_paddw u_paddw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddw)
+    );
+    exu_mmx_paddd u_paddd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddd)
+    );
+    exu_mmx_psubb u_psubb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubb)
+    );
+    exu_mmx_psubw u_psubw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubw)
+    );
+    exu_mmx_psubd u_psubd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubd)
+    );
+    exu_mmx_paddsb u_paddsb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddsb)
+    );
+    exu_mmx_paddsw u_paddsw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddsw)
+    );
+    exu_mmx_paddusb u_paddusb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddusb)
+    );
+    exu_mmx_paddusw u_paddusw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_paddusw)
+    );
+    exu_mmx_psubsb u_psubsb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubsb)
+    );
+    exu_mmx_psubsw u_psubsw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubsw)
+    );
+    exu_mmx_psubusb u_psubusb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubusb)
+    );
+    exu_mmx_psubusw u_psubusw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psubusw)
+    );
+    exu_mmx_pmullw u_pmullw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pmullw)
+    );
+    exu_mmx_pmulhw u_pmulhw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pmulhw)
+    );
+    exu_mmx_pmaddwd u_pmaddwd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pmaddwd)
+    );
+    exu_mmx_pcmpeqb u_pcmpeqb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pcmpeqb)
+    );
+    exu_mmx_pcmpeqw u_pcmpeqw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pcmpeqw)
+    );
+    exu_mmx_pcmpeqd u_pcmpeqd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pcmpeqd)
+    );
+    exu_mmx_pcmpgtb u_pcmpgtb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pcmpgtb)
+    );
+    exu_mmx_pcmpgtw u_pcmpgtw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pcmpgtw)
+    );
+    exu_mmx_pcmpgtd u_pcmpgtd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pcmpgtd)
+    );
+    exu_mmx_pand u_pand (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pand)
+    );
+    exu_mmx_pandn u_pandn (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pandn)
+    );
+    exu_mmx_por u_por (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_por)
+    );
+    exu_mmx_pxor u_pxor (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pxor)
+    );
+    exu_mmx_psllw u_psllw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psllw)
+    );
+    exu_mmx_psllw_imm u_psllw_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psllw_imm)
+    );
+    exu_mmx_pslld u_pslld (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_pslld)
+    );
+    exu_mmx_pslld_imm u_pslld_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_pslld_imm)
+    );
+    exu_mmx_psllq u_psllq (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psllq)
+    );
+    exu_mmx_psllq_imm u_psllq_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psllq_imm)
+    );
+    exu_mmx_psrlw u_psrlw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psrlw)
+    );
+    exu_mmx_psrlw_imm u_psrlw_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psrlw_imm)
+    );
+    exu_mmx_psrld u_psrld (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psrld)
+    );
+    exu_mmx_psrld_imm u_psrld_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psrld_imm)
+    );
+    exu_mmx_psrlq u_psrlq (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psrlq)
+    );
+    exu_mmx_psrlq_imm u_psrlq_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psrlq_imm)
+    );
+    exu_mmx_psraw u_psraw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psraw)
+    );
+    exu_mmx_psraw_imm u_psraw_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psraw_imm)
+    );
+    exu_mmx_psrad u_psrad (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_psrad)
+    );
+    exu_mmx_psrad_imm u_psrad_imm (
+        .i_src1   (i_src1),
+        .i_imm8   (i_imm8),
+        .o_result (result_psrad_imm)
+    );
+    exu_mmx_packsswb u_packsswb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_packsswb)
+    );
+    exu_mmx_packssdw u_packssdw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_packssdw)
+    );
+    exu_mmx_packuswb u_packuswb (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_packuswb)
+    );
+    exu_mmx_punpcklbw u_punpcklbw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_punpcklbw)
+    );
+    exu_mmx_punpcklwd u_punpcklwd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_punpcklwd)
+    );
+    exu_mmx_punpckldq u_punpckldq (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_punpckldq)
+    );
+    exu_mmx_punpckhbw u_punpckhbw (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_punpckhbw)
+    );
+    exu_mmx_punpckhwd u_punpckhwd (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_punpckhwd)
+    );
+    exu_mmx_punpckhdq u_punpckhdq (
+        .i_src1   (i_src1),
+        .i_src2   (i_src2),
+        .o_result (result_punpckhdq)
+    );
 
-    // Functional block: Saturate a signed 33-bit intermediate to an 8-bit signed result.
-    function automatic logic [ 7: 0] f_sat_s8(input logic signed [32: 0] val);
-        if (val > 33'sd127)
-            f_sat_s8 = 8'h7F;
-        else if (val < -33'sd128)
-            f_sat_s8 = 8'h80;
-        else
-            f_sat_s8 = val[ 7: 0];
-    endfunction
-
-    // Functional block: Saturate a signed 33-bit intermediate to a 16-bit signed result.
-    function automatic logic [15: 0] f_sat_s16(input logic signed [32: 0] val);
-        if (val > 33'sd32767)
-            f_sat_s16 = 16'h7FFF;
-        else if (val < -33'sd32768)
-            f_sat_s16 = 16'h8000;
-        else
-            f_sat_s16 = val[15: 0];
-    endfunction
-
-    // Functional block: Saturate an unsigned 9-bit intermediate to an 8-bit unsigned result.
-    function automatic logic [ 7: 0] f_sat_us8(input logic [ 8: 0] val);
-        if (val[8])
-            f_sat_us8 = 8'hFF;
-        else
-            f_sat_us8 = val[7: 0];
-    endfunction
-
-    // Functional block: Saturate an unsigned 17-bit intermediate to a 16-bit unsigned result.
-    function automatic logic [15: 0] f_sat_us16(input logic [16: 0] val);
-        if (val[16])
-            f_sat_us16 = 16'hFFFF;
-        else
-            f_sat_us16 = val[15: 0];
-    endfunction
-
-    // Functional block: Execute MMX arithmetic, logical, and shift suboperations across byte, word, and dword lanes.
     always_comb begin
-        result    = 64'd0;
-        shamt     = i_imm8;
-        u8_sum    = 9'd0;
-        u8_diff   = 9'd0;
-        u16_sum   = 17'd0;
-        u16_diff  = 17'd0;
-        s8_a      = 8'sd0;
-        s8_b      = 8'sd0;
-        s8_sum    = 9'sd0;
-        s8_diff   = 9'sd0;
-        s16_a     = 16'sd0;
-        s16_b     = 16'sd0;
-        s16_sum   = 17'sd0;
-        s16_diff  = 17'sd0;
-        s32_a     = 32'sd0;
-        s32_b     = 32'sd0;
-        pmadd_tmp = 32'sd0;
-        pmadd_acc = 33'sd0;
-        mul_tmp   = 32'd0;
-        sh16      = 16'd0;
-        sh32      = 32'd0;
-        sh64      = 64'd0;
-        pack8     = 8'd0;
-        pack16    = 16'd0;
-
+        o_result = 64'd0;
         unique case (i_subop)
-            `MMX_OP_PADDB: begin
-                for (int i = 0; i < 8; i++)
-                    result[i*8 +: 8] = i_src1[i*8 +: 8] + i_src2[i*8 +: 8];
-            end
-            `MMX_OP_PADDW: begin
-                for (int i = 0; i < 4; i++)
-                    result[i*16 +: 16] = i_src1[i*16 +: 16] + i_src2[i*16 +: 16];
-            end
-            `MMX_OP_PADDD: begin
-                for (int i = 0; i < 2; i++)
-                    result[i*32 +: 32] = i_src1[i*32 +: 32] + i_src2[i*32 +: 32];
-            end
-            `MMX_OP_PSUBB: begin
-                for (int i = 0; i < 8; i++)
-                    result[i*8 +: 8] = i_src1[i*8 +: 8] - i_src2[i*8 +: 8];
-            end
-            `MMX_OP_PSUBW: begin
-                for (int i = 0; i < 4; i++)
-                    result[i*16 +: 16] = i_src1[i*16 +: 16] - i_src2[i*16 +: 16];
-            end
-            `MMX_OP_PSUBD: begin
-                for (int i = 0; i < 2; i++)
-                    result[i*32 +: 32] = i_src1[i*32 +: 32] - i_src2[i*32 +: 32];
-            end
-            `MMX_OP_PADDSB: begin
-                for (int i = 0; i < 8; i++) begin
-                    s8_a   = $signed(i_src1[i*8 +: 8]);
-                    s8_b   = $signed(i_src2[i*8 +: 8]);
-                    s8_sum = s8_a + s8_b;
-                    result[i*8 +: 8] = f_sat_s8({{24{s8_sum[8]}}, s8_sum});
-                end
-            end
-            `MMX_OP_PADDSW: begin
-                for (int i = 0; i < 4; i++) begin
-                    s16_a   = $signed(i_src1[i*16 +: 16]);
-                    s16_b   = $signed(i_src2[i*16 +: 16]);
-                    s16_sum = s16_a + s16_b;
-                    result[i*16 +: 16] = f_sat_s16({{16{s16_sum[16]}}, s16_sum});
-                end
-            end
-            `MMX_OP_PADDUSB: begin
-                for (int i = 0; i < 8; i++) begin
-                    u8_sum = {1'b0, i_src1[i*8 +: 8]} + {1'b0, i_src2[i*8 +: 8]};
-                    result[i*8 +: 8] = f_sat_us8(u8_sum);
-                end
-            end
-            `MMX_OP_PADDUSW: begin
-                for (int i = 0; i < 4; i++) begin
-                    u16_sum = {1'b0, i_src1[i*16 +: 16]} + {1'b0, i_src2[i*16 +: 16]};
-                    result[i*16 +: 16] = f_sat_us16(u16_sum);
-                end
-            end
-            `MMX_OP_PSUBSB: begin
-                for (int i = 0; i < 8; i++) begin
-                    s8_a    = $signed(i_src1[i*8 +: 8]);
-                    s8_b    = $signed(i_src2[i*8 +: 8]);
-                    s8_diff = s8_a - s8_b;
-                    result[i*8 +: 8] = f_sat_s8({{24{s8_diff[8]}}, s8_diff});
-                end
-            end
-            `MMX_OP_PSUBSW: begin
-                for (int i = 0; i < 4; i++) begin
-                    s16_a    = $signed(i_src1[i*16 +: 16]);
-                    s16_b    = $signed(i_src2[i*16 +: 16]);
-                    s16_diff = s16_a - s16_b;
-                    result[i*16 +: 16] = f_sat_s16({{16{s16_diff[16]}}, s16_diff});
-                end
-            end
-            `MMX_OP_PSUBUSB: begin
-                for (int i = 0; i < 8; i++) begin
-                    if (i_src1[i*8 +: 8] > i_src2[i*8 +: 8])
-                        result[i*8 +: 8] = i_src1[i*8 +: 8] - i_src2[i*8 +: 8];
-                    else
-                        result[i*8 +: 8] = 8'h00;
-                end
-            end
-            `MMX_OP_PSUBUSW: begin
-                for (int i = 0; i < 4; i++) begin
-                    if (i_src1[i*16 +: 16] > i_src2[i*16 +: 16])
-                        result[i*16 +: 16] = i_src1[i*16 +: 16] - i_src2[i*16 +: 16];
-                    else
-                        result[i*16 +: 16] = 16'h0000;
-                end
-            end
-            `MMX_OP_PMULLW: begin
-                for (int i = 0; i < 4; i++) begin
-                    mul_tmp = i_src1[i*16 +: 16] * i_src2[i*16 +: 16];
-                    result[i*16 +: 16] = mul_tmp[15: 0];
-                end
-            end
-            `MMX_OP_PMULHW: begin
-                for (int i = 0; i < 4; i++) begin
-                    s16_a   = $signed(i_src1[i*16 +: 16]);
-                    s16_b   = $signed(i_src2[i*16 +: 16]);
-                    s32_a   = s16_a * s16_b;
-                    result[i*16 +: 16] = s32_a[31: 16];
-                end
-            end
-            `MMX_OP_PMADDWD: begin
-                for (int i = 0; i < 2; i++) begin
-                    pmadd_acc = 33'sd0;
-                    for (int j = 0; j < 2; j++) begin
-                        s16_a = $signed(i_src1[(i*2+j)*16 +: 16]);
-                        s16_b = $signed(i_src2[(i*2+j)*16 +: 16]);
-                        pmadd_tmp = s16_a * s16_b;
-                        pmadd_acc = pmadd_acc + {{1{pmadd_tmp[31]}}, pmadd_tmp};
-                    end
-                    result[i*32 +: 32] = pmadd_acc[31: 0];
-                end
-            end
-            `MMX_OP_PCMPEQB: begin
-                for (int i = 0; i < 8; i++)
-                    result[i*8 +: 8] = (i_src1[i*8 +: 8] == i_src2[i*8 +: 8]) ? 8'hFF : 8'h00;
-            end
-            `MMX_OP_PCMPEQW: begin
-                for (int i = 0; i < 4; i++)
-                    result[i*16 +: 16] = (i_src1[i*16 +: 16] == i_src2[i*16 +: 16]) ? 16'hFFFF : 16'h0000;
-            end
-            `MMX_OP_PCMPEQD: begin
-                for (int i = 0; i < 2; i++)
-                    result[i*32 +: 32] = (i_src1[i*32 +: 32] == i_src2[i*32 +: 32]) ? 32'hFFFF_FFFF : 32'h0000_0000;
-            end
-            `MMX_OP_PCMPGTB: begin
-                for (int i = 0; i < 8; i++) begin
-                    s8_a = $signed(i_src1[i*8 +: 8]);
-                    s8_b = $signed(i_src2[i*8 +: 8]);
-                    result[i*8 +: 8] = (s8_a > s8_b) ? 8'hFF : 8'h00;
-                end
-            end
-            `MMX_OP_PCMPGTW: begin
-                for (int i = 0; i < 4; i++) begin
-                    s16_a = $signed(i_src1[i*16 +: 16]);
-                    s16_b = $signed(i_src2[i*16 +: 16]);
-                    result[i*16 +: 16] = (s16_a > s16_b) ? 16'hFFFF : 16'h0000;
-                end
-            end
-            `MMX_OP_PCMPGTD: begin
-                for (int i = 0; i < 2; i++) begin
-                    s32_a = $signed(i_src1[i*32 +: 32]);
-                    s32_b = $signed(i_src2[i*32 +: 32]);
-                    result[i*32 +: 32] = (s32_a > s32_b) ? 32'hFFFF_FFFF : 32'h0000_0000;
-                end
-            end
-            `MMX_OP_PAND:  result = i_src1 & i_src2;
-            `MMX_OP_PANDN: result = (~i_src1) & i_src2;
-            `MMX_OP_POR:   result = i_src1 | i_src2;
-            `MMX_OP_PXOR:  result = i_src1 ^ i_src2;
-            `MMX_OP_PSLLW, `MMX_OP_PSLLW_IMM: begin
-                if (i_subop == `MMX_OP_PSLLW_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                for (int i = 0; i < 4; i++) begin
-                    sh16 = i_src1[i*16 +: 16];
-                    if (shamt >= 8'd16)
-                        result[i*16 +: 16] = 16'h0000;
-                    else
-                        result[i*16 +: 16] = sh16 << shamt[3: 0];
-                end
-            end
-            `MMX_OP_PSLLD, `MMX_OP_PSLLD_IMM: begin
-                if (i_subop == `MMX_OP_PSLLD_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                for (int i = 0; i < 2; i++) begin
-                    sh32 = i_src1[i*32 +: 32];
-                    if (shamt >= 8'd32)
-                        result[i*32 +: 32] = 32'h0000_0000;
-                    else
-                        result[i*32 +: 32] = sh32 << shamt[4: 0];
-                end
-            end
-            `MMX_OP_PSLLQ, `MMX_OP_PSLLQ_IMM: begin
-                if (i_subop == `MMX_OP_PSLLQ_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                sh64 = i_src1;
-                if (shamt >= 8'd64)
-                    result = 64'd0;
-                else
-                    result = sh64 << shamt[5: 0];
-            end
-            `MMX_OP_PSRLW, `MMX_OP_PSRLW_IMM: begin
-                if (i_subop == `MMX_OP_PSRLW_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                for (int i = 0; i < 4; i++) begin
-                    sh16 = i_src1[i*16 +: 16];
-                    if (shamt >= 8'd16)
-                        result[i*16 +: 16] = 16'h0000;
-                    else
-                        result[i*16 +: 16] = sh16 >> shamt[3: 0];
-                end
-            end
-            `MMX_OP_PSRLD, `MMX_OP_PSRLD_IMM: begin
-                if (i_subop == `MMX_OP_PSRLD_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                for (int i = 0; i < 2; i++) begin
-                    sh32 = i_src1[i*32 +: 32];
-                    if (shamt >= 8'd32)
-                        result[i*32 +: 32] = 32'h0000_0000;
-                    else
-                        result[i*32 +: 32] = sh32 >> shamt[4: 0];
-                end
-            end
-            `MMX_OP_PSRLQ, `MMX_OP_PSRLQ_IMM: begin
-                if (i_subop == `MMX_OP_PSRLQ_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                sh64 = i_src1;
-                if (shamt >= 8'd64)
-                    result = 64'd0;
-                else
-                    result = sh64 >> shamt[5: 0];
-            end
-            `MMX_OP_PSRAW, `MMX_OP_PSRAW_IMM: begin
-                if (i_subop == `MMX_OP_PSRAW_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                for (int i = 0; i < 4; i++) begin
-                    s16_a = $signed(i_src1[i*16 +: 16]);
-                    if (shamt >= 8'd16)
-                        result[i*16 +: 16] = {16{s16_a[15]}};
-                    else
-                        result[i*16 +: 16] = s16_a >>> shamt[3: 0];
-                end
-            end
-            `MMX_OP_PSRAD, `MMX_OP_PSRAD_IMM: begin
-                if (i_subop == `MMX_OP_PSRAD_IMM)
-                    shamt = i_imm8;
-                else
-                    shamt = i_src2[7: 0];
-                for (int i = 0; i < 2; i++) begin
-                    s32_a = $signed(i_src1[i*32 +: 32]);
-                    if (shamt >= 8'd32)
-                        result[i*32 +: 32] = {32{s32_a[31]}};
-                    else
-                        result[i*32 +: 32] = s32_a >>> shamt[4: 0];
-                end
-            end
-            `MMX_OP_PACKSSWB: begin
-                for (int i = 0; i < 4; i++) begin
-                    s16_a = $signed(i_src1[i*16 +: 16]);
-                    result[i*8 +: 8] = f_sat_s8({{17{s16_a[15]}}, s16_a});
-                    s16_a = $signed(i_src2[i*16 +: 16]);
-                    result[(i+4)*8 +: 8] = f_sat_s8({{17{s16_a[15]}}, s16_a});
-                end
-            end
-            `MMX_OP_PACKSSDW: begin
-                for (int i = 0; i < 2; i++) begin
-                    s32_a = $signed(i_src1[i*32 +: 32]);
-                    result[i*16 +: 16] = f_sat_s16({s32_a[31], s32_a});
-                    s32_a = $signed(i_src2[i*32 +: 32]);
-                    result[(i+2)*16 +: 16] = f_sat_s16({s32_a[31], s32_a});
-                end
-            end
-            `MMX_OP_PACKUSWB: begin
-                for (int i = 0; i < 4; i++) begin
-                    s16_a = $signed(i_src1[i*16 +: 16]);
-                    if (s16_a < 0)
-                        result[i*8 +: 8] = 8'h00;
-                    else if (s16_a > 16'sd255)
-                        result[i*8 +: 8] = 8'hFF;
-                    else
-                        result[i*8 +: 8] = s16_a[7: 0];
-                    s16_a = $signed(i_src2[i*16 +: 16]);
-                    if (s16_a < 0)
-                        result[(i+4)*8 +: 8] = 8'h00;
-                    else if (s16_a > 16'sd255)
-                        result[(i+4)*8 +: 8] = 8'hFF;
-                    else
-                        result[(i+4)*8 +: 8] = s16_a[7: 0];
-                end
-            end
-            `MMX_OP_PUNPCKLBW: begin
-                for (int i = 0; i < 4; i++) begin
-                    result[(i*2)*8   +: 8] = i_src1[i*8 +: 8];
-                    result[(i*2+1)*8 +: 8] = i_src2[i*8 +: 8];
-                end
-            end
-            `MMX_OP_PUNPCKLWD: begin
-                for (int i = 0; i < 2; i++) begin
-                    result[(i*2)*16   +: 16] = i_src1[i*16 +: 16];
-                    result[(i*2+1)*16 +: 16] = i_src2[i*16 +: 16];
-                end
-            end
-            `MMX_OP_PUNPCKLDQ: begin
-                result[31:  0] = i_src1[31: 0];
-                result[63: 32] = i_src2[31: 0];
-            end
-            `MMX_OP_PUNPCKHBW: begin
-                for (int i = 0; i < 4; i++) begin
-                    result[(i*2)*8   +: 8] = i_src1[(i+4)*8 +: 8];
-                    result[(i*2+1)*8 +: 8] = i_src2[(i+4)*8 +: 8];
-                end
-            end
-            `MMX_OP_PUNPCKHWD: begin
-                for (int i = 0; i < 2; i++) begin
-                    result[(i*2)*16   +: 16] = i_src1[(i+2)*16 +: 16];
-                    result[(i*2+1)*16 +: 16] = i_src2[(i+2)*16 +: 16];
-                end
-            end
-            `MMX_OP_PUNPCKHDQ: begin
-                result[31:  0] = i_src1[63: 32];
-                result[63: 32] = i_src2[63: 32];
-            end
-            default: result = 64'd0;
+            `MMX_OP_PADDB: o_result = result_paddb;
+            `MMX_OP_PADDW: o_result = result_paddw;
+            `MMX_OP_PADDD: o_result = result_paddd;
+            `MMX_OP_PSUBB: o_result = result_psubb;
+            `MMX_OP_PSUBW: o_result = result_psubw;
+            `MMX_OP_PSUBD: o_result = result_psubd;
+            `MMX_OP_PADDSB: o_result = result_paddsb;
+            `MMX_OP_PADDSW: o_result = result_paddsw;
+            `MMX_OP_PADDUSB: o_result = result_paddusb;
+            `MMX_OP_PADDUSW: o_result = result_paddusw;
+            `MMX_OP_PSUBSB: o_result = result_psubsb;
+            `MMX_OP_PSUBSW: o_result = result_psubsw;
+            `MMX_OP_PSUBUSB: o_result = result_psubusb;
+            `MMX_OP_PSUBUSW: o_result = result_psubusw;
+            `MMX_OP_PMULLW: o_result = result_pmullw;
+            `MMX_OP_PMULHW: o_result = result_pmulhw;
+            `MMX_OP_PMADDWD: o_result = result_pmaddwd;
+            `MMX_OP_PCMPEQB: o_result = result_pcmpeqb;
+            `MMX_OP_PCMPEQW: o_result = result_pcmpeqw;
+            `MMX_OP_PCMPEQD: o_result = result_pcmpeqd;
+            `MMX_OP_PCMPGTB: o_result = result_pcmpgtb;
+            `MMX_OP_PCMPGTW: o_result = result_pcmpgtw;
+            `MMX_OP_PCMPGTD: o_result = result_pcmpgtd;
+            `MMX_OP_PAND: o_result = result_pand;
+            `MMX_OP_PANDN: o_result = result_pandn;
+            `MMX_OP_POR: o_result = result_por;
+            `MMX_OP_PXOR: o_result = result_pxor;
+            `MMX_OP_PSLLW: o_result = result_psllw;
+            `MMX_OP_PSLLW_IMM: o_result = result_psllw_imm;
+            `MMX_OP_PSLLD: o_result = result_pslld;
+            `MMX_OP_PSLLD_IMM: o_result = result_pslld_imm;
+            `MMX_OP_PSLLQ: o_result = result_psllq;
+            `MMX_OP_PSLLQ_IMM: o_result = result_psllq_imm;
+            `MMX_OP_PSRLW: o_result = result_psrlw;
+            `MMX_OP_PSRLW_IMM: o_result = result_psrlw_imm;
+            `MMX_OP_PSRLD: o_result = result_psrld;
+            `MMX_OP_PSRLD_IMM: o_result = result_psrld_imm;
+            `MMX_OP_PSRLQ: o_result = result_psrlq;
+            `MMX_OP_PSRLQ_IMM: o_result = result_psrlq_imm;
+            `MMX_OP_PSRAW: o_result = result_psraw;
+            `MMX_OP_PSRAW_IMM: o_result = result_psraw_imm;
+            `MMX_OP_PSRAD: o_result = result_psrad;
+            `MMX_OP_PSRAD_IMM: o_result = result_psrad_imm;
+            `MMX_OP_PACKSSWB: o_result = result_packsswb;
+            `MMX_OP_PACKSSDW: o_result = result_packssdw;
+            `MMX_OP_PACKUSWB: o_result = result_packuswb;
+            `MMX_OP_PUNPCKLBW: o_result = result_punpcklbw;
+            `MMX_OP_PUNPCKLWD: o_result = result_punpcklwd;
+            `MMX_OP_PUNPCKLDQ: o_result = result_punpckldq;
+            `MMX_OP_PUNPCKHBW: o_result = result_punpckhbw;
+            `MMX_OP_PUNPCKHWD: o_result = result_punpckhwd;
+            `MMX_OP_PUNPCKHDQ: o_result = result_punpckhdq;
+            default: o_result = 64'd0;
         endcase
     end
-
-    assign o_result = result;
 
 endmodule

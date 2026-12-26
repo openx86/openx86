@@ -1,0 +1,35 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_x87_fild16.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : FILD16 memory or state request
+// ============================================================================
+
+`include "exu_x87_mem_req.h.sv"
+
+module exu_x87_fild16 (
+    output exu_x87_mem_req_t o_req
+);
+
+    always_comb begin
+        o_req          = '0;
+        o_req.load     = 1'b1;
+        o_req.int_mode = 1'b1;
+        o_req.int16    = 1'b1;
+    end
+
+endmodule

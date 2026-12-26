@@ -1131,8 +1131,12 @@ def x87_control_tests():
         ("fdecstp", "fninit\nfdecstp\nfnstsw ax\nand ax, 0x3800", 0x3800),
     ):
         paths.append(generate(name, "status", [("value", source, [("eax", expected, 0xffff)])]))
-    paths.append(generate("fnop", "state", [("preserve", "fninit\nfld1\nfnop\nfstp dword ptr [0x200]",
-                                               [("data_mem[128]", 0x3f800000, 0xffffffff)])]))
+    nop_cases = []
+    for name, instruction in (("fnop", "fnop"), ("feni", ".byte 0xdb, 0xe0"),
+                              ("fdisi", ".byte 0xdb, 0xe1"), ("fsetpm", ".byte 0xdb, 0xe4")):
+        source = f"fninit\nfld1\n{instruction}\nfstp dword ptr [0x200]"
+        nop_cases.append((name, source, [("data_mem[128]", 0x3f800000, 0xffffffff)]))
+    paths.append(generate("fnop", "state", nop_cases))
     return paths
 
 
@@ -1293,6 +1297,38 @@ def x87_extended_tests():
     return [generate("x87_extended", "operations", cases)]
 
 
+def x87_transcendental_tests():
+    cases = []
+    for instruction, expected in (("f2xm1", 0x3ed413cd), ("fsin", 0x3ef57744),
+                                  ("fcos", 0x3f60a940)):
+        source = ("fninit\nmov dword ptr [0x220], 0x3f000000\n"
+                  f"fld dword ptr [0x220]\n{instruction}\nfstp dword ptr [0x200]")
+        cases.append((instruction, source, [("data_mem[128]", expected, 0xffffffff)]))
+    for instruction, expected, auxiliary in (("fptan", 0x3f0bda7b, 0x3f800000),
+                                              ("fsincos", 0x3ef57744, 0x3f60a940)):
+        source = ("fninit\nmov dword ptr [0x220], 0x3f000000\n"
+                  f"fld dword ptr [0x220]\n{instruction}\n"
+                  "fstp dword ptr [0x204]\nfstp dword ptr [0x200]\nmov eax, [0x204]")
+        cases.append((instruction, source, [("data_mem[128]", expected, 0xffffffff),
+                                             ("eax", auxiliary, 0xffffffff)]))
+    for instruction, first, second, expected in (
+        ("fyl2x", 0x40000000, 0x3f000000, 0xc0000000),
+        ("fyl2xp1", 0x40000000, 0x3e800000, 0x3f24d3c2),
+        ("fpatan", 0x3f800000, 0x3f800000, 0x3f490fdb),
+    ):
+        source = (f"fninit\nmov dword ptr [0x220], {first}\n"
+                  f"mov dword ptr [0x224], {second}\nfld dword ptr [0x220]\n"
+                  f"fld dword ptr [0x224]\n{instruction}\nfstp dword ptr [0x200]")
+        cases.append((instruction, source, [("data_mem[128]", expected, 0xffffffff)]))
+    source = ("fninit\nmov dword ptr [0x220], 0x5f000000\nfld dword ptr [0x220]\n"
+              "fptan\nfnstsw ax\nmovzx ebx, ax\nfstp dword ptr [0x200]")
+    cases.append(("range", source, [("data_mem[128]", 0x5f000000, 0xffffffff), ("ebx", 0x400, 0x400)]))
+    source = ("fninit\nmov dword ptr [0x220], 0x3f000000\nfld dword ptr [0x220]\n"
+              "fsin\nfcos\nfstp dword ptr [0x200]")
+    cases.append(("consecutive", source, [("data_mem[128]", 0x3f63237a, 0xffffffff)]))
+    return [generate("x87_transcendental", "operations", cases)]
+
+
 def x87_environment_tests():
     cases = []
     for prefix, label in (("", "default"), (".byte 0x66\n", "override")):
@@ -1340,7 +1376,8 @@ def x87_pending_exception_tests():
              "mov bx, 0\n")
     handler = ("mov ebp, esp\nadd dword ptr [ebp], after_op-faulting\n"
                "fnclex\nmov bx, 0x1234\niretd\n")
-    for name, instruction in (("fwait", "fwait"), ("fld", "fld1")):
+    for name, instruction in (("fwait", "fwait"), ("fld", "fld1"),
+                              ("emms", "emms"), ("mmx", "pxor mm0, mm0")):
         source = (setup + f"faulting: {instruction}\nafter_op: mov eax, 0x12345678\n"
                   "jmp done\nhandler: " + handler + "done:")
         paths.append(generate(name, "pending_x87", [("deferred", source, [
@@ -1648,7 +1685,7 @@ def main():
              + removed_isa_tests() + system_fault_tests() + mmx_pack_boundary_tests() + cmpxchg8b_tests() + bound_tests()
              + system_tests() + x87_control_tests() + x87_register_arithmetic_tests() + x87_compare_tests()
              + x87_wide_memory_tests() + x87_integer_arithmetic_tests() + x87_stack_fault_tests()
-             + x87_extended_tests() + x87_environment_tests()
+             + x87_extended_tests() + x87_transcendental_tests() + x87_environment_tests()
              + x87_pending_exception_tests() + x87_constant_tests() + x87_reserved_tests()
              + x87_conversion_exception_tests() + x87_arithmetic_exception_tests()
              + fxstate_tests()
