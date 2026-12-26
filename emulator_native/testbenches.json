@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "testbenches": [
+    {
+      "id": "seabios_post",
+      "name": "SeaBIOS POST Full Flow",
+      "tagline": "Real SoC VGA output and UART recording",
+      "description": "SeaBIOS POST checks with real VGA and UART playback; the screen may be blank when the firmware does not output VGA.",
+      "tb": "emulator_native/tb/seabios_post_tb.sv",
+      "top": "seabios_post_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 1
+        }
+      },
+      "plusargs": [
+        {
+          "name": "SEABIOS_BIN",
+          "label": "SeaBIOS Image",
+          "default": "artifacts/seabios/bios.bin",
+          "hint": "Repository-relative path; build first with ./scripts/fetch_build_seabios.sh",
+          "required": true
+        },
+        {
+          "name": "REQUIRE_POST",
+          "label": "POST Checkpoint",
+          "default": "3",
+          "hint": "Highest consecutive POST checkpoint required (1..3)",
+          "required": true
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum Cycles",
+          "default": "1000000",
+          "hint": "Cycle at which simulation stops; recording duration = cycles / cycles per second",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "freedos_boot",
+      "name": "FreeDOS Boot",
+      "tagline": "Real SoC VGA, UART, and PS/2 recording",
+      "description": "Runs the FreeDOS boot test; uses the documented test fallback when COMMAND.COM is unavailable.",
+      "tb": "emulator_native/tb/freedos_boot_tb.sv",
+      "top": "freedos_boot_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12
+      },
+      "plusargs": [
+        {
+          "name": "SEABIOS_BIN",
+          "label": "SeaBIOS Image",
+          "default": "artifacts/seabios-pc/bios.bin",
+          "required": true
+        },
+        {
+          "name": "DISK_IMG",
+          "label": "FreeDOS Image",
+          "default": "artifacts/freedos/shell.img",
+          "required": true
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum Cycles",
+          "default": "180000000",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "changwei_boot",
+      "name": "Changwei Floppy Boot",
+      "tagline": "Boot a floppy image and display www.changwei.me on VGA",
+      "description": "Boots the Changwei image through the floppy SeaBIOS and records the SoC VGA output after the complete message is written.",
+      "tb": "emulator_native/tb/changwei_boot_tb.sv",
+      "top": "changwei_boot_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 2
+        }
+      },
+      "plusargs": [
+        {
+          "name": "SEABIOS_BIN",
+          "label": "Floppy SeaBIOS Image",
+          "default": "artifacts/seabios-changwei/bios.bin",
+          "hint": "Build with SEABIOS_BOOT_PROFILE=floppy SEABIOS_OUT_DIR=artifacts/seabios-changwei ./scripts/fetch_build_seabios.sh",
+          "required": true
+        },
+        {
+          "name": "DISK_IMG",
+          "label": "Changwei Boot Image",
+          "default": "artifacts/changwei/changwei.bin",
+          "hint": "Run mkdir -p artifacts/changwei && nasm -f bin emulator_native/assets/changwei_boot.asm -o artifacts/changwei/changwei.bin",
+          "required": true
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum Boot Cycles",
+          "default": "2000000",
+          "hint": "Boot timeout; VGA capture continues until a complete post-message frame is recorded",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "vga_testcard",
+      "name": "VGA Dynamic Test Card",
+      "tagline": "Standalone VGA adapter, RGB332 VRAM, four-phase dynamic color cycling",
+      "description": "Lightweight standalone example that does not depend on the CPU or BIOS: preload an RGB332 test card into vga_graphics_adapter VRAM, then release reset so the adapter scans it out at 640x480; each completed frame switches to a new accent-color set, verifying that any VGA testbench can use the same recording and playback pipeline. Compiles quickly, making it ideal for an initial end-to-end check.",
+      "tb": "emulator_native/tbs/vga_testcard_emulator_tb.sv",
+      "top": "vga_testcard_emulator_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 300000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 2
+        }
+      },
+      "plusargs": [
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum Cycles",
+          "default": "1680000",
+          "hint": "420,000 cycles per frame; 4 frames by default (5.6 s at 300,000 cycles/s)",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

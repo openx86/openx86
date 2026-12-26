@@ -1,0 +1,842 @@
+{
+  "schema": 1,
+  "id": "vga_testcard",
+  "title": "VGA Dynamic Test Card",
+  "subtitle": "",
+  "description": "Lightweight standalone example that does not depend on the CPU or BIOS: preload an RGB332 test card into vga_graphics_adapter VRAM, then release reset so the adapter scans it out at 640x480; each completed frame switches to a new accent-color set, verifying that any VGA testbench can use the same recording and playback pipeline. Compiles quickly, making it ideal for an initial end-to-end check.",
+  "created_at": "2026-12-22T01:39:55+08:00",
+  "testbench": {
+    "tb": "emulator_native/tbs/vga_testcard_emulator_tb.sv",
+    "top": "vga_testcard_emulator_tb",
+    "preset_id": "vga_testcard",
+    "plusargs": {
+      "MAX_CYCLES": "1680000"
+    }
+  },
+  "run": {
+    "verdict": "PASS",
+    "pass_line": "PASS vga_testcard_emulator (cycles=1680000 frames=4 saved_frames=4 checksum=01012266)",
+    "summary": "frames=4 saved_frames=4 checksum=01012266",
+    "total_cycles": 1680000,
+    "sim_wall_seconds": 1.005,
+    "sim_speed_ms_per_s": 28.589,
+    "sim_log": "sim.log"
+  },
+  "hardware": {
+    "clock_hz": 100000000,
+    "width": 640,
+    "height": 480,
+    "pixel_format": "rgb444",
+    "frame_period_cycles": 420000,
+    "frame_rate_hz": 238.095,
+    "vga_timing": {
+      "frame_cycles": 420000,
+      "hsync_falls": 525,
+      "vsync_falls": 1,
+      "min_frames": 2
+    }
+  },
+  "timebase": {
+    "cycles_per_second": 300000,
+    "clock_hz": 100000000,
+    "total_cycles": 1680000,
+    "duration_seconds": 5.6,
+    "max_second": 5,
+    "rule": "cycle = second * cycles_per_second"
+  },
+  "playback": {
+    "default_fps": 12,
+    "video_fps": 12
+  },
+  "frames": [
+    {
+      "no": 0,
+      "changed": true,
+      "cycle": 420000,
+      "end_cycle": 420000,
+      "period": 420000,
+      "start_cycle": 0,
+      "image": "frames/vga_0000.png",
+      "hsync_falls": 525,
+      "vsync_falls": 1,
+      "pixels": 307200
+    },
+    {
+      "no": 1,
+      "changed": true,
+      "cycle": 840000,
+      "end_cycle": 840000,
+      "period": 420000,
+      "start_cycle": 420000,
+      "image": "frames/vga_0001.png",
+      "hsync_falls": 525,
+      "vsync_falls": 1,
+      "pixels": 307200
+    },
+    {
+      "no": 2,
+      "changed": true,
+      "cycle": 1260000,
+      "end_cycle": 1260000,
+      "period": 420000,
+      "start_cycle": 840000,
+      "image": "frames/vga_0002.png",
+      "hsync_falls": 525,
+      "vsync_falls": 1,
+      "pixels": 307200
+    },
+    {
+      "no": 3,
+      "changed": true,
+      "cycle": 1680000,
+      "end_cycle": 1680000,
+      "period": 420000,
+      "start_cycle": 1260000,
+      "image": "frames/vga_0003.png",
+      "hsync_falls": 525,
+      "vsync_falls": 1,
+      "pixels": 307200
+    }
+  ],
+  "events": [
+    {
+      "cycle": 0,
+      "second": 0,
+      "kind": "system",
+      "title": "Test card preloaded",
+      "detail": "VRAM filled with RGB332 test card; adapter reset released",
+      "source": "tb",
+      "index": 0
+    },
+    {
+      "cycle": 420000,
+      "second": 1,
+      "kind": "frame",
+      "title": "Frame 0 scanout complete",
+      "detail": "Period=420000 cycles, phase 1 palette queued next",
+      "source": "tb",
+      "index": 1
+    },
+    {
+      "cycle": 840000,
+      "second": 2,
+      "kind": "frame",
+      "title": "Frame 1 scanout complete",
+      "detail": "Period=420000 cycles, phase 2 palette queued next",
+      "source": "tb",
+      "index": 2
+    },
+    {
+      "cycle": 1260000,
+      "second": 4,
+      "kind": "frame",
+      "title": "Frame 2 scanout complete",
+      "detail": "Period=420000 cycles, phase 3 palette queued next",
+      "source": "tb",
+      "index": 3
+    },
+    {
+      "cycle": 1680000,
+      "second": 5,
+      "kind": "frame",
+      "title": "Frame 3 scanout complete",
+      "detail": "Period=420000 cycles, phase 0 palette queued next",
+      "source": "tb",
+      "index": 4
+    }
+  ],
+  "states": [
+    {
+      "cycle": 0,
+      "second": 0,
+      "fields": {
+        "reason": "reset",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 50000,
+      "second": 0,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 100000,
+      "second": 0,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 150000,
+      "second": 0,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 200000,
+      "second": 0,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 250000,
+      "second": 0,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 300000,
+      "second": 1,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 350000,
+      "second": 1,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 400000,
+      "second": 1,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "0",
+        "vga_saved_frames": "0",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 420000,
+      "second": 1,
+      "fields": {
+        "reason": "frame",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 470000,
+      "second": 1,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 520000,
+      "second": 1,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 570000,
+      "second": 1,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 620000,
+      "second": 2,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 670000,
+      "second": 2,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 720000,
+      "second": 2,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 770000,
+      "second": 2,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 820000,
+      "second": 2,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "1 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "1",
+        "vga_saved_frames": "1",
+        "vram_checksum": "01476246",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 840000,
+      "second": 2,
+      "fields": {
+        "reason": "frame",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 890000,
+      "second": 2,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 940000,
+      "second": 3,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 990000,
+      "second": 3,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1040000,
+      "second": 3,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1090000,
+      "second": 3,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1140000,
+      "second": 3,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1190000,
+      "second": 3,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1240000,
+      "second": 4,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "2 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "2",
+        "vga_saved_frames": "2",
+        "vram_checksum": "013f6fe6",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1260000,
+      "second": 4,
+      "fields": {
+        "reason": "frame",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1310000,
+      "second": 4,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1360000,
+      "second": 4,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1410000,
+      "second": 4,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1460000,
+      "second": 4,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1510000,
+      "second": 5,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1560000,
+      "second": 5,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1610000,
+      "second": 5,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1660000,
+      "second": 5,
+      "fields": {
+        "reason": "periodic",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "3 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "3",
+        "vga_saved_frames": "3",
+        "vram_checksum": "01002e46",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    },
+    {
+      "cycle": 1680000,
+      "second": 5,
+      "fields": {
+        "reason": "final",
+        "scene": "Animated VGA test card (vga_graphics_adapter scanout)",
+        "phase": "0 / 4",
+        "vga_mode": "Graphics 640x480, RGB332 VRAM -> RGB444 pins",
+        "vga_timing": "800x525 total; 525 HSYNC / 1 VSYNC per frame",
+        "frame_cycles": "420000",
+        "vga_frames": "4",
+        "vga_saved_frames": "4",
+        "vram_checksum": "01012266",
+        "pixel_clock": "25.175 MHz equivalent (100 MHz clk / 4)"
+      }
+    }
+  ],
+  "uart": {
+    "chunks": [],
+    "lines": [],
+    "total_chars": 0
+  },
+  "seconds": [
+    {
+      "second": 0,
+      "cycle": 0,
+      "start_cycle": 0,
+      "end_cycle": 299999,
+      "start_time": 0.0,
+      "end_time": 1,
+      "events": [
+        0
+      ],
+      "frame_updates": []
+    },
+    {
+      "second": 1,
+      "cycle": 300000,
+      "start_cycle": 300000,
+      "end_cycle": 599999,
+      "start_time": 1.0,
+      "end_time": 2,
+      "events": [
+        1
+      ],
+      "frame_updates": [
+        0
+      ]
+    },
+    {
+      "second": 2,
+      "cycle": 600000,
+      "start_cycle": 600000,
+      "end_cycle": 899999,
+      "start_time": 2.0,
+      "end_time": 3,
+      "events": [
+        2
+      ],
+      "frame_updates": [
+        1
+      ]
+    },
+    {
+      "second": 3,
+      "cycle": 900000,
+      "start_cycle": 900000,
+      "end_cycle": 1199999,
+      "start_time": 3.0,
+      "end_time": 4,
+      "events": [],
+      "frame_updates": []
+    },
+    {
+      "second": 4,
+      "cycle": 1200000,
+      "start_cycle": 1200000,
+      "end_cycle": 1499999,
+      "start_time": 4.0,
+      "end_time": 5,
+      "events": [
+        3
+      ],
+      "frame_updates": [
+        2
+      ]
+    },
+    {
+      "second": 5,
+      "cycle": 1500000,
+      "start_cycle": 1500000,
+      "end_cycle": 1680000,
+      "start_time": 5.0,
+      "end_time": 5.6,
+      "events": [
+        4
+      ],
+      "frame_updates": [
+        3
+      ]
+    }
+  ],
+  "outputs": {
+    "mp4": "video.mp4",
+    "gif": "preview.gif",
+    "poster": "poster.png",
+    "sim_log": "sim.log"
+  },
+  "warnings": [],
+  "stats": {
+    "frames_completed": 4,
+    "frames_changed": 4,
+    "uart_chars": 0,
+    "event_count": 5,
+    "state_snapshots": 37,
+    "recorded_bytes": 624767
+  }
+}
