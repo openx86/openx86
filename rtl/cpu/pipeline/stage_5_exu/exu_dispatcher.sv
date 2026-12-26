@@ -670,7 +670,8 @@ module exu_dispatcher (
         logic [ 4: 0] rotate_count;
         exu_dispatch_out_t dispatch;
         masked_count         = exu_select_count(i_has_imm, i_immediate, i_src2_data);
-        rotate_count         = carry_rotate_count(masked_count, i_mem_size);
+        rotate_count         = ((i_uop_opcode == `UOP_ROL) || (i_uop_opcode == `UOP_ROR)) ?
+                               masked_count : carry_rotate_count(masked_count, i_mem_size);
         dispatch             = pack_gpr_flags(data);
         dispatch.write_flags = (rotate_count != 5'd0);
         dispatch.data.pf     = i_pf;

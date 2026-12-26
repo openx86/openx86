@@ -99,6 +99,65 @@ module exu_sse_tb;
         .o_mem_bytes  (mem_bytes)
     );
 
+    task automatic check_native_fp_vectors;
+        integer file_handle;
+        integer scanned;
+        integer count;
+        integer errors;
+        logic [135: 0] record;
+        string reference_path;
+        bit custom_reference;
+        custom_reference = $value$plusargs("SSE_REFERENCE=%s", reference_path);
+        if (!custom_reference)
+            reference_path = "tb/cpu/pipeline/stage_5_exu/sse_fp_reference.hex";
+        file_handle = $fopen(reference_path, "r");
+        if (file_handle == 0)
+            $fatal(1, "FAIL cannot open SSE reference vectors");
+        count = 0;
+        errors = 0;
+        while (!$feof(file_handle)) begin
+            scanned = $fscanf(file_handle, "%h", record);
+            if (scanned == 1) begin
+                mxcsr_in = record[127: 96];
+                dest_in = {96'd0, record[95: 64]};
+                src_in = {96'd0, record[63: 32]};
+                gpr_in = record[95: 64];
+                case (record[135: 128])
+                    8'd0: subop = `SSE_OP_ADDSS;
+                    8'd1: subop = `SSE_OP_SUBSS;
+                    8'd2: subop = `SSE_OP_MULSS;
+                    8'd3: subop = `SSE_OP_DIVSS;
+                    8'd4: subop = `SSE_OP_SQRTSS;
+                    8'd5: subop = `SSE_OP_MINSS;
+                    8'd6: subop = `SSE_OP_MAXSS;
+                    8'd7: subop = `SSE_OP_CVTSS2SI;
+                    8'd8: subop = `SSE_OP_CVTTSS2SI;
+                    8'd9: subop = `SSE_OP_CVTSI2SS;
+                    default: $fatal(1, "FAIL invalid SSE reference operation");
+                endcase
+                #1;
+                if (((record[135: 128] == 8'd7 || record[135: 128] == 8'd8) &&
+                     (!gpr_we || gpr_out !== record[31: 0])) ||
+                    ((record[135: 128] != 8'd7 && record[135: 128] != 8'd8) &&
+                     (!dest_we || dest_out[31: 0] !== record[31: 0]))) begin
+                    if (errors < 20)
+                        $display("SSE mismatch vector=%0d op=%0d csr=%h a=%h b=%h expected=%h actual=%h",
+                                 count, record[135: 128], mxcsr_in, record[95: 64],
+                                 record[63: 32], record[31: 0],
+                                 (record[135: 128] == 8'd7 || record[135: 128] == 8'd8) ?
+                                 gpr_out : dest_out[31: 0]);
+                    errors++;
+                end
+                count++;
+            end else if (!$feof(file_handle))
+                $fatal(1, "FAIL malformed SSE reference vector");
+        end
+        $fclose(file_handle);
+        if (count == 0 || (!custom_reference && count != 10240) || errors != 0)
+            $fatal(1, "FAIL SSE reference vectors count=%0d errors=%0d", count, errors);
+        $display("SSE native reference vectors checked: %0d", count);
+    endtask
+
     // Exercise SSE packed/scalar operations and verify destination and flag outputs.
     // Verification objectives:
     //   - Verify SSE execution unit packed/scalar floating-point arithmetic, logic, and shuffle
@@ -278,6 +337,71 @@ module exu_sse_tb;
             $finish(1);
         end
 
+        // All eight legacy comparison predicates, including unordered lanes.
+        subop = `SSE_OP_CMPPS;
+        dest_in = {32'h0000_0000, 32'h7fc0_0001, 32'h4000_0000, 32'h3f80_0000};
+        src_in  = {32'h8000_0000, 32'h3f80_0000, 32'h3f80_0000, 32'h4000_0000};
+        for (int predicate = 0; predicate < 8; predicate++) begin
+            logic [3: 0] expected;
+            case (predicate)
+                0: expected = 4'h8;
+                1: expected = 4'h1;
+                2: expected = 4'h9;
+                3: expected = 4'h4;
+                4: expected = 4'h7;
+                5: expected = 4'he;
+                6: expected = 4'h6;
+                default: expected = 4'hb;
+            endcase
+            imm8 = 8'(predicate);
+            #1;
+            for (int lane = 0; lane < 4; lane++)
+                if (!dest_we || dest_out[lane*32 +: 32] !== (expected[lane] ? 32'hffff_ffff : 32'd0))
+                    $fatal(1, "FAIL CMPPS predicate=%0d lane=%0d result=%h", predicate, lane, dest_out);
+        end
+        // MIN/MAX select the second operand for equal zeros and unordered values.
+        for (int operation = 0; operation < 2; operation++) begin
+            subop = operation == 0 ? `SSE_OP_MINPS : `SSE_OP_MAXPS;
+            dest_in = {32'h0000_0001, 32'h7fc0_0001, 32'h8000_0000, 32'h0000_0000};
+            src_in  = {32'h0000_0002, 32'h3f80_0000, 32'h0000_0000, 32'h8000_0000};
+            #1;
+            if (!dest_we || dest_out !== {operation == 0 ? 32'h0000_0001 : 32'h0000_0002,
+                                         32'h3f80_0000, 32'h0000_0000, 32'h8000_0000})
+                $fatal(1, "FAIL MIN/MAX operation=%0d result=%h", operation, dest_out);
+        end
+        // CVT follows MXCSR.RC; CVTT always truncates toward zero.
+        for (int rc = 0; rc < 4; rc++) begin
+            mxcsr_in = 32'h0000_1f80 | (32'(rc) << 13);
+            subop = `SSE_OP_CVTSS2SI;
+            src_in = {96'd0, 32'h4060_0000};
+            #1;
+            if (!gpr_we || gpr_out !== ((rc == 0 || rc == 2) ? 32'd4 : 32'd3))
+                $fatal(1, "FAIL CVTSS2SI positive rc=%0d result=%h", rc, gpr_out);
+            src_in = {96'd0, 32'hc060_0000};
+            #1;
+            if (!gpr_we || gpr_out !== ((rc == 0 || rc == 1) ? 32'hffff_fffc : 32'hffff_fffd))
+                $fatal(1, "FAIL CVTSS2SI negative rc=%0d result=%h", rc, gpr_out);
+            subop = `SSE_OP_CVTTSS2SI;
+            #1;
+            if (!gpr_we || gpr_out !== 32'hffff_fffd)
+                $fatal(1, "FAIL CVTTSS2SI rc=%0d result=%h", rc, gpr_out);
+            subop = `SSE_OP_CVTSI2SS;
+            gpr_in = 32'h0100_0001;
+            #1;
+            if (!dest_we || dest_out[31: 0] !== ((rc == 2) ? 32'h4b80_0001 : 32'h4b80_0000))
+                $fatal(1, "FAIL CVTSI2SS rc=%0d result=%h", rc, dest_out);
+        end
+        mxcsr_in = 32'h0000_1f80;
+        subop = `SSE_OP_CVTSS2SI;
+        src_in = {96'd0, 32'hcf00_0000};
+        #1;
+        if (!gpr_we || gpr_out !== 32'h8000_0000)
+            $fatal(1, "FAIL CVTSS2SI minimum integer result=%h", gpr_out);
+        src_in = {96'd0, 32'h4eff_ffff};
+        #1;
+        if (!gpr_we || gpr_out !== 32'h7fff_ff80)
+            $fatal(1, "FAIL CVTSS2SI upper boundary result=%h", gpr_out);
+        check_native_fp_vectors();
         $display("PASS exu_sse_tb");
         $finish;
     end

@@ -53,6 +53,7 @@ REGS = {
 }
 REGS["flags"] = "dut.u_rf_eflags.flags_reg"
 VECTOR_RECORDS = []
+WRITE_TESTBENCHES = True
 
 
 def pack_vector(program, checks, mode, end32=False):
@@ -64,7 +65,7 @@ def pack_vector(program, checks, mode, end32=False):
     return record
 
 
-def generate(name, target, cases, modes=(0, 1, 2)):
+def generate(name, target, cases, modes=(0, 1, 2), check_cmpxchg_write=False):
     filename = f"isa_test_{name}_{target}_tb.sv"
     module = filename[:-3]
     lines = [HEADER.format(filename=filename,
@@ -74,6 +75,8 @@ def generate(name, target, cases, modes=(0, 1, 2)):
              f"    logic [2721: 0] vectors [0: {len(cases) * len(modes) - 1}];",
              f"    string labels [0: {len(cases) * len(modes) - 1}];",
              "", "    initial begin", "        clk = 1'b0;", "        rst_n = 1'b0;"]
+    if check_cmpxchg_write:
+        lines.insert(lines.index("    initial begin"), "    logic [1: 0] cmpxchg_write_seen;")
     index = 0
     for label, source, checks in cases:
         for mode in modes:
@@ -88,11 +91,30 @@ def generate(name, target, cases, modes=(0, 1, 2)):
             lines.append(f"        vectors[{index}] = 2722'h{pack_vector(program, checks, mode, end32):x};")
             lines.append(f'        labels[{index}] = "{mode_label}";')
             index += 1
-    lines.extend([f"        for (int i = 0; i < {index}; i++)",
-                  "            run_vector(vectors[i], labels[i]);"])
-    lines.extend([f'        $display("{module} PASS");', "        $finish;",
-                  "    end", "endmodule", ""])
-    (DEST / filename).write_text("\n".join(lines), encoding="ascii", newline="\n")
+    if check_cmpxchg_write:
+        lines.extend([f"        for (int i = 0; i < {index}; i++) begin",
+                      "            run_vector(vectors[i], labels[i]);",
+                      '            check_value({labels[i], "_write_cycles"}, {30\'h0, cmpxchg_write_seen}, 32\'h3);',
+                      "        end"])
+    else:
+        lines.extend([f"        for (int i = 0; i < {index}; i++)",
+                      "            run_vector(vectors[i], labels[i]);"])
+    lines.extend([f'        $display("{module} PASS");', "        $finish;", "    end"])
+    if check_cmpxchg_write:
+        lines.extend(["    always_ff @(posedge clk or negedge rst_n) begin",
+                      "        if (!rst_n)",
+                      "            cmpxchg_write_seen <= 2'b00;",
+                      "        else if (data_valid && data_write_enable &&",
+                      "                 dut.u_pipeline.u_exu.cmpxchg8b_store_r) begin",
+                      "            if (data_address[31: 2] == 30'h0000_0080)",
+                      "                cmpxchg_write_seen[0] <= 1'b1;",
+                      "            if (data_address[31: 2] == 30'h0000_0081)",
+                      "                cmpxchg_write_seen[1] <= 1'b1;",
+                      "        end",
+                      "    end"])
+    lines.extend(["endmodule", ""])
+    if WRITE_TESTBENCHES:
+        (DEST / filename).write_text("\n".join(lines), encoding="ascii", newline="\n")
     return f"tb/cpu/isa/{filename}"
 
 
@@ -707,6 +729,146 @@ def sse_tests():
     return paths
 
 
+def rotate_boundary_tests():
+    paths = []
+    for op in ("rol", "ror", "rcl", "rcr"):
+        cases = []
+        for width, reg in ((8, "al"), (16, "ax"), (32, "eax")):
+            mask = (1 << width) - 1
+            value = 0x95a6c395 & mask
+            for count in (0, 1, 8, 9, 16, 17, 24, 31, 32):
+                for carry in (0, 1):
+                    masked = count & 31
+                    through_carry = op in ("rcl", "rcr")
+                    ring_width = width + int(through_carry)
+                    ring_mask = (1 << ring_width) - 1
+                    ring = value | ((carry << width) if through_carry else 0)
+                    effective = masked % ring_width
+                    if op in ("rol", "rcl"):
+                        rotated = ((ring << effective) | (ring >> (ring_width - effective))) & ring_mask
+                    else:
+                        rotated = ((ring >> effective) | (ring << (ring_width - effective))) & ring_mask
+                    result = rotated & mask
+                    cf = ((rotated >> width) & 1) if through_carry else (
+                        ((result & 1) if op == "rol" else (result >> (width - 1))) if masked else carry)
+                    if op in ("rol", "rcl"):
+                        of = ((result >> (width - 1)) ^ cf) & 1
+                    else:
+                        of = ((result >> (width - 1)) ^ (result >> (width - 2))) & 1
+                    flags = 0x44 | cf | ((of << 11) if masked == 1 else 0)
+                    flag_mask = 0x0cd5 if masked == 1 else 0x00d5
+                    source = (f"mov eax, 0x12340000\nmov {reg}, {value}\n"
+                              "cmp eax, eax\n" + ("stc\n" if carry else "clc\n") +
+                              f"mov cl, {count}\n{op} {reg}, cl")
+                    expected = ((0x12340000 & ~mask) | result) & 0xffffffff
+                    cases.append((f"{op}_{width}_{count}_carry_{carry}", source,
+                                  [("eax", expected, 0xffffffff), ("flags", flags, flag_mask)]))
+        paths.append(generate(op, "counts", cases))
+    return paths
+
+
+def sse_boundary_tests():
+    paths = []
+    predicates = (
+        (False, True, False, False), (True, False, False, False),
+        (True, True, False, False), (False, False, False, True),
+        (True, False, True, True), (False, True, True, True),
+        (False, False, True, True), (True, True, True, False),
+    )
+    comparisons = ((0x3f800000, 0x40000000), (0x3f800000, 0x3f800000),
+                   (0x40000000, 0x3f800000), (0x7fc00001, 0x3f800000))
+    cases = []
+    for predicate, outcomes in enumerate(predicates):
+        for relation, ((a, b), outcome) in enumerate(zip(comparisons, outcomes)):
+            source = (f"mov dword ptr [0x220], {a}\n"
+                      "mov dword ptr [0x224], 0x11223344\n"
+                      f"mov dword ptr [0x240], {b}\n"
+                      "movups xmm0, xmmword ptr [0x220]\n"
+                      "movss xmm1, dword ptr [0x240]\n"
+                      f"cmpss xmm0, xmm1, {predicate}\n"
+                      "movups xmmword ptr [0x200], xmm0\n"
+                      "mov eax, dword ptr [0x204]")
+            cases.append((f"predicate_{predicate}_relation_{relation}", source,
+                          [("data_mem[128]", 0xffffffff if outcome else 0, 0xffffffff),
+                           ("eax", 0x11223344, 0xffffffff)]))
+    paths.append(generate("cmpss", "predicates", cases))
+    cases = []
+    import math
+    for rc in range(4):
+        for index, value in enumerate((0.5, -0.5, 2.5, -2.5, 3.5, -3.5)):
+            bits = int.from_bytes(struct.pack("<f", value), "little")
+            expected = (round(value), math.floor(value), math.ceil(value), int(value))[rc]
+            for truncate in (False, True):
+                instruction = "cvttss2si" if truncate else "cvtss2si"
+                result = int(value) if truncate else expected
+                source = (f"mov dword ptr [0x220], {0x1f80 | (rc << 13)}\n"
+                          "ldmxcsr dword ptr [0x220]\n"
+                          f"mov dword ptr [0x224], {bits}\n"
+                          "movss xmm0, dword ptr [0x224]\n"
+                          f"{instruction} eax, xmm0")
+                cases.append((f"rc_{rc}_value_{index}_truncate_{int(truncate)}", source,
+                              [("eax", result & 0xffffffff, 0xffffffff)]))
+    paths.append(generate("cvtss2si", "rounding", cases))
+    return paths
+
+
+def cmpxchg8b_tests():
+    cases = []
+    for mismatch in ("low", "high", "none"):
+        for locked in (False, True):
+            for offset in range(4):
+                address = 0x200 + offset
+                matched = mismatch == "none"
+                low = 0x55667788 if mismatch == "low" else 0x11223344
+                high = 0x99aabbcc
+                compare_high = 0xdeadbeef if mismatch == "high" else high
+                source = (f"mov dword ptr [{address:#x}], 0x11223344\n"
+                          f"mov dword ptr [{address + 4:#x}], 0x99aabbcc\n"
+                          "mov eax, 0\ncmp eax, 1\n"
+                          f"mov eax, {low}\nmov edx, {compare_high}\n"
+                          "mov ebx, 0x12345678\nmov ecx, 0xabcdef01\n"
+                          + ("lock " if locked else "") + f"cmpxchg8b qword ptr [{address:#x}]\n"
+                          f"mov esi, dword ptr [{address + 4:#x}]\n"
+                          f"mov edi, dword ptr [{address:#x}]")
+                checks = [("eax", 0x11223344, 0xffffffff), ("edx", high, 0xffffffff),
+                          ("esi", 0xabcdef01 if matched else high, 0xffffffff),
+                          ("edi", 0x12345678 if matched else 0x11223344, 0xffffffff),
+                          ("flags", 0x95 | (0x40 if matched else 0), 0x8d5)]
+                cases.append((f"mismatch_{mismatch}_locked_{int(locked)}_offset_{offset}", source, checks))
+    return [generate("cmpxchg8b", "exchange", cases, check_cmpxchg_write=True)]
+
+
+def mmx_pack_boundary_tests():
+    paths = []
+    for name, source_width, dest_width, unsigned in (
+        ("packsswb", 16, 8, False), ("packuswb", 16, 8, True),
+        ("packssdw", 32, 16, False),
+    ):
+        if source_width == 16:
+            a = (-129, -128, 127, 128)
+            b = (-32768, -1, 0, 32767)
+        else:
+            a = (-32769, -32768)
+            b = (32767, 32768)
+        def packed(values, width):
+            return sum((value & ((1 << width) - 1)) << (index * width)
+                       for index, value in enumerate(values))
+        lo = 0 if unsigned else -(1 << (dest_width - 1))
+        hi = (1 << (dest_width if unsigned else dest_width - 1)) - 1
+        result = packed([min(hi, max(lo, value)) for value in (*a, *b)], dest_width)
+        data_a, data_b = packed(a, source_width), packed(b, source_width)
+        source = "\n".join(f"mov dword ptr [{base + offset:#x}], {(data >> (offset * 8)) & 0xffffffff}"
+                           for base, data in ((0x220, data_a), (0x228, data_b))
+                           for offset in (0, 4))
+        source += (f"\nmovq mm0, qword ptr [0x220]\nmovq mm1, qword ptr [0x228]\n"
+                   f"{name} mm0, mm1\nmovq qword ptr [0x200], mm0\n"
+                   "mov eax, dword ptr [0x204]\nemms")
+        paths.append(generate(name, "saturation", [("boundaries", source, [
+            ("data_mem[128]", result & 0xffffffff, 0xffffffff),
+            ("eax", (result >> 32) & 0xffffffff, 0xffffffff)])]))
+    return paths
+
+
 def packed_integer_sse_tests():
     paths = []
     a = bytes((0x80, 0x7f, 0xff, 0x01, 0x20, 0xc0, 0x55, 0xaa))
@@ -1062,19 +1224,23 @@ def write_verification_data(directory):
 
 
 def main():
+    global WRITE_TESTBENCHES
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-data", type=pathlib.Path,
                         help="Write a combined verification bench and vectors to a directory")
     args = parser.parse_args()
+    WRITE_TESTBENCHES = args.verify_data is None
     paths = (binary_tests() + unary_tests() + shift_tests() + directed_tests()
              + bit_tests() + multiply_tests() + condition_tests() + stack_string_tests()
-             + extension_tests() + additional_tests() + sse_tests() + packed_integer_sse_tests()
+             + extension_tests() + additional_tests() + rotate_boundary_tests()
+             + sse_tests() + sse_boundary_tests()
+             + packed_integer_sse_tests() + mmx_pack_boundary_tests() + cmpxchg8b_tests()
              + system_tests() + x87_control_tests() + remaining_transfer_tests() + interrupt_tests()
              + far_transfer_tests() + fast_system_call_tests())
     ci_list = ROOT / "sim/filelists/ci_verilator_tbs.txt"
     entries = ci_list.read_text(encoding="ascii").splitlines()
     missing = [path for path in paths if path not in entries]
-    if missing:
+    if missing and WRITE_TESTBENCHES:
         with ci_list.open("a", encoding="ascii", newline="\n") as output:
             output.write("\n# Generated directed ISA testbenches.\n")
             output.write("\n".join(missing) + "\n")

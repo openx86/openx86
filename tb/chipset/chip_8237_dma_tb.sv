@@ -364,8 +364,8 @@ module chip_8237_dma_tb;
             for (int masked = 0; masked < 2; masked++)
                 for (int disabled = 0; disabled < 2; disabled++) begin
                     io_write(16'h000B, 8'(mode));
-                    io_write(16'h000A, masked ? 8'h06 : 8'h02);
-                    io_write(16'h0008, disabled ? 8'h04 : 8'h00);
+                    io_write(16'h000A, (masked != 0) ? 8'h06 : 8'h02);
+                    io_write(16'h0008, (disabled != 0) ? 8'h04 : 8'h00);
                     for (int request = 0; request < 2; request++)
                         for (int ready = 0; ready < 2; ready++) begin
                             logic expected;
@@ -373,7 +373,7 @@ module chip_8237_dma_tb;
                             drq = 1'(request);
                             master_ready = 1'(ready);
                             #1;
-                            expected = 1'(request && !masked && !disabled &&
+                            expected = 1'((request != 0) && (masked == 0) && (disabled == 0) &&
                                        (((mode >> 2) & 3) == 1 || ((mode >> 2) & 3) == 2));
                             if (master_valid !== expected || dack !== (expected && 1'(ready)) ||
                                 tc !== (expected && 1'(ready)) ||

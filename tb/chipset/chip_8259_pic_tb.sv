@@ -231,7 +231,7 @@ module chip_8259_pic_tb;
             for (int bits = 0; bits < 256; bits++) begin
                 priority_idx[bits] = 8;
                 for (int k = 7; k >= 0; k--)
-                    if (bits & (1 << k))
+                    if ((bits & (1 << k)) != 0)
                         priority_idx[bits] = k;
             end
             for (int service = 0; service < 256; service++) begin
@@ -241,7 +241,7 @@ module chip_8259_pic_tb;
                 wr(16'h0021, 8'h01);
                 wr(16'h0021, 8'h00);
                 for (int k = 7; k >= 0; k--)
-                    if (service & (1 << k)) begin
+                    if ((service & (1 << k)) != 0) begin
                         @(negedge clk);
                         ir = 8'(1 << k);
                         @(negedge clk);

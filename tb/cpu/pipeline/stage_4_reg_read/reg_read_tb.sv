@@ -34,6 +34,7 @@
 // ============================================================================
 
 `timescale 1ns/1ps
+`include "openx86_defs.h.sv"
 
 module reg_read_tb;
 

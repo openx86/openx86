@@ -98,6 +98,8 @@ module vga_graphics_adapter (
     logic [VRAM_ADDR_WIDTH-1: 0] vram_rd_addr;
     logic [ 7: 0]                 vram_rd_data;
     logic [VRAM_ADDR_WIDTH-1: 0] vram_cpu_addr;
+    logic [VRAM_ADDR_WIDTH-1: 0] vram_scan_addr;
+    logic [VRAM_ADDR_WIDTH-1: 0] text_scan_addr;
     logic [ 7: 0]                 vram_cpu_rdata;
 
     assign vram_cpu_addr = mem_addr[VRAM_ADDR_WIDTH-1:0];
@@ -129,7 +131,6 @@ module vga_graphics_adapter (
     logic [$clog2(525)-1: 0] v_count;
     logic video_active;
 
-    logic [VRAM_ADDR_WIDTH-1: 0] vram_scan_addr;
     logic [ 3: 0] vga_r_mode13;
     logic [ 3: 0] vga_g_mode13;
     logic [ 3: 0] vga_b_mode13;
@@ -167,7 +168,6 @@ module vga_graphics_adapter (
 
     // Fetch the next text cell during the current eight-pixel cell. The first
     // cell of each scan line is prefetched during the preceding horizontal blank.
-    logic [VRAM_ADDR_WIDTH-1: 0] text_scan_addr;
     logic [ 9: 0] text_fetch_y;
     logic [ 6: 0] text_fetch_col;
     logic [11: 0] text_cell_index;

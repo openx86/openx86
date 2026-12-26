@@ -43,6 +43,8 @@ tb/cpu/pipeline/stage_2_dec/dec_x87_opcode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_operand_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_encode_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_core_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_x87_alu_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_x87_load_store_tb.sv
 tb/cpu/pipeline/common/x87_cr0_gate_tb.sv
 tb/cpu/isa/instruction_footprint_tb.sv
 tb/cpu/isa/isa_alu_stack_tb.sv
@@ -132,12 +134,16 @@ tb/cpu/isa/isa_test_sar_result_tb.sv
 tb/cpu/isa/isa_test_sar_flags_tb.sv
 tb/cpu/isa/isa_test_rol_result_tb.sv
 tb/cpu/isa/isa_test_rol_flags_tb.sv
+tb/cpu/isa/isa_test_rol_counts_tb.sv
 tb/cpu/isa/isa_test_ror_result_tb.sv
 tb/cpu/isa/isa_test_ror_flags_tb.sv
+tb/cpu/isa/isa_test_ror_counts_tb.sv
 tb/cpu/isa/isa_test_rcl_result_tb.sv
 tb/cpu/isa/isa_test_rcl_flags_tb.sv
+tb/cpu/isa/isa_test_rcl_counts_tb.sv
 tb/cpu/isa/isa_test_rcr_result_tb.sv
 tb/cpu/isa/isa_test_rcr_flags_tb.sv
+tb/cpu/isa/isa_test_rcr_counts_tb.sv
 tb/cpu/isa/isa_test_mov_register_tb.sv
 tb/cpu/isa/isa_test_movsx_extend_tb.sv
 tb/cpu/isa/isa_test_movzx_extend_tb.sv
@@ -150,6 +156,7 @@ tb/cpu/isa/isa_test_cwd_extend_tb.sv
 tb/cpu/isa/isa_test_cdq_extend_tb.sv
 tb/cpu/isa/isa_test_xadd_exchange_tb.sv
 tb/cpu/isa/isa_test_cmpxchg_exchange_tb.sv
+tb/cpu/isa/isa_test_cmpxchg8b_exchange_tb.sv
 tb/cpu/isa/isa_test_bt_result_tb.sv
 tb/cpu/isa/isa_test_bt_flags_tb.sv
 tb/cpu/isa/isa_test_bts_result_tb.sv
@@ -239,6 +246,9 @@ tb/cpu/isa/isa_test_cli_flags_tb.sv
 tb/cpu/isa/isa_test_sti_flags_tb.sv
 
 # Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_packsswb_saturation_tb.sv
+tb/cpu/isa/isa_test_packuswb_saturation_tb.sv
+tb/cpu/isa/isa_test_packssdw_saturation_tb.sv
 tb/cpu/isa/isa_test_fadd_float_tb.sv
 tb/cpu/isa/isa_test_fmul_float_tb.sv
 tb/cpu/isa/isa_test_fsub_float_tb.sv
@@ -355,6 +365,7 @@ tb/cpu/isa/isa_test_movlps_lanes_tb.sv
 tb/cpu/isa/isa_test_movhps_lanes_tb.sv
 tb/cpu/isa/isa_test_cmpps_compare_tb.sv
 tb/cpu/isa/isa_test_cmpss_compare_tb.sv
+tb/cpu/isa/isa_test_cmpss_predicates_tb.sv
 tb/cpu/isa/isa_test_comiss_flags_tb.sv
 tb/cpu/isa/isa_test_ucomiss_flags_tb.sv
 tb/cpu/isa/isa_test_movmskps_mask_tb.sv
@@ -369,6 +380,7 @@ tb/cpu/isa/isa_test_rcpss_lanes_tb.sv
 tb/cpu/isa/isa_test_rsqrtps_lanes_tb.sv
 tb/cpu/isa/isa_test_rsqrtss_lanes_tb.sv
 tb/cpu/isa/isa_test_cvtss2si_integer_tb.sv
+tb/cpu/isa/isa_test_cvtss2si_rounding_tb.sv
 tb/cpu/isa/isa_test_cvttss2si_integer_tb.sv
 tb/cpu/isa/isa_test_cvtsi2ss_float_tb.sv
 tb/cpu/isa/isa_test_cvtps2pi_integer_tb.sv

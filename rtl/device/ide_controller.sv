@@ -121,6 +121,10 @@ module ide_controller #(
     logic [27: 0] command_lba;
     logic [ 8: 0] command_count;
     logic         command_in_range;
+    logic         state_is_wait_sector;
+    logic         state_is_commit_sector;
+    logic [ 7: 0] wdata_low;
+    logic         data_port_write_event;
 
     assign async_on         = P_USE_SDIO_DISK;
     assign mem_bytes        = P_SECTOR_BYTES * P_SECTOR_COUNT;
@@ -141,14 +145,10 @@ module ide_controller #(
     logic         addr_is_data_port;
     logic         state_is_drq;
     logic         state_is_write_drq;
-    logic         state_is_wait_sector;
-    logic         state_is_commit_sector;
-    logic [ 7: 0] wdata_low;
     logic         cmd_is_read;
     logic         cmd_is_write;
     logic         cmd_is_identify;
     logic         data_port_read_event;
-    logic         data_port_write_event;
 
     assign io_write_strobe = !i_cs_n && !i_wr_n;
     assign io_read_strobe = !i_cs_n && !i_rd_n;

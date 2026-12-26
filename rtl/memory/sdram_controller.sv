@@ -144,6 +144,8 @@ module sdram_controller #(
     // Address mapping helpers
     // ------------------------------------------------------------------------
     logic [22: 0] halfword_addr; // halfword linear address (byte offset shifted right by 1)
+    logic [23: 0] lat_addr_off; // latched host byte offset (for behavioral memory)
+    logic         dq_oe_r;
     logic [22: 0] phy_halfword_addr;
     logic         split_second;
 
@@ -216,7 +218,6 @@ module sdram_controller #(
 
     logic         lat_we;      // latched read/write direction
     logic [31: 0] lat_wdata;  // latched write data
-    logic [23: 0] lat_addr_off; // latched host byte offset (for behavioral memory)
     logic [ 3: 0] lat_be_n;   // latched byte enables (active low)
     // Host data and enables use dword lanes. At an odd halfword, lanes 2/3
     // precede lanes 0/1 of the next dword. BL=2 wraps within a column pair,
@@ -269,7 +270,6 @@ module sdram_controller #(
 
     // Write path: DQ output register and output enable
     logic [15: 0] dq_out_r;
-    logic        dq_oe_r;
     assign o_sdram_dq_out = dq_out_r;
     assign o_sdram_dq_oe  = dq_oe_r;
 

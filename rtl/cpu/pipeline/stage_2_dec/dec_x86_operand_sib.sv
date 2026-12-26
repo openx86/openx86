@@ -61,6 +61,7 @@ logic mod_01;
 logic mod_10;
 logic base_100;
 logic base_101;
+logic sib_base_stack_group;
 
 logic seg_SS_mod_00;
 logic seg_SS_mod_01;
@@ -82,7 +83,6 @@ assign seg_SS_mod_xx  = seg_SS_mod_00 | seg_SS_mod_01 | seg_SS_mod_10;
 
 assign o_seg_reg_index = seg_SS_mod_xx ? `index_reg_seg__SS : `index_reg_seg__DS;
 
-logic sib_base_stack_group;
 logic sib_no_base_disp32;
 logic index_reg_none;
 

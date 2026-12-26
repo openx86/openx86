@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -15,125 +16,27 @@
 // ----------------------------------------------------------------------------
 //  File        : vga_text_intense_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : vga_text_intense_tb module
-// ----------------------------------------------------------------------------
-//  Module Overview:
-//  Self-checking testbench for vga_text_intense that applies directed
-//  stimulus, checks expected behavior and reports PASS/FAIL.
-// ----------------------------------------------------------------------------
-//  Test Objectives:
-//    - Verify high-intensity foreground color output in VGA text mode
-//    - Verify background color, reset, and blanking-region behavior
-//  Test Flow:
-//    1. Check character positions and high-intensity foreground color
-//    2. Sweep all high-intensity foreground colors and compare RGB
-//    3. Verify background color, RGB=0 during reset, and blanking output
-//  Key Checkpoints:
-//    - High-intensity foreground colors are correct
-//    - RGB behavior during reset and blanking meets expectations
+//  Description : Verify text addressing, palette, and pipeline behavior.
 // ============================================================================
 
-`timescale 1ns/1ns
-
+`timescale 1ns/1ps
 module vga_text_intense_tb;
-
-    logic                    clk;
-    logic                    rst_n;
-    logic [12: 0]            vram_rd_addr;
-    logic [ 7: 0]            vram_char_data;
-    logic [ 7: 0]            vram_attr_data;
-    logic [ 7: 0]            font_char_code;
-    logic [ 3: 0]            font_row_index;
-    logic [ 7: 0]            font_data;
-    logic [ 3: 0]            vga_r;
-    logic [ 3: 0]            vga_g;
-    logic [ 3: 0]            vga_b;
-    logic [$clog2(800)-1: 0] h_count;
-    assign h_count = h_cnt[$clog2(800)-1:0];
-    logic [$clog2(525)-1: 0] v_count;
-    assign v_count = v_cnt[$clog2(525)-1:0];
-    logic                    video_active;
-
-    // emulated text VRAM (80x25 = 2000 characters = 4000 bytes)
-    logic [ 7: 0] text_vram [ 0: 3999];
-
-    // One-time procedural initialization of the emulated text-mode VRAM.
-    // Programs deterministic character-code/attribute pairs across the 80x25
-    // text buffer so the intense/dim palette lookup can be checked at known cells.
-    initial begin
-        // initialize text VRAM
-        // first row: character 'A' (0x41) with various attributes
-        for (int i = 0; i < 80; i++) begin
-            text_vram[i * 2]     = 8'(8'h41 + (i % 26));  // character code: 'A' to 'Z'
-            text_vram[i * 2 + 1] = {1'b0, 3'h0, 4'(4'hF - (i % 16))};  // attribute: various foreground colors
-        end
-    end
-
-    // VRAM read emulation.
-    // Sensitivity: posedge clk.
-    // Operation:
-    //   - On active-low reset (rst_n = 0), clear/initialize vram_char_data.
-    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
-    //   - Drive vram_attr_data from 8'h00.
-    always_ff @(posedge clk) begin
-        if (!rst_n) begin
-            if (vram_rd_addr < 4000) begin
-                if (vram_rd_addr[0] == 1'b0) begin
-                    vram_char_data <= text_vram[vram_rd_addr[11: 0]];
-                end else begin
-                    vram_attr_data <= text_vram[vram_rd_addr[11: 0]];
-                end
-            end
-        end else begin
-            vram_char_data <= 8'h00;
-            vram_attr_data <= 8'h00;
-        end
-    end
-
-    // emulated font ROM.
-    // Sensitivity: posedge clk.
-    // Operation:
-    //   - On active-low reset (rst_n = 0), clear/initialize font_data.
-    //   - Evaluate !rst_n and drive the corresponding conditional behavior.
-    always_ff @(posedge clk) begin
-        if (!rst_n) begin
-            font_data <= font_char_code;
-        end else begin
-            font_data <= 8'h00;
-        end
-    end
-
-    // emulated timing generator
-    logic [ 9: 0] h_cnt;
-    logic [ 9: 0] v_cnt;
-
-    // Model a 640x480 VGA raster with 8x16 character cells.
-    // Sensitivity: posedge clk or negedge rst_n.
-    // Operation:
-    //   - Evaluate ~rst_n and drive the corresponding conditional behavior.
-    //   - Drive v_cnt from '0.
-    //   - Evaluate v_cnt == 524 and drive the corresponding conditional behavior.
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (~rst_n) begin
-            h_cnt        <= '0;
-            v_cnt        <= '0;
-            video_active <= 0;
-        end else begin
-            if (h_cnt == 799) begin
-                h_cnt <= '0;
-                if (v_cnt == 524) begin
-                    v_cnt <= '0;
-                end else begin
-                    v_cnt <= v_cnt + 1;
-                end
-            end else begin
-                h_cnt <= h_cnt + 1;
-            end
-
-            video_active <= (h_cnt < 640) && (v_cnt < 480);
-        end
-    end
-
+    localparam logic [11: 0] LP_FG [16] = '{12'h000, 12'h55a, 12'h5a5, 12'h5aa, 12'ha55, 12'ha5a, 12'ha85, 12'hccc, 12'h888, 12'h88d, 12'h8d8, 12'h8dd, 12'hd88, 12'hd8d, 12'hdd8, 12'hfff};
+    localparam logic [11: 0] LP_BG [8] = '{12'h000, 12'h00a, 12'h0a0, 12'h0aa, 12'ha00, 12'ha0a, 12'ha50, 12'haaa};
+    logic          clk;
+    logic          rst_n;
+    logic [12: 0]  vram_rd_addr;
+    logic [ 7: 0]  vram_char_data;
+    logic [ 7: 0]  vram_attr_data;
+    logic [ 7: 0]  font_char_code;
+    logic [ 3: 0]  font_row_index;
+    logic [ 7: 0]  font_data;
+    logic [ 3: 0]  vga_r;
+    logic [ 3: 0]  vga_g;
+    logic [ 3: 0]  vga_b;
+    logic [ 9: 0]  h_count;
+    logic [ 9: 0]  v_count;
+    logic          video_active;
     vga_text_intense dut (
         .vram_rd_addr   (vram_rd_addr),
         .vram_char_data (vram_char_data),
@@ -150,101 +53,66 @@ module vga_text_intense_tb;
         .clk            (clk),
         .rst_n          (rst_n)
     );
-
-    // Free-running clock generator with a 19.86 ns half period.
-    // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
-    // are driven at a stable, deterministic rate throughout the simulation.
-    always #19.86 clk = ~clk;
-
-    // Verify high-intensity foreground color decoding.
-    // Verification objectives:
-    //   - Verify high-intensity foreground color output in VGA text mode
-    //   - Verify background color, reset, and blanking-region behavior
-    // Key checkpoints:
-    //   - High-intensity foreground colors are correct
-    //   - RGB behavior during reset and blanking meets expectations
-    // Test sequence:
-    //   - Advance simulation time by 100 1 ns.
-    //   - Emit a diagnostic/progress message (=== VGA text intense test start ===).
-    //   - Emit a diagnostic/progress message (Time: %t).
-    //   - Emit a diagnostic/progress message (\nTest 1: Check character position).
-    //   - Emit a diagnostic/progress message (Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h).
-    //   - Emit a diagnostic/progress message (\nTest 2: Check high-intensity foreground).
-    //   - Drive the stimulus/control signals h_cnt, v_cnt, video_active to their programmed values.
-    //   - Advance simulation time by 300 1 ns.
-    //   - Emit a diagnostic/progress message (High-intensity FG: RGB=(%1d,%1d,%1d)).
-    //   - Emit a diagnostic/progress message (\nTest 3: Sweep high-intensity foreground).
+    always #5 clk = ~clk;
+    task automatic check_rgb(input logic [11: 0] expected);
+        if ({vga_r, vga_g, vga_b} !== expected)
+            $fatal(1, "vga_text_intense RGB mismatch: got %h expected %h", {vga_r, vga_g, vga_b}, expected);
+    endtask
     initial begin
-        clk   = 0;
-        rst_n = 1'b0;
-
-        // reset
-        #100;
+        clk            = 1'b0;
+        rst_n          = 1'b0;
+        h_count        = 10'd0;
+        v_count        = 10'd0;
+        video_active   = 1'b0;
+        vram_char_data = 8'h41;
+        vram_attr_data = 8'h00;
+        font_data      = 8'h00;
+        repeat (2) @(negedge clk);
+        check_rgb(12'h000);
         rst_n = 1'b1;
-        #100;
-
-        $display("=== VGA text intense test start ===");
-        $display("Time: %t", $time);
-
-        // Test 1: Check character position
-        $display("\nTest 1: Check character position");
-        h_cnt = 0;
-        v_cnt = 0;
-        #100;
-        $display("  Pos (0,0): char_col=%0d, char_row=%0d, vram_addr=0x%04h",
-                 h_cnt[ 9: 3], v_cnt[ 8: 4], vram_rd_addr);
-
-        // Test 2: Check high-intensity foreground
-        $display("\nTest 2: Check high-intensity foreground");
-        h_cnt        = 0;
-        v_cnt        = 0;
-        video_active = 1;
-        #300;
-        $display("  High-intensity FG: RGB=(%1d,%1d,%1d)", vga_r, vga_g, vga_b);
-
-        // Test 3: Sweep high-intensity foreground
-        $display("\nTest 3: Sweep high-intensity foreground");
-
-        // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.
-        for (int i = 0; i < 16; i++) begin
-            h_cnt = 10'(i * 8);
-            v_cnt = 0;
-            #200;
-            $display("  High-intensity FG %0d: RGB=(%1d,%1d,%1d)", i, vga_r, vga_g, vga_b);
+        for (int row = 0; row < 30; row++) begin
+            for (int col = 0; col < 80; col++) begin
+                h_count = 10'(col * 8);
+                v_count = 10'(row * 16 + row % 16);
+                #1;
+                if (vram_rd_addr !== 13'((row * 80 + col) * 2) ||
+                    font_row_index !== 4'(row % 16))
+                    $fatal(1, "vga_text_intense address mismatch at row %0d col %0d", row, col);
+            end
         end
-
-        // Test 4: background color (should be the same as standard mode)
-        $display("\nTest 4: Background color");
-        h_cnt = 0;
-        v_cnt = 0;
-        #200;
-        $display("  Background: RGB=(%1d,%1d,%1d)", vga_r, vga_g, vga_b);
-
-        // Test 5: Reset test
-        $display("\nTest 5: Reset test");
+        @(negedge clk);
+        video_active = 1'b1;
+        h_count = 10'd0;
+        v_count = 10'd0;
+        font_data = 8'h80;
+        for (int fg = 0; fg < 16; fg++) begin
+            vram_attr_data = {4'h0, 4'(fg)};
+            repeat (3) @(negedge clk);
+            check_rgb(LP_FG[fg]);
+            if (font_char_code !== vram_char_data)
+                $fatal(1, "vga_text_intense character latch mismatch");
+        end
+        h_count = 10'd1;
+        for (int bg = 0; bg < 8; bg++) begin
+            vram_attr_data = {1'b0, 3'(bg), 4'hF};
+            repeat (3) @(negedge clk);
+            check_rgb(LP_BG[bg]);
+        end
+        vram_attr_data = 8'h0F;
+        h_count = 10'd0;
+        repeat (3) @(negedge clk);
+        for (int pixel = 0; pixel < 8; pixel++) begin
+            h_count = 10'(pixel);
+            @(negedge clk);
+            check_rgb(pixel == 0 ? 12'hFFF : 12'h000);
+        end
+        video_active = 1'b0;
+        @(negedge clk);
+        check_rgb(12'h000);
         rst_n = 1'b0;
-        #100;
-        $display("  During reset: RGB=(%1d,%1d,%1d) (expected: 0,0,0)", vga_r, vga_g, vga_b);
-        if (vga_r != 0 || vga_g != 0 || vga_b != 0)
-            $error("  error: RGB must be 0 during reset!");
-
-        rst_n = 1'b1;
-        #100;
-
-        // Test 6: Blanking region
-        $display("\nTest 6: Blanking region");
-        h_cnt        = 700;
-        v_cnt        = 0;
-        video_active = 0;
-        #100;
-        $display("  Blanking: RGB=(%1d,%1d,%1d) (expected: 0,0,0)", vga_r, vga_g, vga_b);
-        if (vga_r != 0 || vga_g != 0 || vga_b != 0)
-            $error("  error: RGB must be 0 in blanking!");
-
-        $display("\n=== VGA text intense test done ===");
-        #1000;
+        #1;
+        check_rgb(12'h000);
         $display("PASS vga_text_intense_tb");
-        $finish();
+        $finish;
     end
-
 endmodule

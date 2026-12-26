@@ -59,8 +59,8 @@ module vga_text_intense (
     // =========================
     // clock and reset
     // =========================
-    input  logic                   rst_n,
-    input  logic                   clk
+    input  logic                   clk,
+    input  logic                   rst_n
 );
 
     // ============================================================
@@ -105,7 +105,8 @@ module vga_text_intense (
     // ============================================================
     // VRAM address calculation: address = (char_row * 80 + char_col) * 2
     // ============================================================
-    assign vram_rd_addr = {char_row, 7'h00} + {5'h00, char_col, 1'b0};
+    assign vram_rd_addr = (13'(char_row) << 7) + (13'(char_row) << 5) +
+                          (13'(char_col) << 1);
 
     // ============================================================
     // font generator interface
@@ -114,7 +115,7 @@ module vga_text_intense (
     assign font_row_index = char_pixel_y;
 
     // ============================================================
-    // first stage pipeline: latch character or attribute based on vram_rd_addr odd/even under video_active
+    // Latch the character and its attribute together while video is active.
     // ============================================================
     always_ff @(posedge clk or negedge rst_n) begin : ff_char_attr_latch
         if (~rst_n) begin
@@ -122,11 +123,8 @@ module vga_text_intense (
             attr_reg <= '0;
         end else begin
             if (video_active) begin
-                if (vram_rd_addr[0] == 1'b0) begin
-                    char_code_reg <= vram_char_data;
-                end else begin
-                    attr_reg <= vram_attr_data;
-                end
+                char_code_reg <= vram_char_data;
+                attr_reg      <= vram_attr_data;
             end
         end
     end

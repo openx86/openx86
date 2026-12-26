@@ -1320,6 +1320,7 @@ module dec (
     assign o_opcode_xor_imm_to_reg_mem  = opcode_xor_imm_to_reg_mem;
     assign o_opcode_xor_imm_to_acc      = opcode_xor_imm_to_acc;
     assign o_opcode_x87_esc             = opcode_x87_esc;
+    logic [ 3: 0][ 7: 0] opcode_instruction_bytes;
     logic x87_fldcw;
     logic x87_fnstcw;
     logic x87_fnstsw_mem;
@@ -1595,7 +1596,6 @@ module dec (
     // ============================================================
     // Opcode module instantiation (bytes[prefix_count:prefix_count+3])
     // ============================================================
-    logic [ 3: 0][ 7: 0] opcode_instruction_bytes;
     // 4-byte window starting after prefixes (not a single zero-extended byte)
     always_comb begin
         for (int unsigned i = 0; i < 4; i++) begin

@@ -284,7 +284,10 @@ module isa_string_io_tb;
     //   - Evaluate rst_n && data_valid && data_ready && data_io_access and drive the corresponding conditional behavior.
     //   - Drive io_wr_cnt from io_wr_cnt + 1.
     always_ff @(posedge clk) begin
-        if (rst_n && data_valid && data_ready && data_io_access) begin
+        if (!rst_n) begin
+            io_rd_ptr <= 0;
+            io_wr_cnt <= 0;
+        end else if (data_valid && data_ready && data_io_access) begin
             if (~data_write_enable) begin
                 io_rd_ptr <= io_rd_ptr + 1;
             end else if (io_wr_cnt < 16) begin
@@ -476,7 +479,6 @@ module isa_string_io_tb;
         io_rd_fifo[1]   = 16'h3344;
         io_rd_fifo[2]   = 16'h5566;
         io_rd_fifo[3]   = 16'h7788;
-        io_rd_ptr       = 0;
         run_prog();
         check32("insw_AX",    dut.u_rf_gpr_eax.register,  32'h0000_1122);
         check32("insw_mem0",  data_mem[10'h080],            32'h3344_1122);
@@ -496,7 +498,6 @@ module isa_string_io_tb;
         code_mem[8'h02] = 32'h6EF3_FC00;
         code_mem[8'h03] = 32'h9090_FEEB;
         data_mem[10'h080] = 32'h4433_2211;
-        io_wr_cnt       = 0;
         run_prog();
         check32("outsb_cnt",  io_wr_cnt[31: 0],           32'h0000_0002);
         check32("outsb_b0",   {24'h0, io_wr_log[0]},      32'h0000_0011);
@@ -715,6 +716,41 @@ module isa_string_io_tb;
         run_prog();
         check32("movsd_uses_cx", dut.u_rf_gpr_ecx.register, 32'h5678_0000);
         check32("movsd_zero_count_edi", dut.u_rf_gpr_edi.register, 32'h0000_0300);
+
+        // A byte copy after REP MOVSW must execute even when the word count is zero.
+        code_mem[8'h00] = 32'hBF0200BE;
+        code_mem[8'h01] = 32'h01B90300;
+        code_mem[8'h02] = 32'hF3E9D100;
+        code_mem[8'h03] = 32'hA40173A5;
+        code_mem[8'h04] = 32'hEBBEEFB8;
+        code_mem[8'h05] = 32'h909090FE;
+        data_mem[10'h080] = 32'hDDCC_BBAA;
+        data_mem[10'h0C0] = 32'h0000_0000;
+        run_prog();
+        check32("rep_word_tail_1_ax", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("rep_word_tail_1_data", data_mem[10'h0C0], 32'h000000AA);
+        code_mem[8'h00] = 32'hBF0200BE;
+        code_mem[8'h01] = 32'h03B90300;
+        code_mem[8'h02] = 32'hF3E9D100;
+        code_mem[8'h03] = 32'hA40173A5;
+        code_mem[8'h04] = 32'hEBBEEFB8;
+        code_mem[8'h05] = 32'h909090FE;
+        data_mem[10'h080] = 32'hDDCC_BBAA;
+        data_mem[10'h0C0] = 32'h0000_0000;
+        run_prog();
+        check32("rep_word_tail_3_ax", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("rep_word_tail_3_data", data_mem[10'h0C0], 32'h00CCBBAA);
+        code_mem[8'h00] = 32'hBF0200BE;
+        code_mem[8'h01] = 32'h04B90300;
+        code_mem[8'h02] = 32'hF3E9D100;
+        code_mem[8'h03] = 32'hA40173A5;
+        code_mem[8'h04] = 32'hEBBEEFB8;
+        code_mem[8'h05] = 32'h909090FE;
+        data_mem[10'h080] = 32'hDDCC_BBAA;
+        data_mem[10'h0C0] = 32'h0000_0000;
+        run_prog();
+        check32("rep_word_tail_4_ax", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("rep_word_tail_4_data", data_mem[10'h0C0], 32'hDDCCBBAA);
 
         // Far CALL reads the pointer through DS and pushes CS:IP through SS.
         code_mem[8'h00] = 32'h8E00_20B8;

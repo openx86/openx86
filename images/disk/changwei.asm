@@ -20,7 +20,7 @@ start:
     mov si, message
 
     ; 设置显示页和前景色
-    mov bh, 0x00
+    mov bh, 0x07
     mov bl, 0x07
 
 print_string:
@@ -44,7 +44,7 @@ halt:
 
 ; 定义字符串，以 0 作为结束标志
 message:
-    db 'www.changwei.me', 0
+    db 'www.changwei.m1', 0
 
 ; 填充至 510 字节，并加上 MBR 签名
 times 510 - ($ - $$) db 0

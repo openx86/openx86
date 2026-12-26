@@ -67,6 +67,10 @@ module exu_x87_core_tb;
     logic [15: 0] fsw_out;
     logic         fsw_we;
     logic         fpu_exception;
+    logic         mem_access;
+    logic         mem_valid;
+    logic         mem_we;
+    logic [31: 0] mem_out;
 
     // Free-running clock generator with a 1 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
@@ -78,7 +82,7 @@ module exu_x87_core_tb;
         .i_x87_subop         (subop),
         .i_sti_index         (sti),
         .i_mem_data          (mem_data),
-        .i_mem_access        (1'b0),
+        .i_mem_access        (mem_access),
         .i_st0               (st0),
         .i_st1               (st1),
         .i_st2               (st2),
@@ -111,9 +115,9 @@ module exu_x87_core_tb;
         .o_fcw_we            (),
         .o_stack_push        (),
         .o_stack_pop         (),
-        .o_mem_valid         (),
-        .o_mem_write_enable  (),
-        .o_mem_wdata         (),
+        .o_mem_valid         (mem_valid),
+        .o_mem_write_enable  (mem_we),
+        .o_mem_wdata         (mem_out),
         .o_fpu_exception     (fpu_exception),
         .clk                 (clk),
         .rst_n               (rst_n)
@@ -172,6 +176,7 @@ module exu_x87_core_tb;
         clk      = 1'b0;
         rst_n    = 1'b0;
         valid    = 1'b0;
+        mem_access = 1'b0;
         subop    = `EXE_X87_NOP;
         sti      = 3'd0;
         mem_data = 32'h0;
@@ -213,6 +218,67 @@ module exu_x87_core_tb;
         @(posedge clk);
         valid = 1'b0;
 
+        valid = 1'b1;
+        subop = `EXE_X87_FDIV;
+        st0 = pack_int(1);
+        st1 = 80'h8000_0000_0000_0000_0000;
+        fsw = 16'd0;
+        fcw = 16'h037f;
+        #1;
+        if (!st0_we || st0_out !== 80'hffff_8000_0000_0000_0000 ||
+            !fsw_we || !fsw_out[2] || fpu_exception)
+            $fatal(1, "FAIL masked FDIV by negative zero result=%h fsw=%h", st0_out, fsw_out);
+        fcw[2] = 1'b0;
+        #1;
+        if (st0_we || !fpu_exception || !fsw_we || (fsw_out & 16'h8084) != 16'h8084)
+            $fatal(1, "FAIL unmasked FDIV result_we=%b fsw=%h", st0_we, fsw_out);
+        st0 = 80'd0;
+        st1 = 80'd0;
+        fcw = 16'h037f;
+        #1;
+        if (!st0_we || st0_out !== 80'hffff_c000_0000_0000_0000 ||
+            !fsw_we || !fsw_out[0] || fpu_exception)
+            $fatal(1, "FAIL FDIV zero by zero result=%h fsw=%h", st0_out, fsw_out);
+        subop = `EXE_X87_FMUL;
+        st0 = 80'h8000_0000_0000_0000_0000;
+        st1 = pack_int(2);
+        #1;
+        if (!st0_we || st0_out !== 80'h8000_0000_0000_0000_0000)
+            $fatal(1, "FAIL FMUL signed zero result=%h", st0_out);
+        subop = `EXE_X87_FADD;
+        st0 = 80'd0;
+        st1 = 80'h8000_0000_0000_0000_0000;
+        #1;
+        if (!st0_we || st0_out !== 80'd0)
+            $fatal(1, "FAIL FADD signed zero result=%h", st0_out);
+        fcw[11: 10] = 2'b01;
+        #1;
+        if (!st0_we || st0_out !== 80'h8000_0000_0000_0000_0000)
+            $fatal(1, "FAIL FADD round-down zero result=%h", st0_out);
+        mem_access = 1'b1;
+        subop = `EXE_X87_FIST;
+        st0 = 80'h4000_e000_0000_0000_0000;
+        for (int rc = 0; rc < 4; rc++) begin
+            fcw[11: 10] = 2'(rc);
+            #1;
+            if (!mem_valid || !mem_we || mem_out !== ((rc == 0 || rc == 2) ? 32'd4 : 32'd3))
+                $fatal(1, "FAIL FIST rounding rc=%0d result=%h", rc, mem_out);
+        end
+        subop = `EXE_X87_FIST16;
+        st0 = 80'h400e_8000_0000_0000_0000;
+        #1;
+        if (!mem_valid || mem_out !== 32'h0000_8000)
+            $fatal(1, "FAIL FIST16 overflow result=%h", mem_out);
+        subop = `EXE_X87_FST;
+        st0 = 80'h3fff_8000_0080_0000_0000;
+        fcw[11: 10] = 2'b00;
+        #1;
+        if (!mem_valid || mem_out !== 32'h3f80_0000)
+            $fatal(1, "FAIL FST nearest-even result=%h", mem_out);
+        fcw[11: 10] = 2'b10;
+        #1;
+        if (!mem_valid || mem_out !== 32'h3f80_0001)
+            $fatal(1, "FAIL FST round-up result=%h", mem_out);
         $display("PASS exu_x87_core_tb");
         $finish;
     end

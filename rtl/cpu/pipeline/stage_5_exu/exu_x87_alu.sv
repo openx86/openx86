@@ -27,6 +27,7 @@ module exu_x87_alu (
     input  logic         i_op_sub,
     input  logic         i_op_mul,
     input  logic         i_op_div,
+    input  logic [ 1: 0] i_round_mode,
     input  logic [79: 0] i_st0,
     input  logic [79: 0] i_sti,
     output logic [79: 0] o_result,
@@ -60,6 +61,15 @@ module exu_x87_alu (
     logic          st0_larger;
     logic [127: 0] product_wide;
     logic [127: 0] quotient_wide;
+    logic          st0_inf;
+    logic          sti_inf;
+    logic          st0_nan;
+    logic          sti_nan;
+
+    assign st0_inf = (st0_exp == 15'h7fff) && (st0_sig == 64'h8000_0000_0000_0000);
+    assign sti_inf = (sti_exp == 15'h7fff) && (sti_sig == 64'h8000_0000_0000_0000);
+    assign st0_nan = (st0_exp == 15'h7fff) && (st0_sig[62: 0] != 63'd0);
+    assign sti_nan = (sti_exp == 15'h7fff) && (sti_sig[62: 0] != 63'd0);
 
     assign st0_sign = i_st0[79];
     assign sti_sign = i_sti[79];
@@ -96,8 +106,30 @@ module exu_x87_alu (
         product_wide     = '0;
         quotient_wide    = '0;
 
-        if (i_op_add | i_op_sub) begin
-            if (st0_zero) begin
+        if ((i_op_add | i_op_sub | i_op_mul | i_op_div) && (st0_nan || sti_nan)) begin
+            o_result = st0_nan ? i_st0 : i_sti;
+            o_result[63] = 1'b1;
+            o_result[62] = 1'b1;
+            o_invalid_op = (st0_nan && !st0_sig[62]) || (sti_nan && !sti_sig[62]);
+        end else if (((i_op_add | i_op_sub) && st0_inf && sti_inf &&
+                      (st0_sign != (sti_sign ^ i_op_sub))) ||
+                     (i_op_mul && ((st0_inf && sti_zero) || (sti_inf && st0_zero))) ||
+                     (i_op_div && ((st0_zero && sti_zero) || (st0_inf && sti_inf)))) begin
+            o_result = 80'hffff_c000_0000_0000_0000;
+            o_invalid_op = 1'b1;
+        end else if ((i_op_add | i_op_sub) && (st0_inf || sti_inf)) begin
+            o_result = {st0_inf ? st0_sign : (sti_sign ^ i_op_sub),
+                        15'h7fff, 64'h8000_0000_0000_0000};
+        end else if (i_op_mul && (st0_inf || sti_inf)) begin
+            o_result = {st0_sign ^ sti_sign, 15'h7fff, 64'h8000_0000_0000_0000};
+        end else if (i_op_div && st0_inf) begin
+            o_result = {st0_sign ^ sti_sign, 15'h7fff, 64'h8000_0000_0000_0000};
+        end else if (i_op_div && sti_inf) begin
+            o_result = {st0_sign ^ sti_sign, 79'd0};
+        end else if (i_op_add | i_op_sub) begin
+            if (st0_zero && sti_zero) begin
+                o_result = {st0_sign == (sti_sign ^ i_op_sub) ? st0_sign : (i_round_mode == 2'b01), 79'd0};
+            end else if (st0_zero) begin
                 o_result = i_sti;
                 if (i_op_sub) begin
                     o_result[79] = ~i_sti[79];
@@ -119,9 +151,10 @@ module exu_x87_alu (
                     res_sign = ~larger_sign;
                 end
                 if (!add_magnitudes) begin
-                    if (res_sig == 64'h0)
+                    if (res_sig == 64'h0) begin
                         res_exp = 15'h0;
-                    else begin
+                        res_sign = i_round_mode == 2'b01;
+                    end else begin
                         for (int i = 0; i < 63; i++) begin
                             if (!res_sig[63] && res_exp != 15'h0) begin
                                 res_sig = res_sig << 1;
@@ -136,7 +169,7 @@ module exu_x87_alu (
             end
         end else if (i_op_mul) begin
             if (st0_zero | sti_zero) begin
-                o_result = 80'h0;
+                o_result = {st0_sign ^ sti_sign, 79'd0};
             end else begin
                 product_wide = st0_sig_eff * sti_sig_eff;
                 res_exp      = st0_exp + sti_exp - LP_EXP_BIAS;
@@ -154,9 +187,9 @@ module exu_x87_alu (
         end else if (i_op_div) begin
             if (sti_zero) begin
                 o_divide_by_zero = 1'b1;
-                o_result         = 80'h0;
+                o_result         = {st0_sign ^ sti_sign, 15'h7fff, 64'h8000_0000_0000_0000};
             end else if (st0_zero) begin
-                o_result = 80'h0;
+                o_result = {st0_sign ^ sti_sign, 79'd0};
             end else begin
                 quotient_wide    = {st0_sig_eff, 64'h0} / {64'h0, sti_sig_eff};
                 res_exp          = st0_exp - sti_exp + LP_EXP_BIAS;

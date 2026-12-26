@@ -89,8 +89,8 @@ module exu_sse (
         logic eq;
         logic lt;
         logic unord;
-        eq    = f_fp32_eq(a, b);
-        lt    = f_fp32_lt(a, b);
+        eq    = f_fp32_eq(f_fp32_input(a, i_mxcsr[6]), f_fp32_input(b, i_mxcsr[6]));
+        lt    = f_fp32_lt(f_fp32_input(a, i_mxcsr[6]), f_fp32_input(b, i_mxcsr[6]));
         unord = f_fp32_is_nan(a) | f_fp32_is_nan(b);
         unique case (pred)
             3'd0: f_cmp_pred = eq;
@@ -98,8 +98,8 @@ module exu_sse (
             3'd2: f_cmp_pred = lt | eq;
             3'd3: f_cmp_pred = unord;
             3'd4: f_cmp_pred = ~eq;
-            3'd5: f_cmp_pred = ~(lt | eq);
-            3'd6: f_cmp_pred = ~(lt | eq) & ~unord;
+            3'd5: f_cmp_pred = ~lt;
+            3'd6: f_cmp_pred = ~(lt | eq);
             default: f_cmp_pred = ~unord;
         endcase
     endfunction
@@ -212,52 +212,52 @@ module exu_sse (
             end
             `SSE_OP_ADDPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_add(i_dest[i*32 +: 32], i_src[i*32 +: 32], 1'b0);
+                    xmm_res[i*32 +: 32] = f_fp32_add(i_dest[i*32 +: 32], i_src[i*32 +: 32], 1'b0, i_mxcsr);
                 o_dest_we = 1'b1;
             end
             `SSE_OP_ADDSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_add(i_dest[31: 0], i_src[31: 0], 1'b0);
+                xmm_res[31: 0] = f_fp32_add(i_dest[31: 0], i_src[31: 0], 1'b0, i_mxcsr);
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_SUBPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_add(i_dest[i*32 +: 32], i_src[i*32 +: 32], 1'b1);
+                    xmm_res[i*32 +: 32] = f_fp32_add(i_dest[i*32 +: 32], i_src[i*32 +: 32], 1'b1, i_mxcsr);
                 o_dest_we = 1'b1;
             end
             `SSE_OP_SUBSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_add(i_dest[31: 0], i_src[31: 0], 1'b1);
+                xmm_res[31: 0] = f_fp32_add(i_dest[31: 0], i_src[31: 0], 1'b1, i_mxcsr);
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_MULPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_mul(i_dest[i*32 +: 32], i_src[i*32 +: 32]);
+                    xmm_res[i*32 +: 32] = f_fp32_mul(i_dest[i*32 +: 32], i_src[i*32 +: 32], i_mxcsr);
                 o_dest_we = 1'b1;
             end
             `SSE_OP_MULSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_mul(i_dest[31: 0], i_src[31: 0]);
+                xmm_res[31: 0] = f_fp32_mul(i_dest[31: 0], i_src[31: 0], i_mxcsr);
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_DIVPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_div(i_dest[i*32 +: 32], i_src[i*32 +: 32]);
+                    xmm_res[i*32 +: 32] = f_fp32_div(i_dest[i*32 +: 32], i_src[i*32 +: 32], i_mxcsr);
                 o_dest_we = 1'b1;
             end
             `SSE_OP_DIVSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_div(i_dest[31: 0], i_src[31: 0]);
+                xmm_res[31: 0] = f_fp32_div(i_dest[31: 0], i_src[31: 0], i_mxcsr);
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_SQRTPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_sqrt(i_src[i*32 +: 32]);
+                    xmm_res[i*32 +: 32] = f_fp32_sqrt(i_src[i*32 +: 32], i_mxcsr);
                 o_dest_we = 1'b1;
             end
             `SSE_OP_SQRTSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_sqrt(i_src[31: 0]);
+                xmm_res[31: 0] = f_fp32_sqrt(i_src[31: 0], i_mxcsr);
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_RCPPS: begin
@@ -282,22 +282,26 @@ module exu_sse (
             end
             `SSE_OP_MAXPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_max(i_dest[i*32 +: 32], i_src[i*32 +: 32]);
+                    xmm_res[i*32 +: 32] = f_fp32_max(f_fp32_input(i_dest[i*32 +: 32], i_mxcsr[6]),
+                                                      f_fp32_input(i_src[i*32 +: 32], i_mxcsr[6]));
                 o_dest_we = 1'b1;
             end
             `SSE_OP_MAXSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_max(i_dest[31: 0], i_src[31: 0]);
+                xmm_res[31: 0] = f_fp32_max(f_fp32_input(i_dest[31: 0], i_mxcsr[6]),
+                                             f_fp32_input(i_src[31: 0], i_mxcsr[6]));
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_MINPS: begin
                 for (int i = 0; i < 4; i++)
-                    xmm_res[i*32 +: 32] = f_fp32_min(i_dest[i*32 +: 32], i_src[i*32 +: 32]);
+                    xmm_res[i*32 +: 32] = f_fp32_min(f_fp32_input(i_dest[i*32 +: 32], i_mxcsr[6]),
+                                                      f_fp32_input(i_src[i*32 +: 32], i_mxcsr[6]));
                 o_dest_we = 1'b1;
             end
             `SSE_OP_MINSS: begin
                 xmm_res    = i_dest;
-                xmm_res[31: 0] = f_fp32_min(i_dest[31: 0], i_src[31: 0]);
+                xmm_res[31: 0] = f_fp32_min(f_fp32_input(i_dest[31: 0], i_mxcsr[6]),
+                                             f_fp32_input(i_src[31: 0], i_mxcsr[6]));
                 o_dest_we  = 1'b1;
             end
             `SSE_OP_CMPPS: begin
@@ -323,11 +327,13 @@ module exu_sse (
                     o_zf = 1'b1;
                     o_pf = 1'b1;
                     o_cf = 1'b1;
-                end else if (f_fp32_eq(i_dest[31: 0], i_src[31: 0])) begin
+                end else if (f_fp32_eq(f_fp32_input(i_dest[31: 0], i_mxcsr[6]),
+                                      f_fp32_input(i_src[31: 0], i_mxcsr[6]))) begin
                     o_zf = 1'b1;
                     o_pf = 1'b0;
                     o_cf = 1'b0;
-                end else if (f_fp32_lt(i_dest[31: 0], i_src[31: 0])) begin
+                end else if (f_fp32_lt(f_fp32_input(i_dest[31: 0], i_mxcsr[6]),
+                                      f_fp32_input(i_src[31: 0], i_mxcsr[6]))) begin
                     o_zf = 1'b0;
                     o_pf = 1'b0;
                     o_cf = 1'b1;
@@ -357,24 +363,27 @@ module exu_sse (
                 o_dest_we = 1'b1;
             end
             `SSE_OP_CVTPI2PS: begin
-                xmm_res[31:  0] = f_fp32_from_int(i_mm_src[31: 0]);
-                xmm_res[63: 32] = f_fp32_from_int(i_mm_src[63: 32]);
+                xmm_res[31:  0] = f_fp32_from_int(i_mm_src[31: 0], i_mxcsr[14: 13]);
+                xmm_res[63: 32] = f_fp32_from_int(i_mm_src[63: 32], i_mxcsr[14: 13]);
                 xmm_res[127: 64] = i_dest[127: 64];
                 o_dest_we = 1'b1;
             end
             `SSE_OP_CVTSI2SS: begin
                 xmm_res = i_dest;
-                xmm_res[31: 0] = f_fp32_from_int(i_gpr_data);
+                xmm_res[31: 0] = f_fp32_from_int(i_gpr_data, i_mxcsr[14: 13]);
                 o_dest_we = 1'b1;
             end
             `SSE_OP_CVTTPS2PI, `SSE_OP_CVTPS2PI: begin
-                mm_res[31:  0] = f_fp32_to_int(i_src[31: 0]);
-                mm_res[63: 32] = f_fp32_to_int(i_src[63: 32]);
+                mm_res[31:  0] = f_fp32_to_int(f_fp32_input(i_src[31: 0], i_mxcsr[6]),
+                    (i_subop == `SSE_OP_CVTTPS2PI) ? 2'b11 : i_mxcsr[14: 13]);
+                mm_res[63: 32] = f_fp32_to_int(f_fp32_input(i_src[63: 32], i_mxcsr[6]),
+                    (i_subop == `SSE_OP_CVTTPS2PI) ? 2'b11 : i_mxcsr[14: 13]);
                 o_mm = mm_res;
                 o_mm_we = 1'b1;
             end
             `SSE_OP_CVTTSS2SI, `SSE_OP_CVTSS2SI: begin
-                gpr_res = f_fp32_to_int(i_src[31: 0]);
+                gpr_res = f_fp32_to_int(f_fp32_input(i_src[31: 0], i_mxcsr[6]),
+                    (i_subop == `SSE_OP_CVTTSS2SI) ? 2'b11 : i_mxcsr[14: 13]);
                 o_gpr_we = 1'b1;
                 o_gpr_data = gpr_res;
             end

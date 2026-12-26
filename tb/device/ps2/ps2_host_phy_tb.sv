@@ -255,9 +255,9 @@ module ps2_host_phy_tb;
         // --- TB1: device -> host 0x5A ---
         device_send_to_host(8'h5A);
         if (!cap_rx_stb || cap_rx_data !== 8'h5A)
-            $display("FAIL TB1 expect 0x5A, cap strobe=%b data=%h", cap_rx_stb, cap_rx_data);
+            $fatal(1, "FAIL TB1 expect 0x5A, cap strobe=%b data=%h", cap_rx_stb, cap_rx_data);
         else
-            $display("PASS TB1 device→host 0x5A");
+            $display("PASS TB1 device to host 0x5A");
 
         repeat (100) @(posedge clk);
 
@@ -291,7 +291,7 @@ module ps2_host_phy_tb;
             repeat (40) @(posedge clk);
         end
         if (!cap_rx_err)
-            $display("FAIL TB2 expect rx_err");
+            $fatal(1, "FAIL TB2 expect rx_err");
         else
             $display("PASS TB2 bad stop bit");
 
@@ -301,8 +301,6 @@ module ps2_host_phy_tb;
         rst_n = 1'b0;
         repeat (4) @(posedge clk);
         rst_n           = 1'b1;
-        cap_tx_done     = 1'b0;
-        cap_tx_err      = 1'b0;
         use_logic_model = 1'b1;
         dev_pull_clk    = 1'b0;
         dev_pull_dat    = 1'b0;
@@ -320,11 +318,11 @@ module ps2_host_phy_tb;
             end
         join
         if (!cap_tx_done || cap_tx_err)
-            $display("FAIL TB3 host→device done=%b err=%b", cap_tx_done, cap_tx_err);
+            $fatal(1, "FAIL TB3 host to device done=%b err=%b", cap_tx_done, cap_tx_err);
         else
-            $display("PASS TB3 host→device 0xEE");
+            $display("PASS TB3 host to device 0xEE");
 
-        $display("ps2_host_phy_tb finished");
+        $display("PASS ps2_host_phy_tb");
         $finish;
     end
 

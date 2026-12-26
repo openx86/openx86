@@ -58,8 +58,8 @@ module vga_text_color (
     // =========================
     // clock and reset
     // =========================
-    input  logic                   rst_n,
-    input  logic                   clk
+    input  logic                   clk,
+    input  logic                   rst_n
 );
 
     // ============================================================
@@ -105,7 +105,8 @@ module vga_text_color (
     // ============================================================
     // VRAM address calculation: address = (char_row * 80 + char_col) * 2
     // ============================================================
-    assign vram_rd_addr = {char_row, 7'h00} + {5'h00, char_col, 1'b0};
+    assign vram_rd_addr = (13'(char_row) << 7) + (13'(char_row) << 5) +
+                          (13'(char_col) << 1);
 
     // ============================================================
     // font generator interface
@@ -122,11 +123,8 @@ module vga_text_color (
             attr_reg <= '0;
         end else begin
             if (video_active) begin
-                if (vram_rd_addr[0] == 1'b0) begin
-                    char_code_reg <= vram_char_data;
-                end else begin
-                    attr_reg <= vram_attr_data;
-                end
+                char_code_reg <= vram_char_data;
+                attr_reg      <= vram_attr_data;
             end
         end
     end

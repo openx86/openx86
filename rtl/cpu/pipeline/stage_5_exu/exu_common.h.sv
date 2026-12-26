@@ -25,6 +25,7 @@
 
 `ifndef EXU_COMMON_SVH
 `define EXU_COMMON_SVH
+`include "openx86_defs.h.sv"
 
 // ============================================================
 // Execution unit result structure
@@ -410,7 +411,7 @@ function automatic logic f_fp32_is_inf(input logic [31:0] x);
 endfunction
 
 function automatic logic f_fp32_is_zero(input logic [31:0] x);
-    return (x[30: 23] == 8'h00);
+    return (x[30: 0] == 31'h0);
 endfunction
 
 // Functional block: IEEE-754 single-precision equality with NaN and zero handling.
@@ -439,233 +440,278 @@ function automatic logic f_fp32_lt(input logic [31:0] a, input logic [31:0] b);
     return (ma < mb);
 endfunction
 
-// Functional block: IEEE-754 single-precision add/subtract with significand alignment and normalization.
-function automatic logic [31:0] f_fp32_add(input logic [31:0] a,
-                                           input logic [31:0] b,
-                                           input logic         sub_b);
-    logic         sa;
-    logic         sb;
-    logic [ 7: 0] ea;
-    logic [ 7: 0] eb;
-    logic [31: 0] ma;
-    logic [31: 0] mb;
-    logic [ 7: 0] diff;
-    logic signed [10: 0] er;
-    logic [32: 0] sum;
-    logic [31: 0] mr;
-    logic         sr;
-    logic [ 5: 0] lz;
+// Decide whether discarded bits increment the magnitude under MXCSR.RC.
+function automatic logic f_fp_round_up(input logic sign, input logic [1: 0] rc,
+                                         input logic odd, input logic inexact,
+                                         input logic above_half, input logic at_half);
+    case (rc)
+        2'b00: return above_half || (at_half && odd);
+        2'b01: return sign && inexact;
+        2'b10: return !sign && inexact;
+        default: return 1'b0;
+    endcase
+endfunction
 
-    sa = a[31];
-    sb = b[31] ^ sub_b;
-    ea = a[30: 23];
-    eb = b[30: 23];
-    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
-        return 32'h7FC0_0000;
-    if (f_fp32_is_inf(a) && f_fp32_is_inf(b)) begin
-        if (sa != sb)
-            return 32'h7FC0_0000;
-        return {sa, 8'hFF, 23'h0};
-    end
-    if (f_fp32_is_inf(a))
-        return {sa, 8'hFF, 23'h0};
-    if (f_fp32_is_inf(b))
-        return {sb, 8'hFF, 23'h0};
-    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
-        return {sa & sb, 31'h0};
-    if (f_fp32_is_zero(a))
-        return {sb, b[30: 0]};
-    if (f_fp32_is_zero(b))
-        return {sa, a[30: 0]};
-    ma = {1'b1, a[22: 0], 8'h0};
-    mb = {1'b1, b[22: 0], 8'h0};
-    if (ea >= eb) begin
-        diff = ea - eb;
-        er   = $signed({3'b0, ea});
-        if (diff >= 8'd32)
-            mb = 32'h0;
-        else
-            mb = mb >> diff;
+// Normalize finite binary32 operands into an explicit significand and exponent.
+typedef struct packed {
+    logic signed [10: 0] exp;
+    logic        [23: 0] sig;
+} fp32_parts_t;
+
+function automatic logic [31: 0] f_fp32_input(input logic [31: 0] v, input logic daz);
+    if (daz && v[30: 23] == 8'd0)
+        return {v[31], 31'd0};
+    return v;
+endfunction
+
+function automatic fp32_parts_t f_fp32_unpack(input logic [31: 0] v);
+    fp32_parts_t p;
+    if (v[30: 23] == 8'd0) begin
+        p.exp = -11'sd126;
+        p.sig = {1'b0, v[22: 0]};
+        for (int i = 0; i < 23; i++) begin
+            if (!p.sig[23] && p.sig != 24'd0) begin
+                p.sig = p.sig << 1;
+                p.exp = p.exp - 11'sd1;
+            end
+        end
     end else begin
-        diff = eb - ea;
-        er   = $signed({3'b0, eb});
-        if (diff >= 8'd32)
-            ma = 32'h0;
-        else
-            ma = ma >> diff;
+        p.exp = $signed({3'd0, v[30: 23]}) - 11'sd127;
+        p.sig = {1'b1, v[22: 0]};
+    end
+    return p;
+endfunction
+
+// Shift right while retaining the OR of all discarded bits.
+function automatic logic [63: 0] f_fp32_shift_jam(input logic [63: 0] v, input int unsigned shift);
+    logic [63: 0] mask;
+    if (shift == 0)
+        return v;
+    if (shift >= 64)
+        return {63'd0, |v};
+    mask = (64'd1 << shift) - 64'd1;
+    return (v >> shift) | {63'd0, |(v & mask)};
+endfunction
+
+// Pack sig * 2**scale with guard, round and sticky bits.
+function automatic logic [31: 0] f_fp32_pack(input logic sign, input logic signed [10: 0] scale,
+                                             input logic [63: 0] sig, input logic [31: 0] mxcsr);
+    int signed msb;
+    int signed exp;
+    logic [63: 0] ext;
+    logic [24: 0] mant;
+    logic increment;
+    logic overflow_inf;
+    logic [7: 0] exp_field;
+    if (sig == 64'd0)
+        return {sign, 31'd0};
+    msb = 0;
+    for (int i = 0; i < 64; i++)
+        if (sig[i])
+            msb = i;
+    exp = int'($signed(scale)) + msb;
+    if (msb > 26)
+        ext = f_fp32_shift_jam(sig, unsigned'(msb - 26));
+    else
+        ext = sig << (26 - msb);
+    if (exp < -126) begin
+        if (mxcsr[15])
+            return {sign, 31'd0};
+        ext = f_fp32_shift_jam(ext, unsigned'(-126 - exp));
+        exp = -126;
+    end
+    mant = {1'b0, ext[26: 3]};
+    increment = f_fp_round_up(sign, mxcsr[14: 13], mant[0], |ext[2: 0],
+                              ext[2] && (|ext[1: 0]), ext[2: 0] == 3'b100);
+    if (increment)
+        mant = mant + 25'd1;
+    if (mant[24]) begin
+        mant = mant >> 1;
+        exp = exp + 1;
+    end
+    if (exp > 127) begin
+        overflow_inf = (mxcsr[14: 13] == 2'b00) ||
+                       ((mxcsr[14: 13] == 2'b01) && sign) ||
+                       ((mxcsr[14: 13] == 2'b10) && !sign);
+        return overflow_inf ? {sign, 8'hff, 23'd0} : {sign, 8'hfe, 23'h7f_ffff};
+    end
+    exp_field = mant[23] ? 8'(exp + 127) : 8'd0;
+    if (exp_field == 8'd0 && mxcsr[15])
+        return {sign, 31'd0};
+    return {sign, exp_field, mant[22: 0]};
+endfunction
+
+function automatic logic [31: 0] f_fp32_quiet_nan(input logic [31: 0] a, input logic [31: 0] b);
+    if (f_fp32_is_nan(a))
+        return a | 32'h0040_0000;
+    if (f_fp32_is_nan(b))
+        return b | 32'h0040_0000;
+    return 32'hffc0_0000;
+endfunction
+
+function automatic logic [31: 0] f_fp32_add(input logic [31: 0] a, input logic [31: 0] b,
+                                            input logic sub_b, input logic [31: 0] mxcsr);
+    logic [31: 0] av;
+    logic [31: 0] bv;
+    fp32_parts_t pa;
+    fp32_parts_t pb;
+    logic sa;
+    logic sb;
+    logic sr;
+    logic [63: 0] ma;
+    logic [63: 0] mb;
+    logic [63: 0] mag;
+    logic signed [10: 0] exp;
+    av = f_fp32_input(a, mxcsr[6]);
+    bv = f_fp32_input(b, mxcsr[6]);
+    sa = av[31];
+    sb = bv[31] ^ sub_b;
+    if (f_fp32_is_nan(av) || f_fp32_is_nan(bv))
+        return f_fp32_quiet_nan(av, bv);
+    if (f_fp32_is_inf(av) && f_fp32_is_inf(bv))
+        return (sa != sb) ? 32'hffc0_0000 : {sa, 8'hff, 23'd0};
+    if (f_fp32_is_inf(av))
+        return {sa, 8'hff, 23'd0};
+    if (f_fp32_is_inf(bv))
+        return {sb, 8'hff, 23'd0};
+    if (f_fp32_is_zero(av) && f_fp32_is_zero(bv))
+        return {((sa == sb) ? sa : (mxcsr[14: 13] == 2'b01)), 31'd0};
+    if (f_fp32_is_zero(av))
+        return {sb, bv[30: 0]};
+    if (f_fp32_is_zero(bv))
+        return av;
+    pa = f_fp32_unpack(av);
+    pb = f_fp32_unpack(bv);
+    ma = {37'd0, pa.sig, 3'd0};
+    mb = {37'd0, pb.sig, 3'd0};
+    if (pa.exp >= pb.exp) begin
+        exp = pa.exp;
+        mb = f_fp32_shift_jam(mb, unsigned'(int'($signed(pa.exp)) - int'($signed(pb.exp))));
+    end else begin
+        exp = pb.exp;
+        ma = f_fp32_shift_jam(ma, unsigned'(int'($signed(pb.exp)) - int'($signed(pa.exp))));
     end
     if (sa == sb) begin
-        sum = {1'b0, ma} + {1'b0, mb};
-        if (sum[32]) begin
-            mr = sum[32: 1];
-            er = er + 11'sd1;
-        end else begin
-            mr = sum[31: 0];
-        end
+        mag = ma + mb;
+        sr = sa;
+    end else if (ma >= mb) begin
+        mag = ma - mb;
         sr = sa;
     end else begin
-        if (ma >= mb) begin
-            mr = ma - mb;
-            sr = sa;
-        end else begin
-            mr = mb - ma;
-            sr = sb;
-        end
+        mag = mb - ma;
+        sr = sb;
     end
-    if (mr == 32'h0)
-        return 32'h0000_0000;
-    lz = 6'd0;
-    for (int i = 0; i < 32; i++) begin
-        if (mr[31] == 1'b0) begin
-            mr = mr << 1;
-            lz = lz + 6'd1;
-        end
-    end
-    er = er - $signed({5'b0, lz});
-    if (er >= 11'sd255)
-        return {sr, 8'hFF, 23'h0};
-    if (er <= 11'sd0)
-        return {sr, 31'h0};
-    return {sr, er[7: 0], mr[30: 8]};
+    if (mag == 64'd0)
+        sr = mxcsr[14: 13] == 2'b01;
+    return f_fp32_pack(sr, exp - 11'sd26, mag, mxcsr);
 endfunction
 
-// Functional block: IEEE-754 single-precision multiply with NaN, infinity, and zero handling.
-function automatic logic [31:0] f_fp32_mul(input logic [31:0] a, input logic [31:0] b);
-    logic         sr;
-    logic signed [10: 0] er;
-    logic [47: 0] prod;
-    logic [23: 0] ma;
-    logic [23: 0] mb;
-
-    sr = a[31] ^ b[31];
-    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
-        return 32'h7FC0_0000;
-    if ((f_fp32_is_inf(a) && f_fp32_is_zero(b)) ||
-        (f_fp32_is_zero(a) && f_fp32_is_inf(b)))
-        return 32'h7FC0_0000;
-    if (f_fp32_is_inf(a) || f_fp32_is_inf(b))
-        return {sr, 8'hFF, 23'h0};
-    if (f_fp32_is_zero(a) || f_fp32_is_zero(b))
-        return {sr, 31'h0};
-    ma   = {1'b1, a[22: 0]};
-    mb   = {1'b1, b[22: 0]};
-    prod = ma * mb;
-    er   = $signed({3'b0, a[30: 23]}) + $signed({3'b0, b[30: 23]}) - 11'sd127;
-    if (prod[47]) begin
-        er   = er + 11'sd1;
-        prod = prod >> 1;
-    end
-    if (er >= 11'sd255)
-        return {sr, 8'hFF, 23'h0};
-    if (er <= 11'sd0)
-        return {sr, 31'h0};
-    return {sr, er[7: 0], prod[45: 23]};
+function automatic logic [31: 0] f_fp32_mul(input logic [31: 0] a, input logic [31: 0] b,
+                                            input logic [31: 0] mxcsr);
+    logic [31: 0] av;
+    logic [31: 0] bv;
+    fp32_parts_t pa;
+    fp32_parts_t pb;
+    logic sign;
+    logic [47: 0] product;
+    av = f_fp32_input(a, mxcsr[6]);
+    bv = f_fp32_input(b, mxcsr[6]);
+    sign = av[31] ^ bv[31];
+    if (f_fp32_is_nan(av) || f_fp32_is_nan(bv))
+        return f_fp32_quiet_nan(av, bv);
+    if ((f_fp32_is_inf(av) && f_fp32_is_zero(bv)) ||
+        (f_fp32_is_zero(av) && f_fp32_is_inf(bv)))
+        return 32'hffc0_0000;
+    if (f_fp32_is_inf(av) || f_fp32_is_inf(bv))
+        return {sign, 8'hff, 23'd0};
+    if (f_fp32_is_zero(av) || f_fp32_is_zero(bv))
+        return {sign, 31'd0};
+    pa = f_fp32_unpack(av);
+    pb = f_fp32_unpack(bv);
+    product = pa.sig * pb.sig;
+    return f_fp32_pack(sign, pa.exp + pb.exp - 11'sd46, {16'd0, product}, mxcsr);
 endfunction
 
-// Functional block: IEEE-754 single-precision divide with NaN, infinity, and divide-by-zero handling.
-function automatic logic [31:0] f_fp32_div(input logic [31:0] a, input logic [31:0] b);
-    logic         sr;
-    logic signed [10: 0] er;
-    logic [47: 0] dividend;
-    logic [47: 0] quot;
-    logic [23: 0] ma;
-    logic [23: 0] mb;
-
-    sr = a[31] ^ b[31];
-    if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
-        return 32'h7FC0_0000;
-    if ((f_fp32_is_zero(a) && f_fp32_is_zero(b)) ||
-        (f_fp32_is_inf(a) && f_fp32_is_inf(b)))
-        return 32'h7FC0_0000;
-    if (f_fp32_is_zero(b))
-        return {sr, 8'hFF, 23'h0};
-    if (f_fp32_is_inf(a))
-        return {sr, 8'hFF, 23'h0};
-    if (f_fp32_is_zero(a) || f_fp32_is_inf(b))
-        return {sr, 31'h0};
-    ma       = {1'b1, a[22: 0]};
-    mb       = {1'b1, b[22: 0]};
-    dividend = {ma, 24'h0};
-    quot     = dividend / {24'h0, mb};
-    er       = $signed({3'b0, a[30: 23]}) - $signed({3'b0, b[30: 23]}) + 11'sd127;
-    if (quot[24]) begin
-        quot = quot >> 1;
-    end else begin
-        er   = er - 11'sd1;
-    end
-    if (er >= 11'sd255)
-        return {sr, 8'hFF, 23'h0};
-    if (er <= 11'sd0)
-        return {sr, 31'h0};
-    return {sr, er[7: 0], quot[22: 0]};
+function automatic logic [31: 0] f_fp32_div(input logic [31: 0] a, input logic [31: 0] b,
+                                            input logic [31: 0] mxcsr);
+    logic [31: 0] av;
+    logic [31: 0] bv;
+    fp32_parts_t pa;
+    fp32_parts_t pb;
+    logic sign;
+    logic [63: 0] numerator;
+    logic [63: 0] quotient;
+    logic [63: 0] remainder;
+    av = f_fp32_input(a, mxcsr[6]);
+    bv = f_fp32_input(b, mxcsr[6]);
+    sign = av[31] ^ bv[31];
+    if (f_fp32_is_nan(av) || f_fp32_is_nan(bv))
+        return f_fp32_quiet_nan(av, bv);
+    if ((f_fp32_is_zero(av) && f_fp32_is_zero(bv)) ||
+        (f_fp32_is_inf(av) && f_fp32_is_inf(bv)))
+        return 32'hffc0_0000;
+    if (f_fp32_is_inf(av) || f_fp32_is_zero(bv))
+        return {sign, 8'hff, 23'd0};
+    if (f_fp32_is_zero(av) || f_fp32_is_inf(bv))
+        return {sign, 31'd0};
+    pa = f_fp32_unpack(av);
+    pb = f_fp32_unpack(bv);
+    numerator = {8'd0, pa.sig, 32'd0};
+    quotient = numerator / {40'd0, pb.sig};
+    remainder = numerator % {40'd0, pb.sig};
+    quotient[0] = quotient[0] | (|remainder);
+    return f_fp32_pack(sign, pa.exp - pb.exp - 11'sd32, quotient, mxcsr);
 endfunction
 
-// Functional block: Compute a 24-bit integer square root with the restoring algorithm.
-function automatic logic [23: 0] f_isqrt24(input logic [47: 0] x);
+function automatic logic [31: 0] f_fp32_sqrt(input logic [31: 0] a, input logic [31: 0] mxcsr);
+    logic [31: 0] av;
+    fp32_parts_t p;
+    logic [63: 0] rad;
     logic [63: 0] rem;
     logic [63: 0] root;
     logic [63: 0] trial;
-    rem  = 64'h0;
-    root = 64'h0;
-    for (int i = 23; i >= 0; i--) begin
-        rem   = (rem << 2) | {62'h0, x[2*i +: 2]};
-        root  = root << 1;
-        trial = (root << 1) + 64'h1;
+    logic signed [10: 0] exp;
+    av = f_fp32_input(a, mxcsr[6]);
+    if (f_fp32_is_nan(av))
+        return f_fp32_quiet_nan(av, 32'd0);
+    if (f_fp32_is_zero(av))
+        return av;
+    if (av[31])
+        return 32'hffc0_0000;
+    if (f_fp32_is_inf(av))
+        return av;
+    p = f_fp32_unpack(av);
+    rad = {40'd0, p.sig} << (p.exp[0] ? 30 : 29);
+    rem = 64'd0;
+    root = 64'd0;
+    trial = 64'd0;
+    for (int i = 31; i >= 0; i--) begin
+        rem = (rem << 2) | {62'd0, rad[2*i +: 2]};
+        root = root << 1;
+        trial = (root << 1) | 64'd1;
         if (rem >= trial) begin
-            rem  = rem - trial;
-            root = root + 64'h1;
+            rem = rem - trial;
+            root = root + 64'd1;
         end
     end
-    return root[23: 0];
+    root[0] = root[0] | (|rem);
+    exp = (p.exp >>> 1) - 11'sd26;
+    return f_fp32_pack(1'b0, exp, root, mxcsr);
 endfunction
 
-// Functional block: IEEE-754 single-precision square root via integer square root of the significand.
-function automatic logic [31:0] f_fp32_sqrt(input logic [31:0] a);
-    logic signed [10: 0] er;
-    logic signed [10: 0] eunb;
-    logic [47: 0] rad;
-    logic [23: 0] root;
-    logic [23: 0] ma;
-
-    if (f_fp32_is_nan(a))
-        return 32'h7FC0_0000;
-    if (f_fp32_is_zero(a))
-        return a;
-    if (a[31])
-        return 32'h7FC0_0000;
-    if (f_fp32_is_inf(a))
-        return a;
-    ma   = {1'b1, a[22: 0]};
-    eunb = $signed({3'b0, a[30: 23]}) - 11'sd127;
-    if (eunb[0]) begin
-        rad = {ma, 24'h0};
-        er  = ((eunb - 11'sd1) >>> 1) + 11'sd127;
-    end else begin
-        rad = {1'b0, ma, 23'h0};
-        er  = (eunb >>> 1) + 11'sd127;
-    end
-    root = f_isqrt24(rad);
-    if (er <= 11'sd0)
-        return 32'h0000_0000;
-    if (er >= 11'sd255)
-        return 32'h7F80_0000;
-    return {1'b0, er[7: 0], root[22: 0]};
+// RCP and RSQRT treat denormal inputs as zero and flush tiny results.
+function automatic logic [31: 0] f_fp32_rcp(input logic [31: 0] a);
+    return f_fp32_div(32'h3f80_0000, a, 32'h0000_8040);
 endfunction
 
-function automatic logic [31:0] f_fp32_rcp(input logic [31:0] a);
-    return f_fp32_div(32'h3F80_0000, a);
-endfunction
-
-function automatic logic [31:0] f_fp32_rsqrt(input logic [31:0] a);
-    return f_fp32_rcp(f_fp32_sqrt(a));
+function automatic logic [31: 0] f_fp32_rsqrt(input logic [31: 0] a);
+    return f_fp32_rcp(f_fp32_sqrt(a, 32'h0000_8040));
 endfunction
 
 // Functional block: IEEE-754 single-precision minimum with NaN and signed-zero handling.
 function automatic logic [31:0] f_fp32_min(input logic [31:0] a, input logic [31:0] b);
     if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
         return b;
-    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
-        return (a[31] && b[31]) ? 32'h8000_0000 : 32'h0000_0000;
     if (f_fp32_lt(a, b))
         return a;
     return b;
@@ -675,65 +721,90 @@ endfunction
 function automatic logic [31:0] f_fp32_max(input logic [31:0] a, input logic [31:0] b);
     if (f_fp32_is_nan(a) || f_fp32_is_nan(b))
         return b;
-    if (f_fp32_is_zero(a) && f_fp32_is_zero(b))
-        return (a[31] || b[31]) ? 32'h0000_0000 : 32'h0000_0000;
-    if (f_fp32_lt(a, b))
-        return b;
-    return a;
+    if (f_fp32_lt(b, a))
+        return a;
+    return b;
 endfunction
 
-// Functional block: Convert a 32-bit signed integer to IEEE-754 single-precision format.
-function automatic logic [31:0] f_fp32_from_int(input logic [31: 0] v);
-    logic         sign;
+// Convert a signed integer to binary32 using the selected rounding direction.
+function automatic logic [31: 0] f_fp32_from_int(input logic [31: 0] v, input logic [1: 0] rc);
+    logic sign;
     logic [31: 0] mag;
     logic [ 5: 0] msb;
-    logic [ 5: 0] sh;
+    logic [ 5: 0] shift;
     logic [31: 0] mant;
+    logic [31: 0] discarded;
+    logic [31: 0] halfway;
     logic [ 7: 0] exp;
-
     sign = v[31];
-    mag  = sign ? (~v + 32'd1) : v;
+    mag = sign ? (~v + 32'd1) : v;
     if (mag == 32'd0)
-        return 32'h0000_0000;
+        return 32'd0;
     msb = 6'd0;
-    for (int i = 0; i < 32; i++) begin
+    for (int i = 0; i < 32; i++)
         if (mag[i])
             msb = 6'(i);
-    end
-    sh = 6'd23 - msb;
-    if (sh[5])
-        mant = mag >> (6'd0 - sh);
-    else
-        mant = mag << sh;
     exp = 8'd127 + {2'b0, msb};
+    if (msb <= 6'd23) begin
+        mant = mag << (6'd23 - msb);
+    end else begin
+        shift = msb - 6'd23;
+        mant = mag >> shift;
+        discarded = mag & ((32'd1 << shift) - 32'd1);
+        halfway = 32'd1 << (shift - 6'd1);
+        if (f_fp_round_up(sign, rc, mant[0], discarded != 32'd0,
+                          discarded > halfway, discarded == halfway))
+            mant = mant + 32'd1;
+        if (mant[24]) begin
+            mant = mant >> 1;
+            exp = exp + 8'd1;
+        end
+    end
     return {sign, exp, mant[22: 0]};
 endfunction
 
-// Functional block: Convert an IEEE-754 single-precision value to a 32-bit signed integer.
-function automatic logic [31: 0] f_fp32_to_int(input logic [31: 0] v);
-    logic         sign;
+// Convert binary32 to a signed integer. Invalid conversions return the
+// integer-indefinite value. CVTT uses RC=11 regardless of MXCSR.RC.
+function automatic logic [31: 0] f_fp32_to_int(input logic [31: 0] v, input logic [1: 0] rc);
+    logic sign;
     logic [ 7: 0] exp;
     logic [23: 0] mant;
-    logic [ 7: 0] sh;
-    logic [31: 0] mag;
-
+    logic [ 7: 0] shift;
+    logic [32: 0] mag;
+    logic [31: 0] discarded;
+    logic [31: 0] halfway;
+    logic inexact;
+    logic above_half;
+    logic at_half;
     sign = v[31];
-    exp  = v[30: 23];
+    exp = v[30: 23];
     mant = {1'b1, v[22: 0]};
-    if (f_fp32_is_nan(v) || f_fp32_is_inf(v))
+    mag = 33'd0;
+    inexact = 1'b0;
+    above_half = 1'b0;
+    at_half = 1'b0;
+    if (exp == 8'hff || exp > 8'd158)
         return 32'h8000_0000;
-    if (exp < 8'd127)
-        return 32'h0000_0000;
-    if (exp >= 8'd158)
+    if (exp < 8'd127) begin
+        inexact = v[30: 0] != 31'd0;
+        above_half = v[30: 0] > 31'h3f00_0000;
+        at_half = v[30: 0] == 31'h3f00_0000;
+    end else if (exp < 8'd150) begin
+        shift = 8'd150 - exp;
+        mag = {9'd0, mant} >> shift;
+        discarded = {8'd0, mant} & ((32'd1 << shift) - 32'd1);
+        halfway = 32'd1 << (shift - 8'd1);
+        inexact = discarded != 32'd0;
+        above_half = discarded > halfway;
+        at_half = discarded == halfway;
+    end else begin
+        mag = {9'd0, mant} << (exp - 8'd150);
+    end
+    if (f_fp_round_up(sign, rc, mag[0], inexact, above_half, at_half))
+        mag = mag + 33'd1;
+    if ((!sign && mag > 33'h07fff_ffff) || (sign && mag > 33'h08000_0000))
         return 32'h8000_0000;
-    sh = exp - 8'd127;
-    if (sh >= 8'd23)
-        mag = {8'h0, mant} << (sh - 8'd23);
-    else
-        mag = {8'h0, mant} >> (8'd23 - sh);
-    if (sign)
-        return ~mag + 32'd1;
-    return mag;
+    return sign ? (~mag[31: 0] + 32'd1) : mag[31: 0];
 endfunction
 
 `endif

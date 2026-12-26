@@ -60,12 +60,12 @@ module exu_shift_rol (
     assign result_lsb      = result[0];
 
     assign o_result.result           = result;
-    assign o_result.cf               = (effective_count != 6'd0) ? result_lsb : 1'b0;
+    assign o_result.cf               = (shift_count != 5'd0) ? result_lsb : 1'b0;
     assign o_result.pf               = 1'b0;
     assign o_result.af               = 1'b0;
     assign o_result.zf               = 1'b0;
     assign o_result.sf               = 1'b0;
-    assign o_result.of               = (effective_count == 6'd1) ? (result_msb ^ result_lsb) : 1'b0;
+    assign o_result.of               = (shift_count == 5'd1) ? (result_msb ^ result_lsb) : 1'b0;
     assign o_result.mem_valid        = 1'b0;
     assign o_result.mem_write_enable = 1'b0;
     assign o_result.mem_address      = 32'd0;

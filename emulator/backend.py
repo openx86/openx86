@@ -462,6 +462,181 @@ def _load_rgb_image(rec_dir: Path, rel_path: str):
         return image.convert("RGB")
 
 
+def video_encoder_info() -> dict[str, Any]:
+    """Describe the MP4 encoder that export_media will use on this host."""
+    info: dict[str, Any] = {"ffmpeg": "", "source": "", "opencv": False}
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        info["ffmpeg"] = ffmpeg
+        info["source"] = "PATH"
+    else:
+        try:  # optional pip package that bundles a static ffmpeg binary
+            import imageio_ffmpeg  # type: ignore[import-not-found]
+
+            bundled = imageio_ffmpeg.get_ffmpeg_exe()
+            if bundled and Path(bundled).is_file():
+                info["ffmpeg"] = bundled
+                info["source"] = "imageio-ffmpeg"
+        except Exception:
+            pass
+    try:
+        import cv2  # noqa: F401
+
+        info["opencv"] = True
+    except Exception:
+        pass
+    return info
+
+
+def _run_ffmpeg_pipe(
+    ffmpeg: str,
+    out_path: Path,
+    cycles: list[int],
+    image_for,
+    fps: int,
+    width: int,
+    height: int,
+    codec_args: list[str],
+) -> tuple[bool, str]:
+    """Stream raw RGB24 frames into ffmpeg's stdin and return (ok, stderr)."""
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-s",
+        f"{width}x{height}",
+        "-r",
+        str(fps),
+        "-i",
+        "pipe:0",
+        "-an",
+    ]
+    if width % 2 or height % 2:
+        cmd += ["-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2"]
+    cmd += [*codec_args, "-movflags", "+faststart", str(out_path)]
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+    except OSError as exc:
+        return False, str(exc)
+    broken = ""
+    try:
+        assert proc.stdin is not None
+        for cycle in cycles:
+            rgb = image_for(cycle)
+            data = rgb.tobytes() if hasattr(rgb, "tobytes") else bytes(rgb)
+            proc.stdin.write(data)
+        proc.stdin.close()
+    except (BrokenPipeError, OSError, AssertionError) as exc:
+        broken = str(exc)
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    finally:
+        if proc.stdin is not None and not proc.stdin.closed:
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+    stderr = ""
+    if proc.stderr is not None:
+        try:
+            stderr = proc.stderr.read().decode("utf-8", errors="replace").strip()
+        finally:
+            proc.stderr.close()
+    returncode = proc.wait()
+    ok = returncode == 0 and out_path.is_file() and out_path.stat().st_size > 0
+    return ok, stderr or broken
+
+
+def _encode_mp4(
+    stage_dir: Path,
+    cycles: list[int],
+    image_for,
+    fps: int,
+    width: int,
+    height: int,
+    warnings: list[str],
+) -> str | None:
+    """Encode MP4 via ffmpeg (preferred) or OpenCV; return relative output name."""
+    out_path = stage_dir / "video.mp4"
+    if out_path.exists():
+        out_path.unlink()
+
+    encoder = video_encoder_info()
+    ffmpeg = encoder.get("ffmpeg")
+    ffmpeg_error = ""
+    if ffmpeg:
+        attempts = (
+            [
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                "20",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+            ["-c:v", "mpeg4", "-q:v", "4", "-pix_fmt", "yuv420p"],
+        )
+        errors: list[str] = []
+        for codec_args in attempts:
+            ok, err = _run_ffmpeg_pipe(
+                str(ffmpeg), out_path, cycles, image_for, fps, width, height, codec_args
+            )
+            if ok:
+                return "video.mp4"
+            errors.append(err or f"ffmpeg exited with an error ({codec_args[1]})")
+            if out_path.exists():
+                try:
+                    out_path.unlink()
+                except OSError:
+                    pass
+        ffmpeg_error = "; ".join(errors)
+
+    try:
+        import cv2
+        import numpy as np
+    except Exception as exc:  # pragma: no cover - optional dependency
+        if ffmpeg_error:
+            warnings.append("MP4 export failed with ffmpeg: " + ffmpeg_error)
+        elif not ffmpeg:
+            warnings.append(f"MP4 export skipped (ffmpeg/OpenCV unavailable): {exc}")
+        return None
+
+    writer = cv2.VideoWriter(
+        str(out_path),
+        cv2.VideoWriter_fourcc(*"mp4v"),
+        float(fps),
+        (width, height),
+    )
+    if not writer.isOpened():
+        warnings.append("MP4 export skipped: OpenCV mp4v VideoWriter could not be opened.")
+        return None
+    try:
+        for cycle in cycles:
+            rgb = np.asarray(image_for(cycle), dtype=np.uint8)
+            writer.write(rgb[:, :, ::-1])
+    finally:
+        writer.release()
+    if out_path.is_file() and out_path.stat().st_size > 0:
+        return "video.mp4"
+    warnings.append("MP4 export failed: output file is empty.")
+    return None
+
+
 def export_media(
     stage_dir: Path,
     frames: list[dict[str, Any]],
@@ -525,35 +700,11 @@ def export_media(
             warnings.append(f"GIF export skipped: {exc}")
 
     # MP4: constant frame rate sampling of the VGA timeline.
-    try:
-        import cv2
-        import numpy as np
-    except Exception as exc:  # pragma: no cover - optional dependency
-        warnings.append(f"MP4 export skipped (OpenCV/numpy unavailable): {exc}")
-        return outputs
-
     frame_count = max(1, int(math.ceil(duration_s * fps - 1e-9)))
-    writer = cv2.VideoWriter(
-        str(stage_dir / "video.mp4"),
-        cv2.VideoWriter_fourcc(*"mp4v"),
-        float(fps),
-        (width, height),
-    )
-    if not writer.isOpened():
-        warnings.append("MP4 export skipped: OpenCV mp4v VideoWriter could not be opened.")
-        return outputs
-    try:
-        for index in range(frame_count):
-            cycle = min(total_cycles, int(round(index * cps / fps)))
-            rgb = np.asarray(image_for(cycle), dtype=np.uint8)
-            writer.write(rgb[:, :, ::-1])
-    finally:
-        writer.release()
-    mp4_path = stage_dir / "video.mp4"
-    if mp4_path.is_file() and mp4_path.stat().st_size > 0:
-        outputs["mp4"] = "video.mp4"
-    else:
-        warnings.append("MP4 export failed: output file is empty.")
+    cycles = [min(total_cycles, int(round(index * cps / fps))) for index in range(frame_count)]
+    mp4_name = _encode_mp4(stage_dir, cycles, image_for, fps, width, height, warnings)
+    if mp4_name:
+        outputs["mp4"] = mp4_name
     return outputs
 
 

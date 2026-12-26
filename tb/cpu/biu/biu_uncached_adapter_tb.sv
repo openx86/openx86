@@ -281,6 +281,7 @@ module biu_uncached_adapter_tb;
     //   - Drive memory[2] from 8'hCC.
     initial begin
         logic [31: 0] result;
+        int beat_start;
         clk          = 1'b0;
         rst_n        = 1'b0;
         code_valid   = 1'b0;
@@ -316,37 +317,37 @@ module biu_uncached_adapter_tb;
             $fatal(1, "FAIL code read got=%h", result);
 
         // Byte read at offset 1 requests one aligned dword beat and returns it raw.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_size    = 2'b00;
         data_address = 32'h0000_0001;
         wait_data_done(result);
         data_valid = 1'b0;
-        if (result !== 32'hDDCCBBAA || beat_count != 1)
-            $fatal(1, "FAIL byte read result=%h beats=%0d", result, beat_count);
+        if (result !== 32'hDDCCBBAA || (beat_count - beat_start) != 1)
+            $fatal(1, "FAIL byte read result=%h beats=%0d", result, beat_count - beat_start);
 
         // Word read at offset 3 spans two dwords and returns low-aligned word.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_size    = 2'b01;
         data_address = 32'h0000_0003;
         wait_data_done(result);
         data_valid = 1'b0;
-        if (result[15: 0] !== 16'h11DD || beat_count != 2)
-            $fatal(1, "FAIL word crossing result=%h beats=%0d", result, beat_count);
+        if (result[15: 0] !== 16'h11DD || (beat_count - beat_start) != 2)
+            $fatal(1, "FAIL word crossing result=%h beats=%0d", result, beat_count - beat_start);
 
         // Unaligned dword read at offset 1 returns low-aligned dword.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_size    = 2'b10;
         data_address = 32'h0000_0001;
         wait_data_done(result);
         data_valid = 1'b0;
-        if (result !== 32'h11DDCCBB || beat_count != 2)
-            $fatal(1, "FAIL dword crossing result=%h beats=%0d", result, beat_count);
+        if (result !== 32'h11DDCCBB || (beat_count - beat_start) != 2)
+            $fatal(1, "FAIL dword crossing result=%h beats=%0d", result, beat_count - beat_start);
 
         // Aligned word write at offset 2 stays a single beat.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_write   = 1'b1;
         data_size    = 2'b01;
@@ -355,12 +356,12 @@ module biu_uncached_adapter_tb;
         wait_data_done(result);
         data_valid = 1'b0;
         data_write = 1'b0;
-        if (memory[34] !== 8'hEF || memory[35] !== 8'hBE || beat_count != 1)
+        if (memory[34] !== 8'hEF || memory[35] !== 8'hBE || (beat_count - beat_start) != 1)
             $fatal(1, "FAIL aligned word write mem=%h,%h beats=%0d",
-                   memory[34], memory[35], beat_count);
+                   memory[34], memory[35], beat_count - beat_start);
 
         // Word write at offset 3 splits into two byte beats.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_write   = 1'b1;
         data_size    = 2'b01;
@@ -369,12 +370,12 @@ module biu_uncached_adapter_tb;
         wait_data_done(result);
         data_valid = 1'b0;
         data_write = 1'b0;
-        if (memory[3] !== 8'h34 || memory[4] !== 8'h12 || beat_count != 2)
+        if (memory[3] !== 8'h34 || memory[4] !== 8'h12 || (beat_count - beat_start) != 2)
             $fatal(1, "FAIL word split write mem=%h,%h beats=%0d",
-                   memory[3], memory[4], beat_count);
+                   memory[3], memory[4], beat_count - beat_start);
 
         // Unaligned dword write at offset 1 splits into four byte beats.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_write   = 1'b1;
         data_size    = 2'b10;
@@ -384,14 +385,14 @@ module biu_uncached_adapter_tb;
         data_valid = 1'b0;
         data_write = 1'b0;
 
-        // If block: Validate memory[21] !== 8'hEF || memory[22] !== 8'hCD || memory[23] !== 8'hAB || memory[24] !== 8'h89 || beat_count != 4; abort or report an error when the condition is violated.
+        // If block: Validate memory[21] !== 8'hEF || memory[22] !== 8'hCD || memory[23] !== 8'hAB || memory[24] !== 8'h89 || (beat_count - beat_start) != 4; abort or report an error when the condition is violated.
         if (memory[21] !== 8'hEF || memory[22] !== 8'hCD ||
-            memory[23] !== 8'hAB || memory[24] !== 8'h89 || beat_count != 4)
+            memory[23] !== 8'hAB || memory[24] !== 8'h89 || (beat_count - beat_start) != 4)
             $fatal(1, "FAIL dword split write mem=%h,%h,%h,%h beats=%0d",
-                   memory[21], memory[22], memory[23], memory[24], beat_count);
+                   memory[21], memory[22], memory[23], memory[24], beat_count - beat_start);
 
         // I/O pass-through keeps payload in low bytes and does not split.
-        beat_count   = 0;
+        beat_start   = beat_count;
         data_valid   = 1'b1;
         data_write   = 1'b1;
         data_io      = 1'b1;
@@ -402,8 +403,8 @@ module biu_uncached_adapter_tb;
         data_valid = 1'b0;
         data_write = 1'b0;
         data_io    = 1'b0;
-        if (last_io_wdata !== 32'h0000_5A5A || beat_count != 1)
-            $fatal(1, "FAIL io write wdata=%h beats=%0d", last_io_wdata, beat_count);
+        if (last_io_wdata !== 32'h0000_5A5A || (beat_count - beat_start) != 1)
+            $fatal(1, "FAIL io write wdata=%h beats=%0d", last_io_wdata, beat_count - beat_start);
 
         $display("PASS biu_uncached_adapter_tb");
         $finish;

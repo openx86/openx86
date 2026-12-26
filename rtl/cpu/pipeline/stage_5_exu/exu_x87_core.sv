@@ -80,6 +80,7 @@ module exu_x87_core (
     logic [79: 0] alu_result;
     logic [79: 0] ls_result;
     logic         alu_div0;
+    logic         alu_invalid;
     logic [31: 0] ls_mem_data;
     logic         ls_mem_we;
     logic [15: 0] fsw_next;
@@ -158,6 +159,7 @@ module exu_x87_core (
         .i_op_sub         (op_sub),
         .i_op_mul         (op_mul),
         .i_op_div         (op_div),
+        .i_round_mode     (i_fcw[11: 10]),
         .i_st0            (((i_x87_subop == `EXE_X87_FSUBR) ||
                             (i_x87_subop == `EXE_X87_FDIVR)) ?
                            (i_mem_access ? ls_result : sti_val) : st0_val),
@@ -166,13 +168,17 @@ module exu_x87_core (
                            st0_val : (i_mem_access ? ls_result : sti_val)),
         .o_result         (alu_result),
         .o_divide_by_zero (alu_div0),
-        .o_invalid_op     ()
+        .o_invalid_op     (alu_invalid)
     );
 
     exu_x87_load_store u_ls (
         .i_load             (i_mem_access && !op_store),
         .i_store            (op_store && i_mem_access),
         .i_real64           (1'b0),
+        .i_int16            ((i_x87_subop == `EXE_X87_FILD16) ||
+                             (i_x87_subop == `EXE_X87_FIST16) ||
+                             (i_x87_subop == `EXE_X87_FISTP16)),
+        .i_round_mode       (i_fcw[11: 10]),
         .i_integer          ((i_x87_subop == `EXE_X87_FILD) ||
                              (i_x87_subop == `EXE_X87_FILD16) ||
                              (i_x87_subop == `EXE_X87_FIST) ||
@@ -200,9 +206,16 @@ module exu_x87_core (
         o_fpu_exception = 1'b0;
 
         if (i_valid) begin
-            o_fpu_exception = alu_div0;
-            if (alu_div0)
-                fsw_next[14] = 1'b1;
+            o_fpu_exception = (alu_invalid && !i_fcw[0]) || (alu_div0 && !i_fcw[2]);
+            if (alu_invalid || alu_div0) begin
+                fsw_next[0] = i_fsw[0] | alu_invalid;
+                fsw_next[2] = i_fsw[2] | alu_div0;
+                if (o_fpu_exception) begin
+                    fsw_next[7] = 1'b1;
+                    fsw_next[15] = 1'b1;
+                end
+                o_fsw_we = 1'b1;
+            end
 
             if (op_finit) begin
                 fcw_next = 16'h037F;
@@ -243,7 +256,7 @@ module exu_x87_core (
             end else if (op_store && !i_mem_access) begin
                 st_next[phys_sti] = st0_val;
                 st_we[phys_sti] = 1'b1;
-            end else if (op_add | op_sub | op_mul | op_div) begin
+            end else if ((op_add | op_sub | op_mul | op_div) && !o_fpu_exception) begin
                 st_next[stack_top] = alu_result;
                 st_we[stack_top]   = 1'b1;
             end

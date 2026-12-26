@@ -3,7 +3,7 @@
 //
 //  Permission is hereby granted, free of charge, to any person obtaining a copy
 //  of this software and associated documentation files (the "Software"), to deal
-//  in the Software without tmp_restriction, including without limitation the rights
+//  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 //  copies of the Software, subject to the following conditions:
 //
@@ -324,6 +324,8 @@ module exu (
     logic         seg_load_mem_done;
     logic         seg_load_far_done;
     logic         mem_valid_hold;
+    logic         xchg_acc_wb;
+    logic         str_io_hold;
     logic         mem_valid_issue;
     logic [ 1: 0] mem_size_far_call;
     logic [31: 0] mem_write_data_hold;
@@ -2199,7 +2201,7 @@ module exu (
                         tmp_result = sse_gpr_data;
                         write_gpr  = ~aux_wb_done_r | uop_changed;
                     end
-                    if (sse_flags_we && (~aux_wb_done_r | uop_changed)) begin
+                    if (!mem_access && sse_flags_we && (~aux_wb_done_r | uop_changed)) begin
                         write_flags = 1'b1;
                         new_cf      = sse_cf;
                         new_pf      = sse_pf;
@@ -2269,7 +2271,7 @@ module exu (
                              {mem_operand[ 7: 0], mem_operand[15: 8],
                               mem_operand[23: 16], mem_operand[31: 24]};
                 write_gpr  = 1'b1;
-            end else if (wide_active_r && (uop_is_sse)) begin
+            end else if (wide_done_now && (uop_is_sse)) begin
                 if (sse_gpr_we) begin
                     tmp_result = sse_gpr_data;
                     write_gpr  = 1'b1;
@@ -2285,21 +2287,17 @@ module exu (
                     flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
                                                      new_zf, new_sf, new_of);
                 end
-            end else if (wide_active_r && (uop_is_cmpxchg8b) &&
-                         ~cmpxchg8b_store_r && (wide_beat_r + 3'd1 == wide_beats_r)) begin
+            end else if (wide_done_now && (uop_is_cmpxchg8b) && ~cmpxchg8b_store_r) begin
                 write_flags = 1'b1;
-                new_cf      = 1'b0;
-                new_pf      = 1'b0;
-                new_af      = 1'b0;
                 new_zf      = cmpxchg8b_eq;
-                new_sf      = 1'b0;
-                new_of      = 1'b0;
                 flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
                                                  new_zf, new_sf, new_of);
                 if (!cmpxchg8b_eq) begin
                     tmp_result = wide_rdata_final[31: 0];
                     write_gpr  = 1'b1;
                 end
+            end else if (wide_active_r) begin
+                // Intermediate and store beats must not use the scalar load path.
             end else if (uop_is_branch) begin
                 write_ip = 1'b1;
                 ip_data  = mem_operand;
@@ -3301,12 +3299,12 @@ module exu (
                         load_pending_r   <= 1'b1;
                         mem_hold_valid_r <= 1'b1;
                         mem_op_complete_r <= 1'b0;
-                    end else if ((uop_is_cmpxchg8b) && !cmpxchg8b_store_r &&
-                                 cmpxchg8b_eq) begin
+                    end else if ((uop_is_cmpxchg8b) && !cmpxchg8b_store_r) begin
                         cmpxchg8b_store_r  <= 1'b1;
                         wide_beat_r        <= 3'd0;
                         wide_beats_r       <= 3'd2;
-                        wide_wdata_r       <= {64'h0, i_gpr_ecx, i_gpr_ebx};
+                        wide_wdata_r       <= cmpxchg8b_eq ? {64'h0, i_gpr_ecx, i_gpr_ebx} :
+                                                             {64'h0, wide_rdata_final[63: 0]};
                         mem_hold_addr_r    <= wide_base_r;
                         mem_hold_we_r      <= 1'b1;
                         mem_hold_valid_r   <= 1'b1;
@@ -3710,6 +3708,7 @@ module exu (
     assign multi_beat_mid =
         (movs_active_r & ~movs_finish_r) |
         (wide_active_r & load_pending_r & ~wide_done_now) |
+        (wide_done_now & uop_is_cmpxchg8b & ~cmpxchg8b_store_r) |
         (maskmov_active_r & load_pending_r & (maskmov_next != 4'd8)) |
         alu_rmw_load |
         (pusha_active_r) |
@@ -4169,7 +4168,6 @@ module exu (
         end
     end
 
-    logic         xchg_acc_wb;
     logic [31: 0] xchg_acc_data;
     assign xchg_acc_wb   = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
                            (uop_is_xchg) & (dest_reg != 3'd0) &
@@ -4347,7 +4345,6 @@ module exu (
     logic str_ds_phase;
     // I/O requests in FSM hold phases (INS loop phase0 read, OUTS phase1 write):
     // use the same multi-cycle handshake as memory accesses until done (MISC IN/OUT remain single-pulse at issue)
-    logic str_io_hold;
     assign str_ins_phase0  = (movs_kind_r == `STRING_KIND_INS) & ~movs_store_phase_r;
     assign str_outs_phase1 = (movs_kind_r == `STRING_KIND_OUTS) & movs_store_phase_r;
     assign str_io_hold = movs_active_r & mem_hold_io_r &
