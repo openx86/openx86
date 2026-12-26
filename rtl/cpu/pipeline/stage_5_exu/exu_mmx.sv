@@ -136,9 +136,6 @@ module exu_mmx (
                 for (int i = 0; i < 2; i++)
                     result[i*32 +: 32] = i_src1[i*32 +: 32] + i_src2[i*32 +: 32];
             end
-            `MMX_OP_PADDQ: begin
-                result = i_src1 + i_src2;
-            end
             `MMX_OP_PSUBB: begin
                 for (int i = 0; i < 8; i++)
                     result[i*8 +: 8] = i_src1[i*8 +: 8] - i_src2[i*8 +: 8];
@@ -150,9 +147,6 @@ module exu_mmx (
             `MMX_OP_PSUBD: begin
                 for (int i = 0; i < 2; i++)
                     result[i*32 +: 32] = i_src1[i*32 +: 32] - i_src2[i*32 +: 32];
-            end
-            `MMX_OP_PSUBQ: begin
-                result = i_src1 - i_src2;
             end
             `MMX_OP_PADDSB: begin
                 for (int i = 0; i < 8; i++) begin

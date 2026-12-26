@@ -15,11 +15,11 @@
 // ----------------------------------------------------------------------------
 //  File        : exu_cpuid.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CPUID leaf 0/1 feature reporting (80486DX identity)
+//  Description : CPUID leaf 0/1 feature reporting (custom P6-class identity)
 // ----------------------------------------------------------------------------
 //  Module Overview:
 //  CPUID execution unit reporting leaf 0 and leaf 1 feature information for
-//  the 80486DX identity.
+//  the custom P6-class identity.
 // ============================================================================
 
 `include "openx86_defs.h.sv"
@@ -39,7 +39,7 @@ module exu_cpuid (
     logic [31: 0] feature_edx;
     logic [31: 0] version_eax;
 
-    // Unused on 486DX leaf 1; keep port for future leaves
+    // Unused on leaf 1; keep port for future leaves
     // verilator lint_off UNUSEDSIGNAL
     logic unused_ecx;
     assign unused_ecx = |i_ecx_in;

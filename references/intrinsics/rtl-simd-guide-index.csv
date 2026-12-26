@@ -1,0 +1,123 @@
+source,mnemonic,guide_intrinsics,match_status
+MMX_OP_MOVQ,MOVQ,_m_from_int64 _m_to_int64 _mm_cvtm64_si64 _mm_cvtsi128_si64 _mm_cvtsi128_si64x _mm_cvtsi64_m64 _mm_cvtsi64_si128 _mm_cvtsi64x_si128 _mm_loadl_epi64 _mm_loadu_si64 _mm_move_epi64 _mm_storel_epi64 _mm_storeu_si64,name match
+MMX_OP_MOVD,MOVD,_m_from_int _m_to_int _mm_cvtsi128_si32 _mm_cvtsi32_si128 _mm_cvtsi32_si64 _mm_cvtsi64_si32 _mm_loadu_si32 _mm_storeu_si32,name match
+MMX_OP_PADDB,PADDB,_m_paddb _mm_add_epi8 _mm_add_pi8,name match
+MMX_OP_PADDW,PADDW,_m_paddw _mm_add_epi16 _mm_add_pi16,name match
+MMX_OP_PADDD,PADDD,_m_paddd _mm_add_epi32 _mm_add_pi32,name match
+MMX_OP_PADDQ,PADDQ,_mm_add_epi64 _mm_add_si64,name match
+MMX_OP_PSUBB,PSUBB,_m_psubb _mm_sub_epi8 _mm_sub_pi8,name match
+MMX_OP_PSUBW,PSUBW,_m_psubw _mm_sub_epi16 _mm_sub_pi16,name match
+MMX_OP_PSUBD,PSUBD,_m_psubd _mm_sub_epi32 _mm_sub_pi32,name match
+MMX_OP_PSUBQ,PSUBQ,_mm_sub_epi64 _mm_sub_si64,name match
+MMX_OP_PADDSB,PADDSB,_m_paddsb _mm_adds_epi8 _mm_adds_pi8,name match
+MMX_OP_PADDSW,PADDSW,_m_paddsw _mm_adds_epi16 _mm_adds_pi16,name match
+MMX_OP_PADDUSB,PADDUSB,_m_paddusb _mm_adds_epu8 _mm_adds_pu8,name match
+MMX_OP_PADDUSW,PADDUSW,_m_paddusw _mm_adds_epu16 _mm_adds_pu16,name match
+MMX_OP_PSUBSB,PSUBSB,_m_psubsb _mm_subs_epi8 _mm_subs_pi8,name match
+MMX_OP_PSUBSW,PSUBSW,_m_psubsw _mm_subs_epi16 _mm_subs_pi16,name match
+MMX_OP_PSUBUSB,PSUBUSB,_m_psubusb _mm_subs_epu8 _mm_subs_pu8,name match
+MMX_OP_PSUBUSW,PSUBUSW,_m_psubusw _mm_subs_epu16 _mm_subs_pu16,name match
+MMX_OP_PMULLW,PMULLW,_m_pmullw _mm_mullo_epi16 _mm_mullo_pi16,name match
+MMX_OP_PMULHW,PMULHW,_m_pmulhw _mm_mulhi_epi16 _mm_mulhi_pi16,name match
+MMX_OP_PMADDWD,PMADDWD,_m_pmaddwd _mm_madd_epi16 _mm_madd_pi16,name match
+MMX_OP_PCMPEQB,PCMPEQB,_m_pcmpeqb _mm_cmpeq_epi8 _mm_cmpeq_pi8,name match
+MMX_OP_PCMPEQW,PCMPEQW,_m_pcmpeqw _mm_cmpeq_epi16 _mm_cmpeq_pi16,name match
+MMX_OP_PCMPEQD,PCMPEQD,_m_pcmpeqd _mm_cmpeq_epi32 _mm_cmpeq_pi32 _mm_test_all_ones,name match
+MMX_OP_PCMPGTB,PCMPGTB,_m_pcmpgtb _mm_cmpgt_epi8 _mm_cmpgt_pi8 _mm_cmplt_epi8,name match
+MMX_OP_PCMPGTW,PCMPGTW,_m_pcmpgtw _mm_cmpgt_epi16 _mm_cmpgt_pi16 _mm_cmplt_epi16,name match
+MMX_OP_PCMPGTD,PCMPGTD,_m_pcmpgtd _mm_cmpgt_epi32 _mm_cmpgt_pi32 _mm_cmplt_epi32,name match
+MMX_OP_PAND,PAND,_m_pand _mm_and_si128 _mm_and_si64,name match
+MMX_OP_PANDN,PANDN,_m_pandn _mm_andnot_si128 _mm_andnot_si64,name match
+MMX_OP_POR,POR,_m_por _mm_or_si128 _mm_or_si64,name match
+MMX_OP_PXOR,PXOR,_m_pxor _mm_setzero_si128 _mm_setzero_si64 _mm_xor_si128 _mm_xor_si64,name match
+MMX_OP_PSLLW,PSLLW,_m_psllw _m_psllwi _mm_sll_epi16 _mm_sll_pi16 _mm_slli_epi16 _mm_slli_pi16,name match
+MMX_OP_PSLLD,PSLLD,_m_pslld _m_pslldi _mm_sll_epi32 _mm_sll_pi32 _mm_slli_epi32 _mm_slli_pi32,name match
+MMX_OP_PSLLQ,PSLLQ,_m_psllq _m_psllqi _mm_sll_epi64 _mm_sll_si64 _mm_slli_epi64 _mm_slli_si64,name match
+MMX_OP_PSRLW,PSRLW,_m_psrlw _m_psrlwi _mm_srl_epi16 _mm_srl_pi16 _mm_srli_epi16 _mm_srli_pi16,name match
+MMX_OP_PSRLD,PSRLD,_m_psrld _m_psrldi _mm_srl_epi32 _mm_srl_pi32 _mm_srli_epi32 _mm_srli_pi32,name match
+MMX_OP_PSRLQ,PSRLQ,_m_psrlq _m_psrlqi _mm_srl_epi64 _mm_srl_si64 _mm_srli_epi64 _mm_srli_si64,name match
+MMX_OP_PSRAW,PSRAW,_m_psraw _m_psrawi _mm_sra_epi16 _mm_sra_pi16 _mm_srai_epi16 _mm_srai_pi16,name match
+MMX_OP_PSRAD,PSRAD,_m_psrad _m_psradi _mm_sra_epi32 _mm_sra_pi32 _mm_srai_epi32 _mm_srai_pi32,name match
+MMX_OP_PSLLW_IMM,PSLLW,_m_psllw _m_psllwi _mm_sll_epi16 _mm_sll_pi16 _mm_slli_epi16 _mm_slli_pi16,name match
+MMX_OP_PSLLD_IMM,PSLLD,_m_pslld _m_pslldi _mm_sll_epi32 _mm_sll_pi32 _mm_slli_epi32 _mm_slli_pi32,name match
+MMX_OP_PSLLQ_IMM,PSLLQ,_m_psllq _m_psllqi _mm_sll_epi64 _mm_sll_si64 _mm_slli_epi64 _mm_slli_si64,name match
+MMX_OP_PSRLW_IMM,PSRLW,_m_psrlw _m_psrlwi _mm_srl_epi16 _mm_srl_pi16 _mm_srli_epi16 _mm_srli_pi16,name match
+MMX_OP_PSRLD_IMM,PSRLD,_m_psrld _m_psrldi _mm_srl_epi32 _mm_srl_pi32 _mm_srli_epi32 _mm_srli_pi32,name match
+MMX_OP_PSRLQ_IMM,PSRLQ,_m_psrlq _m_psrlqi _mm_srl_epi64 _mm_srl_si64 _mm_srli_epi64 _mm_srli_si64,name match
+MMX_OP_PSRAW_IMM,PSRAW,_m_psraw _m_psrawi _mm_sra_epi16 _mm_sra_pi16 _mm_srai_epi16 _mm_srai_pi16,name match
+MMX_OP_PSRAD_IMM,PSRAD,_m_psrad _m_psradi _mm_sra_epi32 _mm_sra_pi32 _mm_srai_epi32 _mm_srai_pi32,name match
+MMX_OP_PACKSSWB,PACKSSWB,_m_packsswb _mm_packs_epi16 _mm_packs_pi16,name match
+MMX_OP_PACKSSDW,PACKSSDW,_m_packssdw _mm_packs_epi32 _mm_packs_pi32,name match
+MMX_OP_PACKUSWB,PACKUSWB,_m_packuswb _mm_packs_pu16 _mm_packus_epi16,name match
+MMX_OP_PUNPCKHBW,PUNPCKHBW,_m_punpckhbw _mm_unpackhi_epi8 _mm_unpackhi_pi8,name match
+MMX_OP_PUNPCKHWD,PUNPCKHWD,_mm_unpackhi_epi16,name match
+MMX_OP_PUNPCKHDQ,PUNPCKHDQ,_m_punpckhdq _mm_unpackhi_epi32 _mm_unpackhi_pi32,name match
+MMX_OP_PUNPCKLBW,PUNPCKLBW,_m_punpckhwd _m_punpcklbw _mm_unpackhi_pi16 _mm_unpacklo_epi8 _mm_unpacklo_pi8,name match
+MMX_OP_PUNPCKLWD,PUNPCKLWD,_m_punpcklwd _mm_unpacklo_epi16 _mm_unpacklo_pi16,name match
+MMX_OP_PUNPCKLDQ,PUNPCKLDQ,_m_punpckldq _mm_unpacklo_epi32 _mm_unpacklo_pi32,name match
+MMX_OP_EMMS,EMMS,_m_empty _mm_empty,name match
+SSE_OP_MOVAPS,MOVAPS,_mm_load_ph _mm_load_ps _mm_store_ph _mm_store_ps,name match
+SSE_OP_MOVUPS,MOVUPS,_mm_loadu_ph _mm_loadu_ps _mm_storer_ps _mm_storeu_ph _mm_storeu_ps,name match
+SSE_OP_MOVSS,MOVSS,_mm_cvtss_f32 _mm_load_ss _mm_move_ss _mm_store_ss,name match
+SSE_OP_MOVLPS,MOVLPS,_mm_loadl_pi _mm_storel_pi,name match
+SSE_OP_MOVHPS,MOVHPS,_mm_loadh_pi _mm_storeh_pi,name match
+SSE_OP_MOVHLPS,MOVHLPS,_mm_movehl_ps,name match
+SSE_OP_MOVLHPS,MOVLHPS,_mm_movelh_ps,name match
+SSE_OP_MOVNTPS,MOVNTPS,_mm_stream_ps,name match
+SSE_OP_MOVMSKPS,MOVMSKPS,_mm_movemask_ps,name match
+SSE_OP_ADDPS,ADDPS,_mm_add_ps,name match
+SSE_OP_ADDSS,ADDSS,_mm_add_ss,name match
+SSE_OP_SUBPS,SUBPS,_mm_sub_ps,name match
+SSE_OP_SUBSS,SUBSS,_mm_sub_ss,name match
+SSE_OP_MULPS,MULPS,_mm_mul_ps,name match
+SSE_OP_MULSS,MULSS,_mm_mul_ss,name match
+SSE_OP_DIVPS,DIVPS,_mm_div_ps,name match
+SSE_OP_DIVSS,DIVSS,_mm_div_ss,name match
+SSE_OP_SQRTPS,SQRTPS,_mm_sqrt_ps,name match
+SSE_OP_SQRTSS,SQRTSS,_mm_sqrt_ss,name match
+SSE_OP_RCPPS,RCPPS,_mm_rcp_ps,name match
+SSE_OP_RCPSS,RCPSS,_mm_rcp_ss,name match
+SSE_OP_RSQRTPS,RSQRTPS,_mm_rsqrt_ps,name match
+SSE_OP_RSQRTSS,RSQRTSS,_mm_rsqrt_ss,name match
+SSE_OP_MAXPS,MAXPS,_mm_max_ps,name match
+SSE_OP_MAXSS,MAXSS,_mm_max_ss,name match
+SSE_OP_MINPS,MINPS,_mm_min_ps,name match
+SSE_OP_MINSS,MINSS,_mm_min_ss,name match
+SSE_OP_CMPPS,CMPPS,_mm_cmpeq_ps _mm_cmpge_ps _mm_cmpgt_ps _mm_cmple_ps _mm_cmplt_ps _mm_cmpneq_ps _mm_cmpnge_ps _mm_cmpngt_ps _mm_cmpnle_ps _mm_cmpnlt_ps _mm_cmpord_ps _mm_cmpunord_ps,name match
+SSE_OP_CMPSS,CMPSS,_mm_cmpeq_ss _mm_cmpge_ss _mm_cmpgt_ss _mm_cmple_ss _mm_cmplt_ss _mm_cmpneq_ss _mm_cmpnge_ss _mm_cmpngt_ss _mm_cmpnle_ss _mm_cmpnlt_ss _mm_cmpord_ss _mm_cmpunord_ss,name match
+SSE_OP_COMISS,COMISS,_mm_comieq_ss _mm_comige_ss _mm_comigt_ss _mm_comile_ss _mm_comilt_ss _mm_comineq_ss,name match
+SSE_OP_UCOMISS,UCOMISS,_mm_ucomieq_ss _mm_ucomige_ss _mm_ucomigt_ss _mm_ucomile_ss _mm_ucomilt_ss _mm_ucomineq_ss,name match
+SSE_OP_ANDPS,ANDPS,_mm_and_ps,name match
+SSE_OP_ANDNPS,ANDNPS,_mm_andnot_ps,name match
+SSE_OP_ORPS,ORPS,_mm_or_ps,name match
+SSE_OP_XORPS,XORPS,_mm_setzero_ph _mm_setzero_ps _mm_xor_ps,name match
+SSE_OP_UNPCKLPS,UNPCKLPS,_mm_unpacklo_ps,name match
+SSE_OP_UNPCKHPS,UNPCKHPS,_mm_unpackhi_ps,name match
+SSE_OP_SHUFPS,SHUFPS,_mm_shuffle_ps,name match
+SSE_OP_CVTPI2PS,CVTPI2PS,_mm_cvt_pi2ps _mm_cvtpi32_ps,name match
+SSE_OP_CVTSI2SS,CVTSI2SS,_mm_cvt_si2ss _mm_cvtsi32_ss _mm_cvtsi64_ss,name match
+SSE_OP_CVTTPS2PI,CVTTPS2PI,_mm_cvtt_ps2pi _mm_cvttps_pi32,name match
+SSE_OP_CVTTSS2SI,CVTTSS2SI,_mm_cvtt_ss2si _mm_cvttss_si32 _mm_cvttss_si64,name match
+SSE_OP_CVTPS2PI,CVTPS2PI,_mm_cvt_ps2pi _mm_cvtps_pi32,name match
+SSE_OP_CVTSS2SI,CVTSS2SI,_mm_cvt_ss2si _mm_cvtss_si32 _mm_cvtss_si64,name match
+SSE_OP_PAVGB,PAVGB,_m_pavgb _mm_avg_epu8 _mm_avg_pu8,name match
+SSE_OP_PAVGW,PAVGW,_m_pavgw _mm_avg_epu16 _mm_avg_pu16,name match
+SSE_OP_PEXTRW,PEXTRW,_m_pextrw _mm_extract_epi16 _mm_extract_pi16,name match
+SSE_OP_PINSRW,PINSRW,_m_pinsrw _mm_insert_epi16 _mm_insert_pi16,name match
+SSE_OP_PMINUB,PMINUB,_m_pminub _mm_min_epu8 _mm_min_pu8,name match
+SSE_OP_PMINSW,PMINSW,_m_pminsw _mm_min_epi16 _mm_min_pi16,name match
+SSE_OP_PMAXUB,PMAXUB,_m_pmaxub _mm_max_epu8 _mm_max_pu8,name match
+SSE_OP_PMAXSW,PMAXSW,_m_pmaxsw _mm_max_epi16 _mm_max_pi16,name match
+SSE_OP_PMOVMSKB,PMOVMSKB,_m_pmovmskb _mm_movemask_epi8 _mm_movemask_pi8,name match
+SSE_OP_PMULHUW,PMULHUW,_m_pmulhuw _mm_mulhi_epu16 _mm_mulhi_pu16,name match
+SSE_OP_PSADBW,PSADBW,_m_psadbw _mm_sad_epu8 _mm_sad_pu8,name match
+SSE_OP_MASKMOVQ,MASKMOVQ,_m_maskmovq _mm_maskmove_si64,name match
+SSE_OP_PSHUFW,PSHUFW,_m_pshufw _mm_shuffle_pi16,name match
+SSE_OP_MOVNTQ,MOVNTQ,_mm_stream_pi,name match
+SSE_OP_SFENCE,SFENCE,_mm_sfence,name match
+SSE_OP_LDMXCSR,LDMXCSR,_mm_setcsr,name match
+SSE_OP_STMXCSR,STMXCSR,_mm_getcsr,name match
+SSE_OP_PREFETCHNTA,PREFETCHNTA,_mm_prefetch,name match
+SSE_OP_PREFETCHT0,PREFETCHT0,_mm_prefetch,name match
+SSE_OP_PREFETCHT1,PREFETCHT1,_mm_prefetch,name match
+SSE_OP_PREFETCHT2,PREFETCHT2,_mm_prefetch,name match

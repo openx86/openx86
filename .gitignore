@@ -93,10 +93,9 @@ __pycache__/
 # Quartus generated work directory
 work/
 
-# Emulator working directories (demo recordings under emulator/recordings/ are kept)
-emulator/runs/
+# Emulator Native working directories (demo recordings under emulator_native/records/ are kept)
+emulator_native/runs/
+emulator_native/config.ini
 
 # Local deferred work
 /_todo/
-
-/emulator_native

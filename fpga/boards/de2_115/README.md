@@ -37,7 +37,7 @@ ROM 初始化文件每行一个字节，容量为 128 KiB。用支持 Cyclone IV
 完整 SoC 启动测试使用准备好的 1.44 MiB 镜像，并检查目录、写入和冷启动后的读回。
 
 ```sh
-./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_floppy_boot_tb.sv
+./scripts/sim_tb_verilator.sh --tb emulator_native/tb/freedos_floppy_boot_tb.sv
 ```
 
 经 USB-Blaster 下载 OpenX86 SOF。进入 FreeDOS 后，通过 PS/2 键入 `DIR`、`ECHO OPENX86>PERSIST.TXT` 和 `TYPE PERSIST.TXT`，在 VGA 上查看结果。写入完成后，切断并恢复电源，加载同一个 FPGA 配置，再执行 `DIR` 和 `TYPE PERSIST.TXT` 校验 U18 中的文件。

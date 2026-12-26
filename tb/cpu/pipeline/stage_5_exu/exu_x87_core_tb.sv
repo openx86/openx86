@@ -42,6 +42,11 @@ module exu_x87_core_tb;
     logic         rst_n;
     logic         valid;
     logic [ 5: 0] subop;
+    logic [10: 0] x87_opcode;
+    logic cf;
+    logic pf;
+    logic zf;
+    logic [7: 0] tags;
     logic [ 2: 0] sti;
     logic [31: 0] mem_data;
     logic [79: 0] st0;
@@ -80,12 +85,16 @@ module exu_x87_core_tb;
     exu_x87_core dut (
         .i_valid             (valid),
         .i_x87_subop         (subop),
+        .i_x87_opcode        (x87_opcode),
         .i_sti_index         (sti),
+        .i_cf                (cf),
+        .i_pf                (pf),
+        .i_zf                (zf),
         .i_mem_data          ({48'd0, mem_data}),
         .i_mem_access        (mem_access),
         .i_mem64             (1'b0),
         .i_integer_mem       (1'b0),
-        .i_tags              (8'hff),
+        .i_tags              (tags),
         .i_st0               (st0),
         .i_st1               (st1),
         .i_st2               (st2),
@@ -183,6 +192,9 @@ module exu_x87_core_tb;
         clk      = 1'b0;
         rst_n    = 1'b0;
         valid    = 1'b0;
+        x87_opcode = 11'd0;
+        {cf, pf, zf} = 3'd0;
+        tags = 8'hff;
         mem_access = 1'b0;
         subop    = `EXE_X87_NOP;
         sti      = 3'd0;
@@ -262,6 +274,17 @@ module exu_x87_core_tb;
         #1;
         if (!st0_we || st0_out !== 80'h8000_0000_0000_0000_0000)
             $fatal(1, "FAIL FADD round-down zero result=%h", st0_out);
+        subop = `EXE_X87_FSQRT;
+        st0 = 80'h4001_8000_0000_0000_0000;
+        fcw = 16'h037f;
+        #1;
+        if (!st0_we || st0_out !== 80'h4000_8000_0000_0000_0000 || fpu_exception)
+            $fatal(1, "FAIL FSQRT result=%h fsw=%h", st0_out, fsw_out);
+        subop = `EXE_X87_FRNDINT;
+        st0 = 80'h4000_e000_0000_0000_0000;
+        #1;
+        if (!st0_we || st0_out !== pack_int(4) || !fsw_out[5] || !fsw_out[9])
+            $fatal(1, "FAIL FRNDINT result=%h fsw=%h", st0_out, fsw_out);
         mem_access = 1'b1;
         subop = `EXE_X87_FIST;
         st0 = 80'h4000_e000_0000_0000_0000;
@@ -286,6 +309,72 @@ module exu_x87_core_tb;
         #1;
         if (!mem_valid || mem_out !== 80'h3f80_0001)
             $fatal(1, "FAIL FST round-up result=%h", mem_out);
+        mem_access = 1'b0;
+        fsw = 16'd0;
+        subop = `EXE_X87_FCMOV;
+        sti = 3'd1;
+        st0 = pack_int(10);
+        st1 = pack_int(32);
+        for (int op = 0; op < 8; op++) begin
+            x87_opcode = {(op < 4 ? 3'd2 : 3'd3), 3'b110, 2'(op), 3'd1};
+            for (int flags = 0; flags < 8; flags++) begin
+                logic expected_move;
+                {cf, pf, zf} = 3'(flags);
+                case (op % 4)
+                    0: expected_move = cf;
+                    1: expected_move = zf;
+                    2: expected_move = cf || zf;
+                    default: expected_move = pf;
+                endcase
+                if (op >= 4) expected_move = !expected_move;
+                #1;
+                if (st0_we !== expected_move || (expected_move && st0_out !== st1) || fpu_exception)
+                    $fatal(1, "FAIL FCMOV op=%0d flags=%b%b%b", op, cf, pf, zf);
+            end
+        end
+        tags = 8'hfd;
+        x87_opcode = 11'h2c1;
+        {cf, pf, zf} = 3'd0;
+        #1;
+        if (!st0_we || st0_out !== 80'hffff_c000_0000_0000_0000 || (fsw_out & 16'h0041) != 16'h0041)
+            $fatal(1, "FAIL FCMOV empty source fsw=%h", fsw_out);
+        tags = 8'hff;
+        subop = `EXE_X87_FXAM;
+        x87_opcode = 11'h1e5;
+        for (int kind = 0; kind < 7; kind++) begin
+            logic [2: 0] expected_class;
+            case (kind)
+                0: begin st0 = 80'hbfff_4000_0000_0000_0000; expected_class = 3'b000; end
+                1: begin st0 = 80'hffff_c000_0000_0000_0001; expected_class = 3'b001; end
+                2: begin st0 = 80'hbfff_8000_0000_0000_0000; expected_class = 3'b010; end
+                3: begin st0 = 80'hffff_8000_0000_0000_0000; expected_class = 3'b011; end
+                4: begin st0 = 80'h8000_0000_0000_0000_0000; expected_class = 3'b100; end
+                5: begin st0 = 80'hbfff_8000_0000_0000_0000; expected_class = 3'b101; end
+                default: begin st0 = 80'h8000_0000_0000_0000_0001; expected_class = 3'b110; end
+            endcase
+            tags = kind == 5 ? 8'hfe : 8'hff;
+            #1;
+            if (!fsw_we || {fsw_out[14], fsw_out[10], fsw_out[8]} !== expected_class ||
+                !fsw_out[9] || fpu_exception)
+                $fatal(1, "FAIL FXAM kind=%0d fsw=%h", kind, fsw_out);
+        end
+        subop = `EXE_X87_FXTRACT;
+        x87_opcode = 11'h1f4;
+        tags = 8'h01;
+        st0 = 80'hc001_c000_0000_0000_0000;
+        #1;
+        if (!st0_we || st0_out !== 80'h4000_8000_0000_0000_0000 ||
+            st7_out !== 80'hbfff_c000_0000_0000_0000 || fsw_out[13: 11] != 3'd7)
+            $fatal(1, "FAIL FXTRACT finite exponent=%h significand=%h fsw=%h", st0_out, st7_out, fsw_out);
+        st0 = 80'h8000_0000_0000_0000_0000;
+        #1;
+        if (st0_out !== 80'hffff_8000_0000_0000_0000 || st7_out !== st0 || !fsw_out[2])
+            $fatal(1, "FAIL FXTRACT zero exponent=%h significand=%h fsw=%h", st0_out, st7_out, fsw_out);
+        fcw[2] = 1'b0;
+        #1;
+        if (st0_we || !fpu_exception || fsw_out[13: 11] != 3'd0)
+            $fatal(1, "FAIL FXTRACT unmasked zero fsw=%h", fsw_out);
+        fcw = 16'h037f;
         $display("PASS exu_x87_core_tb");
         $finish;
     end

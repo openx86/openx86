@@ -22,7 +22,7 @@
 //  Module Overview:
 //  Top-level execute stage that receives micro-ops and operands, dispatches
 //  them to parallel EXU units, sequences multi-cycle
-//  memory/string/stack/MMX/SSE/x87 operations and produces write-back and
+//  memory/string/stack/MMX/x87 operations and produces write-back and
 //  flag results.
 // ============================================================================
 
@@ -160,7 +160,6 @@ module exu (
     output logic o_exc_de_valid,
     output logic o_exc_gp_valid,
     output logic o_exc_br_valid,
-    output logic o_exc_xm_valid,
 
     output logic         o_far_ret_new_esp_valid,
     output logic [31: 0] o_far_ret_new_esp,
@@ -375,7 +374,6 @@ module exu (
     logic         uop_is_cmpxchg8b;
     logic         uop_is_bound;
     logic         uop_is_string;
-    logic         uop_is_sse;
     logic         uop_is_push;
     logic         uop_is_mov;
     logic         uop_is_cmp;
@@ -517,7 +515,7 @@ module exu (
     assign reg_form_sticky_exempt_opcode = exu_opcode_is_alu(uop_opcode) |
                                            uop_is_branch | uop_is_flag_ctrl |
                                            (uop_opcode == `UOP_SETCC) |
-                                           uop_is_mmx | uop_is_sse | uop_is_cmpxchg8b |
+                                           uop_is_mmx | uop_is_cmpxchg8b |
                                            uop_is_cmov | uop_is_movbe |
                                            (uop_opcode == `UOP_EMMS) | (uop_opcode == `UOP_NOR);
     assign reg_form_sticky_exempt        = reg_form_sticky_exempt_opcode & ~mem_access;
@@ -567,7 +565,6 @@ module exu (
     assign uop_is_cmpxchg8b = (uop_opcode == `UOP_CMPXCHG8B);
     assign uop_is_bound = uop_is_misc && (immediate[7: 0] == `MISC_SUB_BOUND);
     assign uop_is_string = (uop_opcode == `UOP_STRING);
-    assign uop_is_sse = (uop_opcode == `UOP_SSE);
     assign uop_is_push = (uop_opcode == `UOP_PUSH);
     assign uop_is_mov = (uop_opcode == `UOP_MOV);
     assign uop_is_cmp = (uop_opcode == `UOP_CMP);
@@ -706,47 +703,16 @@ module exu (
     logic [31: 0] cpuid_edx;
 
     // ============================================================
-    // MMX / SSE / system extension datapath signals
+    // MMX / system extension datapath signals
     // ============================================================
     logic [  7: 0] mmx_subop;
-    logic [  7: 0] sse_subop;
     logic [  7: 0] mmx_imm8;
-    logic [  7: 0] sse_imm8;
     logic [  2: 0] mmx_src_idx;
     logic [ 63: 0] mmx_dest_val;
     logic [ 63: 0] mmx_src_reg_val;
     logic [ 63: 0] mmx_src_val;
     logic [ 63: 0] mmx_store_val;
     logic [ 63: 0] mmx_result;
-    logic [127: 0] sse_rdata_a;
-    logic [127: 0] sse_rdata_b;
-    logic [127: 0] sse_dest_in;
-    logic [127: 0] sse_src_in;
-    logic [ 63: 0] sse_mm_src_in;
-    logic [127: 0] sse_dest_out;
-    logic [ 63: 0] sse_mm_out;
-    logic [127: 0] sse_store_data;
-    logic          sse_dest_we;
-    logic          sse_mm_we;
-    logic          sse_gpr_we;
-    logic [ 31: 0] sse_gpr_data;
-    logic          sse_mxcsr_we;
-    logic          sse_mxcsr_we_final;
-    logic          sse_mxcsr_fault;
-    logic          sse_fp_fault;
-    logic [ 5: 0] sse_fp_exceptions;
-    logic [ 31: 0] sse_mxcsr_out;
-    logic [ 31: 0] sse_mxcsr_val;
-    logic          sse_flags_we;
-    logic          sse_cf;
-    logic          sse_pf;
-    logic          sse_af;
-    logic          sse_zf;
-    logic          sse_sf;
-    logic          sse_of;
-    logic          sse_rf_we;
-    logic [  2: 0] sse_rf_waddr;
-    logic [127: 0] sse_rf_wdata;
     logic          mmx_rf_we;
     logic [  2: 0] mmx_rf_waddr;
     logic [ 63: 0] mmx_rf_wdata;
@@ -764,6 +730,12 @@ module exu (
                               ((immediate[7: 0] != `MISC_SUB_SYSEXIT) || (i_cpl == 2'b00));
     logic          msr_valid;
     logic          msr_write;
+    logic          msr_address_valid;
+    logic          msr_access_fault;
+    logic          rdtsc_access_fault;
+    logic          rdpmc_access_fault;
+    logic          pmc_valid;
+    logic [63: 0]  pmc_data;
     logic [ 31: 0] msr_address;
     logic          wide_active_r;
     logic [  2: 0] wide_beats_r;
@@ -777,7 +749,6 @@ module exu (
     logic [2303: 0] fx_image_r;
     logic [2303: 0] fx_save_image;
     logic [2303: 0] fx_restore_image;
-    logic [1023: 0] fx_xmm_state;
     logic [ 7: 0] fx_tags_r;
     logic [ 7: 0] fx_tags_next;
     logic [31: 0] fx_fip_r;
@@ -790,8 +761,138 @@ module exu (
     logic         fx_op;
     logic         fx_restore;
     logic         fx_done;
-    logic         fx_bad_mxcsr;
     logic         fx_commit;
+    logic         fx_env_op;
+    logic         fx_env_r;
+    logic         fx_env_full_r;
+    logic         fx_env_32_r;
+    logic         fx_env_real_r;
+    logic         fx_env_commit;
+    logic         fx_env_save_done;
+    logic [6: 0] fx_last_beat_r;
+    logic [2303: 0] fx_env_save_image;
+    logic [15: 0] fx_full_tags_r;
+    logic [15: 0] fx_full_tags_next;
+    logic [15: 0] fx_env_tags;
+    logic [15: 0] fx_env_fcw;
+    logic [15: 0] fx_env_fsw;
+    logic [15: 0] fx_env_fcs;
+    logic [15: 0] fx_env_fds;
+    logic [10: 0] fx_env_fop;
+    logic [31: 0] fx_env_fip;
+    logic [31: 0] fx_env_fdp;
+    logic [31: 0] fx_env_linear_ip;
+    logic [31: 0] fx_env_linear_dp;
+    logic [79: 0] fx_env_restore_st [0: 7];
+    logic [79: 0] fx_new_st [0: 7];
+    logic [7: 0] fx_new_we;
+
+    function automatic logic [1: 0] f_x87_tag(input logic [79: 0] value);
+        if (value[78: 0] == 79'd0) return 2'b01;
+        if (value[78: 64] != 15'd0 && value[78: 64] != 15'h7fff && value[63]) return 2'b00;
+        return 2'b10;
+    endfunction
+
+    assign fx_new_we = {x87_st7_we, x87_st6_we, x87_st5_we, x87_st4_we,
+                        x87_st3_we, x87_st2_we, x87_st1_we, x87_st0_we};
+    assign fx_new_st[0] = x87_st0_out;
+    assign fx_new_st[1] = x87_st1_out;
+    assign fx_new_st[2] = x87_st2_out;
+    assign fx_new_st[3] = x87_st3_out;
+    assign fx_new_st[4] = x87_st4_out;
+    assign fx_new_st[5] = x87_st5_out;
+    assign fx_new_st[6] = x87_st6_out;
+    assign fx_new_st[7] = x87_st7_out;
+
+    always_comb begin
+        fx_env_save_image = 2304'd0;
+        fx_env_save_image[15: 0] = o_fpu_fcw_we ? o_fpu_fcw_wdata : i_fpu_fcw;
+        fx_env_linear_ip = ({16'd0, fx_fcs_r} << 4) + fx_fip_r;
+        fx_env_linear_dp = ({16'd0, fx_fds_r} << 4) + fx_fdp_r;
+        if (i_uop.uop_immediate[12]) begin
+            fx_env_save_image[31: 16] = 16'hffff;
+            fx_env_save_image[47: 32] = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
+            fx_env_save_image[63: 48] = 16'hffff;
+            fx_env_save_image[79: 64] = fx_full_tags_r;
+            fx_env_save_image[95: 80] = 16'hffff;
+            if (!i_cr0_data[0] || i_vm) begin
+                fx_env_save_image[111: 96] = fx_env_linear_ip[15: 0];
+                fx_env_save_image[138: 128] = fx_fop_r;
+                fx_env_save_image[155: 140] = fx_env_linear_ip[31: 16];
+                fx_env_save_image[175: 160] = fx_env_linear_dp[15: 0];
+                fx_env_save_image[219: 204] = fx_env_linear_dp[31: 16];
+                fx_env_save_image[223: 220] = 4'd0;
+            end else begin
+                fx_env_save_image[127: 96] = fx_fip_r;
+                fx_env_save_image[143: 128] = fx_fcs_r;
+                fx_env_save_image[154: 144] = fx_fop_r;
+                fx_env_save_image[191: 160] = fx_fdp_r;
+                fx_env_save_image[207: 192] = fx_fds_r;
+                fx_env_save_image[223: 208] = 16'hffff;
+            end
+        end else begin
+            fx_env_save_image[31: 16] = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
+            fx_env_save_image[47: 32] = fx_full_tags_r;
+            if (!i_cr0_data[0] || i_vm) begin
+                fx_env_save_image[63: 48] = fx_env_linear_ip[15: 0];
+                fx_env_save_image[74: 64] = fx_fop_r;
+                fx_env_save_image[79: 76] = fx_env_linear_ip[19: 16];
+                fx_env_save_image[95: 80] = fx_env_linear_dp[15: 0];
+                fx_env_save_image[111: 108] = fx_env_linear_dp[19: 16];
+            end else begin
+                fx_env_save_image[63: 48] = fx_fip_r[15: 0];
+                fx_env_save_image[79: 64] = fx_fcs_r;
+                fx_env_save_image[95: 80] = fx_fdp_r[15: 0];
+                fx_env_save_image[111: 96] = fx_fds_r;
+            end
+        end
+        if (i_uop.uop_immediate[10: 8] == 3'd5) begin
+            for (int k = 0; k < 8; k++) begin
+                if (i_uop.uop_immediate[12])
+                    fx_env_save_image[224 + k * 80 +: 80] =
+                        fx_st[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'(k))];
+                else
+                    fx_env_save_image[112 + k * 80 +: 80] =
+                        fx_st[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'(k))];
+            end
+        end
+    end
+
+    always_comb begin
+        fx_env_fcw = fx_restore_image[15: 0];
+        fx_env_fsw = fx_env_32_r ? fx_restore_image[47: 32] : fx_restore_image[31: 16];
+        fx_env_tags = fx_env_32_r ? fx_restore_image[79: 64] : fx_restore_image[47: 32];
+        fx_env_fip = 32'd0;
+        fx_env_fdp = 32'd0;
+        fx_env_fcs = 16'd0;
+        fx_env_fds = 16'd0;
+        fx_env_fop = 11'd0;
+        if (fx_env_32_r && fx_env_real_r) begin
+            fx_env_fip = {fx_restore_image[155: 140], fx_restore_image[111: 96]};
+            fx_env_fdp = {fx_restore_image[219: 204], fx_restore_image[175: 160]};
+            fx_env_fop = fx_restore_image[138: 128];
+        end else if (fx_env_32_r) begin
+            fx_env_fip = fx_restore_image[127: 96];
+            fx_env_fcs = fx_restore_image[143: 128];
+            fx_env_fop = fx_restore_image[154: 144];
+            fx_env_fdp = fx_restore_image[191: 160];
+            fx_env_fds = fx_restore_image[207: 192];
+        end else if (fx_env_real_r) begin
+            fx_env_fip = {12'd0, fx_restore_image[79: 76], fx_restore_image[63: 48]};
+            fx_env_fdp = {12'd0, fx_restore_image[111: 108], fx_restore_image[95: 80]};
+            fx_env_fop = fx_restore_image[74: 64];
+        end else begin
+            fx_env_fip = {16'd0, fx_restore_image[63: 48]};
+            fx_env_fcs = fx_restore_image[79: 64];
+            fx_env_fdp = {16'd0, fx_restore_image[95: 80]};
+            fx_env_fds = fx_restore_image[111: 96];
+        end
+    end
+
+    for (genvar k = 0; k < 8; k++) begin : gen_env_restore_st
+        assign fx_env_restore_st[k] = fx_restore_image[(fx_env_32_r ? 224 : 112) +
+                                     80 * int'(3'(k - fx_env_fsw[13: 11])) +: 80];
+    end
     logic         mmx_state_op;
     logic [127: 0] wide_rdata_final;
     logic          wide_done_now;
@@ -799,22 +900,6 @@ module exu (
     logic [  2: 0] wide_req_beats;
     logic [127: 0] wide_req_wdata;
     logic         table_store;
-    logic         maskmov_active_r;
-    logic [ 7: 0] maskmov_mask_r;
-    logic [63: 0] maskmov_data_r;
-    logic [ 3: 0] maskmov_byte_r;
-    logic [ 3: 0] maskmov_first;
-    logic [ 3: 0] maskmov_next;
-
-    function automatic logic [3: 0] f_next_mask_byte(input logic [7: 0] mask,
-                                                       input logic [3: 0] start);
-        logic [3: 0] result;
-        result = 4'd8;
-        for (int i = 7; i >= 0; i--)
-            if (i >= int'(start) && mask[i])
-                result = 4'(i);
-        return result;
-    endfunction
     logic [ 15: 0] ldt_selector_r;
     logic [ 15: 0] tr_selector_r;
     logic          ldt_we;
@@ -832,6 +917,7 @@ module exu (
     logic          cmpxchg8b_eq;    logic          cmpxchg8b_store_r;
     logic          rdtsc_wb;
     logic          rdmsr_wb;
+    logic          rdpmc_wb;
     logic          cmpxchg8b_wb;
     logic [ 31: 0] desc_lar_result;
     logic [ 31: 0] desc_lsl_result;
@@ -965,10 +1051,31 @@ module exu (
     assign agu_addr_full = (i_uop.uop_agu_base ? src1_data : 32'h0) +
                            agu_index_term + (has_disp ? displacement : 32'h0);
     assign agu_addr      = i_uop.uop_addr_32 ? agu_addr_full : {16'h0, agu_addr_full[15: 0]};
+    logic bit_mem_access;
+    logic [31: 0] bit_mem_index;
+    logic [31: 0] bit_mem_offset;
+    logic [31: 0] bit_mem_addr_full;
+    logic [31: 0] bit_mem_addr;
+    logic [31: 0] bit_mem_mask;
+    logic [31: 0] bit_mem_result;
+    logic bit_mem_cf;
+    logic [31: 0] mem_operand;
+    assign bit_mem_access = mem_access && (uop_opcode == `UOP_BT || uop_opcode == `UOP_BTS ||
+                                           uop_opcode == `UOP_BTR || uop_opcode == `UOP_BTC);
+    assign bit_mem_index = has_imm ? immediate : src3_data;
+    assign bit_mem_offset = has_imm ? 32'd0 : mem_size_is_word ?
+        {{19{bit_mem_index[15]}}, bit_mem_index[15: 4], 1'b0} :
+        {{3{bit_mem_index[31]}}, bit_mem_index[31: 5], 2'b0};
+    assign bit_mem_addr_full = agu_addr_full + bit_mem_offset;
+    assign bit_mem_addr = i_uop.uop_addr_32 ? bit_mem_addr_full : {16'd0, bit_mem_addr_full[15: 0]};
+    assign bit_mem_mask = 32'd1 << (bit_mem_index[4: 0] & (mem_size_is_word ? 5'h0f : 5'h1f));
+    assign bit_mem_cf = |(mem_operand & bit_mem_mask);
+    assign bit_mem_result = uop_opcode == `UOP_BTS ? mem_operand | bit_mem_mask :
+                            uop_opcode == `UOP_BTR ? mem_operand & ~bit_mem_mask :
+                            uop_opcode == `UOP_BTC ? mem_operand ^ bit_mem_mask : mem_operand;
 
     // A cache read spanning two dwords returns the assembled operand in low bits.
     logic [31: 0] mem_operand_lane;
-    logic [31: 0] mem_operand;
     // Functional block: Extract and align the memory operand from returned bus data according to address and operand size.
     always_comb begin
         if ((mem_size_is_word && mem_hold_addr_r[ 1: 0] == 2'b11) ||
@@ -1043,6 +1150,15 @@ module exu (
     logic         exchange_done_r;
     logic [63: 0] exchange_fp_r;
     logic         exchange_issue;
+    logic         exchange_mem;
+    logic [31: 0] exchange_mem_source;
+    logic [31: 0] exchange_mem_old_r;
+    logic [31: 0] exchange_mem_flags_r;
+    logic         exchange_mem_equal_r;
+
+    assign exchange_mem = mem_access && (uop_opcode == `UOP_XCHG ||
+                                         uop_opcode == `UOP_XADD || uop_opcode == `UOP_CMPXCHG);
+    assign exchange_mem_source = f_lane_extract(src3_data, alu_size, i_uop.uop_reg_high);
 
     assign exchange_issue = i_uop_valid && !load_pending_r && !mem_op_complete_eff &&
                             !mem_access && ((uop_opcode == `UOP_XADD) ||
@@ -1063,9 +1179,11 @@ module exu (
 
     assign exchange_a = (uop_opcode == `UOP_CMPXCHG) ?
                         f_lane_extract(i_gpr_eax, alu_size, 1'b0) :
+                        exchange_mem ? mem_operand :
                         f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high);
     assign exchange_b = (uop_opcode == `UOP_CMPXCHG) ?
-                        f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high) :
+                        (exchange_mem ? mem_operand : f_lane_extract(src1_data, alu_size, i_uop.uop_rm_high)) :
+                        exchange_mem ? exchange_mem_source :
                         f_lane_extract(src2_data, alu_size, i_uop.uop_reg_high);
     assign exchange_equal = (exchange_a == exchange_b);
     assign exchange_sum = (uop_opcode == `UOP_CMPXCHG) ?
@@ -1114,9 +1232,10 @@ module exu (
     assign alu_done_beat = load_pending_r & i_mem_done & exu_opcode_is_alu(uop_opcode) &
                            mem_access;
     assign alu_load_dir = ~has_imm & immediate[8];
-    assign alu_rmw_load = load_pending_r && mem_access && exu_opcode_is_alu(uop_opcode) &&
-                          !alu_load_dir && !alu_rmw_store_r &&
-                          (uop_opcode != `UOP_CMP) && (uop_opcode != `UOP_TEST);
+    assign alu_rmw_load = load_pending_r && mem_access && !alu_rmw_store_r &&
+                          ((exu_opcode_is_alu(uop_opcode) && !alu_load_dir &&
+                            uop_opcode != `UOP_CMP && uop_opcode != `UOP_TEST) ||
+                           (bit_mem_access && uop_opcode != `UOP_BT) || exchange_mem);
     assign alu_mem_val  = f_lane_extract(mem_operand, alu_size, 1'b0);
     assign alu_reg_val  = has_imm ? f_lane_extract(immediate, alu_size, 1'b0) :
                            f_lane_extract(src3_data, alu_size, i_uop.uop_reg_high);
@@ -1207,7 +1326,7 @@ module exu (
     logic         alu_dest_high;
     logic [31: 0] alu_disp_result;
     assign alu_dest_high = (mem_size_is_byte) &
-                           (mem_access ? i_uop.uop_reg_high : i_uop.uop_rm_high);
+                           (mem_access && !exchange_mem ? i_uop.uop_reg_high : i_uop.uop_rm_high);
     assign alu_disp_result = ~alu_mask_en ? 32'd0 :
                              (mem_size_is_byte) ?
                              (alu_dest_high ? {16'h0, alu_res[ 7: 0], 8'h0}
@@ -1378,20 +1497,24 @@ module exu (
 
     assign x87_mem64 = (uop_opcode == `UOP_X87) && mem_access && i_uop.uop_mem_size == 2'b11;
     assign x87_mem80 = x87_mem64 && ((i_uop.uop_eee == `EXE_X87_FLD80) ||
-                                    (i_uop.uop_eee == `EXE_X87_FSTP80));
-    assign x87_abort_store = (uop_opcode == `UOP_X87) && mem_access && is_store &&
+                                    (i_uop.uop_eee == `EXE_X87_FSTP80) ||
+                                    (i_uop.uop_immediate[10: 8] == 3'd7 &&
+                                     (i_uop.uop_immediate[5: 3] == 3'b100 ||
+                                      i_uop.uop_immediate[5: 3] == 3'b110)));
+    assign x87_abort_store = (uop_opcode == `UOP_X87) && mem_access && is_store && !fx_env_op &&
                              (x87_stack_fault_unmasked || x87_store_fault_unmasked);
-    assign fx_op = uop_is_misc && ((immediate[7: 0] == `MISC_SUB_FXSAVE) ||
-                                   (immediate[7: 0] == `MISC_SUB_FXRSTOR));
-    assign fx_restore = uop_is_misc && (immediate[7: 0] == `MISC_SUB_FXRSTOR);
-    assign fx_done = fx_active_r && load_pending_r && i_mem_done && fx_beat_r == 7'd71;
-    assign fx_bad_mxcsr = fx_done && fx_restore_r && (|fx_image_r[223: 208]);
-    assign fx_commit = fx_done && fx_restore_r && !fx_bad_mxcsr;
-    assign mmx_state_op = uop_is_mmx || (uop_is_sse &&
-                           ((sse_subop == `SSE_OP_CVTPI2PS) ||
-                            (sse_subop == `SSE_OP_CVTTPS2PI) ||
-                            (sse_subop == `SSE_OP_CVTPS2PI) ||
-                            (sse_subop >= `SSE_OP_PAVGB && sse_subop <= `SSE_OP_MOVNTQ)));
+    assign fx_env_op = uop_opcode == `UOP_X87 && mem_access && i_uop.uop_eee == `EXE_X87_ENV &&
+                       (i_uop.uop_immediate[10: 8] == 3'd1 || i_uop.uop_immediate[10: 8] == 3'd5) &&
+                       (i_uop.uop_immediate[5: 3] == 3'b100 || i_uop.uop_immediate[5: 3] == 3'b110);
+    assign fx_op = fx_env_op || (uop_is_misc && ((immediate[7: 0] == `MISC_SUB_FXSAVE) ||
+                                                (immediate[7: 0] == `MISC_SUB_FXRSTOR)));
+    assign fx_restore = (fx_env_op && i_uop.uop_immediate[5: 3] == 3'b100) ||
+                        (uop_is_misc && immediate[7: 0] == `MISC_SUB_FXRSTOR);
+    assign fx_done = fx_active_r && load_pending_r && i_mem_done && fx_beat_r == fx_last_beat_r;
+    assign fx_commit = fx_done && fx_restore_r && !fx_env_r;
+    assign fx_env_commit = fx_done && fx_restore_r && fx_env_r;
+    assign fx_env_save_done = fx_done && !fx_restore_r && fx_env_r;
+    assign mmx_state_op = uop_is_mmx;
     assign fx_st[0] = o_fpu_st0_we ? o_fpu_st0_wdata : i_fpu_st0;
     assign fx_st[1] = o_fpu_st1_we ? o_fpu_st1_wdata : i_fpu_st1;
     assign fx_st[2] = o_fpu_st2_we ? o_fpu_st2_wdata : i_fpu_st2;
@@ -1414,13 +1537,12 @@ module exu (
         fx_save_image[111: 96] = fx_fcs_r;
         fx_save_image[159: 128] = fx_fdp_r;
         fx_save_image[175: 160] = fx_fds_r;
-        fx_save_image[223: 192] = sse_mxcsr_val;
-        fx_save_image[255: 224] = 32'h0000_ffff;
         for (int k = 0; k < 8; k++) begin
             fx_save_image[256 + k * 128 +: 80] =
                 fx_st[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'(k))];
-            fx_save_image[1280 + k * 128 +: 128] = fx_xmm_state[k * 128 +: 128];
         end
+        if (fx_env_op)
+            fx_save_image = fx_env_save_image;
     end
     always_comb begin
         fx_restore_image = fx_image_r;
@@ -1457,10 +1579,32 @@ module exu (
             fx_tags_next = 8'd0;
         if (fx_commit)
             fx_tags_next = fx_restore_image[39: 32];
+        if (fx_env_commit) begin
+            for (int k = 0; k < 8; k++)
+                fx_tags_next[k] = fx_env_tags[k * 2 +: 2] != 2'b11;
+        end
+        if (fx_env_save_done && fx_env_full_r)
+            fx_tags_next = 8'd0;
+    end
+    always_comb begin
+        fx_full_tags_next = fx_full_tags_r;
+        for (int k = 0; k < 8; k++) begin
+            if (fx_env_commit)
+                fx_full_tags_next[k * 2 +: 2] = fx_env_tags[k * 2 +: 2];
+            else if (!fx_tags_next[k])
+                fx_full_tags_next[k * 2 +: 2] = 2'b11;
+            else if (fx_commit)
+                fx_full_tags_next[k * 2 +: 2] = f_x87_tag(fx_restore_st[k]);
+            else if (mmx_state_op && aux_wr_en)
+                fx_full_tags_next[k * 2 +: 2] = 2'b00;
+            else if (x87_valid && fx_new_we[k])
+                fx_full_tags_next[k * 2 +: 2] = f_x87_tag(fx_new_st[k]);
+        end
     end
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             fx_tags_r <= 8'd0;
+            fx_full_tags_r <= 16'hffff;
             fx_fip_r <= 32'd0;
             fx_fdp_r <= 32'd0;
             fx_fcs_r <= 16'd0;
@@ -1468,7 +1612,20 @@ module exu (
             fx_fop_r <= 11'd0;
         end else begin
             fx_tags_r <= fx_tags_next;
-            if (fx_commit) begin
+            fx_full_tags_r <= fx_full_tags_next;
+            if (fx_env_commit) begin
+                fx_fip_r <= fx_env_fip;
+                fx_fcs_r <= fx_env_fcs;
+                fx_fdp_r <= fx_env_fdp;
+                fx_fds_r <= fx_env_fds;
+                fx_fop_r <= fx_env_fop;
+            end else if (fx_env_save_done && fx_env_full_r) begin
+                fx_fip_r <= 32'd0;
+                fx_fdp_r <= 32'd0;
+                fx_fcs_r <= 16'd0;
+                fx_fds_r <= 16'd0;
+                fx_fop_r <= 11'd0;
+            end else if (fx_commit) begin
                 fx_fip_r <= fx_restore_image[95: 64];
                 fx_fcs_r <= fx_restore_image[111: 96];
                 fx_fdp_r <= fx_restore_image[159: 128];
@@ -1495,7 +1652,7 @@ module exu (
             end
         end
     end
-    assign x87_valid = i_uop_valid & (uop_opcode == `UOP_X87) &
+    assign x87_valid = i_uop_valid & (uop_opcode == `UOP_X87) & ~fx_env_op &
                        (mem_access ? (x87_abort_store ? (~load_pending_r & ~mem_op_complete_eff) :
                                       x87_mem64 ? wide_done_now : (load_pending_r & i_mem_done)) :
                         (~load_pending_r & (~aux_wb_done_r | uop_changed)));
@@ -1503,7 +1660,11 @@ module exu (
     exu_x87 u_x87 (
         .i_valid         (x87_valid),
         .i_x87_subop     (i_uop.uop_eee),
+        .i_x87_opcode    (i_uop.uop_immediate[10: 0]),
         .i_sti_index     (i_uop.uop_src2_reg),
+        .i_cf            (i_cf),
+        .i_pf            (i_pf),
+        .i_zf            (i_zf),
         .i_mem_data      (x87_mem64 ? wide_rdata_final[79: 0] :
                           mem_size_is_word ? {48'd0, {16{mem_operand[15]}}, mem_operand[15: 0]} :
                                              {48'd0, i_mem_rdata}),
@@ -1649,6 +1810,38 @@ module exu (
                 o_fpu_fsw_wdata <= fx_restore_image[31: 16];
                 o_fpu_fcw_wdata <= fx_restore_image[15: 0];
             end
+            if (fx_env_commit) begin
+                o_fpu_fsw_we <= 1'b1;
+                o_fpu_fcw_we <= 1'b1;
+                o_fpu_fsw_wdata <= fx_env_fsw;
+                o_fpu_fcw_wdata <= fx_env_fcw;
+                if (fx_env_full_r) begin
+                    o_fpu_st0_we <= 1'b1;
+                    o_fpu_st1_we <= 1'b1;
+                    o_fpu_st2_we <= 1'b1;
+                    o_fpu_st3_we <= 1'b1;
+                    o_fpu_st4_we <= 1'b1;
+                    o_fpu_st5_we <= 1'b1;
+                    o_fpu_st6_we <= 1'b1;
+                    o_fpu_st7_we <= 1'b1;
+                    o_fpu_st0_wdata <= fx_env_restore_st[0];
+                    o_fpu_st1_wdata <= fx_env_restore_st[1];
+                    o_fpu_st2_wdata <= fx_env_restore_st[2];
+                    o_fpu_st3_wdata <= fx_env_restore_st[3];
+                    o_fpu_st4_wdata <= fx_env_restore_st[4];
+                    o_fpu_st5_wdata <= fx_env_restore_st[5];
+                    o_fpu_st6_wdata <= fx_env_restore_st[6];
+                    o_fpu_st7_wdata <= fx_env_restore_st[7];
+                end
+            end
+            if (fx_env_save_done) begin
+                o_fpu_fcw_we <= 1'b1;
+                o_fpu_fcw_wdata <= fx_env_full_r ? 16'h037f : (i_fpu_fcw | 16'h003f);
+                if (fx_env_full_r) begin
+                    o_fpu_fsw_we <= 1'b1;
+                    o_fpu_fsw_wdata <= 16'd0;
+                end
+            end
         end
     end
 
@@ -1715,17 +1908,19 @@ module exu (
             // Memory-form ALU/MUL/DIV: load operand first; finish on i_mem_done.
             if (mem_access && ~is_store &&
                 (stack_mem_source |
-                 exu_opcode_is_alu(uop_opcode) |
+                 exu_opcode_is_alu(uop_opcode) | bit_mem_access | exchange_mem |
                  muldiv_accumulator | imul_inst |
                  (uop_is_cmov) |
                  (uop_is_movbe))) begin
-                mem_address      = agu_addr;
+                mem_address      = bit_mem_access ? bit_mem_addr : agu_addr;
                 mem_valid        = 1'b1;
                 mem_write_enable = 1'b0;
             end else if (disp_handled) begin
                 tmp_result       = alu_mask_en ? alu_disp_result :
                                    shift_high_byte ? {16'h0, disp_out.data.result[ 7: 0], 8'h0} :
                                    disp_out.data.result;
+                if (uop_opcode == `UOP_SETCC && alu_dest_high)
+                    tmp_result = {16'h0, disp_out.data.result[7: 0], 8'h0};
                 if (uop_is_xchg && mem_size_is_word)
                     tmp_result = {src2_data[31: 16], src1_data[15: 0]};
                 new_cf           = disp_out.data.cf;
@@ -1846,6 +2041,13 @@ module exu (
                 // (mem_start needs exu_mem_valid & lsu_done). Gating with
                 // ~load_pending dropped the request after the first cycle.
                 mem_valid        = disp_out.data.mem_valid;
+                if (uop_opcode == `UOP_SETCC && mem_access) begin
+                    mem_address      = agu_addr;
+                    mem_valid        = 1'b1;
+                    mem_write_enable = 1'b1;
+                    mem_write_data   = {24'd0, disp_out.data.result[7: 0]};
+                    write_gpr        = 1'b0;
+                end
                 // Unified ALU flag override: the dispatcher computes at full width; correct here for the operand width
                 if (exu_opcode_is_alu(uop_opcode) & ~alu_no_flags) begin
                     new_cf      = alu_cf;
@@ -2287,15 +2489,22 @@ module exu (
                             mem_write_enable = 1'b0;
                         end
                         `MISC_SUB_RDTSC: begin
-                            tmp_result = tsc_value[31: 0];
-                            write_gpr  = 1'b1;
+                            tmp_result    = tsc_value[31: 0];
+                            write_gpr     = !rdtsc_access_fault;
+                            exc_gp_valid  = rdtsc_access_fault;
                         end
                         `MISC_SUB_RDMSR: begin
-                            tmp_result = msr_eax;
-                            write_gpr  = 1'b1;
+                            tmp_result    = msr_eax;
+                            write_gpr     = !msr_access_fault;
+                            exc_gp_valid  = msr_access_fault;
                         end
                         `MISC_SUB_WRMSR: begin
-                            tmp_result = 32'd0;
+                            exc_gp_valid = msr_access_fault;
+                        end
+                        `MISC_SUB_RDPMC: begin
+                            tmp_result   = pmc_data[31: 0];
+                            write_gpr    = !rdpmc_access_fault;
+                            exc_gp_valid = rdpmc_access_fault;
                         end
                         `MISC_SUB_SLDT: begin
                             tmp_result = {16'h0, ldt_selector_r};
@@ -2369,7 +2578,7 @@ module exu (
                         mem_address      = agu_addr;
                         mem_valid        = ~load_pending_r & ~mem_op_complete_eff & ~x87_abort_store;
                         mem_write_enable = is_store;
-                        mem_write_data   = x87_result.mem_write_data;
+                        mem_write_data   = fx_env_op ? fx_save_image[31: 0] : x87_result.mem_write_data;
                     end else if (i_uop.uop_eee == `EXE_X87_FSTSW) begin
                         tmp_result = {16'h0, (o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw)};
                         write_gpr  = x87_valid;
@@ -2394,33 +2603,6 @@ module exu (
                     end else if (is_store && (mmx_subop == `MMX_OP_MOVD)) begin
                         tmp_result = mmx_store_val[31: 0];
                         write_gpr  = ~aux_wb_done_r;
-                    end
-                end
-                `UOP_SSE: begin
-                    if (sse_subop == `SSE_OP_MASKMOVQ) begin
-                        mem_address      = agu_addr + {28'h0, maskmov_first};
-                        mem_valid        = (maskmov_first != 4'd8) && ~load_pending_r && ~mem_op_complete_eff;
-                        mem_write_enable = 1'b1;
-                        mem_write_data   = {24'h0, mmx_dest_val[maskmov_first[2: 0] * 8 +: 8]};
-                    end else if (mem_access) begin
-                        mem_address      = agu_addr;
-                        mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
-                        mem_write_enable = is_store;
-                        mem_write_data   = sse_store_data[31: 0];
-                    end else if (sse_gpr_we && !sse_fp_fault) begin
-                        tmp_result = sse_gpr_data;
-                        write_gpr  = ~aux_wb_done_r | uop_changed;
-                    end
-                    if (!mem_access && !sse_fp_fault && sse_flags_we && (~aux_wb_done_r | uop_changed)) begin
-                        write_flags = 1'b1;
-                        new_cf      = sse_cf;
-                        new_pf      = sse_pf;
-                        new_af      = sse_af;
-                        new_zf      = sse_zf;
-                        new_sf      = sse_sf;
-                        new_of      = sse_of;
-                        flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
-                                                         new_zf, new_sf, new_of);
                     end
                 end
                 `UOP_EMMS: begin
@@ -2481,22 +2663,6 @@ module exu (
                              {mem_operand[ 7: 0], mem_operand[15: 8],
                               mem_operand[23: 16], mem_operand[31: 24]};
                 write_gpr  = 1'b1;
-            end else if (wide_done_now && (uop_is_sse)) begin
-                if (sse_gpr_we && !sse_fp_fault) begin
-                    tmp_result = sse_gpr_data;
-                    write_gpr  = 1'b1;
-                end
-                if (sse_flags_we && !sse_fp_fault) begin
-                    write_flags = 1'b1;
-                    new_cf      = sse_cf;
-                    new_pf      = sse_pf;
-                    new_af      = sse_af;
-                    new_zf      = sse_zf;
-                    new_sf      = sse_sf;
-                    new_of      = sse_of;
-                    flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
-                                                     new_zf, new_sf, new_of);
-                end
             end else if (wide_done_now && (uop_is_cmpxchg8b) && ~cmpxchg8b_store_r) begin
                 write_flags = 1'b1;
                 new_zf      = cmpxchg8b_eq;
@@ -2511,6 +2677,20 @@ module exu (
             end else if (uop_is_branch) begin
                 write_ip = 1'b1;
                 ip_data  = mem_operand;
+            end else if (exchange_mem && !alu_rmw_store_r) begin
+                tmp_result = uop_opcode == `UOP_XADD ? exchange_result :
+                             uop_opcode == `UOP_CMPXCHG && !exchange_equal ? mem_operand :
+                             exchange_mem_source;
+            end else if (exchange_mem && alu_rmw_store_r) begin
+                tmp_result = mem_size_is_byte && i_uop.uop_rm_high ?
+                             {16'd0, exchange_mem_old_r[7: 0], 8'd0} : exchange_mem_old_r;
+                write_gpr = uop_opcode != `UOP_CMPXCHG || !exchange_mem_equal_r;
+                write_flags = uop_opcode != `UOP_XCHG;
+                flags_data = exchange_mem_flags_r;
+            end else if (bit_mem_access && !alu_rmw_store_r) begin
+                tmp_result = bit_mem_result;
+                write_flags = 1'b1;
+                flags_data = pack_eflags_status(eflags_base, bit_mem_cf, i_pf, i_af, i_zf, i_sf, i_of);
             end else if (exu_opcode_is_alu(uop_opcode) & mem_access & ~alu_rmw_store_r) begin
                 // Memory-form ALU completion cycle: alu_a/alu_b are switched to memory operand / register value,
                 // flags and result are computed at operand width (including *H lanes); the RMW direction then arms the store beat.
@@ -2648,6 +2828,7 @@ module exu (
                   (uop_is_branch) |
                   (uop_is_string) |
                   (uop_opcode == `UOP_X87) |
+                  ((uop_opcode == `UOP_SETCC) & mem_access) |
                   // Memory-form ALU already wrote back at completion (load direction); the RMW store beat must not
                   // write the GPR again (otherwise the store beat writes memory data into the destination register)
                   (exu_opcode_is_alu(uop_opcode) & mem_access) |
@@ -2812,7 +2993,7 @@ module exu (
             // load_pending&done; ESP adjust is enabled separately below.
             write_gpr = 1'b0;
         end else if (load_pending_r &
-                     exu_opcode_is_alu(uop_opcode)) begin
+                     (exu_opcode_is_alu(uop_opcode) || bit_mem_access || exchange_mem)) begin
             // Hold mem request until MMU+memory complete (one-cycle pulse is not enough).
             // Drop valid on the done beat so the cache cannot re-issue from IDLE.
             // ALU RMW store beat: write enable via hold.
@@ -2968,7 +3149,7 @@ module exu (
     );
 
     // ============================================================
-    // MMX / SSE / system extension execution
+    // MMX / system extension execution
     // ============================================================
     function automatic logic [63: 0] f_mm_read(input logic [2: 0] idx);
         unique case (idx)
@@ -2983,36 +3164,12 @@ module exu (
         endcase
     endfunction
 
-    // Functional block: Return the number of 64-bit beats required by an MMX or SSE memory access.
-    function automatic logic [2: 0] f_wide_beats(input logic [5: 0] opcode,
-                                                 input logic [7: 0] subop);
-        if (opcode == `UOP_MMX) begin
-            if (subop == `MMX_OP_MOVD)
-                f_wide_beats = 3'd1;
-            else
-                f_wide_beats = 3'd2;
-        end else begin
-            unique case (subop)
-                `SSE_OP_MOVAPS, `SSE_OP_MOVUPS, `SSE_OP_MOVNTPS, `SSE_OP_MOVMSKPS,
-                `SSE_OP_ADDPS, `SSE_OP_SUBPS, `SSE_OP_MULPS, `SSE_OP_DIVPS,
-                `SSE_OP_SQRTPS, `SSE_OP_RCPPS, `SSE_OP_RSQRTPS, `SSE_OP_MAXPS,
-                `SSE_OP_MINPS, `SSE_OP_CMPPS, `SSE_OP_ANDPS, `SSE_OP_ANDNPS,
-                `SSE_OP_ORPS, `SSE_OP_XORPS, `SSE_OP_UNPCKLPS, `SSE_OP_UNPCKHPS,
-                `SSE_OP_SHUFPS: f_wide_beats = 3'd4;
-                `SSE_OP_MOVLPS, `SSE_OP_MOVHPS, `SSE_OP_CVTPI2PS, `SSE_OP_CVTTPS2PI,
-                `SSE_OP_CVTPS2PI, `SSE_OP_PAVGB, `SSE_OP_PAVGW, `SSE_OP_PINSRW,
-                `SSE_OP_PMINUB, `SSE_OP_PMINSW, `SSE_OP_PMAXUB, `SSE_OP_PMAXSW,
-                `SSE_OP_PMULHUW, `SSE_OP_PSADBW, `SSE_OP_MASKMOVQ, `SSE_OP_PSHUFW,
-                `SSE_OP_MOVNTQ: f_wide_beats = 3'd2;
-                default: f_wide_beats = 3'd1;
-            endcase
-        end
+    function automatic logic [2: 0] f_wide_beats(input logic [7: 0] subop);
+        return (subop == `MMX_OP_MOVD) ? 3'd1 : 3'd2;
     endfunction
 
     assign mmx_subop   = i_uop.uop_immediate[ 7: 0];
-    assign sse_subop   = i_uop.uop_immediate[ 7: 0];
     assign mmx_imm8    = i_uop.uop_immediate[15: 8];
-    assign sse_imm8    = i_uop.uop_immediate[15: 8];
     assign mmx_src_idx = ((uop_is_mmx) && is_store) ?
                          i_uop.uop_src3_reg : i_uop.uop_src1_reg;
     assign mmx_dest_val    = f_mm_read(i_uop.uop_dest_reg);
@@ -3020,18 +3177,7 @@ module exu (
     assign mmx_src_val     = (mem_access && !is_store && (uop_is_mmx)) ?
                              wide_rdata_final[63: 0] : mmx_src_reg_val;
     assign mmx_store_val   = f_mm_read(i_uop.uop_src3_reg);
-    assign sse_dest_in     = ((uop_is_sse) && (sse_subop >= `SSE_OP_PAVGB)) ?
-                             {64'h0, mmx_dest_val} : sse_rdata_a;
-    assign sse_src_in      = (mem_access && !is_store) ? wide_rdata_final : sse_rdata_b;
-    assign sse_mm_src_in   = (sse_subop == `SSE_OP_MASKMOVQ) ? f_mm_read(i_uop.uop_src3_reg) :
-                             (mem_access && !is_store) ? wide_rdata_final[63: 0] :
-                             f_mm_read(i_uop.uop_src1_reg);
-    assign maskmov_first = f_next_mask_byte({sse_mm_src_in[63], sse_mm_src_in[55],
-                                             sse_mm_src_in[47], sse_mm_src_in[39],
-                                             sse_mm_src_in[31], sse_mm_src_in[23],
-                                             sse_mm_src_in[15], sse_mm_src_in[7]}, 4'd0);
-    assign maskmov_next = f_next_mask_byte(maskmov_mask_r, maskmov_byte_r + 4'd1);
-    assign wide_req_beats  = f_wide_beats(uop_opcode, mmx_subop);
+    assign wide_req_beats  = f_wide_beats(mmx_subop);
     assign table_store = uop_is_misc && ((immediate[7: 0] == `MISC_SUB_SGDT) ||
                                          (immediate[7: 0] == `MISC_SUB_SIDT));
     assign wide_req_wdata  = table_store ?
@@ -3040,7 +3186,7 @@ module exu (
                               {80'h0, i_idtr_base, i_idtr_limit}) :
                              x87_mem64 ? {48'd0, x87_mem_wdata_hi, x87_result.mem_write_data} :
                              (uop_is_mmx) ? {64'h0, mmx_store_val} :
-                             sse_store_data;
+                             128'h0;
     assign wide_rdata_final = wide_rdata_r |
                               ((load_pending_r & i_mem_done & wide_active_r) ?
                                ({96'h0, i_mem_rdata} << (wide_beat_r * 32)) : 128'h0);
@@ -3055,11 +3201,6 @@ module exu (
                            (~aux_wb_done_r | uop_changed) & ~mem_access;
     assign aux_mem_beat  = wide_done_now;
     assign aux_wr_en     = aux_reg_beat | aux_mem_beat;
-    assign sse_mxcsr_fault = wide_done_now & uop_is_sse &
-                             (sse_subop == `SSE_OP_LDMXCSR) & (|wide_rdata_final[31:16]);
-    assign sse_fp_fault = uop_is_sse & aux_wr_en &
-                         (|(sse_fp_exceptions & ~sse_mxcsr_val[12: 7]));
-    assign sse_mxcsr_we_final = uop_is_sse & sse_mxcsr_we & aux_wr_en & ~sse_mxcsr_fault;
 
     exu_mmx u_mmx (
         .i_subop  (mmx_subop),
@@ -3069,63 +3210,21 @@ module exu (
         .o_result (mmx_result)
     );
 
-    exu_sse u_sse (
-        .i_subop      (sse_subop),
-        .i_imm8       (sse_imm8),
-        .i_dest       (sse_dest_in),
-        .i_src        (sse_src_in),
-        .i_mm_src     (sse_mm_src_in),
-        .i_gpr_data   (src2_data),
-        .i_mxcsr      (sse_mxcsr_val),
-        .i_mem_access (mem_access),
-        .i_is_store   (is_store),
-        .o_dest       (sse_dest_out),
-        .o_dest_we    (sse_dest_we),
-        .o_mm         (sse_mm_out),
-        .o_mm_we      (sse_mm_we),
-        .o_gpr_we     (sse_gpr_we),
-        .o_gpr_data   (sse_gpr_data),
-        .o_mxcsr_we   (sse_mxcsr_we),
-        .o_mxcsr      (sse_mxcsr_out),
-        .o_flags_we   (sse_flags_we),
-        .o_cf         (sse_cf),
-        .o_pf         (sse_pf),
-        .o_af         (sse_af),
-        .o_zf         (sse_zf),
-        .o_sf         (sse_sf),
-        .o_of         (sse_of),
-        .o_mem_we     (),
-        .o_store_data (sse_store_data),
-        .o_mem_bytes  (),
-        .o_fp_exceptions (sse_fp_exceptions)
-    );
-
-    exu_sse_rf u_sse_rf (
-        .i_write_enable (sse_rf_we),
-        .i_write_index  (sse_rf_waddr),
-        .i_write_data   (sse_rf_wdata),
-        .i_mxcsr_we     (sse_mxcsr_we_final || fx_commit),
-        .i_mxcsr_wdata  (fx_commit ? fx_restore_image[223: 192] : sse_mxcsr_out),
-        .i_read_index_a (i_uop.uop_dest_reg),
-        .o_read_data_a  (sse_rdata_a),
-        .i_read_index_b (i_uop.uop_src1_reg),
-        .o_read_data_b  (sse_rdata_b),
-        .i_restore      (fx_commit),
-        .i_restore_state (fx_restore_image[2303: 1280]),
-        .o_state         (fx_xmm_state),
-        .o_mxcsr        (sse_mxcsr_val),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
 
     exu_rdtsc u_rdtsc (
-        .i_enable (1'b1),
+        .i_enable     (1'b1),
+        .i_write      (msr_valid && msr_write && (msr_address == 32'h0000_0010)),
+        .i_write_data ({i_gpr_edx, src1_data}),
         .o_tsc    (tsc_value),
         .clk      (clk),
         .rst_n    (rst_n)
     );
 
-    assign msr_valid   = i_uop_valid & ~load_pending_r & (uop_is_misc) &
+    assign rdpmc_access_fault = !pmc_valid ||
+                                (!i_cr4_data[8] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00))));
+    assign msr_access_fault  = !msr_address_valid || i_vm || (i_cr0_data[0] && (i_cpl != 2'b00));
+    assign rdtsc_access_fault = i_cr4_data[2] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00)));
+    assign msr_valid   = uop_issue_ok & !msr_access_fault & (uop_is_misc) &
                          ((imm_sub_is_rdmsr) |
                           (imm_sub_is_wrmsr));
     assign msr_write   = (imm_sub_is_wrmsr);
@@ -3138,6 +3237,10 @@ module exu (
         .i_eax           (src1_data),
         .i_edx           (i_gpr_edx),
         .i_tsc           (tsc_value),
+        .i_pmc_user      (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00))),
+        .o_pmc_valid     (pmc_valid),
+        .o_pmc_data      (pmc_data),
+        .o_address_valid (msr_address_valid),
         .o_eax           (msr_eax),
         .o_edx           (msr_edx),
         .o_sysenter_cs   (msr_sysenter_cs),
@@ -3177,15 +3280,12 @@ module exu (
                        ~matched_descriptor[11] & matched_descriptor[9];
     end
 
-    // Functional block: Drive MMX/SSE register-file writeback from execution results and wide-load data.
+    // Functional block: Drive MMX register-file writeback from execution results and wide-load data.
     always_comb begin
         mmx_rf_we    = 1'b0;
         mmx_rf_waddr = i_uop.uop_dest_reg;
         mmx_rf_wdata = 64'd0;
-        sse_rf_we    = 1'b0;
-        sse_rf_waddr = i_uop.uop_dest_reg;
-        sse_rf_wdata = sse_dest_out;
-        if (aux_wr_en && !sse_fp_fault) begin
+        if (aux_wr_en) begin
             if (uop_is_mmx) begin
                 if ((mmx_subop == `MMX_OP_MOVQ) || (mmx_subop == `MMX_OP_MOVD)) begin
                     if (!is_store) begin
@@ -3206,25 +3306,16 @@ module exu (
                     mmx_rf_we    = 1'b1;
                     mmx_rf_wdata = mmx_result;
                 end
-            end else if (uop_is_sse) begin
-                if (sse_mm_we) begin
-                    mmx_rf_we    = 1'b1;
-                    mmx_rf_waddr = i_uop.uop_dest_reg;
-                    mmx_rf_wdata = sse_mm_out;
-                end
-                if (sse_dest_we && !is_store) begin
-                    sse_rf_we    = 1'b1;
-                    sse_rf_waddr = i_uop.uop_dest_reg;
-                    sse_rf_wdata = sse_dest_out;
-                end
             end
         end
     end
 
     assign rdtsc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & (immediate[7: 0] == `MISC_SUB_RDTSC);
+                      (uop_is_misc) & !rdtsc_access_fault & (immediate[7: 0] == `MISC_SUB_RDTSC);
+    assign rdpmc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
+                      (uop_is_misc) & !rdpmc_access_fault & (immediate[7: 0] == `MISC_SUB_RDPMC);
     assign rdmsr_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & (imm_sub_is_rdmsr);
+                      (uop_is_misc) & !msr_access_fault & (imm_sub_is_rdmsr);
     assign cmpxchg8b_wb = wide_done_now & (uop_is_cmpxchg8b) &
                           ~cmpxchg8b_store_r & ~cmpxchg8b_eq;
 
@@ -3263,6 +3354,9 @@ module exu (
             movs_finish_r           <= 1'b0;
             alu_rmw_store_r         <= 1'b0;
             alu_rmw_data_r          <= 32'd0;
+            exchange_mem_old_r      <= 32'd0;
+            exchange_mem_flags_r    <= 32'd0;
+            exchange_mem_equal_r    <= 1'b0;
             far_ind_offset_r        <= 32'd0;
             far_ind_addr_r          <= 32'd0;
             far_ind_beat2_issued_r  <= 1'b0;
@@ -3286,12 +3380,13 @@ module exu (
             wide_active_r           <= 1'b0;
             fx_active_r             <= 1'b0;
             fx_restore_r            <= 1'b0;
+            fx_env_r                <= 1'b0;
+            fx_env_full_r           <= 1'b0;
+            fx_env_32_r             <= 1'b0;
+            fx_env_real_r           <= 1'b0;
+            fx_last_beat_r          <= 7'd0;
             fx_beat_r               <= 7'd0;
             fx_image_r              <= 2304'd0;
-            maskmov_active_r       <= 1'b0;
-            maskmov_mask_r         <= 8'h00;
-            maskmov_data_r         <= 64'h0;
-            maskmov_byte_r         <= 4'd0;
             wide_beats_r            <= 3'd0;
             wide_beat_r             <= 3'd0;
             wide_base_r             <= 32'h0;
@@ -3346,7 +3441,7 @@ module exu (
                 mem_op_gen_r      <= mem_op_gen_eff;
                 uop_fp_r          <= uop_fp;
             end
-            if (aux_wr_en && ((uop_is_mmx) || (uop_is_sse)))
+            if (aux_wr_en && uop_is_mmx)
                 aux_wb_done_r <= 1'b1;
             if (x87_valid && !mem_access)
                 aux_wb_done_r <= 1'b1;
@@ -3406,17 +3501,19 @@ module exu (
                 if (fx_op) begin
                     fx_active_r  <= 1'b1;
                     fx_restore_r <= fx_restore;
+                    fx_env_r <= fx_env_op;
+                    fx_env_full_r <= i_uop.uop_immediate[10: 8] == 3'd5;
+                    fx_env_32_r <= i_uop.uop_immediate[12];
+                    fx_env_real_r <= !i_cr0_data[0] || i_vm;
+                    if (!fx_env_op)
+                        fx_last_beat_r <= 7'd71;
+                    else if (i_uop.uop_immediate[10: 8] == 3'd5)
+                        fx_last_beat_r <= i_uop.uop_immediate[12] ? 7'd26 : 7'd23;
+                    else
+                        fx_last_beat_r <= i_uop.uop_immediate[12] ? 7'd6 : 7'd3;
                     fx_beat_r    <= 7'd0;
                     fx_image_r   <= fx_restore ? 2304'd0 : fx_save_image;
-                end else if (uop_is_sse && sse_subop == `SSE_OP_MASKMOVQ) begin
-                    maskmov_active_r <= 1'b1;
-                    maskmov_mask_r   <= {sse_mm_src_in[63], sse_mm_src_in[55],
-                                         sse_mm_src_in[47], sse_mm_src_in[39],
-                                         sse_mm_src_in[31], sse_mm_src_in[23],
-                                         sse_mm_src_in[15], sse_mm_src_in[7]};
-                    maskmov_data_r   <= mmx_dest_val;
-                    maskmov_byte_r   <= maskmov_first;
-                end else if (((uop_is_mmx) || (uop_is_sse) || table_store || uop_is_bound || x87_mem64 ||
+                end else if (((uop_is_mmx) || table_store || uop_is_bound || x87_mem64 ||
                      (uop_is_cmpxchg8b)) && mem_access) begin
                     wide_active_r <= 1'b1;
                     wide_beats_r  <= x87_mem80 ? 3'd3 :
@@ -3509,26 +3606,11 @@ module exu (
                 far_call_far_offset_r   <= displacement;
                 far_call_far_selector_r <= immediate[23: 8];
             end else if (load_pending_r & i_mem_done) begin
-                // Wide (64/128-bit) MMX/SSE and CMPXCHG8B multi-beat completion
-                if (maskmov_active_r) begin
-                    if (maskmov_next != 4'd8) begin
-                        maskmov_byte_r   <= maskmov_next;
-                        mem_hold_addr_r  <= mem_hold_addr_r +
-                                            {28'h0, maskmov_next} - {28'h0, maskmov_byte_r};
-                        mem_hold_wdata_r <= {24'h0, maskmov_data_r[maskmov_next[2: 0] * 8 +: 8]};
-                        mem_hold_valid_r <= 1'b1;
-                        load_pending_r   <= 1'b1;
-                    end else begin
-                        maskmov_active_r     <= 1'b0;
-                        load_pending_r       <= 1'b0;
-                        mem_hold_valid_r     <= 1'b0;
-                        mem_op_complete_r    <= 1'b1;
-                        mem_op_complete_gen_r <= mem_op_gen_eff;
-                    end
-                end else if (fx_active_r) begin
+                // Wide (64/128-bit) MMX and CMPXCHG8B multi-beat completion
+                if (fx_active_r) begin
                     if (fx_restore_r)
                         fx_image_r[fx_beat_r * 32 +: 32] <= i_mem_rdata;
-                    if (fx_beat_r == 7'd71) begin
+                    if (fx_beat_r == fx_last_beat_r) begin
                         fx_active_r           <= 1'b0;
                         load_pending_r        <= 1'b0;
                         mem_hold_valid_r      <= 1'b0;
@@ -3697,6 +3779,12 @@ module exu (
                     mem_hold_we_r    <= 1'b1;
                     mem_hold_wdata_r <= tmp_result;
                     mem_hold_io_r    <= 1'b0;
+                    if (exchange_mem) begin
+                        exchange_mem_old_r   <= mem_operand;
+                        exchange_mem_equal_r <= exchange_equal;
+                        exchange_mem_flags_r <= pack_eflags_status(eflags_base, exchange_cf, exchange_pf,
+                                                                   exchange_af, exchange_zf, exchange_sf, exchange_of);
+                    end
                 end else if (alu_rmw_store_r) begin
                     alu_rmw_store_r       <= 1'b0;
                     load_pending_r        <= 1'b0;
@@ -3962,7 +4050,6 @@ module exu (
         (fx_active_r & ~fx_done) |
         (wide_active_r & load_pending_r & ~wide_done_now) |
         (wide_done_now & uop_is_cmpxchg8b & ~cmpxchg8b_store_r) |
-        (maskmov_active_r & load_pending_r & (maskmov_next != 4'd8)) |
         alu_rmw_load |
         (pusha_active_r) |
         (enter_active_r) |
@@ -4133,7 +4220,7 @@ module exu (
             (((alu_mask_en || exu_opcode_is_shift(uop_opcode) ||
                (uop_opcode == `UOP_SETCC) || (uop_opcode == `UOP_BTS) ||
                (uop_opcode == `UOP_BTR) || (uop_opcode == `UOP_BTC) ||
-               (uop_opcode == `UOP_XADD) || (uop_opcode == `UOP_CMPXCHG) ||
+               (uop_opcode == `UOP_XADD) || (uop_opcode == `UOP_CMPXCHG) || (uop_opcode == `UOP_XCHG) ||
                (uop_is_flag_ctrl && immediate[7: 0] == 8'h08) ||
                (uop_is_misc && immediate[7: 0] >= `MISC_SUB_AAA &&
                 immediate[7: 0] <= `MISC_SUB_AAM)) && i_uop.uop_mem_size != 2'b10) ||
@@ -4302,12 +4389,12 @@ module exu (
             o_wrb_gpr_enable_BP  = 1'b1;
         end
         // RDTSC/RDMSR/CMPXCHG8B: write EAX/EDX (or EAX only) together
-        if (rdtsc_wb | rdmsr_wb | cmpxchg8b_wb) begin
+        if (rdtsc_wb | rdmsr_wb | rdpmc_wb | cmpxchg8b_wb) begin
             o_wrb_gpr_enable_EAX = 1'b1;
             o_wrb_gpr_enable_AX  = 1'b1;
             o_wrb_gpr_enable_AL  = 1'b1;
             o_wrb_gpr_enable_AH  = 1'b1;
-            if (rdtsc_wb | rdmsr_wb | cmpxchg8b_wb) begin
+            if (rdtsc_wb | rdmsr_wb | rdpmc_wb | cmpxchg8b_wb) begin
                 o_wrb_gpr_enable_EDX = 1'b1;
                 o_wrb_gpr_enable_DX  = 1'b1;
                 o_wrb_gpr_enable_DL  = 1'b1;
@@ -4436,6 +4523,7 @@ module exu (
                                 cpuid_wb ? cpuid_eax :
                                 rdtsc_wb ? tsc_value[31: 0] :
                                 rdmsr_wb ? msr_eax :
+                                rdpmc_wb ? pmc_data[31: 0] :
                                 cmpxchg8b_wb ? wide_rdata_final[31: 0] :
                                 (xchg_acc_wb ? xchg_acc_data : tmp_result);
     assign o_wrb_gpr_data_AX  = o_wrb_gpr_data_EAX[15: 0];
@@ -4456,6 +4544,7 @@ module exu (
                                 cpuid_wb ? cpuid_edx :
                                 rdtsc_wb ? tsc_value[63: 32] :
                                 rdmsr_wb ? msr_edx :
+                                rdpmc_wb ? pmc_data[63: 32] :
                                 cmpxchg8b_wb ? wide_rdata_final[63: 32] :
                                 muldiv_wb ? muldiv_hi_wb : tmp_result;
     assign o_wrb_gpr_data_DX  = o_wrb_gpr_data_EDX[15: 0];
@@ -4553,11 +4642,10 @@ module exu (
     assign o_seg_load_far_selector = seg_load_far_selector;
     assign wrb_data_valid          = (i_uop_valid && ~load_pending_r) |
                                      (load_pending_r & i_mem_done);
-    assign o_exc_ud_valid          = (exc_ud_valid & uop_issue_ok) | (sse_fp_fault & ~i_cr4_data[10]);
+    assign o_exc_ud_valid          = exc_ud_valid & uop_issue_ok;
     assign o_exc_de_valid          = exc_de_valid && !far_call_pending_r && wrb_data_valid;
-    assign o_exc_gp_valid          = (exc_gp_valid & uop_issue_ok) | sse_mxcsr_fault | fx_bad_mxcsr;
+    assign o_exc_gp_valid          = exc_gp_valid & uop_issue_ok;
     assign o_exc_br_valid          = wide_done_now & uop_is_bound & bound_outside;
-    assign o_exc_xm_valid          = sse_fp_fault & i_cr4_data[10];
     assign o_far_ret_new_esp_valid = far_ret_new_esp_valid & uop_issue_ok;
     assign o_far_ret_new_esp       = far_ret_new_esp;
 
@@ -4584,7 +4672,8 @@ module exu (
     assign o_mem_write_enable = load_pending_r ? mem_hold_we_r :
                                 (i_uop_valid && mem_write_enable);
     assign mem_size_far_call = far_call_op16 ? 2'b01 : 2'b10;
-    assign o_mem_size        = (uop_is_sse && sse_subop == `SSE_OP_MASKMOVQ) ? 2'b00 :
+    assign o_mem_size        =
+                               (fx_active_r && fx_env_r && !fx_env_32_r && fx_beat_r == fx_last_beat_r) ? 2'b01 :
                                (fx_op || fx_active_r) ? 2'b10 :
                                (x87_mem64 && !wide_active_r) ? 2'b10 :
                                (wide_active_r && uop_is_bound) ? i_uop.uop_mem_size :

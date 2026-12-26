@@ -46,7 +46,6 @@ rtl/cpu/pipeline/common/pipeline_controller.sv
 rtl/cpu/pipeline/stage_1_ifu/ifu.sv
 rtl/cpu/pipeline/stage_2_dec/dec.sv
 rtl/cpu/pipeline/stage_2_dec/dec_mmx_opcode.sv
-rtl/cpu/pipeline/stage_2_dec/dec_sse_opcode.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_186.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x86_opcode_286.sv

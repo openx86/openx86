@@ -25,6 +25,8 @@
 
 module exu_rdtsc (
     input  logic         i_enable,
+    input  logic         i_write,
+    input  logic [63: 0] i_write_data,
     output logic [63: 0] o_tsc,
     input  logic         clk,
     input  logic         rst_n
@@ -35,6 +37,8 @@ module exu_rdtsc (
     always_ff @(posedge clk or negedge rst_n) begin : ff_tsc
         if (~rst_n) begin
             tsc_r <= 64'd0;
+        end else if (i_write) begin
+            tsc_r <= i_write_data;
         end else if (i_enable) begin
             tsc_r <= tsc_r + 64'd1;
         end

@@ -59,7 +59,7 @@ def main():
     paths = {Path(testbench), Path(__file__), Path("scripts/sim_tb_verilator.sh")}
     # Hash all HDL sources and headers in the supported include trees. Including
     # names as well as content catches additions and deletions of dependencies.
-    roots = [Path("rtl"), Path("include"), Path("tb"), Path("emulator/rtl"), Path("emulator/tb"), Path(testbench).parent]
+    roots = [Path("rtl"), Path("include"), Path("tb"), Path("emulator_native/rtl"), Path("emulator_native/tb"), Path(testbench).parent]
     for root in roots:
         if root.is_dir():
             paths.update(path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in HDL_SUFFIXES)

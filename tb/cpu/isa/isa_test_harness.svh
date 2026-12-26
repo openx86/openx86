@@ -147,7 +147,7 @@
         .rst_n               (rst_n)
     );
 
-    task automatic prepare_case(input int mode = 0, input bit enable_sse = 1'b0);
+    task automatic prepare_case(input int mode = 0, input bit unused_legacy_flag = 1'b0);
         rst_n = 1'b0;
         execution_mode = mode;
         for (int i = 0; i < 4096; i++)
@@ -159,10 +159,6 @@
         code_mem[12'hff1] = 8'h0d;
         code_mem[12'hff2] = 8'h00;
         code_pos = 0;
-        if (enable_sse) begin
-            // Enable OSFXSR in real mode before entering either protected mode.
-            load_program(2048'h5866_e022_0f00_0002_00b8_6650_66, 13);
-        end
         if (mode == 1 || mode == 2) begin
             // Flat code and data descriptors, plus the GDTR operand.
             data_mem[10'h0c2] = 32'h0000_ffff;

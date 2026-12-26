@@ -27,8 +27,8 @@ module dec_x86_opcode_p6 (
     output logic                o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes,
     output logic                o_opcode_x86_SYSENTER_fast_system_call,
     output logic                o_opcode_x86_SYSEXIT_fast_system_return,
-    output logic                o_opcode_x86_FXSAVE_save_FPU_SSE_state,
-    output logic                o_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
+    output logic                o_opcode_x86_FXSAVE_save_FPU_MMX_state,
+    output logic                o_opcode_x86_FXRSTOR_restore_FPU_MMX_state,
     output logic                o_opcode_x86_RDPMC_read_performance_monitoring_counters,
     output logic                o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id,
     output logic                o_opcode_x86_NOP_no_operation_multi_byte,
@@ -65,8 +65,8 @@ module dec_x86_opcode_p6 (
     // ============================================================
     // P6 FXSAVE / FXRSTOR
     // ============================================================
-    assign o_opcode_x86_FXSAVE_save_FPU_SSE_state     = esc_0f & (op == 8'hAE) & (modrm_reg == 3'b000);
-    assign o_opcode_x86_FXRSTOR_restore_FPU_SSE_state = esc_0f & (op == 8'hAE) & (modrm_reg == 3'b001);
+    assign o_opcode_x86_FXSAVE_save_FPU_MMX_state     = esc_0f & (op == 8'hAE) & (modrm_reg == 3'b000) & (i_instruction[2][7: 6] != 2'b11);
+    assign o_opcode_x86_FXRSTOR_restore_FPU_MMX_state = esc_0f & (op == 8'hAE) & (modrm_reg == 3'b001) & (i_instruction[2][7: 6] != 2'b11);
 
     // ============================================================
     // P6 extension opcodes (two-byte escape and 0F 38 group)

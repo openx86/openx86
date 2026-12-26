@@ -110,11 +110,11 @@ module dec_mmx_opcode (
     assign o_opcode_mmx_PADDB_add_packed_8_bit       = valid_0f & (op == 8'hFC);
     assign o_opcode_mmx_PADDW_add_packed_16_bit      = valid_0f & (op == 8'hFD);
     assign o_opcode_mmx_PADDD_add_packed_32_bit      = valid_0f & (op == 8'hFE);
-    assign o_opcode_mmx_PADDQ_add_packed_64_bit      = valid_0f & (op == 8'hD4);
+    assign o_opcode_mmx_PADDQ_add_packed_64_bit      = 1'b0;
     assign o_opcode_mmx_PSUBB_subtract_packed_8_bit  = valid_0f & (op == 8'hF8);
     assign o_opcode_mmx_PSUBW_subtract_packed_16_bit = valid_0f & (op == 8'hF9);
     assign o_opcode_mmx_PSUBD_subtract_packed_32_bit = valid_0f & (op == 8'hFA);
-    assign o_opcode_mmx_PSUBQ_subtract_packed_64_bit = valid_0f & (op == 8'hFB);
+    assign o_opcode_mmx_PSUBQ_subtract_packed_64_bit = 1'b0;
 
     // ============================================================
     // Saturating add / subtract
@@ -168,14 +168,14 @@ module dec_mmx_opcode (
     // ============================================================
     // Packed shift by immediate
     // ============================================================
-    assign o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm     = valid_0f & (op == 8'h71) & modrm_reg_is_110;
-    assign o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm     = valid_0f & (op == 8'h72) & modrm_reg_is_110;
-    assign o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm     = valid_0f & (op == 8'h73) & modrm_reg_is_110;
-    assign o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm    = valid_0f & (op == 8'h71) & modrm_reg_is_010;
-    assign o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm    = valid_0f & (op == 8'h72) & modrm_reg_is_010;
-    assign o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm    = valid_0f & (op == 8'h73) & modrm_reg_is_010;
-    assign o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm = valid_0f & (op == 8'h71) & modrm_reg_is_100;
-    assign o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm = valid_0f & (op == 8'h72) & modrm_reg_is_100;
+    assign o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm     = valid_0f & (op == 8'h71) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_110;
+    assign o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm     = valid_0f & (op == 8'h72) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_110;
+    assign o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm     = valid_0f & (op == 8'h73) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_110;
+    assign o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm    = valid_0f & (op == 8'h71) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_010;
+    assign o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm    = valid_0f & (op == 8'h72) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_010;
+    assign o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm    = valid_0f & (op == 8'h73) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_010;
+    assign o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm = valid_0f & (op == 8'h71) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_100;
+    assign o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm = valid_0f & (op == 8'h72) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_100;
 
     // ============================================================
     // Pack / unpack

@@ -29,6 +29,7 @@ module exu_x87_load_store (
     input  logic         i_real80,
     input  logic         i_integer,
     input  logic         i_int16,
+    input  logic         i_bcd,
     input  logic [ 1: 0] i_round_mode,
     input  logic [79: 0] i_mem_data,
     input  logic [79: 0] i_st_val,
@@ -102,6 +103,37 @@ module exu_x87_load_store (
         end
         if (sig == 64'd0) exp = 15'd0;
         return {value[63], exp, sig};
+    endfunction
+
+    function automatic logic [79: 0] f_bcd_to_ext(input logic [79: 0] value);
+        logic [63: 0] magnitude;
+        logic [79: 0] result;
+        magnitude = 64'd0;
+        for (int k = 17; k >= 0; k--)
+            magnitude = magnitude * 64'd10 + 64'(value[k * 4 +: 4]);
+        result = f_int64_to_ext(magnitude);
+        result[79] = value[79];
+        return result;
+    endfunction
+
+    function automatic logic [79: 0] f_ext_to_bcd(input logic [79: 0] value);
+        logic [79: 0] result;
+        logic [63: 0] magnitude;
+        int exponent;
+        exponent = (value[78: 64] == 15'd0 ? 1 : int'(value[78: 64])) - 16383;
+        if ((value[78: 64] != 15'd0 && !value[63]) || value[78: 64] == 15'h7fff || exponent >= 60)
+            return 80'hffff_c000_0000_0000_0000;
+        magnitude = value[63: 0] == 64'd0 ? 64'd0 :
+                    f_round_significand(value[63: 0], 63 - exponent, value[79], i_round_mode);
+        if (magnitude > 64'd999999999999999999)
+            return 80'hffff_c000_0000_0000_0000;
+        result = 80'd0;
+        result[79] = value[79];
+        for (int k = 0; k < 18; k++) begin
+            result[k * 4 +: 4] = 4'(magnitude % 64'd10);
+            magnitude = magnitude / 64'd10;
+        end
+        return result;
     endfunction
 
     function automatic logic [79: 0] f_int_to_ext(input logic [31: 0] value);
@@ -236,7 +268,7 @@ module exu_x87_load_store (
 
     always_comb begin
         o_load_exceptions = 6'd0;
-        if (i_load && !i_integer && !i_real80) begin
+        if (i_load && !i_integer && !i_real80 && !i_bcd) begin
             if (i_real64) begin
                 o_load_exceptions[1] = i_mem_data[62: 52] == 11'd0 && (|i_mem_data[51: 0]);
                 o_load_exceptions[0] = i_mem_data[62: 52] == 11'h7ff &&
@@ -272,7 +304,18 @@ module exu_x87_load_store (
         invalid_value = 1'b0;
         if (i_store && !i_real80) begin
             invalid_value = (i_st_val[78: 64] != 15'd0 && !i_st_val[63]);
-            if (i_integer) begin
+            if (i_bcd) begin
+                if (i_st_val[78: 64] == 15'h7fff || exponent >= 60)
+                    invalid_value = 1'b1;
+                if (!invalid_value && i_st_val[63: 0] != 64'd0) begin
+                    shift = 63 - exponent;
+                    rounded = f_round_significand(i_st_val[63: 0], shift, i_st_val[79], i_round_mode);
+                    if (rounded > 64'd999999999999999999)
+                        invalid_value = 1'b1;
+                    inexact = shift >= 64 ? (|i_st_val[63: 0]) :
+                              shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
+                end
+            end else if (i_integer) begin
                 width_bits = i_real64 ? 64 : i_int16 ? 16 : 32;
                 if (i_st_val[78: 64] == 15'h7fff || exponent >= width_bits)
                     invalid_value = 1'b1;
@@ -336,11 +379,11 @@ module exu_x87_load_store (
         return value[79] ? (~magnitude[31: 0] + 32'd1) : magnitude[31: 0];
     endfunction
 
-    assign o_st_val = i_load ? (i_real80 ? i_mem_data : i_integer ?
+    assign o_st_val = i_load ? (i_bcd ? f_bcd_to_ext(i_mem_data) : i_real80 ? i_mem_data : i_integer ?
                                 (i_real64 ? f_int64_to_ext(i_mem_data[63: 0]) : f_int_to_ext(i_mem_data[31: 0])) :
                                 (i_real64 ? f_double_to_ext(i_mem_data[63: 0]) : f_float_to_ext(i_mem_data[31: 0]))) :
                                i_st_val;
-    assign o_mem_data = i_store ? (i_real80 ? i_st_val : i_integer ?
+    assign o_mem_data = i_store ? (i_bcd ? f_ext_to_bcd(i_st_val) : i_real80 ? i_st_val : i_integer ?
                                    (i_real64 ? {16'd0, f_ext_to_int64(i_st_val)} : {48'd0, f_ext_to_int(i_st_val)}) :
                                    (i_real64 ? {16'd0, f_ext_to_double(i_st_val)} : {48'd0, f_ext_to_float(i_st_val)})) :
                                   80'd0;

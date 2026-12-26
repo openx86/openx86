@@ -34,13 +34,13 @@
 `define DESCRIPTOR_TYPE_SYSTEM 0
 `define DESCRIPTOR_TYPE_CODE_OR_DATA 1
 
-// CPUID — 80486DX identity (family 4). VME enabled at M4 roadmap stage.
+// CPUID — custom P6-class identity (family 6).
 `define cpuid_max_EAX (32'd1)
 // 3*32/8=12 bytes { EBX, EDX, ECX }, 12 ascii
 `define cpuid_manufacturer "OpenX86-Free"
 `define cpuid_stepping_id 4'd0
 `define cpuid_model_id 4'd0
-`define cpuid_family_id 4'd4
+`define cpuid_family_id 4'd6
 `define cpuid_processor_type 2'b0
 `define cpuid_extended_model_id 4'b0
 `define cpuid_extended_family_id 8'b0
@@ -59,21 +59,21 @@
 `define cpuid_feature_msr            1'b0
 `define cpuid_feature_pae            1'b0
 `define cpuid_feature_mce            1'b0
-`define cpuid_feature_cx8            1'b0
+`define cpuid_feature_cx8            1'b1
 `define cpuid_feature_apic           1'b0
 `define cpuid_feature_sep            1'b0
 `define cpuid_feature_mtrr           1'b0
 `define cpuid_feature_pge            1'b0
 `define cpuid_feature_mca            1'b0
-`define cpuid_feature_cmov           1'b0
+`define cpuid_feature_cmov           1'b1
 `define cpuid_feature_pat            1'b0
 `define cpuid_feature_pse36          1'b0
 `define cpuid_feature_psn            1'b0
 `define cpuid_feature_clfsh          1'b0
 `define cpuid_feature_ds             1'b0
 `define cpuid_feature_acpi           1'b0
-`define cpuid_feature_mmx            1'b0
-`define cpuid_feature_fxsr           1'b0
+`define cpuid_feature_mmx            1'b1
+`define cpuid_feature_fxsr           1'b1
 `define cpuid_feature_sse            1'b0
 `define cpuid_feature_sse2           1'b0
 `define cpuid_feature_ss             1'b0
@@ -214,14 +214,6 @@
 `define index_reg__mm___6 (3'b110)
 `define index_reg__mm___7 (3'b111)
 
-`define index_reg_xmm___0 (3'b000)
-`define index_reg_xmm___1 (3'b001)
-`define index_reg_xmm___2 (3'b010)
-`define index_reg_xmm___3 (3'b011)
-`define index_reg_xmm___4 (3'b100)
-`define index_reg_xmm___5 (3'b101)
-`define index_reg_xmm___6 (3'b110)
-`define index_reg_xmm___7 (3'b111)
 
 // index of segment register
 `define index_reg_seg__ES (3'b000)
@@ -367,6 +359,16 @@
 `define EXE_X87_FLD1    6'd17
 `define EXE_X87_FLDZ    6'd18
 `define EXE_X87_FNOP    6'd19
+// Register instructions in this group are distinguished by the saved opcode.
+`define EXE_X87_FCMOV   6'd19
+`define EXE_X87_FXAM    6'd19
+`define EXE_X87_FXTRACT 6'd19
+`define EXE_X87_FPREM   6'd19
+`define EXE_X87_FPREM1  6'd19
+`define EXE_X87_FSCALE  6'd19
+`define EXE_X87_FBLD    6'd19
+`define EXE_X87_FBSTP   6'd19
+`define EXE_X87_ENV     6'd19
 `define EXE_X87_FADDP   6'd20
 `define EXE_X87_FMULP   6'd21
 `define EXE_X87_FSUBP   6'd22
@@ -400,7 +402,9 @@
 `define EXE_X87_FUCOM      6'd50
 `define EXE_X87_FUCOMP     6'd51
 `define EXE_X87_FUCOMPP    6'd52
+`define EXE_X87_FSQRT      6'd53
 `define EXE_X87_FUCOMI     6'd54
+`define EXE_X87_FRNDINT    6'd55
 `define EXE_X87_FLD80      6'd56
 `define EXE_X87_FSTP80     6'd57
 `define EXE_X87_FWAIT      6'd58
@@ -563,7 +567,6 @@ typedef struct packed {
 `define UOP_FLAG_CTRL  6'd50
 `define UOP_MISC       6'd51
 `define UOP_MMX        6'd52
-`define UOP_SSE        6'd53
 `define UOP_EMMS       6'd54
 `define UOP_NOR        6'd55
 `define UOP_CMOV       6'd56
@@ -644,6 +647,7 @@ typedef struct packed {
 `define MISC_SUB_MOV_FROM_TR 8'h78
 `define MISC_SUB_SLDT     8'h79
 `define MISC_SUB_STR      8'h7A
+`define MISC_SUB_RDPMC    8'h7B
 
 // MMX sub-opcodes carried in uop_immediate[7:0]
 `define MMX_OP_MOVQ         8'd0
@@ -651,11 +655,9 @@ typedef struct packed {
 `define MMX_OP_PADDB        8'd2
 `define MMX_OP_PADDW        8'd3
 `define MMX_OP_PADDD        8'd4
-`define MMX_OP_PADDQ        8'd5
 `define MMX_OP_PSUBB        8'd6
 `define MMX_OP_PSUBW        8'd7
 `define MMX_OP_PSUBD        8'd8
-`define MMX_OP_PSUBQ        8'd9
 `define MMX_OP_PADDSB       8'd10
 `define MMX_OP_PADDSW       8'd11
 `define MMX_OP_PADDUSB      8'd12
@@ -704,72 +706,6 @@ typedef struct packed {
 `define MMX_OP_PUNPCKLDQ    8'd55
 `define MMX_OP_EMMS         8'd56
 
-// SSE sub-opcodes carried in uop_immediate[7:0]
-`define SSE_OP_MOVAPS       8'd0
-`define SSE_OP_MOVUPS       8'd1
-`define SSE_OP_MOVSS        8'd2
-`define SSE_OP_MOVLPS       8'd3
-`define SSE_OP_MOVHPS       8'd4
-`define SSE_OP_MOVHLPS      8'd5
-`define SSE_OP_MOVLHPS      8'd6
-`define SSE_OP_MOVNTPS      8'd7
-`define SSE_OP_MOVMSKPS     8'd8
-`define SSE_OP_ADDPS        8'd9
-`define SSE_OP_ADDSS        8'd10
-`define SSE_OP_SUBPS        8'd11
-`define SSE_OP_SUBSS        8'd12
-`define SSE_OP_MULPS        8'd13
-`define SSE_OP_MULSS        8'd14
-`define SSE_OP_DIVPS        8'd15
-`define SSE_OP_DIVSS        8'd16
-`define SSE_OP_SQRTPS       8'd17
-`define SSE_OP_SQRTSS       8'd18
-`define SSE_OP_RCPPS        8'd19
-`define SSE_OP_RCPSS        8'd20
-`define SSE_OP_RSQRTPS      8'd21
-`define SSE_OP_RSQRTSS      8'd22
-`define SSE_OP_MAXPS        8'd23
-`define SSE_OP_MAXSS        8'd24
-`define SSE_OP_MINPS        8'd25
-`define SSE_OP_MINSS        8'd26
-`define SSE_OP_CMPPS        8'd27
-`define SSE_OP_CMPSS        8'd28
-`define SSE_OP_COMISS       8'd29
-`define SSE_OP_UCOMISS      8'd30
-`define SSE_OP_ANDPS        8'd31
-`define SSE_OP_ANDNPS       8'd32
-`define SSE_OP_ORPS         8'd33
-`define SSE_OP_XORPS        8'd34
-`define SSE_OP_UNPCKLPS     8'd35
-`define SSE_OP_UNPCKHPS     8'd36
-`define SSE_OP_SHUFPS       8'd37
-`define SSE_OP_CVTPI2PS     8'd38
-`define SSE_OP_CVTSI2SS     8'd39
-`define SSE_OP_CVTTPS2PI    8'd40
-`define SSE_OP_CVTTSS2SI    8'd41
-`define SSE_OP_CVTPS2PI     8'd42
-`define SSE_OP_CVTSS2SI     8'd43
-`define SSE_OP_PAVGB        8'd44
-`define SSE_OP_PAVGW        8'd45
-`define SSE_OP_PEXTRW       8'd46
-`define SSE_OP_PINSRW       8'd47
-`define SSE_OP_PMINUB       8'd48
-`define SSE_OP_PMINSW       8'd49
-`define SSE_OP_PMAXUB       8'd50
-`define SSE_OP_PMAXSW       8'd51
-`define SSE_OP_PMOVMSKB     8'd52
-`define SSE_OP_PMULHUW      8'd53
-`define SSE_OP_PSADBW       8'd54
-`define SSE_OP_MASKMOVQ     8'd55
-`define SSE_OP_PSHUFW       8'd56
-`define SSE_OP_MOVNTQ       8'd57
-`define SSE_OP_SFENCE       8'd58
-`define SSE_OP_LDMXCSR      8'd59
-`define SSE_OP_STMXCSR      8'd60
-`define SSE_OP_PREFETCHNTA  8'd61
-`define SSE_OP_PREFETCHT0   8'd62
-`define SSE_OP_PREFETCHT1   8'd63
-`define SSE_OP_PREFETCHT2   8'd64
 // Count and unconditional branch selectors in uop_immediate[2:0].
 `define UOP_BRANCH_ALWAYS 3'd1
 `define UOP_BRANCH_CXZ    3'd2

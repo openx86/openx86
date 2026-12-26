@@ -25,6 +25,7 @@ module exu_x87_load_store_tb;
     logic store_en;
     logic integer_mode;
     logic word_mode;
+    logic bcd_mode;
     logic [1: 0] rc;
     logic [79: 0] mem_data;
     logic [79: 0] st_val;
@@ -37,10 +38,12 @@ module exu_x87_load_store_tb;
     logic store_rounded_up;
     logic [175: 0] vectors [0: 65535];
     logic [167: 0] load_vectors [0: 8191];
+    logic [191: 0] bcd_vectors [0: 8191];
     logic [63: 0] result_mask;
     string reference_path;
     int vector_count;
     int load_count;
+    int bcd_count;
 
     exu_x87_load_store dut (
         .i_load            (load_en),
@@ -49,6 +52,7 @@ module exu_x87_load_store_tb;
         .i_real80          (1'b0),
         .i_integer         (integer_mode),
         .i_int16           (word_mode),
+        .i_bcd             (bcd_mode),
         .i_round_mode      (rc),
         .i_mem_data        (mem_data),
         .i_st_val          (st_val),
@@ -61,6 +65,7 @@ module exu_x87_load_store_tb;
     );
 
     initial begin
+        bcd_mode = 1'b0;
         real64 = 1'b0;
         load_en = 1'b1;
         store_en = 1'b0;
@@ -157,6 +162,26 @@ module exu_x87_load_store_tb;
             if (st_out !== load_vectors[i][79: 0] || load_exceptions !== load_vectors[i][149: 144])
                 $fatal(1, "FAIL x87 load vector=%0d src=%h result=%h flags=%h expected=%h flags=%h",
                        i, mem_data, st_out, load_exceptions, load_vectors[i][79: 0], load_vectors[i][149: 144]);
+        end
+        reference_path = "tb/cpu/pipeline/stage_5_exu/x87_bcd_reference.hex";
+        void'($value$plusargs("X87_BCD_REFERENCE=%s", reference_path));
+        if (!$value$plusargs("X87_BCD_COUNT=%d", bcd_count)) bcd_count = 1280;
+        if (bcd_count < 1 || bcd_count > 8192) $fatal(1, "FAIL invalid BCD vector count");
+        $readmemh(reference_path, bcd_vectors, 0, bcd_count - 1);
+        bcd_mode = 1'b1;
+        for (int i = 0; i < bcd_count; i++) begin
+            load_en = bcd_vectors[i][191: 184] == 8'd0;
+            store_en = !load_en;
+            rc = bcd_vectors[i][177: 176];
+            mem_data = bcd_vectors[i][159: 80];
+            st_val = bcd_vectors[i][159: 80];
+            #1;
+            if ((load_en && (st_out !== bcd_vectors[i][79: 0] || load_exceptions !== bcd_vectors[i][165: 160])) ||
+                (store_en && (mem_out !== bcd_vectors[i][79: 0] || store_exceptions !== bcd_vectors[i][165: 160] ||
+                              store_rounded_up !== bcd_vectors[i][169])))
+                $fatal(1, "FAIL BCD vector=%0d load=%b rc=%b src=%h result=%h expected=%h flags=%h expected_flags=%h c1=%b",
+                       i, load_en, rc, st_val, load_en ? st_out : mem_out, bcd_vectors[i][79: 0],
+                       load_en ? load_exceptions : store_exceptions, bcd_vectors[i][165: 160], store_rounded_up);
         end
         $display("PASS exu_x87_load_store_tb");
         $finish;

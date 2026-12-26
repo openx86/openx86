@@ -244,8 +244,8 @@ module dec_x86_opcode (
     output logic                o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes,
     output logic                o_opcode_x86_SYSENTER_fast_system_call,
     output logic                o_opcode_x86_SYSEXIT_fast_system_return,
-    output logic                o_opcode_x86_FXSAVE_save_FPU_SSE_state,
-    output logic                o_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
+    output logic                o_opcode_x86_FXSAVE_save_FPU_MMX_state,
+    output logic                o_opcode_x86_FXRSTOR_restore_FPU_MMX_state,
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
 
@@ -487,8 +487,8 @@ dec_x86_opcode_p6 u_p6 (
     .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                       (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
     .o_opcode_x86_SYSENTER_fast_system_call                                    (o_opcode_x86_SYSENTER_fast_system_call),
     .o_opcode_x86_SYSEXIT_fast_system_return                                   (o_opcode_x86_SYSEXIT_fast_system_return),
-    .o_opcode_x86_FXSAVE_save_FPU_SSE_state                                    (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
-    .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                                (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state),
+    .o_opcode_x86_FXSAVE_save_FPU_MMX_state                                    (o_opcode_x86_FXSAVE_save_FPU_MMX_state),
+    .o_opcode_x86_FXRSTOR_restore_FPU_MMX_state                                (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state),
     .o_opcode_x86_RDPMC_read_performance_monitoring_counters                   (o_opcode_x86_RDPMC_read_performance_monitoring_counters),
     .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id               (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id),
     .o_opcode_x86_NOP_no_operation_multi_byte                                  (o_opcode_x86_NOP_no_operation_multi_byte),

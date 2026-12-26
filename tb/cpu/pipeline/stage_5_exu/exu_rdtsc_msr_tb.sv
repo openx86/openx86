@@ -41,6 +41,9 @@ module exu_rdtsc_msr_tb;
     logic         clk;
     logic         rst_n;
     logic         tsc_en;
+    logic         msr_address_valid;
+    logic         pmc_valid;
+    logic [63: 0] pmc_data;
     logic [63: 0] tsc;
     logic         msr_valid;
     logic         msr_write;
@@ -54,7 +57,9 @@ module exu_rdtsc_msr_tb;
     logic [31: 0] sysenter_eip;
 
     exu_rdtsc u_rdtsc (
-        .i_enable (tsc_en),
+        .i_enable     (tsc_en),
+        .i_write      (msr_valid && msr_write && (msr_addr == 32'h0000_0010)),
+        .i_write_data ({msr_edx_in, msr_eax_in}),
         .o_tsc    (tsc),
         .clk      (clk),
         .rst_n    (rst_n)
@@ -67,6 +72,10 @@ module exu_rdtsc_msr_tb;
         .i_eax           (msr_eax_in),
         .i_edx           (msr_edx_in),
         .i_tsc           (tsc),
+        .i_pmc_user      (1'b0),
+        .o_pmc_valid     (pmc_valid),
+        .o_pmc_data      (pmc_data),
+        .o_address_valid (msr_address_valid),
         .o_eax           (msr_eax_out),
         .o_edx           (msr_edx_out),
         .o_sysenter_cs   (sysenter_cs),
@@ -158,6 +167,56 @@ module exu_rdtsc_msr_tb;
         #1;
         if ({msr_edx_out, msr_eax_out} !== tsc) begin
             $display("FAIL MSR TSC read: %h vs %h", {msr_edx_out, msr_eax_out}, tsc);
+            $finish(1);
+        end
+        msr_valid  = 1'b1;
+        msr_write  = 1'b1;
+        msr_eax_in = 32'h1234_5678;
+        msr_edx_in = 32'h0000_0001;
+        @(posedge clk);
+        #1;
+        msr_valid = 1'b0;
+        if (tsc !== 64'h0000_0001_1234_5678 || !msr_address_valid) begin
+            $display("FAIL TSC write: %h", tsc);
+            $finish(1);
+        end
+        msr_addr = 32'h0000_00FE;
+        #1;
+        if (msr_address_valid) begin
+            $display("FAIL MTRRCAP writable");
+            $finish(1);
+        end
+        msr_write = 1'b0;
+        msr_addr  = 32'hffff_ffff;
+        #1;
+        if (msr_address_valid) begin
+            $display("FAIL unknown MSR accepted");
+            $finish(1);
+        end
+        msr_addr   = 32'h0000_00C1;
+        msr_valid  = 1'b1;
+        msr_write  = 1'b1;
+        msr_eax_in = 32'd0;
+        msr_edx_in = 32'd0;
+        @(posedge clk);
+        #1;
+        msr_addr   = 32'h0000_0186;
+        msr_eax_in = 32'h0042_0079;
+        @(posedge clk);
+        #1;
+        msr_valid = 1'b0;
+        repeat (4) @(posedge clk);
+        #1;
+        msr_addr = 32'd0;
+        #1;
+        if (!pmc_valid || pmc_data < 64'd4) begin
+            $display("FAIL PMC clock count: %h", pmc_data);
+            $finish(1);
+        end
+        msr_addr = 32'd2;
+        #1;
+        if (pmc_valid) begin
+            $display("FAIL invalid PMC index");
             $finish(1);
         end
         $display("PASS exu_rdtsc_msr_tb");

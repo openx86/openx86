@@ -23,7 +23,7 @@
 // ----------------------------------------------------------------------------
 //  Test Objectives:
 //    - Verify recognition of multiple instruction classes by the top-level decoder and byte consumption
-//    - Verify hit flags for NOP, MMX PADDB, SSE ADDSS, CMOVcc, and others
+//    - Verify hit flags for NOP, MMX PADDB, CMOVcc, and rejected SIMD encodings
 //  Test Flow:
 //    1. Apply instruction bytes one at a time via drive_instruction
 //    2. Check opcode hit flags and the any summary signals
@@ -279,7 +279,6 @@ module dec_tb;
     logic o_x87_is_store;
     logic o_opcode_mmx_any;
     logic o_opcode_mmx_emms;
-    logic o_opcode_sse_any;
     logic o_opcode_mmx_MOVQ_move_64_bit;
     logic o_opcode_mmx_MOVD_move_32_bit;
     logic o_opcode_mmx_PADDB_add_packed_8_bit;
@@ -337,77 +336,12 @@ module dec_tb;
     logic o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
     logic o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
     logic o_opcode_mmx_EMMS_empty_MMX_state;
-    logic o_opcode_sse_MOVAPS;
-    logic o_opcode_sse_MOVUPS;
-    logic o_opcode_sse_MOVSS;
-    logic o_opcode_sse_MOVLPS;
-    logic o_opcode_sse_MOVHPS;
-    logic o_opcode_sse_MOVHLPS;
-    logic o_opcode_sse_MOVLHPS;
-    logic o_opcode_sse_MOVNTPS;
-    logic o_opcode_sse_MOVMSKPS;
-    logic o_opcode_sse_ADDPS;
-    logic o_opcode_sse_ADDSS;
-    logic o_opcode_sse_SUBPS;
-    logic o_opcode_sse_SUBSS;
-    logic o_opcode_sse_MULPS;
-    logic o_opcode_sse_MULSS;
-    logic o_opcode_sse_DIVPS;
-    logic o_opcode_sse_DIVSS;
-    logic o_opcode_sse_SQRTPS;
-    logic o_opcode_sse_SQRTSS;
-    logic o_opcode_sse_RCPPS;
-    logic o_opcode_sse_RCPSS;
-    logic o_opcode_sse_RSQRTPS;
-    logic o_opcode_sse_RSQRTSS;
-    logic o_opcode_sse_MAXPS;
-    logic o_opcode_sse_MAXSS;
-    logic o_opcode_sse_MINPS;
-    logic o_opcode_sse_MINSS;
-    logic o_opcode_sse_CMPPS;
-    logic o_opcode_sse_CMPSS;
-    logic o_opcode_sse_COMISS;
-    logic o_opcode_sse_UCOMISS;
-    logic o_opcode_sse_ANDPS;
-    logic o_opcode_sse_ANDNPS;
-    logic o_opcode_sse_ORPS;
-    logic o_opcode_sse_XORPS;
-    logic o_opcode_sse_UNPCKLPS;
-    logic o_opcode_sse_UNPCKHPS;
-    logic o_opcode_sse_SHUFPS;
-    logic o_opcode_sse_CVTPI2PS;
-    logic o_opcode_sse_CVTSI2SS;
-    logic o_opcode_sse_CVTTPS2PI;
-    logic o_opcode_sse_CVTTSS2SI;
-    logic o_opcode_sse_CVTPS2PI;
-    logic o_opcode_sse_CVTSS2SI;
-    logic o_opcode_sse_PAVGB;
-    logic o_opcode_sse_PAVGW;
-    logic o_opcode_sse_PEXTRW;
-    logic o_opcode_sse_PINSRW;
-    logic o_opcode_sse_PMINUB;
-    logic o_opcode_sse_PMINSW;
-    logic o_opcode_sse_PMAXUB;
-    logic o_opcode_sse_PMAXSW;
-    logic o_opcode_sse_PMOVMSKB;
-    logic o_opcode_sse_PMULHUW;
-    logic o_opcode_sse_PSADBW;
-    logic o_opcode_sse_MASKMOVQ;
-    logic o_opcode_sse_PSHUFW;
-    logic o_opcode_sse_MOVNTQ;
-    logic o_opcode_sse_SFENCE;
-    logic o_opcode_sse_LDMXCSR;
-    logic o_opcode_sse_STMXCSR;
-    logic o_opcode_sse_PREFETCHNTA;
-    logic o_opcode_sse_PREFETCHT0;
-    logic o_opcode_sse_PREFETCHT1;
-    logic o_opcode_sse_PREFETCHT2;
     logic o_opcode_x86_CMOVcc_conditional_move;
     logic o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
     logic o_opcode_x86_SYSENTER_fast_system_call;
     logic o_opcode_x86_SYSEXIT_fast_system_return;
-    logic o_opcode_x86_FXSAVE_save_FPU_SSE_state;
-    logic o_opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    logic o_opcode_x86_FXSAVE_save_FPU_MMX_state;
+    logic o_opcode_x86_FXRSTOR_restore_FPU_MMX_state;
     logic [ 3: 0] o_tttn;
     logic [ 2: 0] o_eee;
     logic [31: 0] o_dec_displacement;
@@ -665,7 +599,6 @@ module dec_tb;
         .o_x87_is_store                                                  (o_x87_is_store),
         .o_opcode_mmx_any                                                (o_opcode_mmx_any),
         .o_opcode_mmx_emms                                               (o_opcode_mmx_emms),
-        .o_opcode_sse_any                                                (o_opcode_sse_any),
         .o_opcode_mmx_MOVQ_move_64_bit                                   (o_opcode_mmx_MOVQ_move_64_bit),
         .o_opcode_mmx_MOVD_move_32_bit                                   (o_opcode_mmx_MOVD_move_32_bit),
         .o_opcode_mmx_PADDB_add_packed_8_bit                             (o_opcode_mmx_PADDB_add_packed_8_bit),
@@ -723,77 +656,12 @@ module dec_tb;
         .o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32               (o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32),
         .o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64               (o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64),
         .o_opcode_mmx_EMMS_empty_MMX_state                               (o_opcode_mmx_EMMS_empty_MMX_state),
-        .o_opcode_sse_MOVAPS                                             (o_opcode_sse_MOVAPS),
-        .o_opcode_sse_MOVUPS                                             (o_opcode_sse_MOVUPS),
-        .o_opcode_sse_MOVSS                                              (o_opcode_sse_MOVSS),
-        .o_opcode_sse_MOVLPS                                             (o_opcode_sse_MOVLPS),
-        .o_opcode_sse_MOVHPS                                             (o_opcode_sse_MOVHPS),
-        .o_opcode_sse_MOVHLPS                                            (o_opcode_sse_MOVHLPS),
-        .o_opcode_sse_MOVLHPS                                            (o_opcode_sse_MOVLHPS),
-        .o_opcode_sse_MOVNTPS                                            (o_opcode_sse_MOVNTPS),
-        .o_opcode_sse_MOVMSKPS                                           (o_opcode_sse_MOVMSKPS),
-        .o_opcode_sse_ADDPS                                              (o_opcode_sse_ADDPS),
-        .o_opcode_sse_ADDSS                                              (o_opcode_sse_ADDSS),
-        .o_opcode_sse_SUBPS                                              (o_opcode_sse_SUBPS),
-        .o_opcode_sse_SUBSS                                              (o_opcode_sse_SUBSS),
-        .o_opcode_sse_MULPS                                              (o_opcode_sse_MULPS),
-        .o_opcode_sse_MULSS                                              (o_opcode_sse_MULSS),
-        .o_opcode_sse_DIVPS                                              (o_opcode_sse_DIVPS),
-        .o_opcode_sse_DIVSS                                              (o_opcode_sse_DIVSS),
-        .o_opcode_sse_SQRTPS                                             (o_opcode_sse_SQRTPS),
-        .o_opcode_sse_SQRTSS                                             (o_opcode_sse_SQRTSS),
-        .o_opcode_sse_RCPPS                                              (o_opcode_sse_RCPPS),
-        .o_opcode_sse_RCPSS                                              (o_opcode_sse_RCPSS),
-        .o_opcode_sse_RSQRTPS                                            (o_opcode_sse_RSQRTPS),
-        .o_opcode_sse_RSQRTSS                                            (o_opcode_sse_RSQRTSS),
-        .o_opcode_sse_MAXPS                                              (o_opcode_sse_MAXPS),
-        .o_opcode_sse_MAXSS                                              (o_opcode_sse_MAXSS),
-        .o_opcode_sse_MINPS                                              (o_opcode_sse_MINPS),
-        .o_opcode_sse_MINSS                                              (o_opcode_sse_MINSS),
-        .o_opcode_sse_CMPPS                                              (o_opcode_sse_CMPPS),
-        .o_opcode_sse_CMPSS                                              (o_opcode_sse_CMPSS),
-        .o_opcode_sse_COMISS                                             (o_opcode_sse_COMISS),
-        .o_opcode_sse_UCOMISS                                            (o_opcode_sse_UCOMISS),
-        .o_opcode_sse_ANDPS                                              (o_opcode_sse_ANDPS),
-        .o_opcode_sse_ANDNPS                                             (o_opcode_sse_ANDNPS),
-        .o_opcode_sse_ORPS                                               (o_opcode_sse_ORPS),
-        .o_opcode_sse_XORPS                                              (o_opcode_sse_XORPS),
-        .o_opcode_sse_UNPCKLPS                                           (o_opcode_sse_UNPCKLPS),
-        .o_opcode_sse_UNPCKHPS                                           (o_opcode_sse_UNPCKHPS),
-        .o_opcode_sse_SHUFPS                                             (o_opcode_sse_SHUFPS),
-        .o_opcode_sse_CVTPI2PS                                           (o_opcode_sse_CVTPI2PS),
-        .o_opcode_sse_CVTSI2SS                                           (o_opcode_sse_CVTSI2SS),
-        .o_opcode_sse_CVTTPS2PI                                          (o_opcode_sse_CVTTPS2PI),
-        .o_opcode_sse_CVTTSS2SI                                          (o_opcode_sse_CVTTSS2SI),
-        .o_opcode_sse_CVTPS2PI                                           (o_opcode_sse_CVTPS2PI),
-        .o_opcode_sse_CVTSS2SI                                           (o_opcode_sse_CVTSS2SI),
-        .o_opcode_sse_PAVGB                                              (o_opcode_sse_PAVGB),
-        .o_opcode_sse_PAVGW                                              (o_opcode_sse_PAVGW),
-        .o_opcode_sse_PEXTRW                                             (o_opcode_sse_PEXTRW),
-        .o_opcode_sse_PINSRW                                             (o_opcode_sse_PINSRW),
-        .o_opcode_sse_PMINUB                                             (o_opcode_sse_PMINUB),
-        .o_opcode_sse_PMINSW                                             (o_opcode_sse_PMINSW),
-        .o_opcode_sse_PMAXUB                                             (o_opcode_sse_PMAXUB),
-        .o_opcode_sse_PMAXSW                                             (o_opcode_sse_PMAXSW),
-        .o_opcode_sse_PMOVMSKB                                           (o_opcode_sse_PMOVMSKB),
-        .o_opcode_sse_PMULHUW                                            (o_opcode_sse_PMULHUW),
-        .o_opcode_sse_PSADBW                                             (o_opcode_sse_PSADBW),
-        .o_opcode_sse_MASKMOVQ                                           (o_opcode_sse_MASKMOVQ),
-        .o_opcode_sse_PSHUFW                                             (o_opcode_sse_PSHUFW),
-        .o_opcode_sse_MOVNTQ                                             (o_opcode_sse_MOVNTQ),
-        .o_opcode_sse_SFENCE                                             (o_opcode_sse_SFENCE),
-        .o_opcode_sse_LDMXCSR                                            (o_opcode_sse_LDMXCSR),
-        .o_opcode_sse_STMXCSR                                            (o_opcode_sse_STMXCSR),
-        .o_opcode_sse_PREFETCHNTA                                        (o_opcode_sse_PREFETCHNTA),
-        .o_opcode_sse_PREFETCHT0                                         (o_opcode_sse_PREFETCHT0),
-        .o_opcode_sse_PREFETCHT1                                         (o_opcode_sse_PREFETCHT1),
-        .o_opcode_sse_PREFETCHT2                                         (o_opcode_sse_PREFETCHT2),
         .o_opcode_x86_CMOVcc_conditional_move                            (o_opcode_x86_CMOVcc_conditional_move),
         .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
         .o_opcode_x86_SYSENTER_fast_system_call                          (o_opcode_x86_SYSENTER_fast_system_call),
         .o_opcode_x86_SYSEXIT_fast_system_return                         (o_opcode_x86_SYSEXIT_fast_system_return),
-        .o_opcode_x86_FXSAVE_save_FPU_SSE_state                          (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
-        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                      (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state),
+        .o_opcode_x86_FXSAVE_save_FPU_MMX_state                          (o_opcode_x86_FXSAVE_save_FPU_MMX_state),
+        .o_opcode_x86_FXRSTOR_restore_FPU_MMX_state                      (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state),
         .o_tttn                                                          (o_tttn),
         .o_eee                                                           (o_eee),
         .o_dec_displacement                                              (o_dec_displacement),
@@ -812,9 +680,7 @@ module dec_tb;
         .o_dec_opsz_32                                                   (o_dec_opsz_32),
         .o_dec_addrsz_32                                                 (o_dec_addrsz_32),
         .o_mmx_subop                                                     (),
-        .o_sse_subop                                                     (),
         .o_mmx_mem_store                                                 (),
-        .o_sse_mem_store                                                 (),
         .clk                                                             (clk),
         .rst_n                                                           (rst_n)
     );
@@ -880,7 +746,7 @@ module dec_tb;
     // Main stimulus: drive representative instruction windows and verify decode outputs.
     // Verification objectives:
     //   - Verify recognition of multiple instruction classes by the top-level decoder and byte consumption
-    //   - Verify hit flags for NOP, MMX PADDB, SSE ADDSS, CMOVcc, and others
+    //   - Verify hit flags for NOP, MMX PADDB, CMOVcc, and rejected SIMD encodings
     // Key checkpoints:
     //   - Each instruction hits the correct opcode without crosstalk
     //   - NOP byte consumption and summary signals are correct
@@ -929,10 +795,15 @@ module dec_tb;
             $finish(1);
         end
 
-        // SSE1: F3 0F 58 C0 (ADDSS xmm0, xmm0)
+        // SSE and mandatory-prefix SIMD encodings must not select MMX.
         drive_instruction(8'hF3, 8'h0F, 8'h58, 8'hC0, 4'd4);
-        if (!o_opcode_sse_ADDSS || !o_opcode_sse_any) begin
-            $display("FAIL SSE ADDSS: hit=%b any=%b", o_opcode_sse_ADDSS, o_opcode_sse_any);
+        if (o_opcode_mmx_any) begin
+            $display("FAIL SSE ADDSS selected MMX");
+            $finish(1);
+        end
+        drive_instruction(8'h66, 8'h0F, 8'hFC, 8'hC0, 4'd4);
+        if (o_opcode_mmx_any) begin
+            $display("FAIL SSE PADDB selected MMX");
             $finish(1);
         end
 

@@ -255,17 +255,14 @@ module dec_to_uop (
     input  logic [ 1: 0] i_x87_int_mem,
     input  logic         i_opcode_mmx_any,
     input  logic         i_opcode_mmx_emms,
-    input  logic         i_opcode_sse_any,
     input  logic [ 5: 0] i_mmx_subop,
-    input  logic [ 7: 0] i_sse_subop,
     input  logic         i_mmx_mem_store,
-    input  logic         i_sse_mem_store,
     input  logic         i_opcode_x86_CMOVcc_conditional_move,
     input  logic         i_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes,
     input  logic         i_opcode_x86_SYSENTER_fast_system_call,
     input  logic         i_opcode_x86_SYSEXIT_fast_system_return,
-    input  logic         i_opcode_x86_FXSAVE_save_FPU_SSE_state,
-    input  logic         i_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
+    input  logic         i_opcode_x86_FXSAVE_save_FPU_MMX_state,
+    input  logic         i_opcode_x86_FXRSTOR_restore_FPU_MMX_state,
     input  logic [ 3: 0] i_tttn,
     input  logic [ 2: 0] i_eee,
 
@@ -284,6 +281,7 @@ module dec_to_uop (
     input  logic [ 2: 0] i_gpr_bit_width,
     input  logic         i_dec_rep,
     input  logic         i_dec_repne,
+    input  logic         i_dec_lock,
     input  logic         i_dec_opsz_32,
     input  logic         i_dec_addrsz_32,
 
@@ -344,6 +342,19 @@ module dec_to_uop (
         input  logic         is_byte
     );
         f_gpr_parent = (is_byte & idx[2]) ? {1'b0, idx[ 1: 0]} : idx;
+    endfunction
+
+    function automatic logic f_lock_allowed(input micro_op_t u);
+        if (!u.uop_mem_access)
+            return 1'b0;
+        case (u.uop_opcode)
+            `UOP_ADD, `UOP_ADC, `UOP_SUB, `UOP_SBB, `UOP_AND, `UOP_OR, `UOP_XOR:
+                return u.uop_has_imm || !u.uop_immediate[8];
+            `UOP_INC, `UOP_DEC, `UOP_NEG, `UOP_NOT, `UOP_BTS, `UOP_BTR, `UOP_BTC,
+            `UOP_XCHG, `UOP_XADD, `UOP_CMPXCHG, `UOP_CMPXCHG8B:
+                return 1'b1;
+            default: return 1'b0;
+        endcase
     endfunction
 
     // Memory-form ALU: src1 = AGU base, src2 = AGU index, src3 = register-value operand;
@@ -1613,9 +1624,21 @@ module dec_to_uop (
                 uop_next.uop_reg_high = reg_field_high_byte;
             end else if (i_opcode_setcc) begin
                 uop_next.uop_opcode   = `UOP_SETCC;
-                uop_next.uop_dest_reg = rm_reg_parent;
+                uop_next.uop_dest_reg = {1'b0, i_dec_base_reg_index[1:0]};
                 uop_next.uop_rm_high  = i_dec_base_reg_index[2];
                 uop_next.uop_mem_size = 2'b00;
+                if (modrm_is_mem) begin
+                    uop_next.uop_mem_access   = 1'b1;
+                    uop_next.uop_is_store     = 1'b1;
+                    uop_next.uop_has_disp     = 1'b1;
+                    uop_next.uop_displacement = i_dec_displacement;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                    uop_next.uop_src1_reg     = dec_base_reg_sel;
+                    uop_next.uop_src2_reg     = dec_index_reg_sel;
+                    uop_next.uop_sib_scale    = dec_sib_scale_sel;
+                    uop_next.uop_rm_high      = 1'b0;
+                end
             end else if (i_opcode_xlat) begin
                 // D7: AL := [DS:BX+AL] - always byte-wide
                 uop_next.uop_opcode     = `UOP_MISC;
@@ -1707,7 +1730,7 @@ module dec_to_uop (
                 uop_next.uop_dest_reg  = 3'd4; // ESP := ECX
                 uop_next.uop_src1_reg  = 3'd2; // EDX target EIP
                 uop_next.uop_src2_reg  = 3'd1; // ECX target ESP
-            end else if (i_opcode_x86_FXSAVE_save_FPU_SSE_state) begin
+            end else if (i_opcode_x86_FXSAVE_save_FPU_MMX_state) begin
                 uop_next.uop_opcode       = `UOP_MISC;
                 uop_next.uop_immediate    = {24'h0, `MISC_SUB_FXSAVE};
                 uop_next.uop_mem_access   = 1'b1;
@@ -1719,7 +1742,7 @@ module dec_to_uop (
                 uop_next.uop_src1_reg     = i_dec_base_reg_index;
                 uop_next.uop_src2_reg     = i_dec_index_reg_index;
                 uop_next.uop_sib_scale    = i_dec_sib_scale_factor;
-            end else if (i_opcode_x86_FXRSTOR_restore_FPU_SSE_state) begin
+            end else if (i_opcode_x86_FXRSTOR_restore_FPU_MMX_state) begin
                 uop_next.uop_opcode       = `UOP_MISC;
                 uop_next.uop_immediate    = {24'h0, `MISC_SUB_FXRSTOR};
                 uop_next.uop_mem_access   = 1'b1;
@@ -1764,32 +1787,6 @@ module dec_to_uop (
                     uop_next.uop_sib_scale    = i_dec_sib_scale_factor;
                 end
             end
-            // SSE1 / integer SSE instructions
-            else if (i_opcode_sse_any) begin
-                uop_next.uop_opcode    = `UOP_SSE;
-                uop_next.uop_immediate = {16'h0, i_dec_immediate[7: 0], i_sse_subop};
-                uop_next.uop_dest_reg  = i_eee;
-                uop_next.uop_src1_reg  = i_dec_base_reg_index;
-                uop_next.uop_src2_reg  = i_dec_base_reg_index;
-                uop_next.uop_is_store  = i_sse_mem_store;
-                if (i_sse_subop == `SSE_OP_MASKMOVQ) begin
-                    uop_next.uop_mem_access = 1'b1;
-                    uop_next.uop_is_store   = 1'b1;
-                    uop_next.uop_agu_base   = 1'b1;
-                    uop_next.uop_src1_reg   = 3'd7;
-                    uop_next.uop_src3_reg   = i_dec_base_reg_index;
-                end else if ((modrm_is_mem) &&
-                             (i_sse_subop != `SSE_OP_SFENCE)) begin
-                    uop_next.uop_mem_access   = 1'b1;
-                    uop_next.uop_has_disp     = 1'b1;
-                    uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
-                    uop_next.uop_agu_index    = i_dec_index_reg_is_present;
-                    uop_next.uop_src2_reg     = i_dec_index_reg_index;
-                    uop_next.uop_sib_scale    = i_dec_sib_scale_factor;
-                end
-            end
-
             // x87 instructions
             else if (i_opcode_x87_esc && i_x87_exe_subop == `EXE_X87_NOP) begin
                 uop_next.uop_opcode    = `UOP_MISC;
@@ -1799,6 +1796,7 @@ module dec_to_uop (
                 uop_next.uop_eee        = i_x87_exe_subop;
                 uop_next.uop_immediate[10: 0] = i_x87_opcode;
                 uop_next.uop_immediate[11] = |i_x87_int_mem;
+                uop_next.uop_immediate[12] = i_dec_opsz_32;
                 uop_next.uop_src2_reg   = i_x87_sti;
                 if (i_x87_exe_subop == `EXE_X87_FSTSW && !i_x87_mem_access) begin
                     uop_next.uop_dest_reg = 3'd0;
@@ -1904,8 +1902,11 @@ module dec_to_uop (
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_WRMSR};
                 uop_next.uop_src2_reg  = 3'd1; // ECX MSR address
-            end else if (i_opcode_invpcid || i_opcode_rdtscp ||
-                     i_opcode_rdpmc || i_opcode_rsm) begin
+            end else if (i_opcode_rdpmc) begin
+                uop_next.uop_opcode    = `UOP_MISC;
+                uop_next.uop_immediate = {24'h0, `MISC_SUB_RDPMC};
+                uop_next.uop_src2_reg  = 3'd1; // ECX counter index
+            end else if (i_opcode_invpcid || i_opcode_rdtscp || i_opcode_rsm) begin
                 // Post-486 / unimplemented system → #UD
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
@@ -2182,6 +2183,44 @@ module dec_to_uop (
             else begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
+            end
+            if (modrm_is_mem && (uop_next.uop_opcode == `UOP_BT ||
+                                 uop_next.uop_opcode == `UOP_BTS ||
+                                 uop_next.uop_opcode == `UOP_BTR ||
+                                 uop_next.uop_opcode == `UOP_BTC)) begin
+                uop_next.uop_mem_access   = 1'b1;
+                uop_next.uop_has_disp     = 1'b1;
+                uop_next.uop_displacement = i_dec_displacement;
+                uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                uop_next.uop_src1_reg     = dec_base_reg_sel;
+                uop_next.uop_src2_reg     = dec_index_reg_sel;
+                uop_next.uop_src3_reg     = i_eee;
+                uop_next.uop_sib_scale    = dec_sib_scale_sel;
+            end
+            if (modrm_is_mem && ((i_opcode_xchg_reg_mem && uop_next.uop_opcode == `UOP_XCHG) ||
+                                 uop_next.uop_opcode == `UOP_XADD ||
+                                 uop_next.uop_opcode == `UOP_CMPXCHG)) begin
+                uop_next.uop_mem_access   = 1'b1;
+                uop_next.uop_has_disp     = 1'b1;
+                uop_next.uop_displacement = i_dec_displacement;
+                uop_next.uop_agu_base     = i_dec_base_reg_is_present;
+                uop_next.uop_agu_index    = i_dec_index_reg_is_present;
+                uop_next.uop_src1_reg     = dec_base_reg_sel;
+                uop_next.uop_src2_reg     = dec_index_reg_sel;
+                uop_next.uop_src3_reg     = f_gpr_parent(i_eee, dec_is_byte_op);
+                uop_next.uop_dest_reg     = uop_next.uop_opcode == `UOP_CMPXCHG ?
+                                            3'd0 : f_gpr_parent(i_eee, dec_is_byte_op);
+                uop_next.uop_rm_high      = uop_next.uop_opcode == `UOP_CMPXCHG ?
+                                            1'b0 : reg_field_high_byte;
+                uop_next.uop_reg_high     = reg_field_high_byte;
+                uop_next.uop_sib_scale    = dec_sib_scale_sel;
+            end
+            if (i_dec_lock && !f_lock_allowed(uop_next)) begin
+                uop_next.uop_opcode    = `UOP_MISC;
+                uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
+                uop_next.uop_mem_access = 1'b0;
+                uop_next.uop_is_store   = 1'b0;
             end
         end
     end

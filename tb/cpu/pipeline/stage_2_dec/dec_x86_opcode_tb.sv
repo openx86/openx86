@@ -261,8 +261,8 @@ module dec_x86_opcode_tb;
     logic o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
     logic o_opcode_x86_SYSENTER_fast_system_call;
     logic o_opcode_x86_SYSEXIT_fast_system_return;
-    logic o_opcode_x86_FXSAVE_save_FPU_SSE_state;
-    logic o_opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    logic o_opcode_x86_FXSAVE_save_FPU_MMX_state;
+    logic o_opcode_x86_FXRSTOR_restore_FPU_MMX_state;
 
     dec_x86_opcode u_dut (
         .o_opcode_x86_AAA_ASCII_adjust_after_add                                 (o_opcode_x86_AAA_ASCII_adjust_after_add),
@@ -486,8 +486,8 @@ module dec_x86_opcode_tb;
         .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                     (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
         .o_opcode_x86_SYSENTER_fast_system_call                                  (o_opcode_x86_SYSENTER_fast_system_call),
         .o_opcode_x86_SYSEXIT_fast_system_return                                 (o_opcode_x86_SYSEXIT_fast_system_return),
-        .o_opcode_x86_FXSAVE_save_FPU_SSE_state                                  (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
-        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                              (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state),
+        .o_opcode_x86_FXSAVE_save_FPU_MMX_state                                  (o_opcode_x86_FXSAVE_save_FPU_MMX_state),
+        .o_opcode_x86_FXRSTOR_restore_FPU_MMX_state                              (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state),
         .i_instruction                                                           (i_instruction)
     );
 

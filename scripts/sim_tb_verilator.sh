@@ -95,17 +95,17 @@ CMDFILE="${OBJDIR}/verilator_tb.vf"
 {
   printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/pipeline/stage_5_exu"
   cat "$RTL_LIST"
-  # Emulator testbenches reuse trace packages and VGA recorder helpers under emulator/rtl.
+  # Emulator testbenches reuse trace packages and VGA recorder helpers under emulator_native/rtl.
   case "$TB" in
-    emulator/*)
-      if [ -d emulator/rtl ]; then
-        find emulator/rtl -type f -name '*_pkg.sv' | LC_ALL=C sort
-        find emulator/rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort
+    emulator_native/*)
+      if [ -d emulator_native/rtl ]; then
+        find emulator_native/rtl -type f -name '*_pkg.sv' | LC_ALL=C sort
+        find emulator_native/rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort
       fi
       ;;
   esac
   case "$TB" in
-    emulator/tb/*) printf '%s\n' emulator/tb/emu_soc_platform.sv ;;
+    emulator_native/tb/*) printf '%s\n' emulator_native/tb/emu_soc_platform.sv ;;
   esac
   printf '%s\n' "$TB"
 } >"$CMDFILE"

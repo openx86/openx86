@@ -2,7 +2,7 @@
 
 Acceptance environment: **Verilator + full SoC** (`openx86_soc_top`).
 Architectural target: **Intel 80486DX** (CPUID family=4, on-chip FPU).
-Active system-level boot target: **FreeDOS** (`emulator/tb/freedos_boot_tb.sv`).
+Active system-level boot target: **FreeDOS** (`emulator_native/tb/freedos_boot_tb.sv`).
 Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_IMG=`.
 
 > **目标状态（2026-12-20）**：FreeDOS 启动为当前活动测试目标；Win95 启动与桌面验证（M8 / `_todo/win95_boot_tb.sv`）暂时暂停，相关代码、测试与文档保留，CI 暂不运行。
@@ -87,8 +87,8 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 
 ### M7 — SeaBIOS POST + FreeDOS DIR
 
-- [x] `emulator/tb/seabios_post_tb.sv` + `REQUIRE_POST=1` (UART “SeaBIOS”)
-- [x] `emulator/tb/freedos_boot_tb.sv` CP1–CP4 + `REQUIRE_DOS=1` (real `bios.bin` + FreeDOS; no TB VGA/IVT plant)
+- [x] `emulator_native/tb/seabios_post_tb.sv` + `REQUIRE_POST=1` (UART “SeaBIOS”)
+- [x] `emulator_native/tb/freedos_boot_tb.sv` CP1–CP4 + `REQUIRE_DOS=1` (real `bios.bin` + FreeDOS; no TB VGA/IVT plant)
 - [x] Scripts: `fetch_build_seabios.sh` → `_patch_seabios_good.py` (incl. skip THRE poll), `fetch_freedos_img.sh`
 - [x] IDE data port 16-bit PIO; `CONFIG_ATA_PIO32=n`
 - [x] Real-mode IVT INT (`IDTR` reset limit `3FFh`) + CS reload on delivery
@@ -254,14 +254,14 @@ scripts/fetch_build_seabios.sh          # → artifacts/seabios/bios.bin + dos_b
 scripts/fetch_freedos_img.sh            # → artifacts/freedos/disk.img
 
 # SeaBIOS POST (forced)
-scripts/sim_tb_verilator.sh --tb emulator/tb/seabios_post_tb.sv -- \
+scripts/sim_tb_verilator.sh --tb emulator_native/tb/seabios_post_tb.sv -- \
   +SEABIOS_BIN=artifacts/seabios/bios.bin +REQUIRE_POST=1 +MAX_CYCLES=200000
 
 # FreeDOS 1.3 to its FreeCOM prompt and a PS/2 DIR command
 # The shell image uses mcopy from mtools.
 SEABIOS_BOOT_PROFILE=pc ./scripts/fetch_build_seabios.sh
 ./scripts/prepare_freedos_shell.sh
-./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_boot_tb.sv -- \
+./scripts/sim_tb_verilator.sh --tb emulator_native/tb/freedos_boot_tb.sv -- \
   +SEABIOS_BIN=artifacts/seabios-pc/bios.bin \
   +DISK_IMG=artifacts/freedos/shell.img \
   +REQUIRE_DOS=1 +MAX_CYCLES=80000000

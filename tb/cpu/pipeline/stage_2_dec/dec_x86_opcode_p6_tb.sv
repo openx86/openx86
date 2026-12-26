@@ -44,8 +44,8 @@ module dec_x86_opcode_p6_tb;
     logic o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
     logic o_opcode_x86_SYSENTER_fast_system_call;
     logic o_opcode_x86_SYSEXIT_fast_system_return;
-    logic o_opcode_x86_FXSAVE_save_FPU_SSE_state;
-    logic o_opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    logic o_opcode_x86_FXSAVE_save_FPU_MMX_state;
+    logic o_opcode_x86_FXRSTOR_restore_FPU_MMX_state;
     logic o_opcode_x86_RDPMC_read_performance_monitoring_counters;
     logic o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id;
     logic o_opcode_x86_NOP_no_operation_multi_byte;
@@ -60,8 +60,8 @@ module dec_x86_opcode_p6_tb;
         .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                      (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
         .o_opcode_x86_SYSENTER_fast_system_call                                   (o_opcode_x86_SYSENTER_fast_system_call),
         .o_opcode_x86_SYSEXIT_fast_system_return                                  (o_opcode_x86_SYSEXIT_fast_system_return),
-        .o_opcode_x86_FXSAVE_save_FPU_SSE_state                                   (o_opcode_x86_FXSAVE_save_FPU_SSE_state),
-        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                               (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state),
+        .o_opcode_x86_FXSAVE_save_FPU_MMX_state                                   (o_opcode_x86_FXSAVE_save_FPU_MMX_state),
+        .o_opcode_x86_FXRSTOR_restore_FPU_MMX_state                               (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state),
         .o_opcode_x86_RDPMC_read_performance_monitoring_counters                  (o_opcode_x86_RDPMC_read_performance_monitoring_counters),
         .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id              (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id),
         .o_opcode_x86_NOP_no_operation_multi_byte                                 (o_opcode_x86_NOP_no_operation_multi_byte),
@@ -109,8 +109,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -134,8 +134,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b1) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -159,8 +159,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b1) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -184,8 +184,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b1) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -198,7 +198,7 @@ module dec_x86_opcode_p6_tb;
             $display("FAIL dec_x86_opcode_p6 vector 4 (o_opcode_x86_SYSEXIT_fast_system_return)");
             $finish(1);
         end
-        // Vector 5: o_opcode_x86_FXSAVE_save_FPU_SSE_state
+        // Vector 5: o_opcode_x86_FXSAVE_save_FPU_MMX_state
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'hAE;
         i_instruction[2] = 8'h00;
@@ -209,8 +209,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b1) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b1) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -220,10 +220,10 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
             (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_p6 vector 5 (o_opcode_x86_FXSAVE_save_FPU_SSE_state)");
+            $display("FAIL dec_x86_opcode_p6 vector 5 (o_opcode_x86_FXSAVE_save_FPU_MMX_state)");
             $finish(1);
         end
-        // Vector 6: o_opcode_x86_FXRSTOR_restore_FPU_SSE_state
+        // Vector 6: o_opcode_x86_FXRSTOR_restore_FPU_MMX_state
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'hAE;
         i_instruction[2] = 8'h08;
@@ -234,8 +234,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b1) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b1) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -245,7 +245,7 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
             (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
         ) begin
-            $display("FAIL dec_x86_opcode_p6 vector 6 (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state)");
+            $display("FAIL dec_x86_opcode_p6 vector 6 (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state)");
             $finish(1);
         end
         // Vector 7: o_opcode_x86_RDPMC_read_performance_monitoring_counters
@@ -259,8 +259,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b1) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -284,8 +284,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b1) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -309,8 +309,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b1) ||
@@ -334,8 +334,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -359,8 +359,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -384,8 +384,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -409,8 +409,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
@@ -434,8 +434,8 @@ module dec_x86_opcode_p6_tb;
             (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
             (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
             (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_SSE_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_SSE_state !== 1'b0) ||
+            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
             (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
             (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
             (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||

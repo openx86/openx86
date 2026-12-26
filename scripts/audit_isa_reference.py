@@ -27,7 +27,7 @@ def read_guide(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--guide", type=pathlib.Path, default=GUIDE)
-    parser.add_argument("--kind", choices=("sse", "tests", "decode"), default="sse")
+    parser.add_argument("--kind", choices=("mmx", "simd", "tests", "decode"), default="mmx")
     args = parser.parse_args()
     root = read_guide(args.guide)
     instructions = {}
@@ -36,10 +36,10 @@ def main():
             name = instruction.get("name", "").upper()
             instructions.setdefault(name, set()).add(intrinsic.get("name", ""))
     definitions = DEFINES.read_text(encoding="utf-8")
-    subops = re.findall(r"`define\s+SSE_OP_(\w+)\s+8'd\d+", definitions)
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    if args.kind == "sse":
-        entries = [("SSE_OP_" + subop, subop) for subop in subops]
+    if args.kind in ("mmx", "simd"):
+        mmx_ops = re.findall(r"`define\s+(MMX_OP_(\w+))\s+8'd\d+", definitions)
+        entries = [(source, op.removesuffix("_IMM")) for source, op in mmx_ops]
     elif args.kind == "tests":
         paths = sorted((ROOT / "tb/cpu/isa").glob("isa_test_*_tb.sv"))
         entries = [(str(path.relative_to(ROOT)).replace("\\", "/"),
@@ -63,7 +63,7 @@ def main():
         }
         for form in forms:
             parts = form.split("_")
-            family = parts[0].lower() in ("x87", "mmx", "sse", "x86")
+            family = parts[0].lower() in ("x87", "mmx", "x86")
             mnemonic = (parts[1] if family and len(parts) > 1 else parts[0]).upper()
             candidates = [name for key in families.get(mnemonic, [mnemonic])
                           for name in tests[key]]

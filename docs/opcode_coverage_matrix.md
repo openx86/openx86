@@ -1,44 +1,27 @@
-# Opcode coverage matrix (80486DX target)
+# Opcode coverage
 
-Status legend: `OK` = mapped + executed subset; `MAP` = MISC/uop mapped, semantics partial; `UD` = raises #UD; `DEC` = decoded only; `-` = missing.
+The architectural target is described in the [80486DX roadmap](win95_boot_roadmap.md).
+The [ISA conformance review](isa-conformance.md) records verification commands,
+reference material and remaining limitations.
 
-| Class | Status | Notes |
-|-------|--------|-------|
-| ALU / logic / shift | OK | EXU units present; reg↔mem RMW + base+index EA + 字节/16 位大小感知标志（2026-10-31） |
-| MUL / DIV | OK | |
-| MOV / MOVSX / MOVZX / XCHG / LEA | OK | |
-| Near JMP / CALL / RET / Jcc / LOOP | OK | |
-| Far JMP / CALL / RET | MAP | Segment load path |
-| PUSH / POP GPR | OK | |
-| PUSH / POP sreg | MAP | MISC_SUB_PUSH/POP_SEG |
-| PUSHA / POPA / PUSHF / POPF | MAP | PUSHF/POPF 真 EFLAGS 已实现；PUSHA/POPA 8 拍 FSM 写回通道待修（批次1b） |
-| ENTER | MAP | 解码+MISC_SUB_ENTER FSM 已接（level 循环）；完成拍写回待修（批次1b） |
-| LEAVE | OK | 16/32 位 ESP 调整已修（EBP+2/4） |
-| String (MOVS/…) | MAP | Single-step + REP restart interface |
-| BT / BTS / BTR / BTC / BSF / BSR / BSWAP | OK | |
-| CBW / CWDE / CDQ / CWD | OK | MISC + EXU |
-| BCD (AAA/AAS/DAA/DAS/AAD/AAM) | MAP | MISC + EXU |
-| XLAT | OK | AL 通道窄化 + DS:BX+AL（2026-10-31） |
-| BOUND / ARPL | MAP | Subcodes present |
-| Flag control | OK | CLC/STC/CMC/CLD/STD/CLI/STI/LAHF/SAHF |
-| IN / OUT | MAP | |
-| INT / IRET | MAP | IDU path |
-| LGDT / LIDT / SGDT / SIDT | MAP | |
-| LMSW / MOV CR | MAP | |
-| CLTS / SMSW | MAP | |
-| LLDT / LTR / LAR / LSL / VERR / VERW | MAP | Subcodes; EXU TBD |
-| LDS/LES/LFS/LGS/LSS | MAP | |
-| CPUID | OK | 486DX identity + 4-reg WB |
-| INVD / WBINVD / INVLPG | MAP | INVLPG→TLB parent TBD |
-| x87 | MAP | Subset + CR0 #NM gate |
-| MMX / SSE / MSR / RDTSC | UD | dec decodes MMX/SSE1/P6 hits only; execution still UD |
-| V86 sensitive trap | MAP | INT/IRET/IN/OUT wired |
-| TSS privilege stack | MAP | Helper + IDU inputs |
-| Task switch | - | Ongoing |
+The [vector index](../references/intrinsics/isa-vector-mnemonics.csv) lists
+instructions statically present in generated test programs. The
+[decoder index](../references/intrinsics/decoder-form-index.csv) lists candidate
+testbenches for each decoder output. The
+[SIMD index](../references/intrinsics/rtl-simd-guide-index.csv) links RTL
+suboperation names to Intel intrinsics. These indexes include setup instructions
+and name matches. They cannot establish complete semantic coverage.
 
-Additional 2026-10-31 decoder fixes: A0-A3 moffs 宽度跟随操作数宽度（16 位模式 2 字节）；
-ModRM EA base 与 reg 字段分离（ADD/AND/TEST 等不再把 ModRM.reg 当 AGU 基址）；
-无 ModRM 指令的 mod/rm/base 残值全部用 modrm_present 门控；
-16 位栈指针（PUSH/POP/CALL/RET/ENTER/LEAVE/PUSHA/POPA）在 64KB 内回绕。
+| Area | Evidence and remaining work |
+| --- | --- |
+| Scalar arithmetic, shifts and bit operations | Generated result, flag and memory vectors cover selected operand widths and boundary counts. Undefined flags are masked. |
+| Transfers, stack and strings | Directed real-mode and protected-mode vectors exercise selected paths. Fault ordering and restart behavior need broader system tests. |
+| Privileged instructions | Directed control-register, interrupt, descriptor and fast-system-call tests exist. Full virtual-8086 transitions and paging fault ordering remain unverified. |
+| x87 | Native-reference arithmetic, conversion, unary and remainder fixtures complement directed stack, exception and environment tests. Transcendental instructions remain unimplemented. |
+| MMX and FXSR | Original MMX operations and x87/MMX state transfers have directed and unit tests. SSE and its MMX extensions are disabled. |
+| Bus locking | Instruction-level tests do not establish external bus atomicity. |
+| System integration | The CI list includes boot and peripheral benches that require the artifacts documented in AGENTS.md. |
 
-Update this table as milestones land.
+Use `scripts/audit_isa_vectors.py --details PATH` to inspect each generated
+program and its expected checks. Use `./scripts/test_cpu.sh` in WSL to run the
+registered benches.

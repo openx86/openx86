@@ -1,10 +1,9 @@
-# OpenX86 — 开源 80486 级 x86 处理器与 SoC（简体中文说明）
+# OpenX86 — 开源 IA-32 处理器与 SoC（简体中文说明）
 
 > English README: see [README.md](README.md)。
 
-OpenX86 是一个用 SystemVerilog 编写的 **Intel 80486 级（IA-32）x86 处理器与完整
-PC SoC**。CPU 内核为六级顺序流水线，从取指到回写完整实现了实模式与保护模式下的
-x86 指令集（含 x87 FPU、MMX、SSE 子集），外围集成了 80486 引脚级总线、SDRAM 控制
+OpenX86 是一个用 SystemVerilog 编写的 **IA-32 x86 处理器与 PC SoC**。CPU 内核为六级顺序流水线，支持实模式与保护模式下的
+x86 指令集（含 x87 FPU、MMX），外围集成了 80486 引脚级总线、SDRAM 控制
 器、PC 芯片组（8259/8254/8237/16550/i8042/RTC 等）、VGA 文宗图形、IDE 与 SD 卡
 控制器。在 Verilator 仿真中可以**真实启动 SeaBIOS 并引导 FreeDOS**，进入
 `A:\>` 提示符后可执行 `DIR`、`TYPE` 等基本命令；同一套 RTL 也提供 DE2-115
@@ -12,10 +11,10 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
 
 ## 特性一览
 
-- **指令集**：8086/186/286/386/486 全集，以及 Pentium/P6 扩展的代表性子集；
-  x87 浮点（寄存器栈模型）、MMX、SSE 数据通路与寄存器堆、CPUID/RDTSC/MSR。
+- **指令集**：面向 Pentium/P6 非 SSE 指令，覆盖范围与限制见 [ISA 验证记录](docs/isa-conformance.md)。
+  x87 浮点（寄存器栈模型）、MMX、FXSR、CPUID/RDTSC/MSR。
 - **六级流水线**：IFU 取指 → DEC 译码（含前缀/ModRM/SIB/立即数子模块）→ UOP
-  微操作转换 → REG 读寄存器 → EXU 执行（ALU/移位/数据传送/栈/串/访存/x87/MMX/SSE
+  微操作转换 → REG 读寄存器 → EXU 执行（ALU/移位/数据传送/栈/串/访存/x87/MMX
   分发器）→ WBU 回写，公共异常/中断交付（EIU）与流水线控制器。
 - **内存管理（IA-32 规范）**：段描述符编解码、描述符缓存、段检查（limit/P/DPL/
   RPL/CPL、可读可写一致性）；两级分页 TLB（P/PWT/PCD/RW/US/A/D 位语义、CR3 写入
@@ -78,7 +77,7 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
 ./scripts/fetch_build_seabios.sh
 python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin
 ./scripts/fetch_freedos_img.sh
-./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_boot_tb.sv -- \
+./scripts/sim_tb_verilator.sh --tb emulator_native/tb/freedos_boot_tb.sv -- \
     +SEABIOS_BIN=artifacts/seabios-pc/bios.bin \
     +DISK_IMG=artifacts/freedos/shell.img +MAX_CYCLES=180000000
 ```
@@ -110,10 +109,10 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 | 级 | 顶层模块 | 职责 |
 | -- | -------- | ---- |
 | 1 | `ifu` | 物理地址取指（经 MMU）、指令字节 FIFO、跨双字指令装配、段/页错误上报 |
-| 2 | `dec` | 前缀、操作码（86/186/286/386/486/P5/P6/x87/MMX/SSE 各解码子模块）、ModRM/SIB/位移立即数 |
+| 2 | `dec` | 前缀、操作码（86/186/286/386/486/P5/P6/x87/MMX 各解码子模块）、ModRM/SIB/位移立即数 |
 | 3 | `uop` | 译码结果 → 微操作（`dec_to_uop`/`uop`/`uop_to_exu`） |
 | 4 | `reg_read` | 微操作读 GPR/段描述符缓存，供执行级使用 |
-| 5 | `exu` | 执行分发器：ALU/移位/数据传送/栈/串/访存/系统指令/x87/MMX/SSE 各执行单元 |
+| 5 | `exu` | 执行分发器：ALU/移位/数据传送/栈/串/访存/系统指令/x87/MMX 各执行单元 |
 | 6 | `wbu` | 回写 GPR/FLAGS/段/控制寄存器，推动 EIP，产生访存请求 |
 
 公共组件（`rtl/cpu/pipeline/common/`）：
@@ -144,7 +143,7 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 | 文件 | 说明 |
 | ---- | ---- |
 | `stage_1_ifu/ifu` | 取指单元：按 4/6 个对齐双字批次取指，字节 FIFO 供译码；处理重定向（reload EIP）与段/页错误。 |
-| `stage_2_dec/dec*` | 译码级：`dec` 顶层；`dec_x86_prefix(_one)` 前缀；`dec_x86_opcode_*` 各代操作码；`dec_x86_operand_*` ModRM/SIB/域/位移立即数；`dec_x87_*`、`dec_mmx_opcode`、`dec_sse_opcode` 协处理器/向量扩展解码。 |
+| `stage_2_dec/dec*` | 译码级：`dec` 顶层；`dec_x86_prefix(_one)` 前缀；`dec_x86_opcode_*` 各代操作码；`dec_x86_operand_*` ModRM/SIB/域/位移立即数；`dec_x87_*`、`dec_mmx_opcode` 协处理器/向量扩展解码。 |
 | `stage_3_uop/*` | 微操作转换与 EXU 接口打包。 |
 | `stage_4_reg/reg_read` | 寄存器读取级（含旁路读）。 |
 | `stage_5_exu/exu` | 执行级顶层：微操作分发、内存 FSM（含宽读、LGDT/LIDT 多拍、串指令）、异常产生。 |
@@ -157,7 +156,7 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 | `stage_5_exu/exu_misc` | 系统指令（LGDT/LIDT/FAR 跳转调用返回、INVD/WBINVD/INVLPG、SMSW/LMSW、HLT 等）。 |
 | `stage_5_exu/exu_msr` / `exu_rdtsc` / `exu_cpuid` | 模型专属寄存器、时间戳、处理器标识。 |
 | `stage_5_exu/exu_x87(_alu/_core/_load_store)` | x87 FPU：寄存器栈、FCW/FSW、数据传送与算术（原 `rtl/cpu/fpu/` 已并入流水线目录）。 |
-| `stage_5_exu/exu_mmx` / `exu_sse(_rf)` | MMX 与 SSE 执行单元及向量寄存器堆。 |
+| `stage_5_exu/exu_mmx` | MMX 执行单元。 |
 | `stage_5_exu/exu_dispatcher` / `exu_result_mux` / `exu_flag_ctrl` | 执行单元分发、结果选择、FLAGS 生成。 |
 | `stage_5_exu/exu_lsu_memory` / `exu_lsu_access_memory` | 访存请求封装与单事务 FSM（含冷却拍防误领）。 |
 | `stage_6_wbu/wbu` | 回写级：GPR/FLAGS/段/EIP/CR/DR 写回，访存请求转发。 |
@@ -214,9 +213,9 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
   每个 RTL 模块配套一个 testbench（`sim/filelists/ci_verilator_tbs.txt` 登记全部
   CI 用例，新增 TB 必须同步登记）。
 - **关键端到端 TB**：
-  - `emulator/tb/freedos_boot_tb.sv`：SeaBIOS POST → ATA/SD 引导 FreeDOS → PS/2 注入按键 →
+  - `emulator_native/tb/freedos_boot_tb.sv`：SeaBIOS POST → ATA/SD 引导 FreeDOS → PS/2 注入按键 →
     VGA/UART 断言 `A:\>` 与 `DIR` 目录列表。
-  - `emulator/tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
+  - `emulator_native/tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
     Hard Disk/Floppy/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
   - `tb/cpu/isa/*`：指令级 ISA 覆盖（ALU/栈/串/IO/原始冒险/指令足迹）。
   - `tb/cpu/mmu/*`、`tb/cpu/pipeline/*`、`tb/cpu/biu/*` 等模块级 TB。

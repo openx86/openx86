@@ -543,7 +543,7 @@ module dec_mmx_opcode_tb;
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
             (o_opcode_mmx_PADDW_add_packed_16_bit !== 1'b0) ||
             (o_opcode_mmx_PADDD_add_packed_32_bit !== 1'b0) ||
-            (o_opcode_mmx_PADDQ_add_packed_64_bit !== 1'b1) ||
+            (o_opcode_mmx_PADDQ_add_packed_64_bit !== 1'b0) ||
             (o_opcode_mmx_PSUBB_subtract_packed_8_bit !== 1'b0) ||
             (o_opcode_mmx_PSUBW_subtract_packed_16_bit !== 1'b0) ||
             (o_opcode_mmx_PSUBD_subtract_packed_32_bit !== 1'b0) ||
@@ -595,7 +595,7 @@ module dec_mmx_opcode_tb;
             (o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32 !== 1'b0) ||
             (o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64 !== 1'b0) ||
             (o_opcode_mmx_EMMS_empty_MMX_state !== 1'b0) ||
-            (o_opcode_mmx_any !== 1'b1)
+            (o_opcode_mmx_any !== 1'b0)
         ) begin
             $display("FAIL dec_mmx_opcode vector 6 (o_opcode_mmx_PADDQ_add_packed_64_bit)");
             $finish(1);
@@ -823,7 +823,7 @@ module dec_mmx_opcode_tb;
             (o_opcode_mmx_PSUBB_subtract_packed_8_bit !== 1'b0) ||
             (o_opcode_mmx_PSUBW_subtract_packed_16_bit !== 1'b0) ||
             (o_opcode_mmx_PSUBD_subtract_packed_32_bit !== 1'b0) ||
-            (o_opcode_mmx_PSUBQ_subtract_packed_64_bit !== 1'b1) ||
+            (o_opcode_mmx_PSUBQ_subtract_packed_64_bit !== 1'b0) ||
             (o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation !== 1'b0) ||
             (o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation !== 1'b0) ||
             (o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation !== 1'b0) ||
@@ -871,7 +871,7 @@ module dec_mmx_opcode_tb;
             (o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32 !== 1'b0) ||
             (o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64 !== 1'b0) ||
             (o_opcode_mmx_EMMS_empty_MMX_state !== 1'b0) ||
-            (o_opcode_mmx_any !== 1'b1)
+            (o_opcode_mmx_any !== 1'b0)
         ) begin
             $display("FAIL dec_mmx_opcode vector 10 (o_opcode_mmx_PSUBQ_subtract_packed_64_bit)");
             $finish(1);
@@ -2880,7 +2880,7 @@ module dec_mmx_opcode_tb;
         // Vector 40: o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h71;
-        i_instruction[2] = 8'h30;
+        i_instruction[2] = 8'hF0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -2949,7 +2949,7 @@ module dec_mmx_opcode_tb;
         // Vector 41: o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h72;
-        i_instruction[2] = 8'h30;
+        i_instruction[2] = 8'hF0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -3018,7 +3018,7 @@ module dec_mmx_opcode_tb;
         // Vector 42: o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h73;
-        i_instruction[2] = 8'h30;
+        i_instruction[2] = 8'hF0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -3087,7 +3087,7 @@ module dec_mmx_opcode_tb;
         // Vector 43: o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h71;
-        i_instruction[2] = 8'h10;
+        i_instruction[2] = 8'hD0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -3156,7 +3156,7 @@ module dec_mmx_opcode_tb;
         // Vector 44: o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h72;
-        i_instruction[2] = 8'h10;
+        i_instruction[2] = 8'hD0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -3225,7 +3225,7 @@ module dec_mmx_opcode_tb;
         // Vector 45: o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h73;
-        i_instruction[2] = 8'h10;
+        i_instruction[2] = 8'hD0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -3294,7 +3294,7 @@ module dec_mmx_opcode_tb;
         // Vector 46: o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h71;
-        i_instruction[2] = 8'h20;
+        i_instruction[2] = 8'hE0;
         i_instruction[3] = 8'h00;
         #1;
         if (
@@ -3363,7 +3363,7 @@ module dec_mmx_opcode_tb;
         // Vector 47: o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm
         i_instruction[0] = 8'h0F;
         i_instruction[1] = 8'h72;
-        i_instruction[2] = 8'h20;
+        i_instruction[2] = 8'hE0;
         i_instruction[3] = 8'h00;
         #1;
         if (

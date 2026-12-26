@@ -357,7 +357,6 @@ module cpu_pipeline (
     logic                exu_exc_de_valid;
     logic                exu_exc_gp_valid;
     logic                exu_exc_br_valid;
-    logic                exu_exc_xm_valid;
     logic                exu_far_ret_new_esp_valid;
     logic [31: 0]        exu_far_ret_new_esp;
     logic [31: 0]        slu_far_ret_new_esp_r;
@@ -405,10 +404,9 @@ module cpu_pipeline (
     logic                x87_pending;
     logic                x87_exception_source_valid_r;
     logic [31: 0]        x87_exception_source_eip_r;
-    logic                simd_ud;
-    logic                simd_nm;
-    logic                simd_op;
-    logic                xmm_op;
+    logic                mmx_ud;
+    logic                mmx_nm;
+    logic                mmx_op;
     logic                fx_op;
     logic                exc_has_ec;
     logic [31: 0]        exc_error_code;
@@ -544,14 +542,12 @@ module cpu_pipeline (
 
     assign exc_valid      = seg_fault_event | page_fault_event |
                             exu_exc_ud_valid | exu_exc_de_valid | exu_exc_gp_valid | exu_exc_br_valid |
-                            exu_exc_xm_valid |
                             ifu_dec_error | x87_pending |
-                            v86_trap_gp | x87_nm | simd_ud | simd_nm;
+                            v86_trap_gp | x87_nm | mmx_ud | mmx_nm;
     assign exc_vector     = exu_exc_de_valid ? 8'd0 :
                             exu_exc_br_valid ? 8'd5 :
-                            exu_exc_xm_valid ? 8'd19 :
-                            (x87_nm || simd_nm) ? 8'd7 :
-                            (exu_exc_ud_valid || simd_ud) ? 8'd6 :
+                            (x87_nm || mmx_nm) ? 8'd7 :
+                            (exu_exc_ud_valid || mmx_ud) ? 8'd6 :
                             ifu_dec_error ? 8'd6 :
                             x87_pending ? 8'd16 :
                             seg_np_event ? 8'd11 :
@@ -750,8 +746,8 @@ module cpu_pipeline (
         .i_idtr_limit          (i_idtr_limit),
         .i_protected_mode      (i_protected_mode),
         .i_ss_base             (eiu_ss_base),
-        .i_current_eip         ((exu_exc_br_valid | exu_exc_xm_valid | exu_exc_ud_valid | exu_exc_de_valid |
-                                 exu_exc_gp_valid | x87_nm | x87_pending | simd_ud | simd_nm) ?
+        .i_current_eip         ((exu_exc_br_valid | exu_exc_ud_valid | exu_exc_de_valid |
+                                 exu_exc_gp_valid | x87_nm | x87_pending | mmx_ud | mmx_nm) ?
                                  reg_uop.uop_insn_eip : exu_ip_data),
         .i_external_eip        (external_resume_eip),
         .i_current_cs_selector (i_segment_selector[`index_reg_seg__CS]),
@@ -885,7 +881,7 @@ module cpu_pipeline (
     );
 
     exu u_exu (
-        .i_uop_valid             (reg_stage_valid & ~(x87_nm | x87_pending | simd_ud | simd_nm)),
+        .i_uop_valid             (reg_stage_valid & ~(x87_nm | x87_pending | mmx_ud | mmx_nm)),
         .i_uop                   (reg_uop),
         .o_stage_ready           (exu_stage_ready),
         .o_stage_valid           (exu_valid),
@@ -973,7 +969,6 @@ module cpu_pipeline (
         .o_exc_de_valid          (exu_exc_de_valid),
         .o_exc_gp_valid          (exu_exc_gp_valid),
         .o_exc_br_valid          (exu_exc_br_valid),
-        .o_exc_xm_valid          (exu_exc_xm_valid),
         .o_far_ret_new_esp_valid (exu_far_ret_new_esp_valid),
         .o_far_ret_new_esp       (exu_far_ret_new_esp),
         .o_wrb_gpr_data_EAX      (o_wrb_gpr_write_data_EAX),
@@ -1258,15 +1253,9 @@ module cpu_pipeline (
     assign fx_op = reg_uop.uop_opcode == `UOP_MISC &&
                    (reg_uop.uop_immediate[7: 0] == `MISC_SUB_FXSAVE ||
                     reg_uop.uop_immediate[7: 0] == `MISC_SUB_FXRSTOR);
-    assign xmm_op = reg_uop.uop_opcode == `UOP_SSE &&
-                    (reg_uop.uop_immediate[7: 0] <= `SSE_OP_CVTSS2SI ||
-                     reg_uop.uop_immediate[7: 0] == `SSE_OP_LDMXCSR ||
-                     reg_uop.uop_immediate[7: 0] == `SSE_OP_STMXCSR);
-    assign simd_op = (reg_uop.uop_opcode == `UOP_MMX || reg_uop.uop_opcode == `UOP_EMMS) ||
-                     (reg_uop.uop_opcode == `UOP_SSE &&
-                      (reg_uop.uop_immediate[7: 0] <= `SSE_OP_MOVNTQ || xmm_op));
-    assign simd_ud = reg_stage_valid & simd_op & (i_cr0_data[2] | (xmm_op & ~i_cr4_data[9]));
-    assign simd_nm = reg_stage_valid & simd_op & ~simd_ud & i_cr0_data[3];
+    assign mmx_op = (reg_uop.uop_opcode == `UOP_MMX || reg_uop.uop_opcode == `UOP_EMMS);
+    assign mmx_ud = reg_stage_valid & mmx_op & i_cr0_data[2];
+    assign mmx_nm = reg_stage_valid & mmx_op & ~mmx_ud & i_cr0_data[3];
 
     assign x87_wait = reg_uop.uop_opcode == `UOP_X87 && reg_uop.uop_eee == `EXE_X87_FWAIT;
     assign x87_pending = reg_stage_valid & (reg_uop.uop_opcode == `UOP_X87) & ~x87_nm &
@@ -1276,7 +1265,10 @@ module cpu_pipeline (
                          (reg_uop.uop_eee != `EXE_X87_FCLEX) &
                          (reg_uop.uop_eee != `EXE_X87_FINIT) &
                          (reg_uop.uop_eee != `EXE_X87_FSTCW) &
-                         (reg_uop.uop_eee != `EXE_X87_FSTSW);
+                         (reg_uop.uop_eee != `EXE_X87_FSTSW) &
+                         !(reg_uop.uop_eee == `EXE_X87_ENV && reg_uop.uop_mem_access &&
+                           (reg_uop.uop_immediate[10: 8] == 3'd1 || reg_uop.uop_immediate[10: 8] == 3'd5) &&
+                           reg_uop.uop_immediate[5: 3] == 3'b110);
     // A memory instruction can remain in the execute stage after it sets ES.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin

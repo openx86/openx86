@@ -28,7 +28,11 @@
 module exu_x87 (
     input  logic         i_valid,
     input  logic [ 5: 0] i_x87_subop,
+    input  logic [10: 0] i_x87_opcode,
     input  logic [ 2: 0] i_sti_index,
+    input  logic         i_cf,
+    input  logic         i_pf,
+    input  logic         i_zf,
     input  logic [79: 0] i_mem_data,
     input  logic         i_mem_access,
     input  logic         i_mem64,
@@ -82,7 +86,11 @@ module exu_x87 (
     exu_x87_core u_fpu (
         .i_valid             (i_valid),
         .i_x87_subop         (i_x87_subop),
+        .i_x87_opcode        (i_x87_opcode),
         .i_sti_index         (i_sti_index),
+        .i_cf                (i_cf),
+        .i_pf                (i_pf),
+        .i_zf                (i_zf),
         .i_mem_data          (i_mem_data),
         .i_mem_access        (i_mem_access),
         .i_mem64             (i_mem64),

@@ -282,7 +282,6 @@ module dec (
     output logic [ 1: 0] o_x87_int_mem,
     output logic         o_opcode_mmx_any,
     output logic         o_opcode_mmx_emms,
-    output logic         o_opcode_sse_any,
     output logic         o_opcode_mmx_MOVQ_move_64_bit,
     output logic         o_opcode_mmx_MOVD_move_32_bit,
     output logic         o_opcode_mmx_PADDB_add_packed_8_bit,
@@ -340,81 +339,14 @@ module dec (
     output logic         o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32,
     output logic         o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64,
     output logic         o_opcode_mmx_EMMS_empty_MMX_state,
-    output logic         o_opcode_sse_MOVAPS,
-    output logic         o_opcode_sse_MOVUPS,
-    output logic         o_opcode_sse_MOVSS,
-    output logic         o_opcode_sse_MOVLPS,
-    output logic         o_opcode_sse_MOVHPS,
-    output logic         o_opcode_sse_MOVHLPS,
-    output logic         o_opcode_sse_MOVLHPS,
-    output logic         o_opcode_sse_MOVNTPS,
-    output logic         o_opcode_sse_MOVMSKPS,
-    output logic         o_opcode_sse_ADDPS,
-    output logic         o_opcode_sse_ADDSS,
-    output logic         o_opcode_sse_SUBPS,
-    output logic         o_opcode_sse_SUBSS,
-    output logic         o_opcode_sse_MULPS,
-    output logic         o_opcode_sse_MULSS,
-    output logic         o_opcode_sse_DIVPS,
-    output logic         o_opcode_sse_DIVSS,
-    output logic         o_opcode_sse_SQRTPS,
-    output logic         o_opcode_sse_SQRTSS,
-    output logic         o_opcode_sse_RCPPS,
-    output logic         o_opcode_sse_RCPSS,
-    output logic         o_opcode_sse_RSQRTPS,
-    output logic         o_opcode_sse_RSQRTSS,
-    output logic         o_opcode_sse_MAXPS,
-    output logic         o_opcode_sse_MAXSS,
-    output logic         o_opcode_sse_MINPS,
-    output logic         o_opcode_sse_MINSS,
-    output logic         o_opcode_sse_CMPPS,
-    output logic         o_opcode_sse_CMPSS,
-    output logic         o_opcode_sse_COMISS,
-    output logic         o_opcode_sse_UCOMISS,
-    output logic         o_opcode_sse_ANDPS,
-    output logic         o_opcode_sse_ANDNPS,
-    output logic         o_opcode_sse_ORPS,
-    output logic         o_opcode_sse_XORPS,
-    output logic         o_opcode_sse_UNPCKLPS,
-    output logic         o_opcode_sse_UNPCKHPS,
-    output logic         o_opcode_sse_SHUFPS,
-    output logic         o_opcode_sse_CVTPI2PS,
-    output logic         o_opcode_sse_CVTSI2SS,
-    output logic         o_opcode_sse_CVTTPS2PI,
-    output logic         o_opcode_sse_CVTTSS2SI,
-    output logic         o_opcode_sse_CVTPS2PI,
-    output logic         o_opcode_sse_CVTSS2SI,
-    output logic         o_opcode_sse_PAVGB,
-    output logic         o_opcode_sse_PAVGW,
-    output logic         o_opcode_sse_PEXTRW,
-    output logic         o_opcode_sse_PINSRW,
-    output logic         o_opcode_sse_PMINUB,
-    output logic         o_opcode_sse_PMINSW,
-    output logic         o_opcode_sse_PMAXUB,
-    output logic         o_opcode_sse_PMAXSW,
-    output logic         o_opcode_sse_PMOVMSKB,
-    output logic         o_opcode_sse_PMULHUW,
-    output logic         o_opcode_sse_PSADBW,
-    output logic         o_opcode_sse_MASKMOVQ,
-    output logic         o_opcode_sse_PSHUFW,
-    output logic         o_opcode_sse_MOVNTQ,
-    output logic         o_opcode_sse_SFENCE,
-    output logic         o_opcode_sse_LDMXCSR,
-    output logic         o_opcode_sse_STMXCSR,
-    output logic         o_opcode_sse_PREFETCHNTA,
-    output logic         o_opcode_sse_PREFETCHT0,
-    output logic         o_opcode_sse_PREFETCHT1,
-    output logic         o_opcode_sse_PREFETCHT2,
     output logic         o_opcode_x86_CMOVcc_conditional_move,
     output logic         o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes,
     output logic         o_opcode_x86_SYSENTER_fast_system_call,
     output logic         o_opcode_x86_SYSEXIT_fast_system_return,
-    output logic         o_opcode_x86_FXSAVE_save_FPU_SSE_state,
-    output logic         o_opcode_x86_FXRSTOR_restore_FPU_SSE_state,
+    output logic         o_opcode_x86_FXSAVE_save_FPU_MMX_state,
+    output logic         o_opcode_x86_FXRSTOR_restore_FPU_MMX_state,
     output logic [ 5: 0] o_mmx_subop,
-    output logic [ 7: 0] o_sse_subop,
     output logic         o_mmx_mem_store,
-    output logic         o_sse_mem_store,
     output logic [ 3: 0] o_tttn,
     output logic [ 2: 0] o_eee,
 
@@ -434,6 +366,7 @@ module dec (
     output logic [ 2: 0] o_gpr_bit_width,
     output logic         o_dec_rep,
     output logic         o_dec_repne,
+    output logic         o_dec_lock,
     output logic         o_dec_opsz_32,
     output logic         o_dec_addrsz_32,
 
@@ -764,8 +697,8 @@ module dec (
     logic                     x87_mem64;
     logic [ 1: 0]             x87_int_mem;
     logic                     opcode_mmx_any;
+    logic                     opcode_mmx_any_raw;
     logic                     opcode_mmx_emms;
-    logic                     opcode_sse_any;
     logic                     opcode_ext_2byte;
     logic                     opcode_ext_modrm;
     logic                     opcode_ext_imm8;
@@ -825,77 +758,12 @@ module dec (
     logic                     opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16;
     logic                     opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
     logic                     opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
-    logic                     opcode_sse_MOVAPS;
-    logic                     opcode_sse_MOVUPS;
-    logic                     opcode_sse_MOVSS;
-    logic                     opcode_sse_MOVLPS;
-    logic                     opcode_sse_MOVHPS;
-    logic                     opcode_sse_MOVHLPS;
-    logic                     opcode_sse_MOVLHPS;
-    logic                     opcode_sse_MOVNTPS;
-    logic                     opcode_sse_MOVMSKPS;
-    logic                     opcode_sse_ADDPS;
-    logic                     opcode_sse_ADDSS;
-    logic                     opcode_sse_SUBPS;
-    logic                     opcode_sse_SUBSS;
-    logic                     opcode_sse_MULPS;
-    logic                     opcode_sse_MULSS;
-    logic                     opcode_sse_DIVPS;
-    logic                     opcode_sse_DIVSS;
-    logic                     opcode_sse_SQRTPS;
-    logic                     opcode_sse_SQRTSS;
-    logic                     opcode_sse_RCPPS;
-    logic                     opcode_sse_RCPSS;
-    logic                     opcode_sse_RSQRTPS;
-    logic                     opcode_sse_RSQRTSS;
-    logic                     opcode_sse_MAXPS;
-    logic                     opcode_sse_MAXSS;
-    logic                     opcode_sse_MINPS;
-    logic                     opcode_sse_MINSS;
-    logic                     opcode_sse_CMPPS;
-    logic                     opcode_sse_CMPSS;
-    logic                     opcode_sse_COMISS;
-    logic                     opcode_sse_UCOMISS;
-    logic                     opcode_sse_ANDPS;
-    logic                     opcode_sse_ANDNPS;
-    logic                     opcode_sse_ORPS;
-    logic                     opcode_sse_XORPS;
-    logic                     opcode_sse_UNPCKLPS;
-    logic                     opcode_sse_UNPCKHPS;
-    logic                     opcode_sse_SHUFPS;
-    logic                     opcode_sse_CVTPI2PS;
-    logic                     opcode_sse_CVTSI2SS;
-    logic                     opcode_sse_CVTTPS2PI;
-    logic                     opcode_sse_CVTTSS2SI;
-    logic                     opcode_sse_CVTPS2PI;
-    logic                     opcode_sse_CVTSS2SI;
-    logic                     opcode_sse_PAVGB;
-    logic                     opcode_sse_PAVGW;
-    logic                     opcode_sse_PEXTRW;
-    logic                     opcode_sse_PINSRW;
-    logic                     opcode_sse_PMINUB;
-    logic                     opcode_sse_PMINSW;
-    logic                     opcode_sse_PMAXUB;
-    logic                     opcode_sse_PMAXSW;
-    logic                     opcode_sse_PMOVMSKB;
-    logic                     opcode_sse_PMULHUW;
-    logic                     opcode_sse_PSADBW;
-    logic                     opcode_sse_MASKMOVQ;
-    logic                     opcode_sse_PSHUFW;
-    logic                     opcode_sse_MOVNTQ;
-    logic                     opcode_sse_SFENCE;
-    logic                     opcode_sse_LDMXCSR;
-    logic                     opcode_sse_STMXCSR;
-    logic                     opcode_sse_PREFETCHNTA;
-    logic                     opcode_sse_PREFETCHT0;
-    logic                     opcode_sse_PREFETCHT1;
-    logic                     opcode_sse_PREFETCHT2;
     logic                     opcode_x86_CMOVcc_conditional_move;
     logic                     opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
     logic                     opcode_x86_SYSENTER_fast_system_call;
     logic                     opcode_x86_SYSEXIT_fast_system_return;
-    logic                     opcode_x86_FXSAVE_save_FPU_SSE_state;
-    logic                     opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    logic                     opcode_x86_FXSAVE_save_FPU_MMX_state;
+    logic                     opcode_x86_FXRSTOR_restore_FPU_MMX_state;
 
     // ============================================================
     // Operand module outputs
@@ -1331,6 +1199,8 @@ module dec (
     logic x87_fnstsw_mem;
     logic x87_fnstsw_ax;
     logic x87_special_valid;
+    logic x87_env;
+    logic x87_trunc_store;
     logic [5: 0] x87_special_subop;
     always_comb begin
         x87_special_valid = 1'b1;
@@ -1338,6 +1208,11 @@ module dec (
             16'hd9e0: x87_special_subop = `EXE_X87_FCHS;
             16'hd9e1: x87_special_subop = `EXE_X87_FABS;
             16'hd9e4: x87_special_subop = `EXE_X87_FTST;
+            16'hd9e5: x87_special_subop = `EXE_X87_FXAM;
+            16'hd9f4: x87_special_subop = `EXE_X87_FXTRACT;
+            16'hd9f5: x87_special_subop = `EXE_X87_FPREM1;
+            16'hd9f8: x87_special_subop = `EXE_X87_FPREM;
+            16'hd9fd: x87_special_subop = `EXE_X87_FSCALE;
             16'hd9e8: x87_special_subop = `EXE_X87_FLD1;
             16'hd9e9: x87_special_subop = `EXE_X87_FLDL2T;
             16'hd9ea: x87_special_subop = `EXE_X87_FLDL2E;
@@ -1345,6 +1220,8 @@ module dec (
             16'hd9ec: x87_special_subop = `EXE_X87_FLDLG2;
             16'hd9ed: x87_special_subop = `EXE_X87_FLDLN2;
             16'hd9ee: x87_special_subop = `EXE_X87_FLDZ;
+            16'hd9fa: x87_special_subop = `EXE_X87_FSQRT;
+            16'hd9fc: x87_special_subop = `EXE_X87_FRNDINT;
             16'hd9f6: x87_special_subop = `EXE_X87_FDECSTP;
             16'hd9f7: x87_special_subop = `EXE_X87_FINCSTP;
             default: begin
@@ -1411,7 +1288,20 @@ module dec (
             x87_special_subop = opcode_instruction_bytes[0] == 8'hDF ?
                                 `EXE_X87_FUCOMIP : `EXE_X87_FUCOMI;
         end
-        if (x87_mem64 || (|x87_int_mem)) begin
+        if ((opcode_instruction_bytes[0] == 8'hDA || opcode_instruction_bytes[0] == 8'hDB) &&
+            opcode_instruction_bytes[1][7: 5] == 3'b110) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FCMOV;
+        end
+        if (x87_env) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_ENV;
+        end
+        if (x87_trunc_store) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_NOP;
+        end
+        if ((x87_mem64 || (|x87_int_mem)) && !x87_trunc_store) begin
             x87_special_valid = 1'b1;
             x87_special_subop = `EXE_X87_NOP;
             if (opcode_instruction_bytes[0] == 8'hDC || (|x87_int_mem)) begin
@@ -1434,6 +1324,10 @@ module dec (
             end else if (opcode_instruction_bytes[0] == 8'hDB) begin
                 x87_special_subop = opcode_instruction_bytes[1][5: 3] == 3'b101 ?
                                     `EXE_X87_FLD80 : `EXE_X87_FSTP80;
+            end else if (opcode_instruction_bytes[1][5: 3] == 3'b100) begin
+                x87_special_subop = `EXE_X87_FBLD;
+            end else if (opcode_instruction_bytes[1][5: 3] == 3'b110) begin
+                x87_special_subop = `EXE_X87_FBSTP;
             end else begin
                 x87_special_subop = opcode_instruction_bytes[1][5: 3] == 3'b101 ?
                                     `EXE_X87_FILD : `EXE_X87_FISTP;
@@ -1465,10 +1359,13 @@ module dec (
                        ((opcode_instruction_bytes[0] == 8'hDC) ||
                         (opcode_instruction_bytes[0] == 8'hDD &&
                          (opcode_instruction_bytes[1][5: 3] == 3'b000 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b001 ||
                           opcode_instruction_bytes[1][5: 3] == 3'b010 ||
                           opcode_instruction_bytes[1][5: 3] == 3'b011)) ||
                         (opcode_instruction_bytes[0] == 8'hDF &&
-                         (opcode_instruction_bytes[1][5: 3] == 3'b101 ||
+                         (opcode_instruction_bytes[1][5: 3] == 3'b100 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b101 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b110 ||
                           opcode_instruction_bytes[1][5: 3] == 3'b111)) ||
                         (opcode_instruction_bytes[0] == 8'hDB &&
                          (opcode_instruction_bytes[1][5: 3] == 3'b101 ||
@@ -1479,47 +1376,54 @@ module dec (
                           opcode_instruction_bytes[0] == 8'hDE ? 2'b01 : 2'b00) : 2'b00;
     assign o_x87_int_mem                = x87_int_mem;
     assign o_x87_opcode                 = {opcode_instruction_bytes[0][2: 0], opcode_instruction_bytes[1]};
-    assign o_x87_mem_access             = x87_mem_access || x87_fldcw || x87_fnstcw ||
+    assign x87_env = (opcode_instruction_bytes[0] == 8'hD9 || opcode_instruction_bytes[0] == 8'hDD) &&
+                     opcode_instruction_bytes[1][7: 6] != 2'b11 &&
+                     (opcode_instruction_bytes[1][5: 3] == 3'b100 ||
+                      opcode_instruction_bytes[1][5: 3] == 3'b110);
+    assign x87_trunc_store = (opcode_instruction_bytes[0] == 8'hDB ||
+                             opcode_instruction_bytes[0] == 8'hDD ||
+                             opcode_instruction_bytes[0] == 8'hDF) &&
+                             opcode_instruction_bytes[1][7: 6] != 2'b11 &&
+                             opcode_instruction_bytes[1][5: 3] == 3'b001;
+    assign o_x87_mem_access             = x87_mem_access || x87_fldcw || x87_fnstcw || x87_env || x87_trunc_store ||
                                           x87_fnstsw_mem || x87_mem64 || (|x87_int_mem);
-    assign o_x87_is_store               = x87_is_store || x87_fnstcw || x87_fnstsw_mem ||
+    assign o_x87_is_store               = x87_is_store || x87_fnstcw || x87_fnstsw_mem || x87_trunc_store ||
+                                          (x87_env && opcode_instruction_bytes[1][5: 3] == 3'b110) ||
                                           (x87_mem64 && ((opcode_instruction_bytes[0] == 8'hDD &&
                                            opcode_instruction_bytes[1][5: 3] != 3'b000) ||
                                            (opcode_instruction_bytes[0] == 8'hDF &&
-                                            opcode_instruction_bytes[1][5: 3] == 3'b111) ||
+                                            (opcode_instruction_bytes[1][5: 3] == 3'b110 ||
+                                             opcode_instruction_bytes[1][5: 3] == 3'b111)) ||
                                            (opcode_instruction_bytes[0] == 8'hDB &&
                                             opcode_instruction_bytes[1][5: 3] == 3'b111)));
+    // 66/F2/F3 select later SIMD encodings for overlapping MMX opcodes.
+    assign opcode_mmx_any = opcode_mmx_any_raw && !prefix_group_3_operand_size &&
+                            !prefix_group_1_repeat_equal && !prefix_group_1_repeat_not_equal &&
+                            !prefix_group_1_lock_bus;
     assign o_opcode_mmx_any             = opcode_mmx_any;
     assign o_opcode_mmx_emms            = opcode_mmx_emms;
-    assign o_opcode_sse_any             = opcode_sse_any;
 
-    // Extension opcode geometry: all MMX/SSE/P6 encodings are 0F two-byte forms.
-    assign opcode_ext_2byte = opcode_sgdt | opcode_mmx_any | opcode_sse_any |
+    // Extension opcode geometry: all MMX/P6 encodings are 0F two-byte forms.
+    assign opcode_ext_2byte = opcode_sgdt | opcode_mmx_any |
                               opcode_x86_CMOVcc_conditional_move |
                               opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes |
                               opcode_x86_SYSENTER_fast_system_call |
                               opcode_x86_SYSEXIT_fast_system_return |
-                              opcode_x86_FXSAVE_save_FPU_SSE_state |
-                              opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+                              opcode_x86_FXSAVE_save_FPU_MMX_state |
+                              opcode_x86_FXRSTOR_restore_FPU_MMX_state;
     assign opcode_ext_modrm = opcode_x87_esc | opcode_sgdt | (opcode_mmx_any & ~opcode_mmx_emms) |
-                              opcode_sse_any |
                               opcode_x86_CMOVcc_conditional_move |
                               opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes |
-                              opcode_x86_FXSAVE_save_FPU_SSE_state |
-                              opcode_x86_FXRSTOR_restore_FPU_SSE_state;
-    assign opcode_ext_imm8  = opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm |
+                              opcode_x86_FXSAVE_save_FPU_MMX_state |
+                              opcode_x86_FXRSTOR_restore_FPU_MMX_state;
+    assign opcode_ext_imm8 = opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm |
                               opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm |
                               opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm |
                               opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm |
                               opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm |
                               opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm |
                               opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm |
-                              opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm |
-                              opcode_sse_CMPPS |
-                              opcode_sse_CMPSS |
-                              opcode_sse_SHUFPS |
-                              opcode_sse_PSHUFW |
-                              opcode_sse_PINSRW |
-                              opcode_sse_PEXTRW;
+                              opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm;
     assign o_opcode_mmx_MOVQ_move_64_bit            = opcode_mmx_MOVQ_move_64_bit;
     assign o_opcode_mmx_MOVD_move_32_bit            = opcode_mmx_MOVD_move_32_bit;
     assign o_opcode_mmx_PADDB_add_packed_8_bit      = opcode_mmx_PADDB_add_packed_8_bit;
@@ -1577,77 +1481,12 @@ module dec (
     assign o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32 = opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32;
     assign o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64 = opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
     assign o_opcode_mmx_EMMS_empty_MMX_state        = opcode_mmx_emms;
-    assign o_opcode_sse_MOVAPS                      = opcode_sse_MOVAPS;
-    assign o_opcode_sse_MOVUPS                      = opcode_sse_MOVUPS;
-    assign o_opcode_sse_MOVSS                       = opcode_sse_MOVSS;
-    assign o_opcode_sse_MOVLPS                      = opcode_sse_MOVLPS;
-    assign o_opcode_sse_MOVHPS                      = opcode_sse_MOVHPS;
-    assign o_opcode_sse_MOVHLPS                     = opcode_sse_MOVHLPS;
-    assign o_opcode_sse_MOVLHPS                     = opcode_sse_MOVLHPS;
-    assign o_opcode_sse_MOVNTPS                     = opcode_sse_MOVNTPS;
-    assign o_opcode_sse_MOVMSKPS                    = opcode_sse_MOVMSKPS;
-    assign o_opcode_sse_ADDPS                       = opcode_sse_ADDPS;
-    assign o_opcode_sse_ADDSS                       = opcode_sse_ADDSS;
-    assign o_opcode_sse_SUBPS                       = opcode_sse_SUBPS;
-    assign o_opcode_sse_SUBSS                       = opcode_sse_SUBSS;
-    assign o_opcode_sse_MULPS                       = opcode_sse_MULPS;
-    assign o_opcode_sse_MULSS                       = opcode_sse_MULSS;
-    assign o_opcode_sse_DIVPS                       = opcode_sse_DIVPS;
-    assign o_opcode_sse_DIVSS                       = opcode_sse_DIVSS;
-    assign o_opcode_sse_SQRTPS                      = opcode_sse_SQRTPS;
-    assign o_opcode_sse_SQRTSS                      = opcode_sse_SQRTSS;
-    assign o_opcode_sse_RCPPS                       = opcode_sse_RCPPS;
-    assign o_opcode_sse_RCPSS                       = opcode_sse_RCPSS;
-    assign o_opcode_sse_RSQRTPS                     = opcode_sse_RSQRTPS;
-    assign o_opcode_sse_RSQRTSS                     = opcode_sse_RSQRTSS;
-    assign o_opcode_sse_MAXPS                       = opcode_sse_MAXPS;
-    assign o_opcode_sse_MAXSS                       = opcode_sse_MAXSS;
-    assign o_opcode_sse_MINPS                       = opcode_sse_MINPS;
-    assign o_opcode_sse_MINSS                       = opcode_sse_MINSS;
-    assign o_opcode_sse_CMPPS                       = opcode_sse_CMPPS;
-    assign o_opcode_sse_CMPSS                       = opcode_sse_CMPSS;
-    assign o_opcode_sse_COMISS                      = opcode_sse_COMISS;
-    assign o_opcode_sse_UCOMISS                     = opcode_sse_UCOMISS;
-    assign o_opcode_sse_ANDPS                       = opcode_sse_ANDPS;
-    assign o_opcode_sse_ANDNPS                      = opcode_sse_ANDNPS;
-    assign o_opcode_sse_ORPS                        = opcode_sse_ORPS;
-    assign o_opcode_sse_XORPS                       = opcode_sse_XORPS;
-    assign o_opcode_sse_UNPCKLPS                    = opcode_sse_UNPCKLPS;
-    assign o_opcode_sse_UNPCKHPS                    = opcode_sse_UNPCKHPS;
-    assign o_opcode_sse_SHUFPS                      = opcode_sse_SHUFPS;
-    assign o_opcode_sse_CVTPI2PS                    = opcode_sse_CVTPI2PS;
-    assign o_opcode_sse_CVTSI2SS                    = opcode_sse_CVTSI2SS;
-    assign o_opcode_sse_CVTTPS2PI                   = opcode_sse_CVTTPS2PI;
-    assign o_opcode_sse_CVTTSS2SI                   = opcode_sse_CVTTSS2SI;
-    assign o_opcode_sse_CVTPS2PI                    = opcode_sse_CVTPS2PI;
-    assign o_opcode_sse_CVTSS2SI                    = opcode_sse_CVTSS2SI;
-    assign o_opcode_sse_PAVGB                       = opcode_sse_PAVGB;
-    assign o_opcode_sse_PAVGW                       = opcode_sse_PAVGW;
-    assign o_opcode_sse_PEXTRW                      = opcode_sse_PEXTRW;
-    assign o_opcode_sse_PINSRW                      = opcode_sse_PINSRW;
-    assign o_opcode_sse_PMINUB                      = opcode_sse_PMINUB;
-    assign o_opcode_sse_PMINSW                      = opcode_sse_PMINSW;
-    assign o_opcode_sse_PMAXUB                      = opcode_sse_PMAXUB;
-    assign o_opcode_sse_PMAXSW                      = opcode_sse_PMAXSW;
-    assign o_opcode_sse_PMOVMSKB                    = opcode_sse_PMOVMSKB;
-    assign o_opcode_sse_PMULHUW                     = opcode_sse_PMULHUW;
-    assign o_opcode_sse_PSADBW                      = opcode_sse_PSADBW;
-    assign o_opcode_sse_MASKMOVQ                    = opcode_sse_MASKMOVQ;
-    assign o_opcode_sse_PSHUFW                      = opcode_sse_PSHUFW;
-    assign o_opcode_sse_MOVNTQ                      = opcode_sse_MOVNTQ;
-    assign o_opcode_sse_SFENCE                      = opcode_sse_SFENCE;
-    assign o_opcode_sse_LDMXCSR                     = opcode_sse_LDMXCSR;
-    assign o_opcode_sse_STMXCSR                     = opcode_sse_STMXCSR;
-    assign o_opcode_sse_PREFETCHNTA                 = opcode_sse_PREFETCHNTA;
-    assign o_opcode_sse_PREFETCHT0                  = opcode_sse_PREFETCHT0;
-    assign o_opcode_sse_PREFETCHT1                  = opcode_sse_PREFETCHT1;
-    assign o_opcode_sse_PREFETCHT2                  = opcode_sse_PREFETCHT2;
     assign o_opcode_x86_CMOVcc_conditional_move     = opcode_x86_CMOVcc_conditional_move;
     assign o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes = opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
     assign o_opcode_x86_SYSENTER_fast_system_call   = opcode_x86_SYSENTER_fast_system_call;
     assign o_opcode_x86_SYSEXIT_fast_system_return  = opcode_x86_SYSEXIT_fast_system_return;
-    assign o_opcode_x86_FXSAVE_save_FPU_SSE_state   = opcode_x86_FXSAVE_save_FPU_SSE_state;
-    assign o_opcode_x86_FXRSTOR_restore_FPU_SSE_state = opcode_x86_FXRSTOR_restore_FPU_SSE_state;
+    assign o_opcode_x86_FXSAVE_save_FPU_MMX_state   = opcode_x86_FXSAVE_save_FPU_MMX_state;
+    assign o_opcode_x86_FXRSTOR_restore_FPU_MMX_state = opcode_x86_FXRSTOR_restore_FPU_MMX_state;
     assign o_tttn                       = operand_tttn;
     assign o_eee                        = operand_eee;
 
@@ -1679,6 +1518,7 @@ module dec (
     assign o_gpr_bit_width         = operand_gpr_bit_width;
     assign o_dec_rep               = prefix_group_1_repeat_equal;
     assign o_dec_repne             = prefix_group_1_repeat_not_equal;
+    assign o_dec_lock              = prefix_group_1_lock_bus;
     assign o_dec_opsz_32           = i_default_size_32 ^ stage2_group_3_operand_size_r;
     assign o_dec_addrsz_32         = i_default_size_32 ^ stage2_group_4_address_size_r;
 
@@ -1951,8 +1791,8 @@ module dec (
         .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                     (opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
         .o_opcode_x86_SYSENTER_fast_system_call                                  (opcode_x86_SYSENTER_fast_system_call),
         .o_opcode_x86_SYSEXIT_fast_system_return                                 (opcode_x86_SYSEXIT_fast_system_return),
-        .o_opcode_x86_FXSAVE_save_FPU_SSE_state                                  (opcode_x86_FXSAVE_save_FPU_SSE_state),
-        .o_opcode_x86_FXRSTOR_restore_FPU_SSE_state                              (opcode_x86_FXRSTOR_restore_FPU_SSE_state)
+        .o_opcode_x86_FXSAVE_save_FPU_MMX_state                                  (opcode_x86_FXSAVE_save_FPU_MMX_state),
+        .o_opcode_x86_FXRSTOR_restore_FPU_MMX_state                              (opcode_x86_FXRSTOR_restore_FPU_MMX_state)
     );
     /* verilator lint_on PINMISSING */
 
@@ -2100,82 +1940,10 @@ module dec (
         .o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32               (opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32),
         .o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64               (opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64),
         .o_opcode_mmx_EMMS_empty_MMX_state                               (opcode_mmx_emms),
-        .o_opcode_mmx_any                                                (opcode_mmx_any),
+        .o_opcode_mmx_any                                                (opcode_mmx_any_raw),
         .i_instruction                                                   (opcode_instruction_bytes)
     );
 
-    dec_sse_opcode u_sse_opcode (
-        .o_opcode_sse_any         (opcode_sse_any),
-        .o_opcode_sse_MOVAPS      (opcode_sse_MOVAPS),
-        .o_opcode_sse_MOVUPS      (opcode_sse_MOVUPS),
-        .o_opcode_sse_MOVSS       (opcode_sse_MOVSS),
-        .o_opcode_sse_MOVLPS      (opcode_sse_MOVLPS),
-        .o_opcode_sse_MOVHPS      (opcode_sse_MOVHPS),
-        .o_opcode_sse_MOVHLPS     (opcode_sse_MOVHLPS),
-        .o_opcode_sse_MOVLHPS     (opcode_sse_MOVLHPS),
-        .o_opcode_sse_MOVNTPS     (opcode_sse_MOVNTPS),
-        .o_opcode_sse_MOVMSKPS    (opcode_sse_MOVMSKPS),
-        .o_opcode_sse_ADDPS       (opcode_sse_ADDPS),
-        .o_opcode_sse_ADDSS       (opcode_sse_ADDSS),
-        .o_opcode_sse_SUBPS       (opcode_sse_SUBPS),
-        .o_opcode_sse_SUBSS       (opcode_sse_SUBSS),
-        .o_opcode_sse_MULPS       (opcode_sse_MULPS),
-        .o_opcode_sse_MULSS       (opcode_sse_MULSS),
-        .o_opcode_sse_DIVPS       (opcode_sse_DIVPS),
-        .o_opcode_sse_DIVSS       (opcode_sse_DIVSS),
-        .o_opcode_sse_SQRTPS      (opcode_sse_SQRTPS),
-        .o_opcode_sse_SQRTSS      (opcode_sse_SQRTSS),
-        .o_opcode_sse_RCPPS       (opcode_sse_RCPPS),
-        .o_opcode_sse_RCPSS       (opcode_sse_RCPSS),
-        .o_opcode_sse_RSQRTPS     (opcode_sse_RSQRTPS),
-        .o_opcode_sse_RSQRTSS     (opcode_sse_RSQRTSS),
-        .o_opcode_sse_MAXPS       (opcode_sse_MAXPS),
-        .o_opcode_sse_MAXSS       (opcode_sse_MAXSS),
-        .o_opcode_sse_MINPS       (opcode_sse_MINPS),
-        .o_opcode_sse_MINSS       (opcode_sse_MINSS),
-        .o_opcode_sse_CMPPS       (opcode_sse_CMPPS),
-        .o_opcode_sse_CMPSS       (opcode_sse_CMPSS),
-        .o_opcode_sse_COMISS      (opcode_sse_COMISS),
-        .o_opcode_sse_UCOMISS     (opcode_sse_UCOMISS),
-        .o_opcode_sse_ANDPS       (opcode_sse_ANDPS),
-        .o_opcode_sse_ANDNPS      (opcode_sse_ANDNPS),
-        .o_opcode_sse_ORPS        (opcode_sse_ORPS),
-        .o_opcode_sse_XORPS       (opcode_sse_XORPS),
-        .o_opcode_sse_UNPCKLPS    (opcode_sse_UNPCKLPS),
-        .o_opcode_sse_UNPCKHPS    (opcode_sse_UNPCKHPS),
-        .o_opcode_sse_SHUFPS      (opcode_sse_SHUFPS),
-        .o_opcode_sse_CVTPI2PS    (opcode_sse_CVTPI2PS),
-        .o_opcode_sse_CVTSI2SS    (opcode_sse_CVTSI2SS),
-        .o_opcode_sse_CVTTPS2PI   (opcode_sse_CVTTPS2PI),
-        .o_opcode_sse_CVTTSS2SI   (opcode_sse_CVTTSS2SI),
-        .o_opcode_sse_CVTPS2PI    (opcode_sse_CVTPS2PI),
-        .o_opcode_sse_CVTSS2SI    (opcode_sse_CVTSS2SI),
-        .o_opcode_sse_PAVGB       (opcode_sse_PAVGB),
-        .o_opcode_sse_PAVGW       (opcode_sse_PAVGW),
-        .o_opcode_sse_PEXTRW      (opcode_sse_PEXTRW),
-        .o_opcode_sse_PINSRW      (opcode_sse_PINSRW),
-        .o_opcode_sse_PMINUB      (opcode_sse_PMINUB),
-        .o_opcode_sse_PMINSW      (opcode_sse_PMINSW),
-        .o_opcode_sse_PMAXUB      (opcode_sse_PMAXUB),
-        .o_opcode_sse_PMAXSW      (opcode_sse_PMAXSW),
-        .o_opcode_sse_PMOVMSKB    (opcode_sse_PMOVMSKB),
-        .o_opcode_sse_PMULHUW     (opcode_sse_PMULHUW),
-        .o_opcode_sse_PSADBW      (opcode_sse_PSADBW),
-        .o_opcode_sse_MASKMOVQ    (opcode_sse_MASKMOVQ),
-        .o_opcode_sse_PSHUFW      (opcode_sse_PSHUFW),
-        .o_opcode_sse_MOVNTQ      (opcode_sse_MOVNTQ),
-        .o_opcode_sse_SFENCE      (opcode_sse_SFENCE),
-        .o_opcode_sse_LDMXCSR     (opcode_sse_LDMXCSR),
-        .o_opcode_sse_STMXCSR     (opcode_sse_STMXCSR),
-        .o_opcode_sse_PREFETCHNTA (opcode_sse_PREFETCHNTA),
-        .o_opcode_sse_PREFETCHT0  (opcode_sse_PREFETCHT0),
-        .o_opcode_sse_PREFETCHT1  (opcode_sse_PREFETCHT1),
-        .o_opcode_sse_PREFETCHT2  (opcode_sse_PREFETCHT2),
-        .i_prefix_f2          (prefix_group_1_repeat_not_equal),
-        .i_prefix_f3          (prefix_group_1_repeat_equal),
-        .i_prefix_66          (prefix_group_3_operand_size),
-        .i_instruction        (opcode_instruction_bytes)
-    );
 
     // ============================================================
     // Operand module instantiation (bytes[prefix_count ..] includes opcode)
@@ -2471,7 +2239,7 @@ module dec (
     /* verilator lint_on PINMISSING */
 
     // ============================================================
-    // MMX / SSE sub-opcode encoders and store-direction detection
+    // MMX sub-opcode encoders and store-direction detection
     // ============================================================
     logic [ 7: 0] opcode_byte1;
     logic         opcode_modrm_reg3;
@@ -2486,11 +2254,9 @@ module dec (
         else if (opcode_mmx_PADDB_add_packed_8_bit) o_mmx_subop = 6'd2;
         else if (opcode_mmx_PADDW_add_packed_16_bit) o_mmx_subop = 6'd3;
         else if (opcode_mmx_PADDD_add_packed_32_bit) o_mmx_subop = 6'd4;
-        else if (opcode_mmx_PADDQ_add_packed_64_bit) o_mmx_subop = 6'd5;
         else if (opcode_mmx_PSUBB_subtract_packed_8_bit) o_mmx_subop = 6'd6;
         else if (opcode_mmx_PSUBW_subtract_packed_16_bit) o_mmx_subop = 6'd7;
         else if (opcode_mmx_PSUBD_subtract_packed_32_bit) o_mmx_subop = 6'd8;
-        else if (opcode_mmx_PSUBQ_subtract_packed_64_bit) o_mmx_subop = 6'd9;
         else if (opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation) o_mmx_subop = 6'd10;
         else if (opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation) o_mmx_subop = 6'd11;
         else if (opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation) o_mmx_subop = 6'd12;
@@ -2542,80 +2308,5 @@ module dec (
 
     assign o_mmx_mem_store = (opcode_byte1 == 8'h7F) | (opcode_byte1 == 8'h7E);
 
-    // Functional block: Map the decoded SSE opcode to a compact 8-bit execution suboperation index.
-    always_comb begin
-        o_sse_subop = 8'd0;
-        if (opcode_sse_MOVAPS) o_sse_subop = 8'd0;
-        else if (opcode_sse_MOVUPS) o_sse_subop = 8'd1;
-        else if (opcode_sse_MOVSS) o_sse_subop = 8'd2;
-        else if (opcode_sse_MOVLPS) o_sse_subop = 8'd3;
-        else if (opcode_sse_MOVHPS) o_sse_subop = 8'd4;
-        else if (opcode_sse_MOVHLPS) o_sse_subop = 8'd5;
-        else if (opcode_sse_MOVLHPS) o_sse_subop = 8'd6;
-        else if (opcode_sse_MOVNTPS) o_sse_subop = 8'd7;
-        else if (opcode_sse_MOVMSKPS) o_sse_subop = 8'd8;
-        else if (opcode_sse_ADDPS) o_sse_subop = 8'd9;
-        else if (opcode_sse_ADDSS) o_sse_subop = 8'd10;
-        else if (opcode_sse_SUBPS) o_sse_subop = 8'd11;
-        else if (opcode_sse_SUBSS) o_sse_subop = 8'd12;
-        else if (opcode_sse_MULPS) o_sse_subop = 8'd13;
-        else if (opcode_sse_MULSS) o_sse_subop = 8'd14;
-        else if (opcode_sse_DIVPS) o_sse_subop = 8'd15;
-        else if (opcode_sse_DIVSS) o_sse_subop = 8'd16;
-        else if (opcode_sse_SQRTPS) o_sse_subop = 8'd17;
-        else if (opcode_sse_SQRTSS) o_sse_subop = 8'd18;
-        else if (opcode_sse_RCPPS) o_sse_subop = 8'd19;
-        else if (opcode_sse_RCPSS) o_sse_subop = 8'd20;
-        else if (opcode_sse_RSQRTPS) o_sse_subop = 8'd21;
-        else if (opcode_sse_RSQRTSS) o_sse_subop = 8'd22;
-        else if (opcode_sse_MAXPS) o_sse_subop = 8'd23;
-        else if (opcode_sse_MAXSS) o_sse_subop = 8'd24;
-        else if (opcode_sse_MINPS) o_sse_subop = 8'd25;
-        else if (opcode_sse_MINSS) o_sse_subop = 8'd26;
-        else if (opcode_sse_CMPPS) o_sse_subop = 8'd27;
-        else if (opcode_sse_CMPSS) o_sse_subop = 8'd28;
-        else if (opcode_sse_COMISS) o_sse_subop = 8'd29;
-        else if (opcode_sse_UCOMISS) o_sse_subop = 8'd30;
-        else if (opcode_sse_ANDPS) o_sse_subop = 8'd31;
-        else if (opcode_sse_ANDNPS) o_sse_subop = 8'd32;
-        else if (opcode_sse_ORPS) o_sse_subop = 8'd33;
-        else if (opcode_sse_XORPS) o_sse_subop = 8'd34;
-        else if (opcode_sse_UNPCKLPS) o_sse_subop = 8'd35;
-        else if (opcode_sse_UNPCKHPS) o_sse_subop = 8'd36;
-        else if (opcode_sse_SHUFPS) o_sse_subop = 8'd37;
-        else if (opcode_sse_CVTPI2PS) o_sse_subop = 8'd38;
-        else if (opcode_sse_CVTSI2SS) o_sse_subop = 8'd39;
-        else if (opcode_sse_CVTTPS2PI) o_sse_subop = 8'd40;
-        else if (opcode_sse_CVTTSS2SI) o_sse_subop = 8'd41;
-        else if (opcode_sse_CVTPS2PI) o_sse_subop = 8'd42;
-        else if (opcode_sse_CVTSS2SI) o_sse_subop = 8'd43;
-        else if (opcode_sse_PAVGB) o_sse_subop = 8'd44;
-        else if (opcode_sse_PAVGW) o_sse_subop = 8'd45;
-        else if (opcode_sse_PEXTRW) o_sse_subop = 8'd46;
-        else if (opcode_sse_PINSRW) o_sse_subop = 8'd47;
-        else if (opcode_sse_PMINUB) o_sse_subop = 8'd48;
-        else if (opcode_sse_PMINSW) o_sse_subop = 8'd49;
-        else if (opcode_sse_PMAXUB) o_sse_subop = 8'd50;
-        else if (opcode_sse_PMAXSW) o_sse_subop = 8'd51;
-        else if (opcode_sse_PMOVMSKB) o_sse_subop = 8'd52;
-        else if (opcode_sse_PMULHUW) o_sse_subop = 8'd53;
-        else if (opcode_sse_PSADBW) o_sse_subop = 8'd54;
-        else if (opcode_sse_MASKMOVQ) o_sse_subop = 8'd55;
-        else if (opcode_sse_PSHUFW) o_sse_subop = 8'd56;
-        else if (opcode_sse_MOVNTQ) o_sse_subop = 8'd57;
-        else if (opcode_sse_SFENCE) o_sse_subop = 8'd58;
-        else if (opcode_sse_LDMXCSR) o_sse_subop = 8'd59;
-        else if (opcode_sse_STMXCSR) o_sse_subop = 8'd60;
-        else if (opcode_sse_PREFETCHNTA) o_sse_subop = 8'd61;
-        else if (opcode_sse_PREFETCHT0) o_sse_subop = 8'd62;
-        else if (opcode_sse_PREFETCHT1) o_sse_subop = 8'd63;
-        else if (opcode_sse_PREFETCHT2) o_sse_subop = 8'd64;
-    end
-
-    assign o_sse_mem_store = (opcode_byte1 == 8'h29) | (opcode_byte1 == 8'h11) |
-                             (opcode_byte1 == 8'h13) | (opcode_byte1 == 8'h17) |
-                             (opcode_byte1 == 8'h2B) | (opcode_byte1 == 8'hE7) |
-                             (opcode_byte1 == 8'hF7) |
-                             ((opcode_byte1 == 8'hAE) & opcode_modrm_reg3);
 
 endmodule

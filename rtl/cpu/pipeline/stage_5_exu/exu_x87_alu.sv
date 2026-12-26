@@ -24,6 +24,11 @@ module exu_x87_alu (
     input  logic         i_op_sub,
     input  logic         i_op_mul,
     input  logic         i_op_div,
+    input  logic         i_op_sqrt,
+    input  logic         i_op_round,
+    input  logic         i_op_rem,
+    input  logic         i_rem_nearest,
+    input  logic         i_op_scale,
     input  logic [ 1: 0] i_round_mode,
     input  logic [ 1: 0] i_precision,
     input  logic [ 5: 0] i_exception_mask,
@@ -33,20 +38,21 @@ module exu_x87_alu (
     output logic [ 5: 0] o_exceptions,
     output logic         o_rounded_up,
     output logic         o_divide_by_zero,
-    output logic         o_invalid_op
+    output logic         o_invalid_op,
+    output logic [3: 0]  o_remainder_cc
 );
 
     function automatic logic [95: 0] f_normalize(input logic [79: 0] value);
         int exponent;
+        int shift;
         logic [63: 0] sig;
         exponent = (value[78: 64] == 15'd0 ? 1 : int'(value[78: 64])) - 16383;
         sig = value[63: 0];
-        for (int k = 0; k < 63; k++) begin
-            if (sig != 64'd0 && !sig[63]) begin
-                sig = sig << 1;
-                exponent = exponent - 1;
-            end
-        end
+        shift = 0;
+        for (int k = 0; k < 64; k++)
+            if (sig[k]) shift = 63 - k;
+        sig = sig << shift;
+        exponent = exponent - shift;
         return {32'(exponent), sig};
     endfunction
 
@@ -94,7 +100,14 @@ module exu_x87_alu (
             default: bits = 64;
         endcase
         exponent = scale + msb;
-        unmasked_tiny = exponent < -16382 && !masks[4];
+        // An unmasked x87 range exception adjusts the exponent by 24576.
+        // Values outside the adjusted format still overflow or underflow.
+        unmasked_tiny = exponent < -16382 && exponent >= -40958 && !masks[4];
+        if (exponent < -40958 && !masks[4]) begin
+            flags[4] = 1'b1;
+            flags[5] = 1'b1;
+            return {1'b0, flags, sign, 79'd0};
+        end
         shift = (((exponent < -16382 && !unmasked_tiny) ? -16382 : exponent) - (bits - 1)) - scale;
         rounded = magnitude;
         remainder_bits = 128'd0;
@@ -126,12 +139,12 @@ module exu_x87_alu (
         end
         if (exponent > 16383) begin
             flags[3] = 1'b1;
-            if (!masks[3]) begin
+            if (!masks[3] && exponent <= 40959) begin
                 sig = 64'(rounded) << (64 - bits);
                 return {increment, flags, sign, 15'(exponent + 16383 - 24576), sig};
             end
             flags[5] = 1'b1;
-            overflow_inf = (rc == 2'b00) || ((rc == 2'b01) && sign) ||
+            overflow_inf = !masks[3] || (rc == 2'b00) || ((rc == 2'b01) && sign) ||
                            ((rc == 2'b10) && !sign);
             if (overflow_inf)
                 return {1'b1, flags, sign, 15'h7fff, 64'h8000_0000_0000_0000};
@@ -176,6 +189,22 @@ module exu_x87_alu (
     logic [66: 0] fraction_num;
     logic [66: 0] fraction_q;
     logic [63: 0] fraction_rem;
+    logic [135: 0] radicand;
+    logic [135: 0] sqrt_root;
+    logic [135: 0] sqrt_rem;
+    logic [135: 0] sqrt_trial;
+    logic [63: 0] integer_part;
+    logic [63: 0] discarded;
+    logic [63: 0] halfway_int;
+    logic round_increment;
+    int integer_shift;
+    int exponent_difference;
+    int scale_count;
+    logic [127: 0] rem_numerator;
+    logic [127: 0] rem_quotient;
+    logic [64: 0] rem_residue;
+    logic rem_increment;
+    logic [3: 0] remainder_cc;
     logic [86: 0] packed_result;
     logic [5: 0] flags;
     logic result_sign;
@@ -214,6 +243,22 @@ module exu_x87_alu (
         fraction_num = 67'd0;
         fraction_q = 67'd0;
         fraction_rem = 64'd0;
+        radicand = 136'd0;
+        sqrt_root = 136'd0;
+        sqrt_rem = 136'd0;
+        sqrt_trial = 136'd0;
+        integer_part = 64'd0;
+        discarded = 64'd0;
+        halfway_int = 64'd0;
+        round_increment = 1'b0;
+        integer_shift = 0;
+        exponent_difference = exp_a - exp_b;
+        scale_count = 0;
+        rem_numerator = 128'd0;
+        rem_quotient = 128'd0;
+        rem_residue = 65'd0;
+        rem_increment = 1'b0;
+        remainder_cc = 4'd0;
         packed_result = 87'd0;
         result_sign = 1'b0;
         rounded_up = 1'b0;
@@ -296,7 +341,159 @@ module exu_x87_alu (
                 end
             end
         end
+        if (i_op_sqrt || i_op_round) begin
+            if (unsupported_a) begin
+                o_result = 80'hffff_c000_0000_0000_0000;
+                flags[0] = 1'b1;
+            end else if (nan_a) begin
+                o_result[62] = 1'b1;
+                flags[0] = !i_st0[62];
+            end else if (i_op_sqrt && i_st0[79] && !zero_a) begin
+                o_result = 80'hffff_c000_0000_0000_0000;
+                flags[0] = 1'b1;
+            end else if (!inf_a && !zero_a) begin
+                flags[1] = i_st0[78: 64] == 15'd0;
+                if (i_op_sqrt) begin
+                    // Restoring integer square root with three extra rounding bits.
+                    radicand = 136'(sig_a) << (69 + (exp_a & 1));
+                    for (int k = 67; k >= 0; k--) begin
+                        sqrt_rem = (sqrt_rem << 2) | 136'(radicand[2*k +: 2]);
+                        sqrt_trial = (sqrt_root << 2) | 136'd1;
+                        if (sqrt_rem >= sqrt_trial) begin
+                            sqrt_rem = sqrt_rem - sqrt_trial;
+                            sqrt_root = (sqrt_root << 1) | 136'd1;
+                        end else begin
+                            sqrt_root = sqrt_root << 1;
+                        end
+                    end
+                    magnitude = 128'(sqrt_root);
+                    magnitude[0] = magnitude[0] | (|sqrt_rem);
+                    scale = (exp_a >>> 1) - 66;
+                    packed_result = f_pack(magnitude, scale, 1'b0, i_precision, i_round_mode, i_exception_mask);
+                    o_result = packed_result[79: 0];
+                    flags = flags | packed_result[85: 80];
+                    rounded_up = packed_result[86];
+                end else if (exp_a < 63) begin
+                    // FRNDINT uses the rounding control independently of precision control.
+                    integer_shift = 63 - exp_a;
+                    integer_part = integer_shift >= 64 ? 64'd0 : sig_a >> integer_shift;
+                    discarded = integer_shift >= 64 ? sig_a : sig_a & ((64'd1 << integer_shift) - 64'd1);
+                    if (integer_shift <= 64)
+                        halfway_int = 64'd1 << (integer_shift - 1);
+                    case (i_round_mode)
+                        2'b00: round_increment = integer_shift <= 64 &&
+                            ((discarded > halfway_int) || ((discarded == halfway_int) && integer_part[0]));
+                        2'b01: round_increment = i_st0[79] && (|discarded);
+                        2'b10: round_increment = !i_st0[79] && (|discarded);
+                        default: round_increment = 1'b0;
+                    endcase
+                    integer_part = integer_part + 64'(round_increment);
+                    packed_result = f_pack(128'(integer_part), 0, i_st0[79], 2'b11, i_round_mode, i_exception_mask);
+                    o_result = packed_result[79: 0];
+                    flags[5] = |discarded;
+                    rounded_up = round_increment;
+                end
+            end
+        end
+        if (i_op_rem || i_op_scale) begin
+            if (unsupported_a || unsupported_b) begin
+                o_result = 80'hffff_c000_0000_0000_0000;
+                flags[0] = 1'b1;
+            end else if (nan_a || nan_b) begin
+                if (nan_a && nan_b) begin
+                    if (i_st0[62] != i_sti[62])
+                        o_result = i_st0[62] ? i_st0 : i_sti;
+                    else if (i_st0[62: 0] != i_sti[62: 0])
+                        o_result = i_st0[62: 0] > i_sti[62: 0] ? i_st0 : i_sti;
+                    else
+                        o_result = i_st0[79] ? i_sti : i_st0;
+                end else begin
+                    o_result = nan_a ? i_st0 : i_sti;
+                end
+                o_result[62] = 1'b1;
+                flags[0] = (nan_a && !i_st0[62]) || (nan_b && !i_sti[62]);
+            end else if (i_op_rem) begin
+                if (inf_a || zero_b) begin
+                    o_result = 80'hffff_c000_0000_0000_0000;
+                    flags[0] = 1'b1;
+                end else begin
+                    flags[1] = ((i_st0[78: 64] == 15'd0) && !zero_a) ||
+                               ((i_sti[78: 64] == 15'd0) && !zero_b);
+                    if (!zero_a && !inf_b) begin
+                        result_sign = i_st0[79];
+                        if (exponent_difference >= 64) begin
+                            // Reduce the exponent by at least 32 bits per partial step.
+                            rem_numerator = 128'(sig_a) << 32;
+                            rem_residue = 65'(rem_numerator % 128'(sig_b));
+                            magnitude = 128'(rem_residue);
+                            scale = exp_a - 63 - 32;
+                            remainder_cc[2] = 1'b1;
+                        end else if (exponent_difference >= 0) begin
+                            rem_numerator = 128'(sig_a) << exponent_difference;
+                            rem_quotient = rem_numerator / 128'(sig_b);
+                            rem_residue = 65'(rem_numerator % 128'(sig_b));
+                            rem_increment = i_rem_nearest &&
+                                ((rem_residue << 1) > 65'(sig_b) ||
+                                 ((rem_residue << 1) == 65'(sig_b) && rem_quotient[0]));
+                            if (rem_increment) begin
+                                rem_residue = 65'(sig_b) - rem_residue;
+                                rem_quotient = rem_quotient + 128'd1;
+                                result_sign = !result_sign;
+                            end
+                            magnitude = 128'(rem_residue);
+                            scale = exp_b - 63;
+                            {remainder_cc[0], remainder_cc[3], remainder_cc[1]} = rem_quotient[2: 0];
+                        end else if (i_rem_nearest && exponent_difference == -1 && sig_a > sig_b) begin
+                            rem_residue = (65'(sig_b) << 1) - 65'(sig_a);
+                            magnitude = 128'(rem_residue);
+                            scale = exp_a - 63;
+                            result_sign = !result_sign;
+                            remainder_cc[1] = 1'b1;
+                        end else begin
+                            magnitude = 128'(sig_a);
+                            scale = exp_a - 63;
+                        end
+                        packed_result = f_pack(magnitude, scale, result_sign, 2'b11, 2'b00, i_exception_mask);
+                        o_result = packed_result[79: 0];
+                        flags = flags | packed_result[85: 80];
+                    end
+                end
+            end else begin
+                if ((inf_b && ((!i_sti[79] && zero_a) || (i_sti[79] && inf_a)))) begin
+                    o_result = 80'hffff_c000_0000_0000_0000;
+                    flags[0] = 1'b1;
+                end else begin
+                    flags[1] = ((i_st0[78: 64] == 15'd0) && !zero_a) ||
+                               ((i_sti[78: 64] == 15'd0) && !zero_b);
+                    if (inf_b) begin
+                        o_result = i_sti[79] ? {i_st0[79], 79'd0} :
+                                               {i_st0[79], 15'h7fff, 64'h8000_0000_0000_0000};
+                    end else if (!inf_a && !zero_a) begin
+                        if (!zero_b && exp_b >= 0) begin
+                            if (exp_b >= 16)
+                                scale_count = 65536;
+                            else
+                                scale_count = int'(sig_b >> (63 - exp_b));
+                            if (i_sti[79]) scale_count = -scale_count;
+                        end
+                        packed_result = f_pack(128'(sig_a), exp_a - 63 + scale_count, i_st0[79],
+                                               2'b11, i_round_mode, i_exception_mask);
+                        o_result = packed_result[79: 0];
+                        flags = flags | packed_result[85: 80];
+                        rounded_up = packed_result[86];
+                    end
+                end
+            end
+            // An unmasked denormal operand stops the operation before rounding.
+            if (flags[1] && !i_exception_mask[1]) begin
+                flags = 6'h02;
+                o_result = i_st0;
+                rounded_up = 1'b0;
+                remainder_cc = 4'd0;
+            end
+        end
     end
     assign o_exceptions = flags;
     assign o_rounded_up = rounded_up;
+    assign o_remainder_cc = remainder_cc;
 endmodule
