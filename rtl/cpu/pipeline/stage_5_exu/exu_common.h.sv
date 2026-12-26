@@ -807,4 +807,207 @@ function automatic logic [31: 0] f_fp32_to_int(input logic [31: 0] v, input logi
     return sign ? (~mag[31: 0] + 32'd1) : mag[31: 0];
 endfunction
 
+function automatic logic f_fp32_is_snan(input logic [31: 0] v);
+    return f_fp32_is_nan(v) && !v[22];
+endfunction
+
+function automatic logic f_fp32_is_denormal(input logic [31: 0] v);
+    return (v[30: 23] == 8'd0) && (v[22: 0] != 23'd0);
+endfunction
+
+// Derive MXCSR overflow, underflow and precision from the same extended
+// significand used by f_fp32_pack. Bit positions match MXCSR status bits.
+function automatic logic [5: 0] f_fp32_pack_flags(input logic sign, input logic signed [10: 0] scale,
+                                                  input logic [63: 0] sig, input logic [31: 0] mxcsr);
+    int signed msb;
+    int signed exp;
+    logic [63: 0] ext;
+    logic [24: 0] mant;
+    logic [5: 0] flags;
+    logic inexact;
+    logic tiny;
+    flags = 6'd0;
+    if (sig == 64'd0)
+        return flags;
+    msb = 0;
+    for (int i = 0; i < 64; i++)
+        if (sig[i])
+            msb = i;
+    exp = int'($signed(scale)) + msb;
+    ext = (msb > 26) ? f_fp32_shift_jam(sig, unsigned'(msb - 26)) : sig << (26 - msb);
+    tiny = exp < -126;
+    if (tiny) begin
+        if (mxcsr[15])
+            return 6'h30;
+        ext = f_fp32_shift_jam(ext, unsigned'(-126 - exp));
+        exp = -126;
+    end
+    mant = {1'b0, ext[26: 3]};
+    inexact = |ext[2: 0];
+    if (f_fp_round_up(sign, mxcsr[14: 13], mant[0], inexact,
+                      ext[2] && (|ext[1: 0]), ext[2: 0] == 3'b100))
+        mant = mant + 25'd1;
+    if (mant[24])
+        exp = exp + 1;
+    if (exp > 127)
+        flags = 6'h28;
+    else if (inexact) begin
+        flags[5] = 1'b1;
+        flags[4] = tiny;
+    end
+    return flags;
+endfunction
+
+// operation 0..4 selects add, subtract, multiply, divide or square root.
+function automatic logic [5: 0] f_fp32_arith_flags(input logic [2: 0] op,
+                                                   input logic [31: 0] a, input logic [31: 0] b,
+                                                   input logic [31: 0] mxcsr);
+    logic [31: 0] av;
+    logic [31: 0] bv;
+    fp32_parts_t pa;
+    fp32_parts_t pb;
+    logic [5: 0] flags;
+    logic [63: 0] ma;
+    logic [63: 0] mb;
+    logic [63: 0] mag;
+    logic [63: 0] numerator;
+    logic [63: 0] quotient;
+    logic [63: 0] remainder;
+    logic [63: 0] rad;
+    logic [63: 0] root;
+    logic [63: 0] trial;
+    logic [47: 0] product;
+    logic signed [10: 0] exp;
+    logic sa;
+    logic sb;
+    logic sign;
+    av = f_fp32_input(a, mxcsr[6]);
+    bv = f_fp32_input(b, mxcsr[6]);
+    flags = 6'd0;
+    if (op == 3'd4) begin
+        if (f_fp32_is_nan(bv))
+            flags[0] = f_fp32_is_snan(bv);
+        else if (bv[31] && !f_fp32_is_zero(bv))
+            flags[0] = 1'b1;
+        else begin
+            flags[1] = f_fp32_is_denormal(bv);
+            if (!f_fp32_is_zero(bv) && !f_fp32_is_inf(bv)) begin
+                pb = f_fp32_unpack(bv);
+                rad = {40'd0, pb.sig} << (pb.exp[0] ? 30 : 29);
+                remainder = 64'd0;
+                root = 64'd0;
+                for (int i = 31; i >= 0; i--) begin
+                    remainder = (remainder << 2) | {62'd0, rad[2*i +: 2]};
+                    root = root << 1;
+                    trial = (root << 1) | 64'd1;
+                    if (remainder >= trial) begin
+                        remainder = remainder - trial;
+                        root = root + 64'd1;
+                    end
+                end
+                root[0] = root[0] | (|remainder);
+                flags = flags | f_fp32_pack_flags(1'b0, (pb.exp >>> 1) - 11'sd26, root, mxcsr);
+            end
+        end
+        return flags;
+    end
+    if (f_fp32_is_nan(av) || f_fp32_is_nan(bv)) begin
+        flags[0] = f_fp32_is_snan(av) || f_fp32_is_snan(bv);
+        return flags;
+    end
+    sa = av[31];
+    sb = bv[31] ^ (op == 3'd1);
+    sign = av[31] ^ bv[31];
+    if (((op <= 3'd1) && f_fp32_is_inf(av) && f_fp32_is_inf(bv) && sa != sb) ||
+        ((op == 3'd2) && ((f_fp32_is_inf(av) && f_fp32_is_zero(bv)) ||
+                          (f_fp32_is_zero(av) && f_fp32_is_inf(bv)))) ||
+        ((op == 3'd3) && ((f_fp32_is_zero(av) && f_fp32_is_zero(bv)) ||
+                          (f_fp32_is_inf(av) && f_fp32_is_inf(bv))))) begin
+        flags[0] = 1'b1;
+        return flags;
+    end
+    flags[1] = f_fp32_is_denormal(av) || f_fp32_is_denormal(bv);
+    if ((op == 3'd3) && f_fp32_is_zero(bv) && !f_fp32_is_inf(av)) begin
+        flags[2] = 1'b1;
+        return flags;
+    end
+    if (f_fp32_is_inf(av) || f_fp32_is_inf(bv) ||
+        f_fp32_is_zero(av) || f_fp32_is_zero(bv))
+        return flags;
+    pa = f_fp32_unpack(av);
+    pb = f_fp32_unpack(bv);
+    if (op <= 3'd1) begin
+        ma = {37'd0, pa.sig, 3'd0};
+        mb = {37'd0, pb.sig, 3'd0};
+        if (pa.exp >= pb.exp) begin
+            exp = pa.exp;
+            mb = f_fp32_shift_jam(mb, unsigned'(int'($signed(pa.exp)) - int'($signed(pb.exp))));
+        end else begin
+            exp = pb.exp;
+            ma = f_fp32_shift_jam(ma, unsigned'(int'($signed(pb.exp)) - int'($signed(pa.exp))));
+        end
+        mag = (sa == sb) ? ma + mb : (ma >= mb) ? ma - mb : mb - ma;
+        flags = flags | f_fp32_pack_flags(sa, exp - 11'sd26, mag, mxcsr);
+    end else if (op == 3'd2) begin
+        product = pa.sig * pb.sig;
+        flags = flags | f_fp32_pack_flags(sign, pa.exp + pb.exp - 11'sd46, {16'd0, product}, mxcsr);
+    end else begin
+        numerator = {8'd0, pa.sig, 32'd0};
+        quotient = numerator / {40'd0, pb.sig};
+        remainder = numerator % {40'd0, pb.sig};
+        quotient[0] = quotient[0] | (|remainder);
+        flags = flags | f_fp32_pack_flags(sign, pa.exp - pb.exp - 11'sd32, quotient, mxcsr);
+    end
+    return flags;
+endfunction
+
+function automatic logic [5: 0] f_fp32_compare_flags(input logic [31: 0] a, input logic [31: 0] b,
+                                                      input logic signal_qnan, input logic daz);
+    logic [5: 0] flags;
+    logic [31: 0] av;
+    logic [31: 0] bv;
+    av = f_fp32_input(a, daz);
+    bv = f_fp32_input(b, daz);
+    flags = 6'd0;
+    if (f_fp32_is_nan(av) || f_fp32_is_nan(bv))
+        flags[0] = signal_qnan || f_fp32_is_snan(av) || f_fp32_is_snan(bv);
+    else
+        flags[1] = f_fp32_is_denormal(av) || f_fp32_is_denormal(bv);
+    return flags;
+endfunction
+
+function automatic logic [5: 0] f_fp32_to_int_flags(input logic [31: 0] value, input logic daz);
+    logic [31: 0] v;
+    logic [7: 0] exp;
+    logic [7: 0] shift;
+    logic [5: 0] flags;
+    v = f_fp32_input(value, daz);
+    exp = v[30: 23];
+    flags = 6'd0;
+    if (v[30: 0] > 31'h4f00_0000 || (!v[31] && v[30: 0] == 31'h4f00_0000))
+        flags[0] = 1'b1;
+    else if (exp < 8'd127)
+        flags[5] = |v[30: 0];
+    else if (exp < 8'd150) begin
+        shift = 8'd150 - exp;
+        flags[5] = |(v[22: 0] & ((23'd1 << shift) - 23'd1));
+    end
+    return flags;
+endfunction
+
+function automatic logic [5: 0] f_int32_to_fp_flags(input logic [31: 0] value);
+    logic [31: 0] mag;
+    logic [5: 0] msb;
+    logic [5: 0] flags;
+    mag = value[31] ? ~value + 32'd1 : value;
+    msb = 6'd0;
+    flags = 6'd0;
+    for (int i = 0; i < 32; i++)
+        if (mag[i])
+            msb = 6'(i);
+    if (msb > 6'd23)
+        flags[5] = |(mag & ((32'd1 << (msb - 6'd23)) - 32'd1));
+    return flags;
+endfunction
+
 `endif

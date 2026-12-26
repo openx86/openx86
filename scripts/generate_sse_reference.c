@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <xmmintrin.h>
 #include <emmintrin.h>
 
@@ -62,6 +63,7 @@ int main(int argc, char **argv)
     unsigned count = sizeof(pairs) / sizeof(pairs[0]);
     unsigned total = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) : 64u;
     unsigned saved = _mm_getcsr();
+    int with_status = argc > 2 && strcmp(argv[2], "status") == 0;
     if (total < count || total > 4096u)
         return 2;
     for (unsigned i = 0; i < count; ++i) {
@@ -79,6 +81,10 @@ int main(int argc, char **argv)
             for (unsigned op = 0; op < 10; ++op) {
                 _mm_setcsr(csr);
                 uint32_t result = evaluate(op, values[i][0], values[i][1]);
+                __asm__ volatile ("" : "+r" (result) : : "memory");
+                unsigned status = _mm_getcsr() & 0x3fu;
+                if (with_status)
+                    printf("%02x", status);
                 printf("%02x%08x%08x%08x%08x\n", op, csr, values[i][0], values[i][1], result);
             }
         }

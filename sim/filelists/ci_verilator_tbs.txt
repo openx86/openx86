@@ -1,4 +1,16 @@
 # CI Verilator TB paths (relative to repo root, one per line).
+tb/cpu/isa/isa_test_bound_word_real_tb.sv
+tb/cpu/isa/isa_test_bound_word_protected_tb.sv
+tb/cpu/isa/isa_test_bound_dword_real_tb.sv
+tb/cpu/isa/isa_test_bound_dword_protected_tb.sv
+tb/cpu/isa/isa_test_bound_register_real_tb.sv
+tb/cpu/isa/isa_test_bound_register_protected_tb.sv
+tb/cpu/isa/isa_test_ldmxcsr_reserved_real_tb.sv
+tb/cpu/isa/isa_test_ldmxcsr_reserved_protected_tb.sv
+tb/cpu/isa/isa_test_sse_exception_vector6_real_tb.sv
+tb/cpu/isa/isa_test_sse_exception_vector6_protected_tb.sv
+tb/cpu/isa/isa_test_sse_exception_vector19_real_tb.sv
+tb/cpu/isa/isa_test_sse_exception_vector19_protected_tb.sv
 # Full regression locally: ./scripts/test_cpu.sh
 tb/common/fifo_tb.sv
 tb/openx86_soc_top_tb.sv
@@ -572,3 +584,100 @@ devices_model/sdcard/sd_card_model_tb.sv
 devices_model/sdcard/sd_card_host_tb.sv
 devices_model/sdcard/sd_card_ide_tb.sv
 devices_model/sdcard/sd_card_timeout_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fadd_sti_tb.sv
+tb/cpu/isa/isa_test_faddp_pop_tb.sv
+tb/cpu/isa/isa_test_fmul_sti_tb.sv
+tb/cpu/isa/isa_test_fmulp_pop_tb.sv
+tb/cpu/isa/isa_test_fsub_sti_tb.sv
+tb/cpu/isa/isa_test_fsubp_pop_tb.sv
+tb/cpu/isa/isa_test_fsubr_sti_tb.sv
+tb/cpu/isa/isa_test_fsubrp_pop_tb.sv
+tb/cpu/isa/isa_test_fdiv_sti_tb.sv
+tb/cpu/isa/isa_test_fdivp_pop_tb.sv
+tb/cpu/isa/isa_test_fdivr_sti_tb.sv
+tb/cpu/isa/isa_test_fdivrp_pop_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fcompp_status_tb.sv
+tb/cpu/isa/isa_test_fucom_status_tb.sv
+tb/cpu/isa/isa_test_fucomp_status_tb.sv
+tb/cpu/isa/isa_test_fucompp_status_tb.sv
+tb/cpu/isa/isa_test_fcom_nan_tb.sv
+tb/cpu/isa/isa_test_fucom_nan_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fld_double_tb.sv
+tb/cpu/isa/isa_test_fadd_double_tb.sv
+tb/cpu/isa/isa_test_fsub_double_tb.sv
+tb/cpu/isa/isa_test_fmul_double_tb.sv
+tb/cpu/isa/isa_test_fdiv_double_tb.sv
+tb/cpu/isa/isa_test_fild_qword_positive_tb.sv
+tb/cpu/isa/isa_test_fild_qword_negative_tb.sv
+tb/cpu/isa/isa_test_fild_qword_minimum_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fxsave_state_tb.sv
+tb/cpu/isa/isa_test_fxrstor_state_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fcomi_flags_tb.sv
+tb/cpu/isa/isa_test_fucomi_flags_tb.sv
+tb/cpu/isa/isa_test_fcomip_flags_tb.sv
+tb/cpu/isa/isa_test_fucomip_flags_tb.sv
+tb/cpu/isa/isa_test_fxsave_alignment_real_tb.sv
+tb/cpu/isa/isa_test_fxrstor_alignment_real_tb.sv
+tb/cpu/isa/isa_test_fxrstor_reserved_real_tb.sv
+tb/cpu/isa/isa_test_fxsave_alignment_protected_tb.sv
+tb/cpu/isa/isa_test_fxrstor_alignment_protected_tb.sv
+tb/cpu/isa/isa_test_fxrstor_reserved_protected_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_simd_gate_vector6_real_tb.sv
+tb/cpu/isa/isa_test_simd_gate_vector6_protected_tb.sv
+tb/cpu/isa/isa_test_simd_gate_vector7_real_tb.sv
+tb/cpu/isa/isa_test_simd_gate_vector7_protected_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fld_extended_tb.sv
+tb/cpu/isa/isa_test_fiadd_integer16_tb.sv
+tb/cpu/isa/isa_test_fimul_integer16_tb.sv
+tb/cpu/isa/isa_test_fisub_integer16_tb.sv
+tb/cpu/isa/isa_test_fisubr_integer16_tb.sv
+tb/cpu/isa/isa_test_fidiv_integer16_tb.sv
+tb/cpu/isa/isa_test_fidivr_integer16_tb.sv
+tb/cpu/isa/isa_test_ficom_integer16_tb.sv
+tb/cpu/isa/isa_test_ficomp_integer16_tb.sv
+tb/cpu/isa/isa_test_fiadd_integer32_tb.sv
+tb/cpu/isa/isa_test_fimul_integer32_tb.sv
+tb/cpu/isa/isa_test_fisub_integer32_tb.sv
+tb/cpu/isa/isa_test_fisubr_integer32_tb.sv
+tb/cpu/isa/isa_test_fidiv_integer32_tb.sv
+tb/cpu/isa/isa_test_fidivr_integer32_tb.sv
+tb/cpu/isa/isa_test_ficom_integer32_tb.sv
+tb/cpu/isa/isa_test_ficomp_integer32_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_x87_stack_underflow_tb.sv
+tb/cpu/isa/isa_test_x87_stack_overflow_tb.sv
+tb/cpu/isa/isa_test_fstp_empty_tb.sv
+tb/cpu/isa/isa_test_ffree_tags_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fwait_pending_x87_tb.sv
+tb/cpu/isa/isa_test_fld_pending_x87_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_fldl2t_constant_tb.sv
+tb/cpu/isa/isa_test_fldl2e_constant_tb.sv
+tb/cpu/isa/isa_test_fldpi_constant_tb.sv
+tb/cpu/isa/isa_test_fldlg2_constant_tb.sv
+tb/cpu/isa/isa_test_fldln2_constant_tb.sv
+tb/cpu/isa/isa_test_x87_reserved_invalid_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_x87_conversion_unmasked_tb.sv
+
+# Generated directed ISA testbenches.
+tb/cpu/isa/isa_test_x87_arithmetic_unmasked_tb.sv

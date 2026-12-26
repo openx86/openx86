@@ -277,6 +277,9 @@ module dec (
     output logic [ 2: 0] o_x87_sti,
     output logic         o_x87_mem_access,
     output logic         o_x87_is_store,
+    output logic         o_x87_mem64,
+    output logic [10: 0] o_x87_opcode,
+    output logic [ 1: 0] o_x87_int_mem,
     output logic         o_opcode_mmx_any,
     output logic         o_opcode_mmx_emms,
     output logic         o_opcode_sse_any,
@@ -758,6 +761,8 @@ module dec (
     logic [ 2: 0]             x87_sti;
     logic                     x87_mem_access;
     logic                     x87_is_store;
+    logic                     x87_mem64;
+    logic [ 1: 0]             x87_int_mem;
     logic                     opcode_mmx_any;
     logic                     opcode_mmx_emms;
     logic                     opcode_sse_any;
@@ -1334,6 +1339,11 @@ module dec (
             16'hd9e1: x87_special_subop = `EXE_X87_FABS;
             16'hd9e4: x87_special_subop = `EXE_X87_FTST;
             16'hd9e8: x87_special_subop = `EXE_X87_FLD1;
+            16'hd9e9: x87_special_subop = `EXE_X87_FLDL2T;
+            16'hd9ea: x87_special_subop = `EXE_X87_FLDL2E;
+            16'hd9eb: x87_special_subop = `EXE_X87_FLDPI;
+            16'hd9ec: x87_special_subop = `EXE_X87_FLDLG2;
+            16'hd9ed: x87_special_subop = `EXE_X87_FLDLN2;
             16'hd9ee: x87_special_subop = `EXE_X87_FLDZ;
             16'hd9f6: x87_special_subop = `EXE_X87_FDECSTP;
             16'hd9f7: x87_special_subop = `EXE_X87_FINCSTP;
@@ -1342,6 +1352,93 @@ module dec (
                 x87_special_subop = `EXE_X87_NOP;
             end
         endcase
+        if ((opcode_instruction_bytes[0] == 8'hDC ||
+             opcode_instruction_bytes[0] == 8'hDE) &&
+            opcode_instruction_bytes[1][7: 6] == 2'b11) begin
+            x87_special_valid = 1'b1;
+            case (opcode_instruction_bytes[1][5: 3])
+                3'b000: x87_special_subop = opcode_instruction_bytes[0] == 8'hDE ?
+                                            `EXE_X87_FADDP : `EXE_X87_FADD_STI;
+                3'b001: x87_special_subop = opcode_instruction_bytes[0] == 8'hDE ?
+                                            `EXE_X87_FMULP : `EXE_X87_FMUL_STI;
+                3'b100: x87_special_subop = opcode_instruction_bytes[0] == 8'hDE ?
+                                            `EXE_X87_FSUBRP : `EXE_X87_FSUBR_STI;
+                3'b101: x87_special_subop = opcode_instruction_bytes[0] == 8'hDE ?
+                                            `EXE_X87_FSUBP : `EXE_X87_FSUB_STI;
+                3'b110: x87_special_subop = opcode_instruction_bytes[0] == 8'hDE ?
+                                            `EXE_X87_FDIVRP : `EXE_X87_FDIVR_STI;
+                3'b111: x87_special_subop = opcode_instruction_bytes[0] == 8'hDE ?
+                                            `EXE_X87_FDIVP : `EXE_X87_FDIV_STI;
+                default: begin
+                    x87_special_valid = 1'b0;
+                    x87_special_subop = `EXE_X87_NOP;
+                end
+            endcase
+        end
+        if ({opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hd9d0) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FNOP;
+        end else if (opcode_instruction_bytes[0] == 8'hDD &&
+                     opcode_instruction_bytes[1][7: 3] == 5'b11011) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FSTP;
+        end else if (opcode_instruction_bytes[0] == 8'hDD &&
+            opcode_instruction_bytes[1][7: 3] == 5'b11000) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FFREE;
+        end else if (opcode_instruction_bytes[0] == 8'hDD &&
+            opcode_instruction_bytes[1][7: 3] == 5'b11100) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FUCOM;
+        end else if (opcode_instruction_bytes[0] == 8'hDD &&
+                     opcode_instruction_bytes[1][7: 3] == 5'b11101) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FUCOMP;
+        end else if ({opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hded9) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FCOMPP;
+        end else if ({opcode_instruction_bytes[0], opcode_instruction_bytes[1]} == 16'hdae9) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_FUCOMPP;
+        end else if ((opcode_instruction_bytes[0] == 8'hDB || opcode_instruction_bytes[0] == 8'hDF) &&
+                     opcode_instruction_bytes[1][7: 3] == 5'b11110) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = opcode_instruction_bytes[0] == 8'hDF ?
+                                `EXE_X87_FCOMIP : `EXE_X87_FCOMI;
+        end else if ((opcode_instruction_bytes[0] == 8'hDB || opcode_instruction_bytes[0] == 8'hDF) &&
+                     opcode_instruction_bytes[1][7: 3] == 5'b11101) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = opcode_instruction_bytes[0] == 8'hDF ?
+                                `EXE_X87_FUCOMIP : `EXE_X87_FUCOMI;
+        end
+        if (x87_mem64 || (|x87_int_mem)) begin
+            x87_special_valid = 1'b1;
+            x87_special_subop = `EXE_X87_NOP;
+            if (opcode_instruction_bytes[0] == 8'hDC || (|x87_int_mem)) begin
+                case (opcode_instruction_bytes[1][5: 3])
+                    3'b000: x87_special_subop = `EXE_X87_FADD;
+                    3'b001: x87_special_subop = `EXE_X87_FMUL;
+                    3'b010: x87_special_subop = `EXE_X87_FCOM;
+                    3'b011: x87_special_subop = `EXE_X87_FCOMP;
+                    3'b100: x87_special_subop = `EXE_X87_FSUB;
+                    3'b101: x87_special_subop = `EXE_X87_FSUBR;
+                    3'b110: x87_special_subop = `EXE_X87_FDIV;
+                    3'b111: x87_special_subop = `EXE_X87_FDIVR;
+                endcase
+            end else if (opcode_instruction_bytes[0] == 8'hDD) begin
+                case (opcode_instruction_bytes[1][5: 3])
+                    3'b000: x87_special_subop = `EXE_X87_FLD;
+                    3'b010: x87_special_subop = `EXE_X87_FST;
+                    default: x87_special_subop = `EXE_X87_FSTP;
+                endcase
+            end else if (opcode_instruction_bytes[0] == 8'hDB) begin
+                x87_special_subop = opcode_instruction_bytes[1][5: 3] == 3'b101 ?
+                                    `EXE_X87_FLD80 : `EXE_X87_FSTP80;
+            end else begin
+                x87_special_subop = opcode_instruction_bytes[1][5: 3] == 3'b101 ?
+                                    `EXE_X87_FILD : `EXE_X87_FISTP;
+            end
+        end
     end
     assign x87_fldcw     = opcode_instruction_bytes[0] == 8'hD9 &&
                            opcode_instruction_bytes[1][7: 6] != 2'b11 &&
@@ -1364,8 +1461,33 @@ module dec (
                                           (x87_exe_subop == `EXE_X87_FISTP) ? `EXE_X87_FISTP16 :
                                           x87_exe_subop) : x87_exe_subop;
     assign o_x87_sti                    = x87_sti;
-    assign o_x87_mem_access             = x87_mem_access || x87_fldcw || x87_fnstcw || x87_fnstsw_mem;
-    assign o_x87_is_store               = x87_is_store || x87_fnstcw || x87_fnstsw_mem;
+    assign x87_mem64 = opcode_instruction_bytes[1][7: 6] != 2'b11 &&
+                       ((opcode_instruction_bytes[0] == 8'hDC) ||
+                        (opcode_instruction_bytes[0] == 8'hDD &&
+                         (opcode_instruction_bytes[1][5: 3] == 3'b000 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b010 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b011)) ||
+                        (opcode_instruction_bytes[0] == 8'hDF &&
+                         (opcode_instruction_bytes[1][5: 3] == 3'b101 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b111)) ||
+                        (opcode_instruction_bytes[0] == 8'hDB &&
+                         (opcode_instruction_bytes[1][5: 3] == 3'b101 ||
+                          opcode_instruction_bytes[1][5: 3] == 3'b111)));
+    assign o_x87_mem64                  = x87_mem64;
+    assign x87_int_mem = (opcode_instruction_bytes[1][7: 6] != 2'b11) ?
+                         (opcode_instruction_bytes[0] == 8'hDA ? 2'b10 :
+                          opcode_instruction_bytes[0] == 8'hDE ? 2'b01 : 2'b00) : 2'b00;
+    assign o_x87_int_mem                = x87_int_mem;
+    assign o_x87_opcode                 = {opcode_instruction_bytes[0][2: 0], opcode_instruction_bytes[1]};
+    assign o_x87_mem_access             = x87_mem_access || x87_fldcw || x87_fnstcw ||
+                                          x87_fnstsw_mem || x87_mem64 || (|x87_int_mem);
+    assign o_x87_is_store               = x87_is_store || x87_fnstcw || x87_fnstsw_mem ||
+                                          (x87_mem64 && ((opcode_instruction_bytes[0] == 8'hDD &&
+                                           opcode_instruction_bytes[1][5: 3] != 3'b000) ||
+                                           (opcode_instruction_bytes[0] == 8'hDF &&
+                                            opcode_instruction_bytes[1][5: 3] == 3'b111) ||
+                                           (opcode_instruction_bytes[0] == 8'hDB &&
+                                            opcode_instruction_bytes[1][5: 3] == 3'b111)));
     assign o_opcode_mmx_any             = opcode_mmx_any;
     assign o_opcode_mmx_emms            = opcode_mmx_emms;
     assign o_opcode_sse_any             = opcode_sse_any;

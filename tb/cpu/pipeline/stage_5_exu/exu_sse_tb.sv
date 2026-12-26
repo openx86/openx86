@@ -68,6 +68,7 @@ module exu_sse_tb;
     logic          mem_we;
     logic [127: 0] store_data;
     logic [  4: 0] mem_bytes;
+    logic [  5: 0] fp_exceptions;
 
     exu_sse u_dut (
         .i_subop      (subop),
@@ -96,8 +97,67 @@ module exu_sse_tb;
         .o_of         (of),
         .o_mem_we     (mem_we),
         .o_store_data (store_data),
-        .o_mem_bytes  (mem_bytes)
+        .o_mem_bytes  (mem_bytes),
+        .o_fp_exceptions (fp_exceptions)
     );
+
+    function automatic logic [7: 0] f_reference_subop(input logic [7: 0] op);
+        case (op)
+            8'd0: return `SSE_OP_ADDSS;
+            8'd1: return `SSE_OP_SUBSS;
+            8'd2: return `SSE_OP_MULSS;
+            8'd3: return `SSE_OP_DIVSS;
+            8'd4: return `SSE_OP_SQRTSS;
+            8'd5: return `SSE_OP_MINSS;
+            8'd6: return `SSE_OP_MAXSS;
+            8'd7: return `SSE_OP_CVTSS2SI;
+            8'd8: return `SSE_OP_CVTTSS2SI;
+            8'd9: return `SSE_OP_CVTSI2SS;
+            default: return 8'hff;
+        endcase
+    endfunction
+
+    task automatic check_native_fp_status;
+        integer file_handle;
+        integer scanned;
+        integer count;
+        integer errors;
+        logic [143: 0] record;
+        string reference_path;
+        if (!$value$plusargs("SSE_STATUS=%s", reference_path))
+            reference_path = "tb/cpu/pipeline/stage_5_exu/sse_fp_status_reference.hex";
+        file_handle = $fopen(reference_path, "r");
+        if (file_handle == 0)
+            $fatal(1, "FAIL cannot open SSE status reference vectors");
+        count = 0;
+        errors = 0;
+        while (!$feof(file_handle)) begin
+            scanned = $fscanf(file_handle, "%h", record);
+            if (scanned == 1) begin
+                mxcsr_in = record[127: 96];
+                dest_in = {96'd0, record[95: 64]};
+                src_in = {96'd0, record[63: 32]};
+                gpr_in = record[95: 64];
+                subop = f_reference_subop(record[135: 128]);
+                #1;
+                if (fp_exceptions !== record[141: 136] ||
+                    mxcsr_out !== (mxcsr_in | {26'd0, record[141: 136]}) ||
+                    ((|record[141: 136]) && !mxcsr_we)) begin
+                    if (errors < 30)
+                        $display("SSE status mismatch vector=%0d op=%0d csr=%h a=%h b=%h expected=%h actual=%h",
+                                 count, record[135: 128], mxcsr_in, record[95: 64], record[63: 32],
+                                 record[141: 136], fp_exceptions);
+                    errors++;
+                end
+                count++;
+            end else if (!$feof(file_handle))
+                $fatal(1, "FAIL malformed SSE status reference vector");
+        end
+        $fclose(file_handle);
+        if (count == 0 || errors != 0)
+            $fatal(1, "FAIL SSE status vectors count=%0d errors=%0d", count, errors);
+        $display("SSE native status vectors checked: %0d", count);
+    endtask
 
     task automatic check_native_fp_vectors;
         integer file_handle;
@@ -122,19 +182,9 @@ module exu_sse_tb;
                 dest_in = {96'd0, record[95: 64]};
                 src_in = {96'd0, record[63: 32]};
                 gpr_in = record[95: 64];
-                case (record[135: 128])
-                    8'd0: subop = `SSE_OP_ADDSS;
-                    8'd1: subop = `SSE_OP_SUBSS;
-                    8'd2: subop = `SSE_OP_MULSS;
-                    8'd3: subop = `SSE_OP_DIVSS;
-                    8'd4: subop = `SSE_OP_SQRTSS;
-                    8'd5: subop = `SSE_OP_MINSS;
-                    8'd6: subop = `SSE_OP_MAXSS;
-                    8'd7: subop = `SSE_OP_CVTSS2SI;
-                    8'd8: subop = `SSE_OP_CVTTSS2SI;
-                    8'd9: subop = `SSE_OP_CVTSI2SS;
-                    default: $fatal(1, "FAIL invalid SSE reference operation");
-                endcase
+                subop = f_reference_subop(record[135: 128]);
+                if (subop == 8'hff)
+                    $fatal(1, "FAIL invalid SSE reference operation");
                 #1;
                 if (((record[135: 128] == 8'd7 || record[135: 128] == 8'd8) &&
                      (!gpr_we || gpr_out !== record[31: 0])) ||
@@ -402,6 +452,7 @@ module exu_sse_tb;
         if (!gpr_we || gpr_out !== 32'h7fff_ff80)
             $fatal(1, "FAIL CVTSS2SI upper boundary result=%h", gpr_out);
         check_native_fp_vectors();
+        check_native_fp_status();
         $display("PASS exu_sse_tb");
         $finish;
     end

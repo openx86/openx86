@@ -1,0 +1,186 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : isa_test_bound_word_real_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : End-to-end BOUND word_real tests
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  End-to-end ISA regression for BOUND word_real: runs encoded instruction
+//  vectors through cpu_core and checks GPR, EFLAGS and memory results.
+// ============================================================================
+
+`timescale 1ns/1ns
+module isa_test_bound_word_real_tb;
+    `include "tb/cpu/isa/isa_test_harness.svh"
+    logic [2721: 0] vectors [0: 6];
+    string labels [0: 6];
+
+    initial begin
+        clk = 1'b0;
+        rst_n = 1'b0;
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 65531
+        // mov word ptr [0x222], 5
+        // mov ax, 65530
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[0] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000012340000ffff0000fffa0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bbfffab80005022206c7fffb022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[0] = "lower_-5_upper_5_value_-6_mode0";
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 65531
+        // mov word ptr [0x222], 5
+        // mov ax, 65531
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[1] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000000000000ffff0000fffb0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bbfffbb80005022206c7fffb022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[1] = "lower_-5_upper_5_value_-5_mode0";
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 65531
+        // mov word ptr [0x222], 5
+        // mov ax, 0
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[2] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000000000000ffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bb0000b80005022206c7fffb022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[2] = "lower_-5_upper_5_value_0_mode0";
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 65531
+        // mov word ptr [0x222], 5
+        // mov ax, 5
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[3] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000000000000ffff000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bb0005b80005022206c7fffb022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[3] = "lower_-5_upper_5_value_5_mode0";
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 65531
+        // mov word ptr [0x222], 5
+        // mov ax, 6
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[4] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000012340000ffff000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bb0006b80005022206c7fffb022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[4] = "lower_-5_upper_5_value_6_mode0";
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 5
+        // mov word ptr [0x222], 65531
+        // mov ax, 0
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[5] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000012340000ffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bb0000b8fffb022206c70005022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[5] = "lower_5_upper_-5_value_0_mode0";
+        // mov sp, 0x800
+        // call here
+        // here: pop ax
+        // add ax, handler-here
+        // mov word ptr [0x14], ax
+        // mov ax, cs
+        // mov word ptr [0x16], ax
+        // mov word ptr [0x220], 32768
+        // mov word ptr [0x222], 32767
+        // mov ax, 65535
+        // mov bx, 0
+        // stc
+        // faulting: bound ax, dword ptr [0x220]
+        // after_bound: jmp done
+        // handler: mov bp, sp
+        // add word ptr [bp], after_bound-faulting
+        // mov bx, 0x1234
+        // iret
+        // done:
+        vectors[6] = 2722'h1000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff000000000000ffff0000ffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf1234bb04004683e5890aeb02200662f90000bbffffb87fff022206c78000022006c70016a3c88c0014a3002505580000e80800bc00000035;
+        labels[6] = "lower_-32768_upper_32767_value_-1_mode0";
+        for (int i = 0; i < 7; i++)
+            run_vector(vectors[i], labels[i]);
+        $display("isa_test_bound_word_real_tb PASS");
+        $finish;
+    end
+endmodule

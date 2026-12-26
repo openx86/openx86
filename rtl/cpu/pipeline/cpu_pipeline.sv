@@ -356,6 +356,8 @@ module cpu_pipeline (
     logic                exu_exc_ud_valid;
     logic                exu_exc_de_valid;
     logic                exu_exc_gp_valid;
+    logic                exu_exc_br_valid;
+    logic                exu_exc_xm_valid;
     logic                exu_far_ret_new_esp_valid;
     logic [31: 0]        exu_far_ret_new_esp;
     logic [31: 0]        slu_far_ret_new_esp_r;
@@ -398,6 +400,16 @@ module cpu_pipeline (
     logic [ 7: 0]        exc_vector;
     logic                v86_trap_gp;
     logic                x87_nm;
+    logic                x87_nm_raw;
+    logic                x87_wait;
+    logic                x87_pending;
+    logic                x87_exception_source_valid_r;
+    logic [31: 0]        x87_exception_source_eip_r;
+    logic                simd_ud;
+    logic                simd_nm;
+    logic                simd_op;
+    logic                xmm_op;
+    logic                fx_op;
     logic                exc_has_ec;
     logic [31: 0]        exc_error_code;
 
@@ -531,14 +543,17 @@ module cpu_pipeline (
     assign pf_error_code      = {29'h0, i_cpl[0], pf_write, pf_present};
 
     assign exc_valid      = seg_fault_event | page_fault_event |
-                            exu_exc_ud_valid | exu_exc_de_valid | exu_exc_gp_valid |
-                            ifu_dec_error | (fpu_exception_r & exu_valid) |
-                            v86_trap_gp | x87_nm;
+                            exu_exc_ud_valid | exu_exc_de_valid | exu_exc_gp_valid | exu_exc_br_valid |
+                            exu_exc_xm_valid |
+                            ifu_dec_error | x87_pending |
+                            v86_trap_gp | x87_nm | simd_ud | simd_nm;
     assign exc_vector     = exu_exc_de_valid ? 8'd0 :
-                            x87_nm ? 8'd7 :
-                            exu_exc_ud_valid ? 8'd6 :
+                            exu_exc_br_valid ? 8'd5 :
+                            exu_exc_xm_valid ? 8'd19 :
+                            (x87_nm || simd_nm) ? 8'd7 :
+                            (exu_exc_ud_valid || simd_ud) ? 8'd6 :
                             ifu_dec_error ? 8'd6 :
-                            (fpu_exception_r & exu_valid) ? 8'd16 :
+                            x87_pending ? 8'd16 :
                             seg_np_event ? 8'd11 :
                             seg_ss_fault_event ? 8'd12 :
                             (seg_gp_fault_event | v86_trap_gp | exu_exc_gp_valid) ? 8'd13 :
@@ -735,7 +750,9 @@ module cpu_pipeline (
         .i_idtr_limit          (i_idtr_limit),
         .i_protected_mode      (i_protected_mode),
         .i_ss_base             (eiu_ss_base),
-        .i_current_eip         (exu_ip_data),
+        .i_current_eip         ((exu_exc_br_valid | exu_exc_xm_valid | exu_exc_ud_valid | exu_exc_de_valid |
+                                 exu_exc_gp_valid | x87_nm | x87_pending | simd_ud | simd_nm) ?
+                                 reg_uop.uop_insn_eip : exu_ip_data),
         .i_external_eip        (external_resume_eip),
         .i_current_cs_selector (i_segment_selector[`index_reg_seg__CS]),
         .i_current_ss_selector (i_segment_selector[`index_reg_seg__SS]),
@@ -768,7 +785,7 @@ module cpu_pipeline (
         .o_mem_write_data      (eiu_mem_wdata),
         .i_mem_rdata           (i_data_data_read),
         .o_ferr_n              (o_ferr_n),
-        .i_fpu_exception       (fpu_exception_r),
+        .i_fpu_exception       ((o_fpu_fsw_we ? o_fpu_fsw_wdata[7] : i_fpu_fsw[7]) & ~i_cr0_data[5]),
         .clk                   (clk),
         .rst_n                 (rst_n)
     );
@@ -868,7 +885,7 @@ module cpu_pipeline (
     );
 
     exu u_exu (
-        .i_uop_valid             (reg_stage_valid),
+        .i_uop_valid             (reg_stage_valid & ~(x87_nm | x87_pending | simd_ud | simd_nm)),
         .i_uop                   (reg_uop),
         .o_stage_ready           (exu_stage_ready),
         .o_stage_valid           (exu_valid),
@@ -955,6 +972,8 @@ module cpu_pipeline (
         .o_exc_ud_valid          (exu_exc_ud_valid),
         .o_exc_de_valid          (exu_exc_de_valid),
         .o_exc_gp_valid          (exu_exc_gp_valid),
+        .o_exc_br_valid          (exu_exc_br_valid),
+        .o_exc_xm_valid          (exu_exc_xm_valid),
         .o_far_ret_new_esp_valid (exu_far_ret_new_esp_valid),
         .o_far_ret_new_esp       (exu_far_ret_new_esp),
         .o_wrb_gpr_data_EAX      (o_wrb_gpr_write_data_EAX),
@@ -1236,12 +1255,47 @@ module cpu_pipeline (
         .o_trap_gp  (v86_trap_gp)
     );
 
-    // x87 #NM gate (EM|TS) → exception vector 7 via exc_valid/exc_vector
+    assign fx_op = reg_uop.uop_opcode == `UOP_MISC &&
+                   (reg_uop.uop_immediate[7: 0] == `MISC_SUB_FXSAVE ||
+                    reg_uop.uop_immediate[7: 0] == `MISC_SUB_FXRSTOR);
+    assign xmm_op = reg_uop.uop_opcode == `UOP_SSE &&
+                    (reg_uop.uop_immediate[7: 0] <= `SSE_OP_CVTSS2SI ||
+                     reg_uop.uop_immediate[7: 0] == `SSE_OP_LDMXCSR ||
+                     reg_uop.uop_immediate[7: 0] == `SSE_OP_STMXCSR);
+    assign simd_op = (reg_uop.uop_opcode == `UOP_MMX || reg_uop.uop_opcode == `UOP_EMMS) ||
+                     (reg_uop.uop_opcode == `UOP_SSE &&
+                      (reg_uop.uop_immediate[7: 0] <= `SSE_OP_MOVNTQ || xmm_op));
+    assign simd_ud = reg_stage_valid & simd_op & (i_cr0_data[2] | (xmm_op & ~i_cr4_data[9]));
+    assign simd_nm = reg_stage_valid & simd_op & ~simd_ud & i_cr0_data[3];
+
+    assign x87_wait = reg_uop.uop_opcode == `UOP_X87 && reg_uop.uop_eee == `EXE_X87_FWAIT;
+    assign x87_pending = reg_stage_valid & (reg_uop.uop_opcode == `UOP_X87) & ~x87_nm &
+                         i_cr0_data[5] & (o_fpu_fsw_we ? o_fpu_fsw_wdata[7] : i_fpu_fsw[7]) &
+                         ~(x87_exception_source_valid_r &&
+                           reg_uop.uop_insn_eip == x87_exception_source_eip_r) &
+                         (reg_uop.uop_eee != `EXE_X87_FCLEX) &
+                         (reg_uop.uop_eee != `EXE_X87_FINIT) &
+                         (reg_uop.uop_eee != `EXE_X87_FSTCW) &
+                         (reg_uop.uop_eee != `EXE_X87_FSTSW);
+    // A memory instruction can remain in the execute stage after it sets ES.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            x87_exception_source_valid_r <= 1'b0;
+            x87_exception_source_eip_r <= 32'd0;
+        end else if (fpu_exception_r) begin
+            x87_exception_source_valid_r <= 1'b1;
+            x87_exception_source_eip_r <= reg_uop.uop_insn_eip;
+        end else if (reg_stage_valid && reg_uop.uop_insn_eip != x87_exception_source_eip_r) begin
+            x87_exception_source_valid_r <= 1'b0;
+        end
+    end
+    // WAIT checks TS only when MP is set. Other x87 instructions also check EM.
+    assign x87_nm = x87_nm_raw | (reg_stage_valid & x87_wait & i_cr0_data[1] & i_cr0_data[3]);
     x87_cr0_gate u_x87_cr0_gate (
-        .i_x87_op       (reg_stage_valid & (reg_uop.uop_opcode == `UOP_X87)),
+        .i_x87_op       (reg_stage_valid & (((reg_uop.uop_opcode == `UOP_X87) & ~x87_wait) | fx_op)),
         .i_cr0_em       (i_cr0_data[2]),
         .i_cr0_ts       (i_cr0_data[3]),
-        .o_nm_exception (x87_nm)
+        .o_nm_exception (x87_nm_raw)
     );
 
 endmodule

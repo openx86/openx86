@@ -29,8 +29,11 @@ module exu_x87 (
     input  logic         i_valid,
     input  logic [ 5: 0] i_x87_subop,
     input  logic [ 2: 0] i_sti_index,
-    input  logic [31: 0] i_mem_data,
+    input  logic [79: 0] i_mem_data,
     input  logic         i_mem_access,
+    input  logic         i_mem64,
+    input  logic         i_integer_mem,
+    input  logic [ 7: 0] i_tags,
     input  logic [79: 0] i_st0,
     input  logic [79: 0] i_st1,
     input  logic [79: 0] i_st2,
@@ -62,6 +65,10 @@ module exu_x87 (
     output logic [15: 0] o_fcw,
     output logic         o_fcw_we,
     output logic         o_fpu_exception,
+    output logic         o_stack_fault_unmasked,
+    output logic         o_store_fault_unmasked,
+    output logic         o_compare_flags_we,
+    output logic [47: 0] o_mem_wdata_hi,
     output exu_result_t  o_result,
     input  logic         clk,
     input  logic         rst_n
@@ -69,7 +76,8 @@ module exu_x87 (
 
     logic         mem_valid;
     logic         mem_we;
-    logic [31: 0] mem_wdata;
+    logic [79: 0] mem_wdata;
+    logic [ 2: 0] compare_flags;
 
     exu_x87_core u_fpu (
         .i_valid             (i_valid),
@@ -77,6 +85,9 @@ module exu_x87 (
         .i_sti_index         (i_sti_index),
         .i_mem_data          (i_mem_data),
         .i_mem_access        (i_mem_access),
+        .i_mem64             (i_mem64),
+        .i_integer_mem       (i_integer_mem),
+        .i_tags              (i_tags),
         .i_st0               (i_st0),
         .i_st1               (i_st1),
         .i_st2               (i_st2),
@@ -113,20 +124,25 @@ module exu_x87 (
         .o_mem_write_enable  (mem_we),
         .o_mem_wdata         (mem_wdata),
         .o_fpu_exception     (o_fpu_exception),
+        .o_stack_fault_unmasked (o_stack_fault_unmasked),
+        .o_store_fault_unmasked (o_store_fault_unmasked),
+        .o_compare_flags_we  (o_compare_flags_we),
+        .o_compare_flags     (compare_flags),
         .clk                 (clk),
         .rst_n               (rst_n)
     );
 
     assign o_result.result           = 32'd0;
-    assign o_result.cf               = 1'b0;
-    assign o_result.pf               = 1'b0;
+    assign o_result.cf               = compare_flags[0];
+    assign o_result.pf               = compare_flags[1];
     assign o_result.af               = 1'b0;
-    assign o_result.zf               = 1'b0;
+    assign o_result.zf               = compare_flags[2];
     assign o_result.sf               = 1'b0;
     assign o_result.of               = 1'b0;
     assign o_result.mem_valid        = mem_valid;
     assign o_result.mem_write_enable = mem_we;
     assign o_result.mem_address      = 32'd0;
-    assign o_result.mem_write_data   = mem_wdata;
+    assign o_result.mem_write_data   = mem_wdata[31: 0];
+    assign o_mem_wdata_hi            = mem_wdata[79: 32];
 
 endmodule

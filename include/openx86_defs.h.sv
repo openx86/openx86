@@ -390,6 +390,25 @@
 `define EXE_X87_FISTP16 6'd40
 `define EXE_X87_FINCSTP 6'd41
 `define EXE_X87_FDECSTP 6'd42
+`define EXE_X87_FADD_STI  6'd43
+`define EXE_X87_FMUL_STI  6'd44
+`define EXE_X87_FSUB_STI  6'd45
+`define EXE_X87_FSUBR_STI 6'd46
+`define EXE_X87_FDIV_STI  6'd47
+`define EXE_X87_FDIVR_STI 6'd48
+`define EXE_X87_FCOMPP     6'd49
+`define EXE_X87_FUCOM      6'd50
+`define EXE_X87_FUCOMP     6'd51
+`define EXE_X87_FUCOMPP    6'd52
+`define EXE_X87_FUCOMI     6'd54
+`define EXE_X87_FLD80      6'd56
+`define EXE_X87_FSTP80     6'd57
+`define EXE_X87_FWAIT      6'd58
+`define EXE_X87_FLDL2T     6'd59
+`define EXE_X87_FLDL2E     6'd60
+`define EXE_X87_FLDPI      6'd61
+`define EXE_X87_FLDLG2     6'd62
+`define EXE_X87_FLDLN2     6'd63
 
 // Page table entry bit positions (i486 two-level paging)
 `define PTE_BIT_P   0
@@ -485,6 +504,7 @@ typedef struct packed {
     logic        uop_rep;            // REP/REPE prefix present
     logic        uop_repne;          // REPNE prefix present
     logic [15: 0] uop_seq;           // Instruction EIP low 16 (sticky fp tag, fix2 form)
+    logic [31: 0] uop_insn_eip;      // Instruction address for fault delivery
     logic [31: 0] uop_next_eip;      // Return address for control transfers
     logic        uop_valid;          // Micro-op valid flag
 } micro_op_t;

@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -15,11 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File        : exu_x87_alu.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x87 floating-point ALU (80-bit extended precision path)
-// ----------------------------------------------------------------------------
-//  Module Overview:
-//  80-bit extended-precision x87 arithmetic datapath performing add,
-//  subtract, multiply, divide, compare and transcendental helper operations.
+//  Description : Extended-precision x87 arithmetic and exception flags
 // ============================================================================
 
 module exu_x87_alu (
@@ -28,183 +25,278 @@ module exu_x87_alu (
     input  logic         i_op_mul,
     input  logic         i_op_div,
     input  logic [ 1: 0] i_round_mode,
+    input  logic [ 1: 0] i_precision,
+    input  logic [ 5: 0] i_exception_mask,
     input  logic [79: 0] i_st0,
     input  logic [79: 0] i_sti,
     output logic [79: 0] o_result,
+    output logic [ 5: 0] o_exceptions,
+    output logic         o_rounded_up,
     output logic         o_divide_by_zero,
     output logic         o_invalid_op
 );
 
-    localparam logic [14: 0] LP_EXP_BIAS = 15'd16383;
+    function automatic logic [95: 0] f_normalize(input logic [79: 0] value);
+        int exponent;
+        logic [63: 0] sig;
+        exponent = (value[78: 64] == 15'd0 ? 1 : int'(value[78: 64])) - 16383;
+        sig = value[63: 0];
+        for (int k = 0; k < 63; k++) begin
+            if (sig != 64'd0 && !sig[63]) begin
+                sig = sig << 1;
+                exponent = exponent - 1;
+            end
+        end
+        return {32'(exponent), sig};
+    endfunction
 
-    logic         st0_sign;
-    logic         sti_sign;
-    logic [14: 0] st0_exp;
-    logic [14: 0] sti_exp;
-    logic [63: 0] st0_sig;
-    logic [63: 0] sti_sig;
-    logic         st0_zero;
-    logic         sti_zero;
-    logic [14: 0] res_exp;
-    logic [63: 0] res_sig;
-    logic         res_sign;
-    logic [63: 0] st0_sig_eff;
-    logic [63: 0] sti_sig_eff;
-    logic [14: 0] larger_exp;
-    logic [14: 0] exponent_difference;
-    logic [63: 0] larger_significand;
-    logic [63: 0] smaller_significand;
-    logic          larger_sign;
-    logic [63: 0] aligned_significand;
-    logic [64: 0] significand_sum;
-    logic          add_magnitudes;
-    logic          st0_larger;
-    logic [127: 0] product_wide;
-    logic [127: 0] quotient_wide;
-    logic          st0_inf;
-    logic          sti_inf;
-    logic          st0_nan;
-    logic          sti_nan;
+    function automatic logic [127: 0] f_shift_jam(input logic [127: 0] value, input int shift);
+        logic [127: 0] shifted;
+        logic sticky;
+        if (shift <= 0)
+            return value;
+        if (shift >= 128)
+            return {127'd0, |value};
+        shifted = value >> shift;
+        sticky = |(value << (128 - shift));
+        shifted[0] = shifted[0] | sticky;
+        return shifted;
+    endfunction
 
-    assign st0_inf = (st0_exp == 15'h7fff) && (st0_sig == 64'h8000_0000_0000_0000);
-    assign sti_inf = (sti_exp == 15'h7fff) && (sti_sig == 64'h8000_0000_0000_0000);
-    assign st0_nan = (st0_exp == 15'h7fff) && (st0_sig[62: 0] != 63'd0);
-    assign sti_nan = (sti_exp == 15'h7fff) && (sti_sig[62: 0] != 63'd0);
+    // The magnitude represents magnitude * 2**scale. Round once at the
+    // selected precision, including the extended-format subnormal boundary.
+    function automatic logic [86: 0] f_pack(
+        input logic [127: 0] magnitude, input int scale, input logic sign,
+        input logic [1: 0] precision, input logic [1: 0] rc, input logic [5: 0] masks
+    );
+        int msb;
+        int exponent;
+        int bits;
+        int shift;
+        logic [127: 0] rounded;
+        logic [127: 0] remainder_bits;
+        logic [127: 0] halfway;
+        logic increment;
+        logic [5: 0] flags;
+        logic [14: 0] encoded_exp;
+        logic [63: 0] sig;
+        logic overflow_inf;
+        logic unmasked_tiny;
+        msb = -1;
+        for (int k = 0; k < 128; k++)
+            if (magnitude[k]) msb = k;
+        flags = 6'd0;
+        if (msb < 0)
+            return {1'b0, flags, sign, 79'd0};
+        case (precision)
+            2'b00: bits = 24;
+            2'b10: bits = 53;
+            default: bits = 64;
+        endcase
+        exponent = scale + msb;
+        unmasked_tiny = exponent < -16382 && !masks[4];
+        shift = (((exponent < -16382 && !unmasked_tiny) ? -16382 : exponent) - (bits - 1)) - scale;
+        rounded = magnitude;
+        remainder_bits = 128'd0;
+        halfway = 128'd0;
+        if (shift > 0) begin
+            rounded = shift >= 128 ? 128'd0 : magnitude >> shift;
+            remainder_bits = shift >= 128 ? magnitude : magnitude & ((128'd1 << shift) - 128'd1);
+            if (shift <= 128)
+                halfway = 128'd1 << (shift - 1);
+        end else if (shift < 0) begin
+            rounded = magnitude << (-shift);
+        end
+        case (rc)
+            2'b00: increment = shift > 0 && shift <= 128 &&
+                              ((remainder_bits > halfway) ||
+                               ((remainder_bits == halfway) && rounded[0]));
+            2'b01: increment = sign && (|remainder_bits);
+            2'b10: increment = !sign && (|remainder_bits);
+            default: increment = 1'b0;
+        endcase
+        if (|remainder_bits)
+            flags[5] = 1'b1;
+        rounded = rounded + 128'(increment);
+        if (exponent < -16382 && !unmasked_tiny)
+            exponent = -16382;
+        if (rounded[bits]) begin
+            rounded = rounded >> 1;
+            exponent = exponent + 1;
+        end
+        if (exponent > 16383) begin
+            flags[3] = 1'b1;
+            if (!masks[3]) begin
+                sig = 64'(rounded) << (64 - bits);
+                return {increment, flags, sign, 15'(exponent + 16383 - 24576), sig};
+            end
+            flags[5] = 1'b1;
+            overflow_inf = (rc == 2'b00) || ((rc == 2'b01) && sign) ||
+                           ((rc == 2'b10) && !sign);
+            if (overflow_inf)
+                return {1'b1, flags, sign, 15'h7fff, 64'h8000_0000_0000_0000};
+            sig = 64'hffff_ffff_ffff_ffff << (64 - bits);
+            return {1'b0, flags, sign, 15'h7ffe, sig};
+        end
+        sig = 64'(rounded) << (64 - bits);
+        if (unmasked_tiny && exponent < -16382) begin
+            flags[4] = 1'b1;
+            return {increment, flags, sign, 15'(exponent + 16383 + 24576), sig};
+        end
+        encoded_exp = sig[63] ? 15'(exponent + 16383) : 15'd0;
+        if (!sig[63] && (|remainder_bits))
+            flags[4] = 1'b1;
+        if (sig == 64'd0)
+            encoded_exp = 15'd0;
+        return {increment, flags, sign, encoded_exp, sig};
+    endfunction
 
-    assign st0_sign = i_st0[79];
-    assign sti_sign = i_sti[79];
-    assign st0_exp  = i_st0[78: 64];
-    assign sti_exp  = i_sti[78: 64];
-    assign st0_sig  = i_st0[63: 0];
-    assign sti_sig  = i_sti[63: 0];
+    logic [95: 0] norm_a;
+    logic [95: 0] norm_b;
+    int exp_a;
+    int exp_b;
+    logic [63: 0] sig_a;
+    logic [63: 0] sig_b;
+    logic zero_a;
+    logic zero_b;
+    logic inf_a;
+    logic inf_b;
+    logic nan_a;
+    logic nan_b;
+    logic unsupported_a;
+    logic unsupported_b;
+    logic sign_b;
+    logic a_larger;
+    logic [127: 0] large_mag;
+    logic [127: 0] small_mag;
+    logic [127: 0] magnitude;
+    logic [127: 0] numerator;
+    logic [127: 0] quotient;
+    logic [63: 0] remainder_sig;
+    logic [66: 0] fraction_num;
+    logic [66: 0] fraction_q;
+    logic [63: 0] fraction_rem;
+    logic [86: 0] packed_result;
+    logic [5: 0] flags;
+    logic result_sign;
+    logic rounded_up;
+    int scale;
 
-    assign st0_zero    = (st0_exp == 15'h0) && (st0_sig == 64'h0);
-    assign sti_zero    = (sti_exp == 15'h0) && (sti_sig == 64'h0);
-    assign st0_sig_eff = st0_sig[63] ? st0_sig : {1'b1, st0_sig[62: 0]};
-    assign sti_sig_eff = sti_sig[63] ? sti_sig : {1'b1, sti_sig[62: 0]};
+    assign norm_a = f_normalize(i_st0);
+    assign norm_b = f_normalize(i_sti);
+    assign exp_a = int'(norm_a[95: 64]);
+    assign exp_b = int'(norm_b[95: 64]);
+    assign sig_a = norm_a[63: 0];
+    assign sig_b = norm_b[63: 0];
+    assign zero_a = i_st0[78: 0] == 79'd0;
+    assign zero_b = i_sti[78: 0] == 79'd0;
+    assign inf_a = i_st0[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};
+    assign inf_b = i_sti[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};
+    assign nan_a = i_st0[78: 64] == 15'h7fff && i_st0[63] && !inf_a;
+    assign nan_b = i_sti[78: 64] == 15'h7fff && i_sti[63] && !inf_b;
+    assign unsupported_a = i_st0[78: 64] != 15'd0 && !i_st0[63];
+    assign unsupported_b = i_sti[78: 64] != 15'd0 && !i_sti[63];
+    assign sign_b = i_sti[79] ^ i_op_sub;
+    assign a_larger = (exp_a > exp_b) || ((exp_a == exp_b) && (sig_a >= sig_b));
+    assign large_mag = a_larger ? {61'd0, sig_a, 3'd0} : {61'd0, sig_b, 3'd0};
+    assign small_mag = a_larger ? f_shift_jam({61'd0, sig_b, 3'd0}, exp_a - exp_b) :
+                                 f_shift_jam({61'd0, sig_a, 3'd0}, exp_b - exp_a);
+    assign o_divide_by_zero = o_exceptions[2];
+    assign o_invalid_op = o_exceptions[0];
 
-    assign st0_larger          = (st0_exp > sti_exp) ||
-                                 ((st0_exp == sti_exp) && (st0_sig_eff >= sti_sig_eff));
-    assign larger_exp          = st0_larger ? st0_exp     : sti_exp;
-    assign exponent_difference = (st0_exp >= sti_exp) ? st0_exp - sti_exp : sti_exp - st0_exp;
-    assign larger_significand  = st0_larger ? st0_sig_eff : sti_sig_eff;
-    assign smaller_significand = st0_larger ? sti_sig_eff : st0_sig_eff;
-    assign larger_sign         = st0_larger ? st0_sign : (sti_sign ^ i_op_sub);
-    assign aligned_significand = (exponent_difference >= 15'd64) ?
-                                  64'h0 : (smaller_significand >> exponent_difference);
-    assign significand_sum = {1'b0, larger_significand} + {1'b0, aligned_significand};
-    assign add_magnitudes  = st0_sign == (sti_sign ^ i_op_sub);
-
-    // Functional block: Perform x87 arithmetic on 80-bit extended operands and report divide-by-zero/invalid operations.
     always_comb begin
-        o_result         = i_st0;
-        o_divide_by_zero = 1'b0;
-        o_invalid_op     = 1'b0;
-        res_exp          = st0_exp;
-        res_sig          = st0_sig;
-        res_sign         = st0_sign;
-        product_wide     = '0;
-        quotient_wide    = '0;
-
-        if ((i_op_add | i_op_sub | i_op_mul | i_op_div) && (st0_nan || sti_nan)) begin
-            o_result = st0_nan ? i_st0 : i_sti;
-            o_result[63] = 1'b1;
-            o_result[62] = 1'b1;
-            o_invalid_op = (st0_nan && !st0_sig[62]) || (sti_nan && !sti_sig[62]);
-        end else if (((i_op_add | i_op_sub) && st0_inf && sti_inf &&
-                      (st0_sign != (sti_sign ^ i_op_sub))) ||
-                     (i_op_mul && ((st0_inf && sti_zero) || (sti_inf && st0_zero))) ||
-                     (i_op_div && ((st0_zero && sti_zero) || (st0_inf && sti_inf)))) begin
-            o_result = 80'hffff_c000_0000_0000_0000;
-            o_invalid_op = 1'b1;
-        end else if ((i_op_add | i_op_sub) && (st0_inf || sti_inf)) begin
-            o_result = {st0_inf ? st0_sign : (sti_sign ^ i_op_sub),
-                        15'h7fff, 64'h8000_0000_0000_0000};
-        end else if (i_op_mul && (st0_inf || sti_inf)) begin
-            o_result = {st0_sign ^ sti_sign, 15'h7fff, 64'h8000_0000_0000_0000};
-        end else if (i_op_div && st0_inf) begin
-            o_result = {st0_sign ^ sti_sign, 15'h7fff, 64'h8000_0000_0000_0000};
-        end else if (i_op_div && sti_inf) begin
-            o_result = {st0_sign ^ sti_sign, 79'd0};
-        end else if (i_op_add | i_op_sub) begin
-            if (st0_zero && sti_zero) begin
-                o_result = {st0_sign == (sti_sign ^ i_op_sub) ? st0_sign : (i_round_mode == 2'b01), 79'd0};
-            end else if (st0_zero) begin
-                o_result = i_sti;
-                if (i_op_sub) begin
-                    o_result[79] = ~i_sti[79];
-                end
-            end else if (sti_zero) begin
-                o_result = i_st0;
-            end else begin
-                res_exp = larger_exp;
-                if (add_magnitudes) begin
-                    res_sign = larger_sign;
-                    res_sig  = significand_sum[64] ? significand_sum[64: 1] : significand_sum[63: 0];
-                    if (significand_sum[64])
-                        res_exp = larger_exp + 15'd1;
-                end else if (larger_significand >= aligned_significand) begin
-                    res_sig  = larger_significand - aligned_significand;
-                    res_sign = larger_sign;
+        o_result = i_st0;
+        flags = 6'd0;
+        magnitude = 128'd0;
+        numerator = 128'd0;
+        quotient = 128'd0;
+        remainder_sig = 64'd0;
+        fraction_num = 67'd0;
+        fraction_q = 67'd0;
+        fraction_rem = 64'd0;
+        packed_result = 87'd0;
+        result_sign = 1'b0;
+        rounded_up = 1'b0;
+        scale = 0;
+        if (i_op_add || i_op_sub || i_op_mul || i_op_div) begin
+            if (unsupported_a || unsupported_b) begin
+                o_result = 80'hffff_c000_0000_0000_0000;
+                flags[0] = 1'b1;
+            end else if (nan_a || nan_b) begin
+                if (nan_a && nan_b) begin
+                    if (i_st0[62] != i_sti[62])
+                        o_result = i_st0[62] ? i_st0 : i_sti;
+                    else if (i_st0[62: 0] != i_sti[62: 0])
+                        o_result = i_st0[62: 0] > i_sti[62: 0] ? i_st0 : i_sti;
+                    else
+                        o_result = i_st0[79] ? i_sti : i_st0;
                 end else begin
-                    res_sig  = aligned_significand - larger_significand;
-                    res_sign = ~larger_sign;
+                    o_result = nan_a ? i_st0 : i_sti;
                 end
-                if (!add_magnitudes) begin
-                    if (res_sig == 64'h0) begin
-                        res_exp = 15'h0;
-                        res_sign = i_round_mode == 2'b01;
+                o_result[62] = 1'b1;
+                flags[0] = (nan_a && !i_st0[62]) || (nan_b && !i_sti[62]);
+            end else if (((i_op_add || i_op_sub) && inf_a && inf_b && i_st0[79] != sign_b) ||
+                         (i_op_mul && ((inf_a && zero_b) || (inf_b && zero_a))) ||
+                         (i_op_div && ((zero_a && zero_b) || (inf_a && inf_b)))) begin
+                o_result = 80'hffff_c000_0000_0000_0000;
+                flags[0] = 1'b1;
+            end else begin
+                flags[1] = ((i_st0[78: 64] == 15'd0) && !zero_a) ||
+                           ((i_sti[78: 64] == 15'd0) && !zero_b);
+                if (i_op_div && zero_b)
+                    flags[1] = 1'b0;
+                if ((i_op_add || i_op_sub) && (inf_a || inf_b)) begin
+                    o_result = {inf_a ? i_st0[79] : sign_b, 15'h7fff, 64'h8000_0000_0000_0000};
+                end else if (i_op_mul && (inf_a || inf_b)) begin
+                    o_result = {i_st0[79] ^ i_sti[79], 15'h7fff, 64'h8000_0000_0000_0000};
+                end else if (i_op_div && inf_a) begin
+                    o_result = {i_st0[79] ^ i_sti[79], 15'h7fff, 64'h8000_0000_0000_0000};
+                end else if (i_op_div && inf_b) begin
+                    o_result = {i_st0[79] ^ i_sti[79], 79'd0};
+                end else if (i_op_div && zero_b) begin
+                    o_result = {i_st0[79] ^ i_sti[79], 15'h7fff, 64'h8000_0000_0000_0000};
+                    flags[2] = 1'b1;
+                end else begin
+                    if (i_op_add || i_op_sub) begin
+                        if (zero_a && zero_b) begin
+                            result_sign = (i_st0[79] == sign_b) ? i_st0[79] : (i_round_mode == 2'b01);
+                        end else if (zero_a || zero_b) begin
+                            magnitude = zero_a ? {64'd0, sig_b} : {64'd0, sig_a};
+                            scale = (zero_a ? exp_b : exp_a) - 63;
+                            result_sign = zero_a ? sign_b : i_st0[79];
+                        end else begin
+                            magnitude = (i_st0[79] == sign_b) ? large_mag + small_mag : large_mag - small_mag;
+                            scale = (a_larger ? exp_a : exp_b) - 66;
+                            result_sign = a_larger ? i_st0[79] : sign_b;
+                            if (magnitude == 128'd0)
+                                result_sign = i_round_mode == 2'b01;
+                        end
+                    end else if (i_op_mul) begin
+                        magnitude = 128'(sig_a) * 128'(sig_b);
+                        scale = exp_a + exp_b - 126;
+                        result_sign = i_st0[79] ^ i_sti[79];
                     end else begin
-                        for (int i = 0; i < 63; i++) begin
-                            if (!res_sig[63] && res_exp != 15'h0) begin
-                                res_sig = res_sig << 1;
-                                res_exp = res_exp - 15'd1;
-                            end
+                        result_sign = i_st0[79] ^ i_sti[79];
+                        if (!zero_a) begin
+                            numerator = {sig_a, 64'd0};
+                            quotient = numerator / 128'(sig_b);
+                            remainder_sig = 64'(numerator % 128'(sig_b));
+                            fraction_num = {remainder_sig, 3'd0};
+                            fraction_q = fraction_num / 67'(sig_b);
+                            fraction_rem = 64'(fraction_num % 67'(sig_b));
+                            magnitude = (quotient << 3) | 128'(fraction_q[2: 0]);
+                            magnitude[0] = magnitude[0] | (|fraction_rem);
+                            scale = exp_a - exp_b - 67;
                         end
                     end
+                    packed_result = f_pack(magnitude, scale, result_sign, i_precision, i_round_mode, i_exception_mask);
+                    o_result = packed_result[79: 0];
+                    flags = flags | packed_result[85: 80];
+                    rounded_up = packed_result[86];
                 end
-                o_result[79]     = res_sign;
-                o_result[78: 64] = res_exp;
-                o_result[63: 0]  = res_sig;
-            end
-        end else if (i_op_mul) begin
-            if (st0_zero | sti_zero) begin
-                o_result = {st0_sign ^ sti_sign, 79'd0};
-            end else begin
-                product_wide = st0_sig_eff * sti_sig_eff;
-                res_exp      = st0_exp + sti_exp - LP_EXP_BIAS;
-                res_sign     = st0_sign ^ sti_sign;
-                if (product_wide[127]) begin
-                    res_sig = product_wide[127: 64];
-                    res_exp = res_exp + 15'd1;
-                end else begin
-                    res_sig  = product_wide[126: 63];
-                end
-                o_result[79]     = res_sign;
-                o_result[78: 64] = res_exp;
-                o_result[63: 0]  = res_sig;
-            end
-        end else if (i_op_div) begin
-            if (sti_zero) begin
-                o_divide_by_zero = 1'b1;
-                o_result         = {st0_sign ^ sti_sign, 15'h7fff, 64'h8000_0000_0000_0000};
-            end else if (st0_zero) begin
-                o_result = {st0_sign ^ sti_sign, 79'd0};
-            end else begin
-                quotient_wide    = {st0_sig_eff, 64'h0} / {64'h0, sti_sig_eff};
-                res_exp          = st0_exp - sti_exp + LP_EXP_BIAS;
-                res_sign         = st0_sign ^ sti_sign;
-                if (quotient_wide[64]) begin
-                    res_sig = quotient_wide[64: 1];
-                end else begin
-                    res_sig = quotient_wide[63: 0];
-                    res_exp = res_exp - 15'd1;
-                end
-                o_result[79]     = res_sign;
-                o_result[78: 64] = res_exp;
-                o_result[63: 0]  = res_sig;
             end
         end
     end
-
+    assign o_exceptions = flags;
+    assign o_rounded_up = rounded_up;
 endmodule

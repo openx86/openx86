@@ -70,7 +70,7 @@ module exu_x87_core_tb;
     logic         mem_access;
     logic         mem_valid;
     logic         mem_we;
-    logic [31: 0] mem_out;
+    logic [79: 0] mem_out;
 
     // Free-running clock generator with a 1 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
@@ -81,8 +81,11 @@ module exu_x87_core_tb;
         .i_valid             (valid),
         .i_x87_subop         (subop),
         .i_sti_index         (sti),
-        .i_mem_data          (mem_data),
+        .i_mem_data          ({48'd0, mem_data}),
         .i_mem_access        (mem_access),
+        .i_mem64             (1'b0),
+        .i_integer_mem       (1'b0),
+        .i_tags              (8'hff),
         .i_st0               (st0),
         .i_st1               (st1),
         .i_st2               (st2),
@@ -119,6 +122,10 @@ module exu_x87_core_tb;
         .o_mem_write_enable  (mem_we),
         .o_mem_wdata         (mem_out),
         .o_fpu_exception     (fpu_exception),
+        .o_stack_fault_unmasked (),
+        .o_store_fault_unmasked (),
+        .o_compare_flags_we  (),
+        .o_compare_flags     (),
         .clk                 (clk),
         .rst_n               (rst_n)
     );
@@ -261,23 +268,23 @@ module exu_x87_core_tb;
         for (int rc = 0; rc < 4; rc++) begin
             fcw[11: 10] = 2'(rc);
             #1;
-            if (!mem_valid || !mem_we || mem_out !== ((rc == 0 || rc == 2) ? 32'd4 : 32'd3))
+            if (!mem_valid || !mem_we || mem_out !== ((rc == 0 || rc == 2) ? 80'd4 : 80'd3))
                 $fatal(1, "FAIL FIST rounding rc=%0d result=%h", rc, mem_out);
         end
         subop = `EXE_X87_FIST16;
         st0 = 80'h400e_8000_0000_0000_0000;
         #1;
-        if (!mem_valid || mem_out !== 32'h0000_8000)
+        if (!mem_valid || mem_out !== 80'h0000_8000)
             $fatal(1, "FAIL FIST16 overflow result=%h", mem_out);
         subop = `EXE_X87_FST;
         st0 = 80'h3fff_8000_0080_0000_0000;
         fcw[11: 10] = 2'b00;
         #1;
-        if (!mem_valid || mem_out !== 32'h3f80_0000)
+        if (!mem_valid || mem_out !== 80'h3f80_0000)
             $fatal(1, "FAIL FST nearest-even result=%h", mem_out);
         fcw[11: 10] = 2'b10;
         #1;
-        if (!mem_valid || mem_out !== 32'h3f80_0001)
+        if (!mem_valid || mem_out !== 80'h3f80_0001)
             $fatal(1, "FAIL FST round-up result=%h", mem_out);
         $display("PASS exu_x87_core_tb");
         $finish;

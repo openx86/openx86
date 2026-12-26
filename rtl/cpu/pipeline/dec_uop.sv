@@ -275,6 +275,9 @@ module dec_uop (
     logic [ 2: 0]      w_x87_sti;
     logic              w_x87_mem_access;
     logic              w_x87_is_store;
+    logic              w_x87_mem64;
+    logic [10: 0]      w_x87_opcode;
+    logic [ 1: 0]      w_x87_int_mem;
     logic              w_opcode_mmx_any;
     logic              w_opcode_mmx_emms;
     logic              w_opcode_sse_any;
@@ -558,6 +561,9 @@ module dec_uop (
         .o_x87_sti                    (w_x87_sti),
         .o_x87_mem_access             (w_x87_mem_access),
         .o_x87_is_store               (w_x87_is_store),
+        .o_x87_mem64                  (w_x87_mem64),
+        .o_x87_opcode                 (w_x87_opcode),
+        .o_x87_int_mem                (w_x87_int_mem),
         .o_opcode_mmx_any             (w_opcode_mmx_any),
         .o_opcode_mmx_emms            (w_opcode_mmx_emms),
         .o_opcode_sse_any             (w_opcode_sse_any),
@@ -939,6 +945,9 @@ module dec_uop (
         .i_x87_sti                    (w_x87_sti),
         .i_x87_mem_access             (w_x87_mem_access),
         .i_x87_is_store               (w_x87_is_store),
+        .i_x87_mem64                  (w_x87_mem64),
+        .i_x87_opcode                 (w_x87_opcode),
+        .i_x87_int_mem                (w_x87_int_mem),
         .i_opcode_mmx_any             (w_opcode_mmx_any),
         .i_opcode_mmx_emms            (w_opcode_mmx_emms),
         .i_opcode_sse_any             (w_opcode_sse_any),

@@ -61,6 +61,9 @@ module exu_sse_rf_tb;
         .o_read_data_a  (rdata_a),
         .i_read_index_b (raddr_b),
         .o_read_data_b  (rdata_b),
+        .i_restore      (1'b0),
+        .i_restore_state (1024'd0),
+        .o_state        (),
         .o_mxcsr        (mxcsr),
         .clk            (clk),
         .rst_n          (rst_n)

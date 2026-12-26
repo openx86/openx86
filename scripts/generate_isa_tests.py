@@ -4,9 +4,11 @@
 import argparse
 import functools
 import pathlib
+import re
 import struct
 import subprocess
 import tempfile
+import textwrap
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEST = ROOT / "tb/cpu/isa"
@@ -56,9 +58,10 @@ VECTOR_RECORDS = []
 WRITE_TESTBENCHES = True
 
 
-def pack_vector(program, checks, mode, end32=False):
+def pack_vector(program, checks, mode, end32=False, enable_sse=False):
     locations = list(REGS) + ["data_mem[128]"]
-    record = (mode << 2720) | (int.from_bytes(program, "little") << 32) | (int(end32) << 16) | len(program)
+    record = ((mode << 2720) | (int.from_bytes(program, "little") << 32) |
+              (int(enable_sse) << 17) | (int(end32) << 16) | len(program))
     for location, value, mask in checks:
         slot = locations.index(location)
         record |= ((mask << 32) | (value & mask)) << (2080 + 64 * slot)
@@ -68,8 +71,15 @@ def pack_vector(program, checks, mode, end32=False):
 def generate(name, target, cases, modes=(0, 1, 2), check_cmpxchg_write=False):
     filename = f"isa_test_{name}_{target}_tb.sv"
     module = filename[:-3]
-    lines = [HEADER.format(filename=filename,
-                           description=f"End-to-end {name.upper()} {target} tests"),
+    overview = textwrap.wrap(
+        f"End-to-end ISA regression for {name.upper()} {target}: runs encoded instruction "
+        "vectors through cpu_core and checks GPR, EFLAGS and memory results.", width=74)
+    header = HEADER.format(filename=filename, description=f"End-to-end {name.upper()} {target} tests")
+    header = header.rsplit("// ============================================================================", 1)[0]
+    header += "// ----------------------------------------------------------------------------\n//  Module Overview:\n"
+    header += "".join(f"//  {line}\n" for line in overview)
+    header += "// ============================================================================\n"
+    lines = [header,
              "`timescale 1ns/1ns", f"module {module};",
              '    `include "tb/cpu/isa/isa_test_harness.svh"',
              f"    logic [2721: 0] vectors [0: {len(cases) * len(modes) - 1}];",
@@ -79,6 +89,7 @@ def generate(name, target, cases, modes=(0, 1, 2), check_cmpxchg_write=False):
         lines.insert(lines.index("    initial begin"), "    logic [1: 0] cmpxchg_write_seen;")
     index = 0
     for label, source, checks in cases:
+        enable_sse = bool(re.search(r"\bxmm[0-7]\b|\b(?:ldmxcsr|stmxcsr)\b", source, re.I))
         for mode in modes:
             program = assemble(source, 32 if mode == 2 else 16)
             if len(program) > 256:
@@ -87,8 +98,8 @@ def generate(name, target, cases, modes=(0, 1, 2), check_cmpxchg_write=False):
                 lines.extend(f"        // {line}" for line in source.splitlines())
             mode_label = f"{label}_mode{mode}"
             end32 = mode == 1 and ".code32" in source
-            VECTOR_RECORDS.append((f"{module}:{mode_label}", program, checks, mode, end32))
-            lines.append(f"        vectors[{index}] = 2722'h{pack_vector(program, checks, mode, end32):x};")
+            VECTOR_RECORDS.append((f"{module}:{mode_label}", program, checks, mode, end32, enable_sse))
+            lines.append(f"        vectors[{index}] = 2722'h{pack_vector(program, checks, mode, end32, enable_sse):x};")
             lines.append(f'        labels[{index}] = "{mode_label}";')
             index += 1
     if check_cmpxchg_write:
@@ -838,6 +849,165 @@ def cmpxchg8b_tests():
     return [generate("cmpxchg8b", "exchange", cases, check_cmpxchg_write=True)]
 
 
+def bound_tests():
+    paths = []
+    for width, reg, unit, pair in ((16, "ax", "word", "dword"),
+                                  (32, "eax", "dword", "qword")):
+        mask = (1 << width) - 1
+        for mode_name, modes in (("real", (0,)), ("protected", (1, 2))):
+            if mode_name == "real":
+                setup = ("mov sp, 0x800\ncall here\nhere: pop ax\nadd ax, handler-here\n"
+                         "mov word ptr [0x14], ax\nmov ax, cs\nmov word ptr [0x16], ax\n")
+                handler = (f"mov bp, sp\nadd word ptr [bp], after_bound-faulting\n"
+                           "mov bx, 0x1234\niret\n")
+            else:
+                setup = ("mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+                         "mov word ptr [0x328], ax\nmov word ptr [0x32a], 8\n"
+                         "mov word ptr [0x32c], 0x8e00\nmov word ptr [0x32e], 0\n"
+                         "mov dword ptr [0x280], 0x0300002f\nmov word ptr [0x284], 0\nlidt [0x280]\n")
+                handler = ("mov ebp, esp\nadd dword ptr [ebp], after_bound-faulting\n"
+                           "mov bx, 0x1234\niretd\n")
+            cases = []
+            for lower, upper, value in ((-5, 5, -6), (-5, 5, -5), (-5, 5, 0),
+                                        (-5, 5, 5), (-5, 5, 6), (5, -5, 0),
+                                        (-(1 << (width - 1)), (1 << (width - 1)) - 1, -1)):
+                outside = value < lower or value > upper
+                source = (setup + f"mov {unit} ptr [0x220], {lower & mask}\n"
+                          f"mov {unit} ptr [{0x220 + width // 8:#x}], {upper & mask}\n"
+                          f"mov {reg}, {value & mask}\nmov bx, 0\nstc\n"
+                          f"faulting: bound {reg}, {pair} ptr [0x220]\n"
+                          "after_bound: jmp done\nhandler: " + handler + "done:")
+                cases.append((f"lower_{lower}_upper_{upper}_value_{value}", source, [
+                    ("eax", value & mask, mask), ("ebx", 0x1234 if outside else 0, 0xffff),
+                    ("flags", 1, 1)]))
+            paths.append(generate("bound", f"{unit}_{mode_name}", cases, modes))
+            if width == 16:
+                if mode_name == "real":
+                    ud_setup = setup.replace("0x14", "0x18").replace("0x16", "0x1a")
+                else:
+                    ud_setup = (setup.replace("0x328", "0x330").replace("0x32a", "0x332")
+                                .replace("0x32c", "0x334").replace("0x32e", "0x336")
+                                .replace("0x0300002f", "0x03000037"))
+                source = (ud_setup + "mov eax, 42\nmov bx, 0\nstc\n"
+                          "faulting: .byte 0x62, 0xc0\nafter_bound: jmp done\nhandler: "
+                          + handler + "done:")
+                paths.append(generate("bound", f"register_{mode_name}", [
+                    ("invalid_register", source, [("eax", 42, 0xffffffff),
+                                                   ("ebx", 0x1234, 0xffff), ("flags", 1, 1)])], modes))
+    return paths
+
+
+def mxcsr_fault_tests():
+    paths = []
+    for mode_name, modes in (("real", (0,)), ("protected", (1, 2))):
+        if mode_name == "real":
+            setup = ("mov sp, 0x800\ncall here\nhere: pop ax\nadd ax, handler-here\n"
+                     "mov word ptr [0x34], ax\nmov ax, cs\nmov word ptr [0x36], ax\n")
+            handler = ("mov bp, sp\nadd word ptr [bp], after_load-faulting\n"
+                       "mov bx, 0x1234\niret\n")
+        else:
+            setup = ("mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+                     "mov word ptr [0x368], ax\nmov word ptr [0x36a], 8\n"
+                     "mov word ptr [0x36c], 0x8e00\nmov word ptr [0x36e], 0\n"
+                     "mov dword ptr [0x280], 0x0300006f\nmov word ptr [0x284], 0\nlidt [0x280]\n")
+            handler = ("mov ebp, esp\nadd dword ptr [ebp+4], after_load-faulting\n"
+                       "add esp, 4\nmov bx, 0x1234\niretd\n")
+        cases = []
+        for value in (0x00000000, 0x00001f80, 0x0000ffff, 0x00010000, 0x80001f80):
+            fault = bool(value >> 16)
+            source = (setup + "mov dword ptr [0x224], 0x1f80\nldmxcsr [0x224]\n"
+                      f"mov dword ptr [0x220], {value}\nmov bx, 0\nstc\n"
+                      "faulting: ldmxcsr [0x220]\nafter_load: stmxcsr [0x200]\n"
+                      "jmp done\nhandler: " + handler + "done:")
+            cases.append((f"value_{value:08x}", source, [
+                ("data_mem[128]", 0x1f80 if fault else value, 0xffffffff),
+                ("ebx", 0x1234 if fault else 0, 0xffff), ("flags", 1, 1)]))
+        paths.append(generate("ldmxcsr", f"reserved_{mode_name}", cases, modes))
+    return paths
+
+
+def sse_exception_tests():
+    paths = []
+    for vector, osxmm in ((6, False), (19, True)):
+        for mode_name, modes in (("real", (0,)), ("protected", (1, 2))):
+            if mode_name == "real":
+                setup = (f"mov sp, 0x800\ncall here\nhere: pop ax\nadd ax, handler-here\n"
+                         f"mov word ptr [{vector * 4:#x}], ax\nmov ax, cs\n"
+                         f"mov word ptr [{vector * 4 + 2:#x}], ax\n")
+                handler = ("mov bp, sp\nadd word ptr [bp], after_op-faulting\n"
+                           "mov bx, 0x1234\niret\n")
+            else:
+                gate = 0x300 + vector * 8
+                setup = (f"mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+                         f"mov word ptr [{gate:#x}], ax\nmov word ptr [{gate + 2:#x}], 8\n"
+                         f"mov word ptr [{gate + 4:#x}], 0x8e00\nmov word ptr [{gate + 6:#x}], 0\n"
+                         f"mov dword ptr [0x280], {((0x300 << 16) | (vector * 8 + 7)):#x}\n"
+                         "mov word ptr [0x284], 0\nlidt [0x280]\n")
+                handler = ("mov ebp, esp\nadd dword ptr [ebp], after_op-faulting\n"
+                           "mov bx, 0x1234\niretd\n")
+            cases = []
+            for label, a, b, csr, status in (
+                ("zero_divide", 0x3f800000, 0, 0x1d80, 0x04),
+                ("invalid", 0, 0, 0x1f00, 0x01),
+                ("precision", 0x3f800000, 0x40400000, 0x0f80, 0x20),
+            ):
+                source = (setup + "mov eax, cr4\n"
+                          + ("or eax, 0x600\n" if osxmm else "and eax, 0xfffffbff\nor eax, 0x200\n")
+                          + "mov cr4, eax\n"
+                          f"mov dword ptr [0x220], {a:#x}\nmov dword ptr [0x224], {b:#x}\n"
+                          f"mov dword ptr [0x228], {csr:#x}\nldmxcsr [0x228]\n"
+                          "movss xmm0, dword ptr [0x220]\nmov bx, 0\nstc\n"
+                          "faulting: divss xmm0, dword ptr [0x224]\n"
+                          "after_op: stmxcsr [0x204]\nmovss dword ptr [0x200], xmm0\n"
+                          "mov eax, dword ptr [0x204]\njmp done\nhandler: " + handler + "done:")
+                cases.append((label, source, [("data_mem[128]", a, 0xffffffff),
+                    ("eax", csr | status, 0xffffffff), ("ebx", 0x1234, 0xffff), ("flags", 1, 1)]))
+            paths.append(generate("sse_exception", f"vector{vector}_{mode_name}", cases, modes))
+    return paths
+
+
+def simd_gate_tests():
+    paths = []
+    for vector, variants in ((6, ("osfxsr", "em")), (7, ("ts", "mmx_ts", "fx_ts"))):
+        for mode_name, modes in (("real", (0,)), ("protected", (1, 2))):
+            if mode_name == "real":
+                setup = (f"mov sp, 0x800\ncall here\nhere: pop ax\nadd ax, handler-here\n"
+                         f"mov word ptr [{vector * 4:#x}], ax\nmov ax, cs\n"
+                         f"mov word ptr [{vector * 4 + 2:#x}], ax\n")
+                handler = ("mov bp, sp\nadd word ptr [bp], after_op-faulting\n"
+                           "mov bx, 0x1234\niret\n")
+            else:
+                gate = 0x300 + vector * 8
+                setup = (f"mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+                         f"mov word ptr [{gate:#x}], ax\nmov word ptr [{gate + 2:#x}], 8\n"
+                         f"mov word ptr [{gate + 4:#x}], 0x8e00\nmov word ptr [{gate + 6:#x}], 0\n"
+                         f"mov dword ptr [0x280], {((0x300 << 16) | (vector * 8 + 7)):#x}\n"
+                         "mov word ptr [0x284], 0\nlidt [0x280]\n")
+                handler = ("mov ebp, esp\nadd dword ptr [ebp], after_op-faulting\n"
+                           "mov bx, 0x1234\niretd\n")
+            cases = []
+            for variant in variants:
+                control = ("mov eax, cr4\nand eax, 0xfffffdff\nmov cr4, eax\n"
+                           if variant == "osfxsr" else
+                           f"mov eax, cr0\nor eax, {4 if variant == 'em' else 8}\nmov cr0, eax\n")
+                instruction = ("movq mm0, qword ptr [0x224]" if variant == "mmx_ts" else
+                               "fxsave [0x400]" if variant == "fx_ts" else
+                               "movss xmm0, dword ptr [0x224]")
+                source = (setup + "mov dword ptr [0x220], 0x3fc00000\n"
+                          "mov dword ptr [0x224], 0x40000000\n"
+                          "mov dword ptr [0x400], 0x12345678\n"
+                          "movss xmm0, dword ptr [0x220]\nmov bx, 0\n" + control +
+                          f"faulting: {instruction}\nafter_op: mov eax, cr0\n"
+                          "and eax, 0xfffffff3\nmov cr0, eax\nmov eax, cr4\n"
+                          "or eax, 0x200\nmov cr4, eax\nmovss dword ptr [0x200], xmm0\n"
+                          "mov eax, dword ptr [0x400]\njmp done\nhandler: " + handler + "done:")
+                cases.append((variant, source, [("data_mem[128]", 0x3fc00000, 0xffffffff),
+                                                ("eax", 0x12345678, 0xffffffff),
+                                                ("ebx", 0x1234, 0xffff)]))
+            paths.append(generate("simd_gate", f"vector{vector}_{mode_name}", cases, modes))
+    return paths
+
+
 def mmx_pack_boundary_tests():
     paths = []
     for name, source_width, dest_width, unsigned in (
@@ -1059,6 +1229,284 @@ def x87_control_tests():
     return paths
 
 
+def x87_register_arithmetic_tests():
+    paths = []
+    setup = ("fninit\nmov dword ptr [0x220], 0x41000000\n"
+             "mov dword ptr [0x224], 0x40000000\n"
+             "fld dword ptr [0x220]\nfld dword ptr [0x224]\n")
+    operations = (("fadd", 0x41200000), ("fmul", 0x41800000),
+                  ("fsub", 0x40c00000), ("fsubr", 0xc0c00000),
+                  ("fdiv", 0x40800000), ("fdivr", 0x3e800000))
+    for name, expected in operations:
+        for pop in (False, True):
+            mnemonic = name + ("p" if pop else "")
+            instruction = f"{mnemonic} st(1), st(0)\n"
+            source = setup + instruction + "fnstsw ax\nand ax, 0x3800\n"
+            if not pop:
+                source += "fstp dword ptr [0x204]\n"
+            source += "fstp dword ptr [0x200]"
+            target = "pop" if pop else "sti"
+            paths.append(generate(mnemonic, target, [("value", source, [
+                ("data_mem[128]", expected, 0xffffffff),
+                ("eax", 0x3800 if pop else 0x3000, 0xffff)])]))
+    return paths
+
+
+def x87_compare_tests():
+    paths = []
+    setup = ("fninit\nmov dword ptr [0x220], 0x3fc00000\n"
+             "mov dword ptr [0x224], 0x40100000\n"
+             "fld dword ptr [0x224]\nfld dword ptr [0x220]\n")
+    for name, instruction, expected in (
+        ("fcompp", "fcompp", 0x0100),
+        ("fucom", "fucom st(1)", 0x3100),
+        ("fucomp", "fucomp st(1)", 0x3900),
+        ("fucompp", "fucompp", 0x0100),
+    ):
+        source = setup + instruction + "\nfnstsw ax\nand ax, 0x7f3f"
+        paths.append(generate(name, "status", [("less", source, [("eax", expected, 0xffff)])]))
+    nan_setup = ("fninit\nmov dword ptr [0x220], 0x7fc00001\n"
+                 "fld1\nfld dword ptr [0x220]\nfnclex\n")
+    for name, expected in (("fcom", 0x7501), ("fucom", 0x7500)):
+        source = nan_setup + f"{name} st(1)\nfnstsw ax\nand ax, 0x7f3f"
+        paths.append(generate(name, "nan", [("quiet", source, [("eax", expected, 0xffff)])]))
+    for name, top in (("fcomi", 0x3000), ("fucomi", 0x3000),
+                      ("fcomip", 0x3800), ("fucomip", 0x3800)):
+        source = (setup + "mov ax, 0x7fff\nadd ax, 1\n"
+                  f"{name} st, st(1)\npushf\npop cx\n"
+                  "fnstsw ax\nand ax, 0x3800\nmov bx, ax\nmov ax, cx\nand ax, 0x08d5")
+        paths.append(generate(name, "flags", [("less", source, [
+            ("eax", 1, 0xffff), ("ebx", top, 0xffff)])]))
+    return paths
+
+
+def x87_wide_memory_tests():
+    paths = []
+    copy = ("fninit\nmov dword ptr [0x220], 0x54442d18\n"
+            "mov dword ptr [0x224], 0x400921fb\nfld qword ptr [0x220]\n"
+            "fstp qword ptr [0x200]\nmov eax, dword ptr [0x204]")
+    paths.append(generate("fld", "double", [("roundtrip", copy, [
+        ("data_mem[128]", 0x54442d18, 0xffffffff), ("eax", 0x400921fb, 0xffffffff)])]))
+    for name, high in (("fadd", 0x40240000), ("fsub", 0x40180000),
+                       ("fmul", 0x40300000), ("fdiv", 0x40100000)):
+        source = ("fninit\nmov dword ptr [0x220], 0\nmov dword ptr [0x224], 0x40000000\n"
+                  "mov dword ptr [0x228], 0\nmov dword ptr [0x22c], 0x40200000\n"
+                  f"fld qword ptr [0x228]\n{name} qword ptr [0x220]\n"
+                  "fstp qword ptr [0x200]\nmov eax, dword ptr [0x204]")
+        paths.append(generate(name, "double", [("memory", source, [
+            ("data_mem[128]", 0, 0xffffffff), ("eax", high, 0xffffffff)])]))
+    for name, low, high in (("positive", 1, 1), ("negative", 0xffffffff, 0xfffffffe),
+                            ("minimum", 0, 0x80000000)):
+        source = (f"fninit\nmov dword ptr [0x220], {low}\nmov dword ptr [0x224], {high}\n"
+                  "fild qword ptr [0x220]\nfistp qword ptr [0x200]\n"
+                  "mov eax, dword ptr [0x204]")
+        paths.append(generate("fild", "qword_" + name, [("roundtrip", source, [
+            ("data_mem[128]", low, 0xffffffff), ("eax", high, 0xffffffff)])]))
+    source = ("fninit\nmov dword ptr [0x220], 0x89abcdef\n"
+              "mov dword ptr [0x224], 0xc1234567\nmov word ptr [0x228], 0x4000\n"
+              "fld tbyte ptr [0x220]\nfstp tbyte ptr [0x200]\n"
+              "mov eax, dword ptr [0x204]\nmovzx edx, word ptr [0x208]")
+    paths.append(generate("fld", "extended", [("roundtrip", source, [
+        ("data_mem[128]", 0x89abcdef, 0xffffffff), ("eax", 0xc1234567, 0xffffffff),
+        ("edx", 0x4000, 0xffffffff)])]))
+    return paths
+
+
+def x87_integer_arithmetic_tests():
+    paths = []
+    operations = (("fiadd", 0x41200000), ("fimul", 0x41800000),
+                  ("fisub", 0x40c00000), ("fisubr", 0xc0c00000),
+                  ("fidiv", 0x40800000), ("fidivr", 0x3e800000))
+    for size, width in (("word", 16), ("dword", 32)):
+        setup = ("fninit\nmov dword ptr [0x220], 0x41000000\n"
+                 "mov dword ptr [0x224], 2\nfld dword ptr [0x220]\n")
+        for name, expected in operations:
+            source = setup + f"{name} {size} ptr [0x224]\nfstp dword ptr [0x200]"
+            paths.append(generate(name, f"integer{width}", [("value", source, [
+                ("data_mem[128]", expected, 0xffffffff)])]))
+        for name, top in (("ficom", 0x3800), ("ficomp", 0)):
+            source = (setup + f"{name} {size} ptr [0x224]\n"
+                      "fnstsw ax\nand ax, 0x7f3f")
+            paths.append(generate(name, f"integer{width}", [("greater", source, [
+                ("eax", top, 0xffff)])]))
+    return paths
+
+
+def x87_stack_fault_tests():
+    paths = []
+    for name, source, expected in (
+        ("underflow", "fninit\nfadd st, st(1)\nfnstsw ax\nand ax, 0x3a7f", 0x0041),
+        ("overflow", "fninit\n" + "fld1\n" * 9 + "fnstsw ax\nand ax, 0x3a7f", 0x3a41),
+    ):
+        paths.append(generate("x87_stack", name, [("status", source, [("eax", expected, 0xffff)])]))
+    source = ("fninit\nfstp dword ptr [0x200]\nfnstsw ax\nand ax, 0x3a7f")
+    paths.append(generate("fstp", "empty", [("indefinite", source, [
+        ("data_mem[128]", 0xffc00000, 0xffffffff), ("eax", 0x0841, 0xffff)])]))
+    source = ("fninit\nfld1\nfldz\nffree st(1)\nfxsave [0x500]\n"
+              "fstp st(1)\nfxsave [0x700]\nmovzx eax, byte ptr [0x704]\n"
+              "movzx ebx, byte ptr [0x504]")
+    paths.append(generate("ffree", "tags", [("physical", source, [
+        ("eax", 0x80, 0xffffffff), ("ebx", 0x40, 0xffffffff)])]))
+    return paths
+
+
+def x87_pending_exception_tests():
+    paths = []
+    setup = ("mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+             "mov word ptr [0x380], ax\nmov word ptr [0x382], 8\n"
+             "mov word ptr [0x384], 0x8e00\nmov word ptr [0x386], 0\n"
+             "mov dword ptr [0x280], 0x03000087\nmov word ptr [0x284], 0\nlidt [0x280]\n"
+             "mov eax, cr0\nor eax, 0x20\nmov cr0, eax\n"
+             "fninit\nmov word ptr [0x220], 0x037b\nfldcw word ptr [0x220]\n"
+             "fld1\nfldz\nfdivp st(1), st(0)\nfnstsw ax\nmov word ptr [0x200], ax\n"
+             "mov bx, 0\n")
+    handler = ("mov ebp, esp\nadd dword ptr [ebp], after_op-faulting\n"
+               "fnclex\nmov bx, 0x1234\niretd\n")
+    for name, instruction in (("fwait", "fwait"), ("fld", "fld1")):
+        source = (setup + f"faulting: {instruction}\nafter_op: mov eax, 0x12345678\n"
+                  "jmp done\nhandler: " + handler + "done:")
+        paths.append(generate(name, "pending_x87", [("deferred", source, [
+            ("eax", 0x12345678, 0xffffffff), ("ebx", 0x1234, 0xffff),
+            ("data_mem[128]", 0x8084, 0x8084)])], (1, 2)))
+    return paths
+
+
+def x87_constant_tests():
+    paths = []
+    constants = {
+        "fldl2t": (0x4000, 0xd49a784bcd1b8afe, 0xd49a784bcd1b8aff, True),
+        "fldl2e": (0x3fff, 0xb8aa3b295c17f0bb, 0xb8aa3b295c17f0bc, False),
+        "fldpi":  (0x4000, 0xc90fdaa22168c234, 0xc90fdaa22168c235, False),
+        "fldlg2": (0x3ffd, 0x9a209a84fbcff798, 0x9a209a84fbcff799, False),
+        "fldln2": (0x3ffe, 0xb17217f7d1cf79ab, 0xb17217f7d1cf79ac, False),
+    }
+    for name, (exponent, lower, upper, nearest_lower) in constants.items():
+        cases = []
+        for rc in range(4):
+            value = lower if rc in (1, 3) or (rc == 0 and nearest_lower) else upper
+            source = (f"fninit\nmov word ptr [0x220], {0x037f | (rc << 10)}\n"
+                      f"fldcw word ptr [0x220]\n{name}\nfstp tbyte ptr [0x200]\n"
+                      "mov eax, dword ptr [0x204]\nmovzx ebx, word ptr [0x208]")
+            cases.append((f"round_{rc}", source, [
+                ("data_mem[128]", value & 0xffffffff, 0xffffffff),
+                ("eax", value >> 32, 0xffffffff), ("ebx", exponent, 0xffff)]))
+        paths.append(generate(name, "constant", cases))
+    return paths
+
+
+def x87_reserved_tests():
+    paths = []
+    setup = ("mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+             "mov word ptr [0x330], ax\nmov word ptr [0x332], 8\n"
+             "mov word ptr [0x334], 0x8e00\nmov word ptr [0x336], 0\n"
+             "mov dword ptr [0x280], 0x03000037\nmov word ptr [0x284], 0\nlidt [0x280]\n"
+             "fninit\nmov bx, 0\n")
+    handler = ("mov ebp, esp\nadd dword ptr [ebp], after_op-faulting\n"
+               "mov bx, 0x1234\niretd\n")
+    cases = []
+    for name, encoding in (("register", "0xd9, 0xd1"), ("memory", "0xd9, 0x0e, 0x20, 0x02")):
+        source = (setup + f"faulting: .byte {encoding}\nafter_op: mov eax, 0x12345678\n"
+                  "jmp done\nhandler: " + handler + "done:")
+        cases.append((name, source, [("eax", 0x12345678, 0xffffffff), ("ebx", 0x1234, 0xffff)]))
+    paths.append(generate("x87_reserved", "invalid", cases, (1, 2)))
+    return paths
+
+
+def x87_conversion_exception_tests():
+    paths = []
+    setup = ("mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+             "mov word ptr [0x380], ax\nmov word ptr [0x382], 8\n"
+             "mov word ptr [0x384], 0x8e00\nmov word ptr [0x386], 0\n"
+             "mov dword ptr [0x280], 0x03000087\nmov word ptr [0x284], 0\nlidt [0x280]\n"
+             "mov eax, cr0\nor eax, 0x20\nmov cr0, eax\nfninit\n"
+             "mov dword ptr [0x200], 0xaaaaaaaa\n")
+    handler = ("mov ebp, esp\nadd dword ptr [ebp], after_op-faulting\n"
+               "fnclex\nmov bx, 0x1234\niretd\n")
+    cases = []
+    for name, body, value, status in (
+        ("precision", "mov word ptr [0x220], 0x035f\nfldcw word ptr [0x220]\n"
+         "mov dword ptr [0x224], 0x3fc00000\nfld dword ptr [0x224]\nfistp dword ptr [0x200]\n",
+         2, 0x82a0),
+        ("overflow", "mov word ptr [0x220], 0x0377\nfldcw word ptr [0x220]\n"
+         "mov dword ptr [0x240], 0\nmov dword ptr [0x244], 0x80000000\n"
+         "mov word ptr [0x248], 0x407f\nfld tbyte ptr [0x240]\nfstp dword ptr [0x200]\n",
+         0xaaaaaaaa, 0xb888),
+    ):
+        source = (setup + body + "fnstsw ax\nmov word ptr [0x204], ax\nmov bx, 0\n"
+                  "faulting: fwait\nafter_op: mov eax, 0x12345678\nmovzx edx, word ptr [0x204]\n"
+                  "jmp done\nhandler: " + handler + "done:")
+        cases.append((name, source, [("data_mem[128]", value, 0xffffffff),
+                                    ("edx", status, 0xbabf),
+                                    ("eax", 0x12345678, 0xffffffff), ("ebx", 0x1234, 0xffff)]))
+    paths.append(generate("x87_conversion", "unmasked", cases, (1, 2)))
+    return paths
+
+
+def x87_arithmetic_exception_tests():
+    cases = []
+    for name, a_exp, b_exp, low, control, result_exp, status in (
+        ("overflow", 0x7ffe, 0x4000, 0, 0x0377, 0x1fff, 0xb888),
+        ("underflow", 0x0001, 0x3ffe, 0, 0x036f, 0x6000, 0xb890),
+        ("underflow_precision", 0x0001, 0x3ffe, 1, 0x036f, 0x6000, 0xb8b0),
+    ):
+        source = (f"fninit\nmov dword ptr [0x240], {low}\nmov dword ptr [0x244], 0x80000000\n"
+                  f"mov word ptr [0x248], {a_exp}\nmov dword ptr [0x250], {low}\n"
+                  f"mov dword ptr [0x254], 0x80000000\nmov word ptr [0x258], {b_exp}\n"
+                  f"fld tbyte ptr [0x240]\nfld tbyte ptr [0x250]\nmov word ptr [0x220], {control}\n"
+                  "fldcw word ptr [0x220]\nfmulp st(1), st(0)\nfnstsw ax\nmovzx edx, ax\n"
+                  "fnclex\nfstp tbyte ptr [0x200]\nmov eax, dword ptr [0x204]\n"
+                  "movzx ebx, word ptr [0x208]")
+        cases.append((name, source, [("data_mem[128]", 2 if low else 0, 0xffffffff),
+                                     ("eax", 0x80000000, 0xffffffff), ("ebx", result_exp, 0xffff),
+                                     ("edx", status, 0xbabf)]))
+    return [generate("x87_arithmetic", "unmasked", cases)]
+
+
+def fxstate_tests():
+    paths = []
+    setup = ("fninit\nfld1\nmov dword ptr [0x220], 0x3fc00000\n"
+             "movss xmm0, dword ptr [0x220]\n"
+             "mov dword ptr [0x224], 0x3f80\nldmxcsr [0x224]\n")
+    paths.append(generate("fxsave", "state", [("layout",
+        setup + "fxsave [0x300]\nmov eax, dword ptr [0x300]\n"
+        "movzx ebx, byte ptr [0x304]\nmov edx, dword ptr [0x318]",
+        [("eax", 0x3800037f, 0xffffffff), ("ebx", 0x80, 0xffffffff),
+         ("edx", 0x3f80, 0xffffffff)])]))
+    paths.append(generate("fxrstor", "state", [("roundtrip",
+        setup + "fxsave [0x300]\nfninit\npxor xmm0, xmm0\n"
+        "mov dword ptr [0x224], 0x1f80\nldmxcsr [0x224]\nfxrstor [0x300]\n"
+        "fstp dword ptr [0x200]\nmovss dword ptr [0x204], xmm0\n"
+        "mov eax, dword ptr [0x204]\nstmxcsr [0x208]\nmov edx, dword ptr [0x208]",
+        [("data_mem[128]", 0x3f800000, 0xffffffff), ("eax", 0x3fc00000, 0xffffffff),
+         ("edx", 0x3f80, 0xffffffff)])]))
+    for mode_name, modes in (("real", (0,)), ("protected", (1, 2))):
+        if mode_name == "real":
+            setup = ("mov sp, 0x800\ncall here\nhere: pop ax\nadd ax, handler-here\n"
+                     "mov word ptr [0x34], ax\nmov ax, cs\nmov word ptr [0x36], ax\n")
+            handler = ("mov bp, sp\nadd word ptr [bp], after_op-faulting\n"
+                       "mov bx, 0x1234\niret\n")
+        else:
+            setup = ("mov esp, 0x800\ncallw here\nhere: pop ax\nadd ax, handler-here\n"
+                     "mov word ptr [0x368], ax\nmov word ptr [0x36a], 8\n"
+                     "mov word ptr [0x36c], 0x8e00\nmov word ptr [0x36e], 0\n"
+                     "mov dword ptr [0x280], 0x0300006f\nmov word ptr [0x284], 0\nlidt [0x280]\n")
+            handler = ("mov ebp, esp\nadd dword ptr [ebp+4], after_op-faulting\n"
+                       "add esp, 4\nmov bx, 0x1234\niretd\n")
+        for name in ("fxsave", "fxrstor"):
+            source = (setup + "mov bx, 0\n"
+                      f"faulting: {name} [0x501]\nafter_op: mov eax, 0x12345678\n"
+                      "jmp done\nhandler: " + handler + "done:")
+            paths.append(generate(name, f"alignment_{mode_name}", [("fault", source, [
+                ("eax", 0x12345678, 0xffffffff), ("ebx", 0x1234, 0xffff)])], modes))
+        source = (setup + "fninit\nfld1\nfxsave [0x500]\n"
+                  "mov dword ptr [0x518], 0x10000\nfninit\nmov bx, 0\n"
+                  "faulting: fxrstor [0x500]\nafter_op: fnstsw ax\nand ax, 0x3800\n"
+                  "jmp done\nhandler: " + handler + "done:")
+        paths.append(generate("fxrstor", f"reserved_{mode_name}", [("fault", source, [
+            ("eax", 0, 0xffff), ("ebx", 0x1234, 0xffff)])], modes))
+    return paths
+
+
 def remaining_transfer_tests():
     paths = []
     full = 0xffffffff
@@ -1180,8 +1628,10 @@ def write_verification_data(directory):
     directory.mkdir(parents=True, exist_ok=True)
     records = []
     labels = []
-    for label, program, checks, mode, end32 in VECTOR_RECORDS:
-        record = pack_vector(program, checks, mode, end32)
+    for label, program, checks, mode, end32, enable_sse in VECTOR_RECORDS:
+        record = pack_vector(program, checks, mode, end32, enable_sse)
+        if label.startswith("isa_test_cmpxchg8b_exchange_tb:"):
+            record |= 1 << 18
         records.append(f"{record:0681x}")
         labels.append(label)
     (directory / "vectors.hex").write_text("\n".join(records) + "\n", encoding="ascii")
@@ -1191,7 +1641,17 @@ def write_verification_data(directory):
              '    `include "tb/cpu/isa/isa_test_harness.svh"',
              f"    logic [2721: 0] vectors [0: {len(records) - 1}];",
              "    string vector_path;", "    int first_vector;", "    int last_vector;",
-             "    int failures;",
+             "    int failures;", "    logic [1: 0] cmpxchg_write_seen;",
+             "    always_ff @(posedge clk or negedge rst_n) begin",
+             "        if (!rst_n)",
+             "            cmpxchg_write_seen <= 2'b00;",
+             "        else if (data_valid && data_write_enable && dut.u_pipeline.u_exu.cmpxchg8b_store_r) begin",
+             "            if (data_address[31: 2] == 30'h0000_0080)",
+             "                cmpxchg_write_seen[0] <= 1'b1;",
+             "            if (data_address[31: 2] == 30'h0000_0081)",
+             "                cmpxchg_write_seen[1] <= 1'b1;",
+             "        end",
+             "    end",
              "    task automatic verify_value(input string name, input logic [31: 0] got, expected);",
              "        if (got !== expected) begin",
              '            if (failures < 100) $display("FAIL %s got=%08h expected=%08h", name, got, expected);',
@@ -1203,13 +1663,16 @@ def write_verification_data(directory):
              '        if (!$value$plusargs("FIRST=%d", first_vector)) first_vector = 0;',
              f'        if (!$value$plusargs("LAST=%d", last_vector)) last_vector = {len(records)};',
              "        for (int i = first_vector; i < last_vector; i++) begin",
-             "            prepare_case(int'(vectors[i][2721: 2720]));",
+             "            prepare_case(int'(vectors[i][2721: 2720]), vectors[i][17]);",
              "            load_program(vectors[i][2079: 32], int'(vectors[i][15: 0]));",
              '            run_case($sformatf("vector_%0d", i), 1\'b0, vectors[i][16]);',
              '            if (!case_completed) begin',
              '                if (failures < 100) $display("FAIL vector_%0d timeout", i);',
              '                failures++;',
-             '            end']
+             '            end',
+             '            if (case_completed && vectors[i][18])',
+             '                verify_value($sformatf("vector_%0d_write_cycles", i),',
+             '                             {30\'d0, cmpxchg_write_seen}, 32\'d3);']
     for slot, location in enumerate(list(REGS) + ["data_mem[128]"]):
         lo = 2080 + 64 * slot
         expr = REGS.get(location, location)
@@ -1234,8 +1697,14 @@ def main():
              + bit_tests() + multiply_tests() + condition_tests() + stack_string_tests()
              + extension_tests() + additional_tests() + rotate_boundary_tests()
              + sse_tests() + sse_boundary_tests()
-             + packed_integer_sse_tests() + mmx_pack_boundary_tests() + cmpxchg8b_tests()
-             + system_tests() + x87_control_tests() + remaining_transfer_tests() + interrupt_tests()
+             + packed_integer_sse_tests() + mmx_pack_boundary_tests() + cmpxchg8b_tests() + bound_tests()
+             + mxcsr_fault_tests() + sse_exception_tests() + simd_gate_tests()
+             + system_tests() + x87_control_tests() + x87_register_arithmetic_tests() + x87_compare_tests()
+             + x87_wide_memory_tests() + x87_integer_arithmetic_tests() + x87_stack_fault_tests()
+             + x87_pending_exception_tests() + x87_constant_tests() + x87_reserved_tests()
+             + x87_conversion_exception_tests() + x87_arithmetic_exception_tests()
+             + fxstate_tests()
+             + remaining_transfer_tests() + interrupt_tests()
              + far_transfer_tests() + fast_system_call_tests())
     ci_list = ROOT / "sim/filelists/ci_verilator_tbs.txt"
     entries = ci_list.read_text(encoding="ascii").splitlines()

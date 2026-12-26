@@ -36,6 +36,9 @@ module exu_sse_rf (
     output logic [127: 0] o_read_data_a,
     input  logic [ 2: 0] i_read_index_b,
     output logic [127: 0] o_read_data_b,
+    input  logic          i_restore,
+    input  logic [1023: 0] i_restore_state,
+    output logic [1023: 0] o_state,
     output logic [31: 0] o_mxcsr,
     input  logic         clk,
     input  logic         rst_n
@@ -52,7 +55,10 @@ module exu_sse_rf (
             end
             mxcsr_r <= 32'h0000_1F80;
         end else begin
-            if (i_write_enable)
+            if (i_restore) begin
+                for (int i = 0; i < 8; i++)
+                    xmm_reg[i] <= i_restore_state[i * 128 +: 128];
+            end else if (i_write_enable)
                 xmm_reg[i_write_index] <= i_write_data;
             if (i_mxcsr_we)
                 mxcsr_r <= i_mxcsr_wdata;
@@ -62,5 +68,8 @@ module exu_sse_rf (
     assign o_read_data_a = xmm_reg[i_read_index_a];
     assign o_read_data_b = xmm_reg[i_read_index_b];
     assign o_mxcsr       = mxcsr_r;
+    for (genvar i = 0; i < 8; i++) begin : gen_state
+        assign o_state[i * 128 +: 128] = xmm_reg[i];
+    end
 
 endmodule

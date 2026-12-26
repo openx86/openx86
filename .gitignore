@@ -98,3 +98,5 @@ emulator/runs/
 
 # Local deferred work
 /_todo/
+
+/emulator_native

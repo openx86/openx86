@@ -26,14 +26,18 @@ module exu_x87_load_store (
     input  logic         i_load,
     input  logic         i_store,
     input  logic         i_real64,
+    input  logic         i_real80,
     input  logic         i_integer,
     input  logic         i_int16,
     input  logic [ 1: 0] i_round_mode,
-    input  logic [31: 0] i_mem_data,
+    input  logic [79: 0] i_mem_data,
     input  logic [79: 0] i_st_val,
     output logic [79: 0] o_st_val,
-    output logic [31: 0] o_mem_data,
-    output logic         o_mem_write_enable
+    output logic [79: 0] o_mem_data,
+    output logic         o_mem_write_enable,
+    output logic [5: 0]  o_store_exceptions,
+    output logic [5: 0]  o_load_exceptions,
+    output logic         o_store_rounded_up
 );
 
     function automatic logic [79: 0] f_float_to_ext(input logic [31: 0] value);
@@ -55,9 +59,49 @@ module exu_x87_load_store (
                     exponent = 15'h0;
             end else if (value[30: 23] == 8'hff) begin
                 exponent = 15'h7fff;
+                if (|value[22: 0])
+                    significand[22] = 1'b1;
             end
             f_float_to_ext = {value[31], exponent, significand, 40'h0};
         end
+    endfunction
+
+    function automatic logic [79: 0] f_double_to_ext(input logic [63: 0] value);
+        logic [63: 0] sig;
+        logic [14: 0] exp;
+        sig = {1'b1, value[51: 0], 11'd0};
+        exp = 15'(value[62: 52]) + 15'd15360;
+        if (value[62: 52] == 11'd0) begin
+            sig = {1'b0, value[51: 0], 11'd0};
+            exp = 15'd15361;
+            for (int k = 0; k < 52; k++) begin
+                if (sig != 64'd0 && !sig[63]) begin
+                    sig = sig << 1;
+                    exp = exp - 15'd1;
+                end
+            end
+            if (sig == 64'd0) exp = 15'd0;
+        end else if (value[62: 52] == 11'h7ff) begin
+            exp = 15'h7fff;
+            if (|value[51: 0])
+                sig[62] = 1'b1;
+        end
+        return {value[63], exp, sig};
+    endfunction
+
+    function automatic logic [79: 0] f_int64_to_ext(input logic [63: 0] value);
+        logic [63: 0] sig;
+        logic [14: 0] exp;
+        sig = value[63] ? ~value + 64'd1 : value;
+        exp = 15'd16446;
+        for (int k = 0; k < 63; k++) begin
+            if (sig != 64'd0 && !sig[63]) begin
+                sig = sig << 1;
+                exp = exp - 15'd1;
+            end
+        end
+        if (sig == 64'd0) exp = 15'd0;
+        return {value[63], exp, sig};
     endfunction
 
     function automatic logic [79: 0] f_int_to_ext(input logic [31: 0] value);
@@ -78,6 +122,56 @@ module exu_x87_load_store (
                 exponent = 15'h0;
             f_int_to_ext = {value[31], exponent, significand};
         end
+    endfunction
+
+    function automatic logic [63: 0] f_ext_to_double(input logic [79: 0] value);
+        int exp;
+        int shift;
+        logic [63: 0] rounded;
+        logic [10: 0] double_exp;
+        logic overflow_inf;
+        if (value[78: 64] != 15'd0 && !value[63])
+            return 64'hfff8_0000_0000_0000;
+        if (value[78: 64] == 15'h7fff) begin
+            if (value[62: 0] == 63'd0)
+                return {value[79], 11'h7ff, 52'd0};
+            return {value[79], 11'h7ff, value[62: 11] | 52'h8_0000_0000_0000};
+        end
+        if (value[63: 0] == 64'd0)
+            return {value[79], 63'd0};
+        exp = (value[78: 64] == 15'd0 ? 1 : int'(value[78: 64])) - 16383;
+        shift = exp < -1022 ? 11 + (-1022 - exp) : 11;
+        rounded = f_round_significand(value[63: 0], shift, value[79], i_round_mode);
+        if (exp < -1022) exp = -1022;
+        if (rounded[53]) begin
+            rounded = rounded >> 1;
+            exp = exp + 1;
+        end
+        if (exp > 1023) begin
+            overflow_inf = (i_round_mode == 2'b00) ||
+                           ((i_round_mode == 2'b01) && value[79]) ||
+                           ((i_round_mode == 2'b10) && !value[79]);
+            return overflow_inf ? {value[79], 11'h7ff, 52'd0} :
+                                  {value[79], 11'h7fe, 52'hf_ffff_ffff_ffff};
+        end
+        double_exp = rounded[52] ? 11'(exp + 1023) : 11'd0;
+        return {value[79], double_exp, rounded[51: 0]};
+    endfunction
+
+    function automatic logic [63: 0] f_ext_to_int64(input logic [79: 0] value);
+        int exp;
+        logic [63: 0] magnitude;
+        if (value[78: 64] == 15'h7fff)
+            return 64'h8000_0000_0000_0000;
+        if (value[63: 0] == 64'd0)
+            return 64'd0;
+        exp = (value[78: 64] == 15'd0 ? 1 : int'(value[78: 64])) - 16383;
+        if (exp > 63)
+            return 64'h8000_0000_0000_0000;
+        magnitude = f_round_significand(value[63: 0], 63 - exp, value[79], i_round_mode);
+        if (magnitude > (value[79] ? 64'h8000_0000_0000_0000 : 64'h7fff_ffff_ffff_ffff))
+            return 64'h8000_0000_0000_0000;
+        return value[79] ? ~magnitude + 64'd1 : magnitude;
     endfunction
 
     // Round an unsigned extended significand after a right shift.
@@ -112,6 +206,8 @@ module exu_x87_load_store (
         logic [63: 0] rounded;
         logic [7: 0] float_exp;
         logic overflow_inf;
+        if (value[78: 64] != 15'd0 && !value[63])
+            return 32'hffc0_0000;
         if (value[78: 64] == 15'h7fff) begin
             if (value[62: 0] == 63'd0)
                 return {value[79], 8'hff, 23'd0};
@@ -138,6 +234,85 @@ module exu_x87_load_store (
         return {value[79], float_exp, rounded[22: 0]};
     endfunction
 
+    always_comb begin
+        o_load_exceptions = 6'd0;
+        if (i_load && !i_integer && !i_real80) begin
+            if (i_real64) begin
+                o_load_exceptions[1] = i_mem_data[62: 52] == 11'd0 && (|i_mem_data[51: 0]);
+                o_load_exceptions[0] = i_mem_data[62: 52] == 11'h7ff &&
+                                       (|i_mem_data[51: 0]) && !i_mem_data[51];
+            end else begin
+                o_load_exceptions[1] = i_mem_data[30: 23] == 8'd0 && (|i_mem_data[22: 0]);
+                o_load_exceptions[0] = i_mem_data[30: 23] == 8'hff &&
+                                       (|i_mem_data[22: 0]) && !i_mem_data[22];
+            end
+        end
+    end
+
+    always_comb begin
+        int exponent;
+        int shift;
+        int width_bits;
+        int max_exp;
+        int min_exp;
+        logic [63: 0] rounded;
+        logic [63: 0] limit;
+        logic inexact;
+        logic invalid_value;
+        o_store_exceptions = 6'd0;
+        o_store_rounded_up = 1'b0;
+        exponent = (i_st_val[78: 64] == 15'd0 ? 1 : int'(i_st_val[78: 64])) - 16383;
+        shift = 0;
+        width_bits = 0;
+        max_exp = 0;
+        min_exp = 0;
+        rounded = 64'd0;
+        limit = 64'd0;
+        inexact = 1'b0;
+        invalid_value = 1'b0;
+        if (i_store && !i_real80) begin
+            invalid_value = (i_st_val[78: 64] != 15'd0 && !i_st_val[63]);
+            if (i_integer) begin
+                width_bits = i_real64 ? 64 : i_int16 ? 16 : 32;
+                if (i_st_val[78: 64] == 15'h7fff || exponent >= width_bits)
+                    invalid_value = 1'b1;
+                if (!invalid_value && i_st_val[63: 0] != 64'd0) begin
+                    shift = 63 - exponent;
+                    rounded = f_round_significand(i_st_val[63: 0], shift, i_st_val[79], i_round_mode);
+                    limit = (64'd1 << (width_bits - 1)) - (i_st_val[79] ? 64'd0 : 64'd1);
+                    if (rounded > limit)
+                        invalid_value = 1'b1;
+                    inexact = shift >= 64 ? (|i_st_val[63: 0]) :
+                              shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
+                end
+            end else if (i_st_val[78: 64] == 15'h7fff) begin
+                invalid_value = invalid_value || ((|i_st_val[62: 0]) && !i_st_val[62]);
+            end else if (!invalid_value && i_st_val[63: 0] != 64'd0) begin
+                width_bits = i_real64 ? 53 : 24;
+                max_exp = i_real64 ? 1023 : 127;
+                min_exp = i_real64 ? -1022 : -126;
+                shift = 64 - width_bits + (exponent < min_exp ? min_exp - exponent : 0);
+                rounded = f_round_significand(i_st_val[63: 0], shift, i_st_val[79], i_round_mode);
+                inexact = shift >= 64 ? (|i_st_val[63: 0]) :
+                          ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
+                if (exponent > max_exp || (exponent == max_exp && rounded[width_bits])) begin
+                    o_store_exceptions[3] = 1'b1;
+                    inexact = 1'b1;
+                end else if (exponent < min_exp && inexact) begin
+                    o_store_exceptions[4] = 1'b1;
+                end
+            end
+            o_store_exceptions[0] = invalid_value;
+            o_store_exceptions[5] = inexact && !invalid_value;
+            if (o_store_exceptions[3])
+                o_store_rounded_up = i_round_mode == 2'b00 ||
+                                     (i_round_mode == 2'b01 && i_st_val[79]) ||
+                                     (i_round_mode == 2'b10 && !i_st_val[79]);
+            else if (inexact && !invalid_value)
+                o_store_rounded_up = rounded > (shift >= 64 ? 64'd0 : (i_st_val[63: 0] >> shift));
+        end
+    end
+
     function automatic logic [31: 0] f_ext_to_int(input logic [79: 0] value);
         int exp;
         logic [63: 0] magnitude;
@@ -161,10 +336,14 @@ module exu_x87_load_store (
         return value[79] ? (~magnitude[31: 0] + 32'd1) : magnitude[31: 0];
     endfunction
 
-    assign o_st_val           = i_load ? (i_integer ? f_int_to_ext(i_mem_data) :
-                                                    f_float_to_ext(i_mem_data)) : i_st_val;
-    assign o_mem_data         = i_store ? (i_integer ? f_ext_to_int(i_st_val) :
-                                                     f_ext_to_float(i_st_val)) : 32'd0;
+    assign o_st_val = i_load ? (i_real80 ? i_mem_data : i_integer ?
+                                (i_real64 ? f_int64_to_ext(i_mem_data[63: 0]) : f_int_to_ext(i_mem_data[31: 0])) :
+                                (i_real64 ? f_double_to_ext(i_mem_data[63: 0]) : f_float_to_ext(i_mem_data[31: 0]))) :
+                               i_st_val;
+    assign o_mem_data = i_store ? (i_real80 ? i_st_val : i_integer ?
+                                   (i_real64 ? {16'd0, f_ext_to_int64(i_st_val)} : {48'd0, f_ext_to_int(i_st_val)}) :
+                                   (i_real64 ? {16'd0, f_ext_to_double(i_st_val)} : {48'd0, f_ext_to_float(i_st_val)})) :
+                                  80'd0;
     assign o_mem_write_enable = i_store;
 
 endmodule

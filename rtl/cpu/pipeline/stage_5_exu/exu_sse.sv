@@ -55,7 +55,8 @@ module exu_sse (
     output logic          o_of,
     output logic          o_mem_we,
     output logic [127: 0] o_store_data,
-    output logic [  4: 0] o_mem_bytes
+    output logic [  4: 0] o_mem_bytes,
+    output logic [  5: 0] o_fp_exceptions
 );
 
     logic [127: 0] dest;
@@ -103,6 +104,48 @@ module exu_sse (
             default: f_cmp_pred = ~unord;
         endcase
     endfunction
+
+    // Aggregate the exception status of the active floating-point lanes.
+    always_comb begin
+        o_fp_exceptions = 6'd0;
+        case (i_subop)
+            `SSE_OP_ADDPS, `SSE_OP_SUBPS, `SSE_OP_MULPS, `SSE_OP_DIVPS, `SSE_OP_SQRTPS: begin
+                for (int i = 0; i < 4; i++) begin
+                    case (i_subop)
+                        `SSE_OP_ADDPS:  o_fp_exceptions |= f_fp32_arith_flags(3'd0, i_dest[i*32 +: 32], i_src[i*32 +: 32], i_mxcsr);
+                        `SSE_OP_SUBPS:  o_fp_exceptions |= f_fp32_arith_flags(3'd1, i_dest[i*32 +: 32], i_src[i*32 +: 32], i_mxcsr);
+                        `SSE_OP_MULPS:  o_fp_exceptions |= f_fp32_arith_flags(3'd2, i_dest[i*32 +: 32], i_src[i*32 +: 32], i_mxcsr);
+                        `SSE_OP_DIVPS:  o_fp_exceptions |= f_fp32_arith_flags(3'd3, i_dest[i*32 +: 32], i_src[i*32 +: 32], i_mxcsr);
+                        default:        o_fp_exceptions |= f_fp32_arith_flags(3'd4, 32'd0, i_src[i*32 +: 32], i_mxcsr);
+                    endcase
+                end
+            end
+            `SSE_OP_ADDSS:  o_fp_exceptions = f_fp32_arith_flags(3'd0, i_dest[31: 0], i_src[31: 0], i_mxcsr);
+            `SSE_OP_SUBSS:  o_fp_exceptions = f_fp32_arith_flags(3'd1, i_dest[31: 0], i_src[31: 0], i_mxcsr);
+            `SSE_OP_MULSS:  o_fp_exceptions = f_fp32_arith_flags(3'd2, i_dest[31: 0], i_src[31: 0], i_mxcsr);
+            `SSE_OP_DIVSS:  o_fp_exceptions = f_fp32_arith_flags(3'd3, i_dest[31: 0], i_src[31: 0], i_mxcsr);
+            `SSE_OP_SQRTSS: o_fp_exceptions = f_fp32_arith_flags(3'd4, 32'd0, i_src[31: 0], i_mxcsr);
+            `SSE_OP_MINPS, `SSE_OP_MAXPS, `SSE_OP_CMPPS: begin
+                for (int i = 0; i < 4; i++)
+                    o_fp_exceptions |= f_fp32_compare_flags(i_dest[i*32 +: 32], i_src[i*32 +: 32],
+                        (i_subop != `SSE_OP_CMPPS) || (i_imm8[0] ^ i_imm8[1]), i_mxcsr[6]);
+            end
+            `SSE_OP_MINSS, `SSE_OP_MAXSS, `SSE_OP_CMPSS, `SSE_OP_COMISS, `SSE_OP_UCOMISS:
+                o_fp_exceptions = f_fp32_compare_flags(i_dest[31: 0], i_src[31: 0],
+                    (i_subop == `SSE_OP_COMISS) || (i_subop == `SSE_OP_MINSS) ||
+                    (i_subop == `SSE_OP_MAXSS) ||
+                    ((i_subop == `SSE_OP_CMPSS) && (i_imm8[0] ^ i_imm8[1])), i_mxcsr[6]);
+            `SSE_OP_CVTSS2SI, `SSE_OP_CVTTSS2SI:
+                o_fp_exceptions = f_fp32_to_int_flags(i_src[31: 0], i_mxcsr[6]);
+            `SSE_OP_CVTPS2PI, `SSE_OP_CVTTPS2PI:
+                o_fp_exceptions = f_fp32_to_int_flags(i_src[31: 0], i_mxcsr[6]) |
+                                  f_fp32_to_int_flags(i_src[63: 32], i_mxcsr[6]);
+            `SSE_OP_CVTSI2SS: o_fp_exceptions = f_int32_to_fp_flags(i_gpr_data);
+            `SSE_OP_CVTPI2PS: o_fp_exceptions = f_int32_to_fp_flags(i_mm_src[31: 0]) |
+                                               f_int32_to_fp_flags(i_mm_src[63: 32]);
+            default: ;
+        endcase
+    end
 
     // Functional block: Execute SSE packed/scalar operations and drive XMM, MMX, GPR, MXCSR, and flag writeback.
     always_comb begin
@@ -513,6 +556,10 @@ module exu_sse (
             end
         endcase
         o_dest = xmm_res;
+        if (|o_fp_exceptions) begin
+            o_mxcsr_we = 1'b1;
+            o_mxcsr = i_mxcsr | {26'd0, o_fp_exceptions};
+        end
     end
 
 endmodule

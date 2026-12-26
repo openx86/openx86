@@ -250,6 +250,9 @@ module dec_to_uop (
     input  logic [ 2: 0] i_x87_sti,
     input  logic         i_x87_mem_access,
     input  logic         i_x87_is_store,
+    input  logic         i_x87_mem64,
+    input  logic [10: 0] i_x87_opcode,
+    input  logic [ 1: 0] i_x87_int_mem,
     input  logic         i_opcode_mmx_any,
     input  logic         i_opcode_mmx_emms,
     input  logic         i_opcode_sse_any,
@@ -397,6 +400,7 @@ module dec_to_uop (
     assign uop_default    = '{
         uop_opcode:      `UOP_NOP,
         uop_seq:         16'h0000,
+        uop_insn_eip:    32'h0000_0000,
         uop_next_eip:    32'h0000_0000,
         uop_dest_reg:    3'b0,
         uop_src1_reg:    3'b0,
@@ -433,6 +437,7 @@ module dec_to_uop (
 
         if (i_stage2_valid) begin
             uop_next.uop_valid     = 1'b1;
+            uop_next.uop_insn_eip  = i_insn_eip;
             uop_next.uop_next_eip  = i_insn_eip + {28'h0, i_insn_len};
             uop_next.uop_tttn      = i_tttn;
             uop_next.uop_eee       = {3'b0, i_eee};
@@ -1786,9 +1791,14 @@ module dec_to_uop (
             end
 
             // x87 instructions
-            else if (i_opcode_x87_esc) begin
+            else if (i_opcode_x87_esc && i_x87_exe_subop == `EXE_X87_NOP) begin
+                uop_next.uop_opcode    = `UOP_MISC;
+                uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
+            end else if (i_opcode_x87_esc) begin
                 uop_next.uop_opcode     = `UOP_X87;
                 uop_next.uop_eee        = i_x87_exe_subop;
+                uop_next.uop_immediate[10: 0] = i_x87_opcode;
+                uop_next.uop_immediate[11] = |i_x87_int_mem;
                 uop_next.uop_src2_reg   = i_x87_sti;
                 if (i_x87_exe_subop == `EXE_X87_FSTSW && !i_x87_mem_access) begin
                     uop_next.uop_dest_reg = 3'd0;
@@ -1799,7 +1809,9 @@ module dec_to_uop (
                 if (i_x87_mem_access) begin
                     uop_next.uop_has_disp     = (modrm_is_mem);
                     uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_mem_size     = ((i_x87_exe_subop == `EXE_X87_FLDCW) ||
+                    uop_next.uop_mem_size     = (|i_x87_int_mem) ? i_x87_int_mem :
+                                                i_x87_mem64 ? 2'b11 :
+                                                ((i_x87_exe_subop == `EXE_X87_FLDCW) ||
                                                  (i_x87_exe_subop == `EXE_X87_FSTCW) ||
                                                  (i_x87_exe_subop == `EXE_X87_FSTSW) ||
                                                  (i_x87_exe_subop == `EXE_X87_FILD16) ||
@@ -1898,8 +1910,8 @@ module dec_to_uop (
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
             end else if (i_opcode_wait) begin
-                // WAIT: treat as NOP when no pending FPU exception (486DX subset)
-                uop_next.uop_opcode = `UOP_NOP;
+                uop_next.uop_opcode = `UOP_X87;
+                uop_next.uop_eee    = `EXE_X87_FWAIT;
             end
 
             // Segment/Privilege instructions
@@ -1991,6 +2003,16 @@ module dec_to_uop (
                 uop_next.uop_opcode     = `UOP_MISC;
                 uop_next.uop_immediate  = {24'h0, `MISC_SUB_BOUND};
                 uop_next.uop_mem_access = 1'b1;
+                uop_next.uop_has_disp   = 1'b1;
+                uop_next.uop_displacement = i_dec_displacement;
+                uop_next.uop_agu_base   = i_dec_base_reg_is_present;
+                uop_next.uop_agu_index  = i_dec_index_reg_is_present;
+                uop_next.uop_src1_reg   = i_dec_base_reg_index;
+                uop_next.uop_src2_reg   = i_dec_index_reg_index;
+                uop_next.uop_src3_reg   = i_eee;
+                uop_next.uop_sib_scale  = i_dec_sib_scale_factor;
+                if (i_dec_modrm_mod == 2'b11)
+                    uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
             end else if (i_opcode_leave) begin
                 uop_next.uop_opcode    = `UOP_MISC;
                 uop_next.uop_immediate = {24'h0, `MISC_SUB_LEAVE};
