@@ -23,9 +23,9 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_verw (
-    input  logic                    i_desc_verw_ok,
-    input  logic                    i_zf,
-    output exu_misc_system_effect_t o_effect
+    input  logic                     i_desc_verw_ok,
+    input  logic                     i_zf,
+    output exu_misc_system_effect_t  o_effect
 );
 
     always_comb begin

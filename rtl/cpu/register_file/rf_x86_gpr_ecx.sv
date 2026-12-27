@@ -30,13 +30,13 @@ module rf_x86_gpr_ecx (
     input  logic         i_write_enable_CH,
     input  logic [31: 0] i_write_data_ECX,
     input  logic [15: 0] i_write_data_CX,
-    input  logic [ 7: 0] i_write_data_CL,
-    input  logic [ 7: 0] i_write_data_CH,
+    input  logic [7: 0]  i_write_data_CL,
+    input  logic [7: 0]  i_write_data_CH,
     // Read ports (natural widths)
     output logic [31: 0] o_ECX,
     output logic [15: 0] o_CX,
-    output logic [ 7: 0] o_CH,
-    output logic [ 7: 0] o_CL,
+    output logic [7: 0]  o_CH,
+    output logic [7: 0]  o_CL,
     input  logic         clk,
     input  logic         rst_n
 );

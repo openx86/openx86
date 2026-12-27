@@ -27,7 +27,7 @@ module exu_x87_compare (
     output logic         o_unordered,
     output logic         o_equal,
     output logic         o_less,
-    output logic [ 5: 0] o_exceptions
+    output logic [5: 0]  o_exceptions
 );
 
     logic local_compare_nan_lhs;

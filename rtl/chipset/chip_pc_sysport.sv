@@ -39,8 +39,8 @@ module chip_pc_sysport (
     input  logic         i_rd_n,
     input  logic         i_wr_n,
     input  logic [15: 0] i_addr,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic [7: 0]  i_d,
+    output logic [7: 0]  o_d,
 
     // =========================
     // speaker / A20 / fast reset

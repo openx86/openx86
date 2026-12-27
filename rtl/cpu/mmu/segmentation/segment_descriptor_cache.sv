@@ -45,7 +45,7 @@ module segment_descriptor_cache (
     output logic         o_read_data,
     output logic [31: 0] o_base,
     output logic [31: 0] o_limit,
-    output logic [ 1: 0] o_present,
+    output logic [1: 0]  o_present,
     output logic         o_privilege_level,
     output logic         o_accessed,
     output logic         o_granularity,

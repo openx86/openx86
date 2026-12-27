@@ -23,7 +23,7 @@ module exu_x87_fxtract (
     input  logic [79: 0] i_st0,
     output logic [79: 0] o_significand,
     output logic [79: 0] o_exponent,
-    output logic [ 5: 0] o_exceptions
+    output logic [5: 0]  o_exceptions
 );
 
     function automatic logic [95: 0] f_extract_normalize(input logic [79: 0] value);

@@ -22,7 +22,7 @@
 module exu_x87_fxam (
     input  logic         i_tag,
     input  logic [79: 0] i_st0,
-    output logic [ 2: 0] o_class
+    output logic [2: 0]  o_class
 );
 
     always_comb begin

@@ -25,24 +25,24 @@
 `include "openx86_defs.h.sv"
 
 module dec_uop (
-    input  logic [15: 0][ 7: 0] i_ifu_instruction,
-    input  logic                i_ifu_instruction_valid,
-    input  logic                i_ifu_segment_fault,
-    input  logic [ 5: 0]        i_ifu_fifo_count,
-    input  logic [31: 0]        i_ifu_eip,
-    output logic                o_ifu_dec_ready,
-    output logic                o_ifu_dec_fire,
-    output logic [ 3: 0]        o_ifu_dec_consume_bytes,
-    output logic                o_ifu_dec_error,
-    input  logic                i_uop_flush,
-    output logic                o_uop_valid,
-    output micro_op_t           o_uop,
-    input logic i_reg_ready,
-    input logic i_stall,
+    input  logic      [15: 0][7: 0] i_ifu_instruction,
+    input  logic                    i_ifu_instruction_valid,
+    input  logic                    i_ifu_segment_fault,
+    input  logic      [5: 0]        i_ifu_fifo_count,
+    input  logic      [31: 0]       i_ifu_eip,
+    output logic                    o_ifu_dec_ready,
+    output logic                    o_ifu_dec_fire,
+    output logic      [3: 0]        o_ifu_dec_consume_bytes,
+    output logic                    o_ifu_dec_error,
+    input  logic                    i_uop_flush,
+    output logic                    o_uop_valid,
+    output micro_op_t               o_uop,
+    input  logic                    i_reg_ready,
+    input  logic                    i_stall,
     // CS.D default operand/address size for decoder (1 = 32-bit)
-    input logic i_default_size_32,
-    input logic clk,
-    input logic rst_n
+    input  logic                    i_default_size_32,
+    input  logic                    clk,
+    input  logic                    rst_n
 );
 
     logic [ 2: 0]      w_dec_base_reg_index;

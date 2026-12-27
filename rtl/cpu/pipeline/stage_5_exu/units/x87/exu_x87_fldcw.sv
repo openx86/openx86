@@ -22,7 +22,7 @@
 `include "exu_common.h.sv"
 
 module exu_x87_fldcw (
-    output exu_x87_mem_req_t o_req
+    output exu_x87_mem_req_t  o_req
 );
 
     always_comb begin

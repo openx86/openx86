@@ -28,15 +28,15 @@
 `include "exu_common.h.sv"
 
 module exu_misc_reference (
-    input  logic [31: 0] i_src1_data,
-    input  logic [31: 0] i_src2_data,
-    input  logic [31: 0] i_immediate,
-    input  logic         i_has_imm,
-    input  logic         i_af,
-    input  logic         i_cf,
-    input  logic [ 1: 0] i_mem_size,
-    input  logic [31: 0] i_cpuid_eax,
-    output exu_result_t  o_result
+    input  logic        [31: 0] i_src1_data,
+    input  logic        [31: 0] i_src2_data,
+    input  logic        [31: 0] i_immediate,
+    input  logic                i_has_imm,
+    input  logic                i_af,
+    input  logic                i_cf,
+    input  logic        [1: 0]  i_mem_size,
+    input  logic        [31: 0] i_cpuid_eax,
+    output exu_result_t         o_result
 );
 
     logic [ 7: 0] subcode;

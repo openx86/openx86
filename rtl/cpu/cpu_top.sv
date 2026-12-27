@@ -32,7 +32,7 @@ module cpu_top (
     output logic [31: 0] o_data_out,
     output logic         o_data_oe,
     input  logic [31: 0] i_data_in,
-    output logic [ 3: 0] o_be_n,
+    output logic [3: 0]  o_be_n,
     output logic         o_wr_n,
     output logic         o_dc_n,
     output logic         o_mio_n,
@@ -42,12 +42,12 @@ module cpu_top (
     output logic         o_hlda,
     input  logic         i_intr,
     input  logic         i_nmi,
-    input  logic [ 7: 0] i_inta_vector,
+    input  logic [7: 0]  i_inta_vector,
     output logic         o_inta,
     output logic         o_ferr_n,
 
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     logic         mmu_valid;

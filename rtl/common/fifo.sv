@@ -39,28 +39,28 @@ module fifo #(
     // =========================
     // pop interface
     // =========================
-    input  logic                              i_pop_valid,
-    input  logic [$clog2(P_DEPTH + 1) - 1: 0] i_pop_bytes,
-    output logic                              o_pop_ready,
+    input  logic                                          i_pop_valid,
+    input  logic [$clog2(P_DEPTH + 1) - 1: 0]             i_pop_bytes,
+    output logic                                          o_pop_ready,
 
     // =========================
     // status interface
     // =========================
-    output logic [P_WINDOW - 1: 0][P_DATA_WIDTH - 1: 0] o_window_data,
-    output logic [$clog2(P_DEPTH + 1) - 1: 0]           o_count,
-    output logic                                        o_full,
-    output logic                                        o_empty,
+    output logic [P_WINDOW - 1: 0][P_DATA_WIDTH - 1: 0]   o_window_data,
+    output logic [$clog2(P_DEPTH + 1) - 1: 0]             o_count,
+    output logic                                          o_full,
+    output logic                                          o_empty,
 
     // =========================
     // clear (synchronous; empties queue without touching mem contents)
     // =========================
-    input  logic                                  i_clear,
+    input  logic                                          i_clear,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic                                          clk,
+    input  logic                                          rst_n
 );
 
     localparam int LP_ADDR_WIDTH  = $clog2(P_DEPTH);

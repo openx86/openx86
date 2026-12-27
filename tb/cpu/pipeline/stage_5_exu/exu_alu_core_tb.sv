@@ -109,8 +109,8 @@ module exu_alu_core_tb;
     exu_alu_mul u_mul (.i_src1_data(src1), .i_src2_data(src2), .o_result(mul_r),
                    .o_result_high(mul_hi));
     exu_alu_imul u_imul (.i_src1_data(src1), .i_src2_data(src2), .i_immediate(imm),
-                     .i_has_imm(has_imm), .i_mem_size(mem_size), .o_result(imul_r),
-                     .o_result_high(imul_hi));
+                     .i_has_imm     (has_imm), .i_mem_size(mem_size), .o_result(imul_r),
+                     .o_result_high (imul_hi));
     exu_alu_div u_div (.i_src1_data(src1), .i_dividend(dividend), .i_mem_size(mem_size),
                    .o_result(div_r), .o_result_high(div_hi), .o_divide_error(div_err));
     exu_alu_idiv u_idiv (.i_src1_data(src1), .i_dividend(dividend), .i_mem_size(mem_size),

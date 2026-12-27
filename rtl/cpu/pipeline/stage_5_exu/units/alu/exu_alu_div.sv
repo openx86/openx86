@@ -28,12 +28,12 @@
 `include "exu_common.h.sv"
 
 module exu_alu_div (
-    input  logic [31: 0] i_src1_data,
-    input  logic [63: 0] i_dividend,
-    input  logic [ 1: 0] i_mem_size,
-    output exu_result_t   o_result,
-    output logic [31: 0] o_result_high,
-    output logic         o_divide_error
+    input  logic        [31: 0] i_src1_data,
+    input  logic        [63: 0] i_dividend,
+    input  logic        [1: 0]  i_mem_size,
+    output exu_result_t         o_result,
+    output logic        [31: 0] o_result_high,
+    output logic                o_divide_error
 );
 
     logic [63: 0] divisor;

@@ -23,66 +23,66 @@
 // ============================================================================
 
 module dec_mmx_opcode (
-    output logic                o_opcode_mmx_MOVQ,      // move_64_bit
-    output logic                o_opcode_mmx_MOVD,      // move_32_bit
-    output logic                o_opcode_mmx_PADDB,     // add_packed_8_bit
-    output logic                o_opcode_mmx_PADDW,     // add_packed_16_bit
-    output logic                o_opcode_mmx_PADDD,     // add_packed_32_bit
-    output logic                o_opcode_mmx_PADDQ,     // add_packed_64_bit
-    output logic                o_opcode_mmx_PSUBB,     // subtract_packed_8_bit
-    output logic                o_opcode_mmx_PSUBW,     // subtract_packed_16_bit
-    output logic                o_opcode_mmx_PSUBD,     // subtract_packed_32_bit
-    output logic                o_opcode_mmx_PSUBQ,     // subtract_packed_64_bit
-    output logic                o_opcode_mmx_PADDSB,    // add_packed_8_bit_signed_saturation
-    output logic                o_opcode_mmx_PADDSW,    // add_packed_16_bit_signed_saturation
-    output logic                o_opcode_mmx_PADDUSB,   // add_packed_8_bit_unsigned_saturation
-    output logic                o_opcode_mmx_PADDUSW,   // add_packed_16_bit_unsigned_saturation
-    output logic                o_opcode_mmx_PSUBSB,    // subtract_packed_8_bit_signed_saturation
-    output logic                o_opcode_mmx_PSUBSW,    // subtract_packed_16_bit_signed_saturation
-    output logic                o_opcode_mmx_PSUBUSB,   // subtract_packed_8_bit_unsigned_saturation
-    output logic                o_opcode_mmx_PSUBUSW,   // subtract_packed_16_bit_unsigned_saturation
-    output logic                o_opcode_mmx_PMULLW,    // multiply_packed_16_bit_low
-    output logic                o_opcode_mmx_PMULHW,    // multiply_packed_16_bit_high
-    output logic                o_opcode_mmx_PMADDWD,   // multiply_and_add_packed_16_bit
-    output logic                o_opcode_mmx_PCMPEQB,   // compare_packed_8_bit_equal
-    output logic                o_opcode_mmx_PCMPEQW,   // compare_packed_16_bit_equal
-    output logic                o_opcode_mmx_PCMPEQD,   // compare_packed_32_bit_equal
-    output logic                o_opcode_mmx_PCMPGTB,   // compare_packed_8_bit_greater
-    output logic                o_opcode_mmx_PCMPGTW,   // compare_packed_16_bit_greater
-    output logic                o_opcode_mmx_PCMPGTD,   // compare_packed_32_bit_greater
-    output logic                o_opcode_mmx_PAND,      // bitwise_and
-    output logic                o_opcode_mmx_PANDN,     // bitwise_and_not
-    output logic                o_opcode_mmx_POR,       // bitwise_or
-    output logic                o_opcode_mmx_PXOR,      // bitwise_xor
-    output logic                o_opcode_mmx_PSLLW,     // shift_left_logical_packed_16_bit
-    output logic                o_opcode_mmx_PSLLD,     // shift_left_logical_packed_32_bit
-    output logic                o_opcode_mmx_PSLLQ,     // shift_left_logical_packed_64_bit
-    output logic                o_opcode_mmx_PSRLW,     // shift_right_logical_packed_16_bit
-    output logic                o_opcode_mmx_PSRLD,     // shift_right_logical_packed_32_bit
-    output logic                o_opcode_mmx_PSRLQ,     // shift_right_logical_packed_64_bit
-    output logic                o_opcode_mmx_PSRAW,     // shift_right_arithmetic_packed_16_bit
-    output logic                o_opcode_mmx_PSRAD,     // shift_right_arithmetic_packed_32_bit
-    output logic                o_opcode_mmx_PSLLW_imm, // shift_left_logical_packed_16_bit
-    output logic                o_opcode_mmx_PSLLD_imm, // shift_left_logical_packed_32_bit
-    output logic                o_opcode_mmx_PSLLQ_imm, // shift_left_logical_packed_64_bit
-    output logic                o_opcode_mmx_PSRLW_imm, // shift_right_logical_packed_16_bit
-    output logic                o_opcode_mmx_PSRLD_imm, // shift_right_logical_packed_32_bit
-    output logic                o_opcode_mmx_PSRLQ_imm, // shift_right_logical_packed_64_bit
-    output logic                o_opcode_mmx_PSRAW_imm, // shift_right_arithmetic_packed_16_bit
-    output logic                o_opcode_mmx_PSRAD_imm, // shift_right_arithmetic_packed_32_bit
-    output logic                o_opcode_mmx_PACKSSWB,  // pack_signed_saturate_16_to_8
-    output logic                o_opcode_mmx_PACKSSDW,  // pack_signed_saturate_32_to_16
-    output logic                o_opcode_mmx_PACKUSWB,  // pack_unsigned_saturate_16_to_8
-    output logic                o_opcode_mmx_PUNPCKHBW, // unpack_high_packed_8_to_16
-    output logic                o_opcode_mmx_PUNPCKHWD, // unpack_high_packed_16_to_32
-    output logic                o_opcode_mmx_PUNPCKHDQ, // unpack_high_packed_32_to_64
-    output logic                o_opcode_mmx_PUNPCKLBW, // unpack_low_packed_8_to_16
-    output logic                o_opcode_mmx_PUNPCKLWD, // unpack_low_packed_16_to_32
-    output logic                o_opcode_mmx_PUNPCKLDQ, // unpack_low_packed_32_to_64
-    output logic                o_opcode_mmx_EMMS,      // empty_MMX_state
-    output logic [ 5: 0]        o_mmx_subop,
-    output logic                o_opcode_mmx_any,
-    input  logic [ 3: 0][ 7: 0] i_instruction
+    output logic              o_opcode_mmx_MOVQ,       // move_64_bit
+    output logic              o_opcode_mmx_MOVD,       // move_32_bit
+    output logic              o_opcode_mmx_PADDB,      // add_packed_8_bit
+    output logic              o_opcode_mmx_PADDW,      // add_packed_16_bit
+    output logic              o_opcode_mmx_PADDD,      // add_packed_32_bit
+    output logic              o_opcode_mmx_PADDQ,      // add_packed_64_bit
+    output logic              o_opcode_mmx_PSUBB,      // subtract_packed_8_bit
+    output logic              o_opcode_mmx_PSUBW,      // subtract_packed_16_bit
+    output logic              o_opcode_mmx_PSUBD,      // subtract_packed_32_bit
+    output logic              o_opcode_mmx_PSUBQ,      // subtract_packed_64_bit
+    output logic              o_opcode_mmx_PADDSB,     // add_packed_8_bit_signed_saturation
+    output logic              o_opcode_mmx_PADDSW,     // add_packed_16_bit_signed_saturation
+    output logic              o_opcode_mmx_PADDUSB,    // add_packed_8_bit_unsigned_saturation
+    output logic              o_opcode_mmx_PADDUSW,    // add_packed_16_bit_unsigned_saturation
+    output logic              o_opcode_mmx_PSUBSB,     // subtract_packed_8_bit_signed_saturation
+    output logic              o_opcode_mmx_PSUBSW,     // subtract_packed_16_bit_signed_saturation
+    output logic              o_opcode_mmx_PSUBUSB,    // subtract_packed_8_bit_unsigned_saturation
+    output logic              o_opcode_mmx_PSUBUSW,    // subtract_packed_16_bit_unsigned_saturation
+    output logic              o_opcode_mmx_PMULLW,     // multiply_packed_16_bit_low
+    output logic              o_opcode_mmx_PMULHW,     // multiply_packed_16_bit_high
+    output logic              o_opcode_mmx_PMADDWD,    // multiply_and_add_packed_16_bit
+    output logic              o_opcode_mmx_PCMPEQB,    // compare_packed_8_bit_equal
+    output logic              o_opcode_mmx_PCMPEQW,    // compare_packed_16_bit_equal
+    output logic              o_opcode_mmx_PCMPEQD,    // compare_packed_32_bit_equal
+    output logic              o_opcode_mmx_PCMPGTB,    // compare_packed_8_bit_greater
+    output logic              o_opcode_mmx_PCMPGTW,    // compare_packed_16_bit_greater
+    output logic              o_opcode_mmx_PCMPGTD,    // compare_packed_32_bit_greater
+    output logic              o_opcode_mmx_PAND,       // bitwise_and
+    output logic              o_opcode_mmx_PANDN,      // bitwise_and_not
+    output logic              o_opcode_mmx_POR,        // bitwise_or
+    output logic              o_opcode_mmx_PXOR,       // bitwise_xor
+    output logic              o_opcode_mmx_PSLLW,      // shift_left_logical_packed_16_bit
+    output logic              o_opcode_mmx_PSLLD,      // shift_left_logical_packed_32_bit
+    output logic              o_opcode_mmx_PSLLQ,      // shift_left_logical_packed_64_bit
+    output logic              o_opcode_mmx_PSRLW,      // shift_right_logical_packed_16_bit
+    output logic              o_opcode_mmx_PSRLD,      // shift_right_logical_packed_32_bit
+    output logic              o_opcode_mmx_PSRLQ,      // shift_right_logical_packed_64_bit
+    output logic              o_opcode_mmx_PSRAW,      // shift_right_arithmetic_packed_16_bit
+    output logic              o_opcode_mmx_PSRAD,      // shift_right_arithmetic_packed_32_bit
+    output logic              o_opcode_mmx_PSLLW_imm,  // shift_left_logical_packed_16_bit
+    output logic              o_opcode_mmx_PSLLD_imm,  // shift_left_logical_packed_32_bit
+    output logic              o_opcode_mmx_PSLLQ_imm,  // shift_left_logical_packed_64_bit
+    output logic              o_opcode_mmx_PSRLW_imm,  // shift_right_logical_packed_16_bit
+    output logic              o_opcode_mmx_PSRLD_imm,  // shift_right_logical_packed_32_bit
+    output logic              o_opcode_mmx_PSRLQ_imm,  // shift_right_logical_packed_64_bit
+    output logic              o_opcode_mmx_PSRAW_imm,  // shift_right_arithmetic_packed_16_bit
+    output logic              o_opcode_mmx_PSRAD_imm,  // shift_right_arithmetic_packed_32_bit
+    output logic              o_opcode_mmx_PACKSSWB,   // pack_signed_saturate_16_to_8
+    output logic              o_opcode_mmx_PACKSSDW,   // pack_signed_saturate_32_to_16
+    output logic              o_opcode_mmx_PACKUSWB,   // pack_unsigned_saturate_16_to_8
+    output logic              o_opcode_mmx_PUNPCKHBW,  // unpack_high_packed_8_to_16
+    output logic              o_opcode_mmx_PUNPCKHWD,  // unpack_high_packed_16_to_32
+    output logic              o_opcode_mmx_PUNPCKHDQ,  // unpack_high_packed_32_to_64
+    output logic              o_opcode_mmx_PUNPCKLBW,  // unpack_low_packed_8_to_16
+    output logic              o_opcode_mmx_PUNPCKLWD,  // unpack_low_packed_16_to_32
+    output logic              o_opcode_mmx_PUNPCKLDQ,  // unpack_low_packed_32_to_64
+    output logic              o_opcode_mmx_EMMS,       // empty_MMX_state
+    output logic [5: 0]       o_mmx_subop,
+    output logic              o_opcode_mmx_any,
+    input  logic [3: 0][7: 0] i_instruction
 );
 
     wire logic         valid_0f          = (i_instruction[0][7: 0] == 8'h0F);

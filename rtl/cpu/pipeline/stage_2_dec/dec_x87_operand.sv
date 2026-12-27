@@ -27,43 +27,43 @@ module dec_x87_operand (
     // =========================
     // operand type
     // =========================
-    output logic o_op_x87_is_memory,
-    output logic o_op_x87_is_reg_stack,
+    output logic              o_op_x87_is_memory,
+    output logic              o_op_x87_is_reg_stack,
 
     // =========================
     // stack operands
     // =========================
-    output logic [ 2: 0] o_op_x87_sti,
-    output logic         o_op_x87_use_st0,
-    output logic         o_op_x87_use_sti,
+    output logic [2: 0]       o_op_x87_sti,
+    output logic              o_op_x87_use_st0,
+    output logic              o_op_x87_use_sti,
 
     // =========================
     // memory operand size/type
     // =========================
-    output logic o_op_x87_mem_real32,
-    output logic o_op_x87_mem_real64,
-    output logic o_op_x87_mem_int16,
-    output logic o_op_x87_mem_int32,
-    output logic o_op_x87_mem_int64,
-    output logic o_op_x87_mem_bcd,
+    output logic              o_op_x87_mem_real32,
+    output logic              o_op_x87_mem_real64,
+    output logic              o_op_x87_mem_int16,
+    output logic              o_op_x87_mem_int32,
+    output logic              o_op_x87_mem_int64,
+    output logic              o_op_x87_mem_bcd,
 
     // =========================
     // control from opcode decoder
     // =========================
-    input logic i_opcode_x87_FLD,     // load_real
-    input logic i_opcode_x87_FST,     // store_real
-    input logic i_opcode_x87_FSTP,    // store_pop_real
-    input logic i_opcode_x87_FILD,    // load_int
-    input logic i_opcode_x87_FIST,    // store_int
-    input logic i_opcode_x87_FISTP,   // store_pop_int
-    input logic i_opcode_x87_FADD,
-    input logic i_opcode_x87_FMUL,
-    input logic i_opcode_x87_FSUB,
-    input logic i_opcode_x87_FDIV,
-    input logic i_opcode_x87_FLD_STi,
-    input logic i_opcode_x87_FXCH,
+    input  logic              i_opcode_x87_FLD,       // load_real
+    input  logic              i_opcode_x87_FST,       // store_real
+    input  logic              i_opcode_x87_FSTP,      // store_pop_real
+    input  logic              i_opcode_x87_FILD,      // load_int
+    input  logic              i_opcode_x87_FIST,      // store_int
+    input  logic              i_opcode_x87_FISTP,     // store_pop_int
+    input  logic              i_opcode_x87_FADD,
+    input  logic              i_opcode_x87_FMUL,
+    input  logic              i_opcode_x87_FSUB,
+    input  logic              i_opcode_x87_FDIV,
+    input  logic              i_opcode_x87_FLD_STi,
+    input  logic              i_opcode_x87_FXCH,
 
-    input  logic [ 3: 0][ 7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction
 );
 
     // ============================================================

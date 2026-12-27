@@ -44,32 +44,32 @@ module openx86_soc_top #(
     // =========================
     output logic         o_vga_hsync,
     output logic         o_vga_vsync,
-    output logic [ 3: 0] o_vga_r,
-    output logic [ 3: 0] o_vga_g,
-    output logic [ 3: 0] o_vga_b,
+    output logic [3: 0]  o_vga_r,
+    output logic [3: 0]  o_vga_g,
+    output logic [3: 0]  o_vga_b,
 
     // =========================
     // PS/2: open-drain; each line has (output data, output enable, bus readback)
     // =========================
-    output logic o_ps2_kbd_clk_out,
-    output logic o_ps2_kbd_clk_oe,
-    input  logic i_ps2_kbd_clk_in,
-    output logic o_ps2_kbd_dat_out,
-    output logic o_ps2_kbd_dat_oe,
-    input  logic i_ps2_kbd_dat_in,
-    output logic o_ps2_aux_clk_out,
-    output logic o_ps2_aux_clk_oe,
-    input  logic i_ps2_aux_clk_in,
-    output logic o_ps2_aux_dat_out,
-    output logic o_ps2_aux_dat_oe,
-    input  logic i_ps2_aux_dat_in,
+    output logic         o_ps2_kbd_clk_out,
+    output logic         o_ps2_kbd_clk_oe,
+    input  logic         i_ps2_kbd_clk_in,
+    output logic         o_ps2_kbd_dat_out,
+    output logic         o_ps2_kbd_dat_oe,
+    input  logic         i_ps2_kbd_dat_in,
+    output logic         o_ps2_aux_clk_out,
+    output logic         o_ps2_aux_clk_oe,
+    input  logic         i_ps2_aux_clk_in,
+    output logic         o_ps2_aux_dat_out,
+    output logic         o_ps2_aux_dat_oe,
+    input  logic         i_ps2_aux_dat_in,
 
     // =========================
     // SDIO / SD 4-bit (IDE channel; PHY on-chip)
     // =========================
     output logic         o_sdio_clk,
     inout  logic         io_sdio_cmd,
-    inout  logic [ 3: 0] io_sdio_dat,
+    inout  logic [3: 0]  io_sdio_dat,
 
     // =========================
     // SDRAM physical interface (x16 device)
@@ -80,15 +80,15 @@ module openx86_soc_top #(
     output logic         o_sdram_ras_n,
     output logic         o_sdram_cas_n,
     output logic         o_sdram_we_n,
-    output logic [ 1: 0] o_sdram_ba,
+    output logic [1: 0]  o_sdram_ba,
     output logic [12: 0] o_sdram_a,
-    output logic [ 1: 0] o_sdram_dqm,
+    output logic [1: 0]  o_sdram_dqm,
     inout  logic [15: 0] io_sdram_dq,
 
     output logic [22: 0] o_openx86_soc_top_phy_flash_addr,
-    output logic [ 7: 0] o_openx86_soc_top_phy_flash_d,
+    output logic [7: 0]  o_openx86_soc_top_phy_flash_d,
     output logic         o_openx86_soc_top_phy_flash_d_oe,
-    input  logic [ 7: 0] i_openx86_soc_top_phy_flash_d,
+    input  logic [7: 0]  i_openx86_soc_top_phy_flash_d,
     input  logic         i_openx86_soc_top_phy_flash_ready,
     output logic         o_openx86_soc_top_phy_flash_ce_n,
     output logic         o_openx86_soc_top_phy_flash_oe_n,
@@ -99,8 +99,8 @@ module openx86_soc_top #(
     // =========================
     // board-level clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     // ============================================================
@@ -187,26 +187,26 @@ module openx86_soc_top #(
     logic [ 7: 0] floppy_wdata, floppy_rdata;
 
     cpu_top u_cpu (
-        .o_ads_n    (cpu_ads_n),
-        .o_address  (cpu_address),
-        .o_data_out (cpu_data_out),
-        .o_data_oe  (cpu_data_oe),
-        .i_data_in  (cpu_data_in),
-        .o_be_n     (cpu_be_n),
-        .o_wr_n     (cpu_wr_n),
-        .o_dc_n     (cpu_dc_n),
-        .o_mio_n    (cpu_mio_n),
-        .o_blast_n  (cpu_blast_n),
-        .i_bready_n (cpu_bready_n),
-        .i_hold     (cpu_hold),
-        .o_hlda     (cpu_hlda),
-        .i_intr     (pic_intr),
+        .o_ads_n       (cpu_ads_n),
+        .o_address     (cpu_address),
+        .o_data_out    (cpu_data_out),
+        .o_data_oe     (cpu_data_oe),
+        .i_data_in     (cpu_data_in),
+        .o_be_n        (cpu_be_n),
+        .o_wr_n        (cpu_wr_n),
+        .o_dc_n        (cpu_dc_n),
+        .o_mio_n       (cpu_mio_n),
+        .o_blast_n     (cpu_blast_n),
+        .i_bready_n    (cpu_bready_n),
+        .i_hold        (cpu_hold),
+        .o_hlda        (cpu_hlda),
+        .i_intr        (pic_intr),
         .i_inta_vector (pic_inta_vector),
         .o_inta        (pic_inta),
-        .i_nmi      (nmi_cpu),
-        .o_ferr_n   (cpu_ferr_n),
-        .clk        (clk),
-        .rst_n      (rst_n)
+        .i_nmi         (nmi_cpu),
+        .o_ferr_n      (cpu_ferr_n),
+        .clk           (clk),
+        .rst_n         (rst_n)
     );
 
     assign cpu_hold = 1'b0;

@@ -48,13 +48,13 @@ module dec_x87_subop_tb;
     );
 
     task automatic check_decode(
-        input logic [ 7: 0] first_byte,
-        input logic [ 7: 0] second_byte,
-        input logic [ 5: 0] expected_subop,
-        input logic         expected_mem64,
-        input logic [ 1: 0] expected_int_mem,
-        input logic         expected_mem_access,
-        input logic         expected_store
+        input  logic [7: 0] first_byte,
+        input  logic [7: 0] second_byte,
+        input  logic [5: 0] expected_subop,
+        input  logic        expected_mem64,
+        input  logic [1: 0] expected_int_mem,
+        input  logic        expected_mem_access,
+        input  logic        expected_store
     );
         instruction = {16'h0000, second_byte, first_byte};
         #1;

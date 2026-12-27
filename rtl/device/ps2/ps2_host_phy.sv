@@ -38,34 +38,34 @@ module ps2_host_phy #(
     // =========================
     // PS/2 PHY interface (open-drain model)
     // =========================
-    input  logic i_ps2_clk_in,
-    input  logic i_ps2_dat_in,
-    output logic o_ps2_clk_out,
-    output logic o_ps2_clk_oe,
-    output logic o_ps2_dat_out,
-    output logic o_ps2_dat_oe,
+    input  logic        i_ps2_clk_in,
+    input  logic        i_ps2_dat_in,
+    output logic        o_ps2_clk_out,
+    output logic        o_ps2_clk_oe,
+    output logic        o_ps2_dat_out,
+    output logic        o_ps2_dat_oe,
 
     // =========================
     // host to device transmit interface
     // =========================
-    input  logic         i_tx_req,
-    input  logic [ 7: 0] i_tx_byte,
-    output logic         o_tx_busy,
-    output logic         o_tx_done,
-    output logic         o_tx_err,
+    input  logic        i_tx_req,
+    input  logic [7: 0] i_tx_byte,
+    output logic        o_tx_busy,
+    output logic        o_tx_done,
+    output logic        o_tx_err,
 
     // =========================
     // device to host receive interface
     // =========================
-    output logic         o_rx_strobe,
-    output logic [ 7: 0] o_rx_byte,
-    output logic         o_rx_err,
+    output logic        o_rx_strobe,
+    output logic [7: 0] o_rx_byte,
+    output logic        o_rx_err,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     // ============================================================

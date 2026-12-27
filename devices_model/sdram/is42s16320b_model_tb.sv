@@ -58,12 +58,12 @@ module is42s16320b_model_tb;
     always #10 clk = ~clk;
 
     task automatic command(
-        input logic [ 2: 0] pins,
-        input logic [ 1: 0] bank,
-        input logic [12: 0] address,
-        input logic [ 1: 0] mask,
-        input logic [15: 0] data,
-        input logic         drive
+        input  logic [2: 0]  pins,
+        input  logic [1: 0]  bank,
+        input  logic [12: 0] address,
+        input  logic [1: 0]  mask,
+        input  logic [15: 0] data,
+        input  logic         drive
     );
         @(negedge clk);
         {ras_n, cas_n, we_n} = pins;

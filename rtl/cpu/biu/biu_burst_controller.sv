@@ -31,7 +31,7 @@ module biu_burst_controller (
     input  logic         i_req_write,
     input  logic         i_req_io,
     input  logic         i_req_code,
-    input  logic [ 1: 0] i_req_size,
+    input  logic [1: 0]  i_req_size,
     input  logic [31: 0] i_req_address,
     input  logic [31: 0] i_req_wdata,
     output logic [31: 0] o_req_rdata,
@@ -46,7 +46,7 @@ module biu_burst_controller (
     output logic [31: 0] o_data_out,
     output logic         o_data_oe,
     input  logic [31: 0] i_data_in,
-    output logic [ 3: 0] o_be_n,
+    output logic [3: 0]  o_be_n,
     output logic         o_wr_n,
     output logic         o_dc_n,
     output logic         o_mio_n,
@@ -56,11 +56,11 @@ module biu_burst_controller (
     // =========================
     // HOLD acknowledge
     // =========================
-    input  logic i_hold,
-    output logic o_hlda,
+    input  logic         i_hold,
+    output logic         o_hlda,
 
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     typedef enum logic [ 1: 0] {

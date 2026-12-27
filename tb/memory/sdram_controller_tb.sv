@@ -74,28 +74,28 @@ module sdram_controller_tb;
         .CAS                (3),
         .REFRESH_CYCLES     (80)
     ) behavioral (
-        .i_en               (en),
-        .i_we               (we),
-        .i_addr_off         (addr),
-        .i_wdata            (wdata),
-        .i_be_n             (be_n),
-        .o_rdata            (rdata),
-        .o_ready            (ready),
-        .o_busy             (busy),
-        .o_sdram_clk        (),
-        .o_sdram_cke        (),
-        .o_sdram_cs_n       (),
-        .o_sdram_ras_n      (),
-        .o_sdram_cas_n      (),
-        .o_sdram_we_n       (),
-        .o_sdram_ba         (),
-        .o_sdram_a          (),
-        .o_sdram_dqm        (),
-        .o_sdram_dq_out     (),
-        .o_sdram_dq_oe      (),
-        .i_sdram_dq_in      (16'h0000),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .i_en           (en),
+        .i_we           (we),
+        .i_addr_off     (addr),
+        .i_wdata        (wdata),
+        .i_be_n         (be_n),
+        .o_rdata        (rdata),
+        .o_ready        (ready),
+        .o_busy         (busy),
+        .o_sdram_clk    (),
+        .o_sdram_cke    (),
+        .o_sdram_cs_n   (),
+        .o_sdram_ras_n  (),
+        .o_sdram_cas_n  (),
+        .o_sdram_we_n   (),
+        .o_sdram_ba     (),
+        .o_sdram_a      (),
+        .o_sdram_dqm    (),
+        .o_sdram_dq_out (),
+        .o_sdram_dq_oe  (),
+        .i_sdram_dq_in  (16'h0000),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     sdram_controller #(
@@ -107,28 +107,28 @@ module sdram_controller_tb;
         .CAS              (3),
         .REFRESH_CYCLES   (80)
     ) physical (
-        .i_en               (en),
-        .i_we               (we),
-        .i_addr_off         (addr),
-        .i_wdata            (wdata),
-        .i_be_n             (be_n),
-        .o_rdata            (phy_rdata),
-        .o_ready            (phy_ready),
-        .o_busy             (phy_busy),
-        .o_sdram_clk        (phy_clk),
-        .o_sdram_cke        (cke),
-        .o_sdram_cs_n       (cs_n),
-        .o_sdram_ras_n      (ras_n),
-        .o_sdram_cas_n      (cas_n),
-        .o_sdram_we_n       (we_n),
-        .o_sdram_ba         (ba),
-        .o_sdram_a          (a),
-        .o_sdram_dqm        (dqm),
-        .o_sdram_dq_out     (dq_out),
-        .o_sdram_dq_oe      (dq_oe),
-        .i_sdram_dq_in      (dq_in),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .i_en           (en),
+        .i_we           (we),
+        .i_addr_off     (addr),
+        .i_wdata        (wdata),
+        .i_be_n         (be_n),
+        .o_rdata        (phy_rdata),
+        .o_ready        (phy_ready),
+        .o_busy         (phy_busy),
+        .o_sdram_clk    (phy_clk),
+        .o_sdram_cke    (cke),
+        .o_sdram_cs_n   (cs_n),
+        .o_sdram_ras_n  (ras_n),
+        .o_sdram_cas_n  (cas_n),
+        .o_sdram_we_n   (we_n),
+        .o_sdram_ba     (ba),
+        .o_sdram_a      (a),
+        .o_sdram_dqm    (dqm),
+        .o_sdram_dq_out (dq_out),
+        .o_sdram_dq_oe  (dq_oe),
+        .i_sdram_dq_in  (dq_in),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     // A non-power-of-two depth also checks bounds and truncated indices.
@@ -142,28 +142,28 @@ module sdram_controller_tb;
         .CAS                (3),
         .REFRESH_CYCLES     (80)
     ) small_dut (
-        .i_en               (en),
-        .i_we               (we),
-        .i_addr_off         (addr),
-        .i_wdata            (wdata),
-        .i_be_n             (be_n),
-        .o_rdata            (small_rdata),
-        .o_ready            (small_ready),
-        .o_busy             (small_busy),
-        .o_sdram_clk        (),
-        .o_sdram_cke        (),
-        .o_sdram_cs_n       (),
-        .o_sdram_ras_n      (),
-        .o_sdram_cas_n      (),
-        .o_sdram_we_n       (),
-        .o_sdram_ba         (),
-        .o_sdram_a          (),
-        .o_sdram_dqm        (),
-        .o_sdram_dq_out     (),
-        .o_sdram_dq_oe      (),
-        .i_sdram_dq_in      (16'h0000),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .i_en           (en),
+        .i_we           (we),
+        .i_addr_off     (addr),
+        .i_wdata        (wdata),
+        .i_be_n         (be_n),
+        .o_rdata        (small_rdata),
+        .o_ready        (small_ready),
+        .o_busy         (small_busy),
+        .o_sdram_clk    (),
+        .o_sdram_cke    (),
+        .o_sdram_cs_n   (),
+        .o_sdram_ras_n  (),
+        .o_sdram_cas_n  (),
+        .o_sdram_we_n   (),
+        .o_sdram_ba     (),
+        .o_sdram_a      (),
+        .o_sdram_dqm    (),
+        .o_sdram_dq_out (),
+        .o_sdram_dq_oe  (),
+        .i_sdram_dq_in  (16'h0000),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     is42s16320b_model #(
@@ -175,20 +175,20 @@ module sdram_controller_tb;
         .P_TWR  (3),
         .P_TMRD (2)
     ) memory (
-        .i_addr    (a),
-        .i_ba      (ba),
-        .i_cke     (cke),
-        .i_cs_n    (cs_n),
-        .i_ras_n   (ras_n),
-        .i_cas_n   (cas_n),
-        .i_we_n    (we_n),
-        .i_dqm     (dqm),
-        .i_dq      (dq_out),
-        .i_dq_oe   (dq_oe),
-        .o_dq      (dq_in),
-        .o_dq_oe   (model_oe),
-        .clk       (phy_clk),
-        .rst_n     (rst_n)
+        .i_addr  (a),
+        .i_ba    (ba),
+        .i_cke   (cke),
+        .i_cs_n  (cs_n),
+        .i_ras_n (ras_n),
+        .i_cas_n (cas_n),
+        .i_we_n  (we_n),
+        .i_dqm   (dqm),
+        .i_dq    (dq_out),
+        .i_dq_oe (dq_oe),
+        .o_dq    (dq_in),
+        .o_dq_oe (model_oe),
+        .clk     (phy_clk),
+        .rst_n   (rst_n)
     );
 
     // Lane 2/3 at an odd halfword precedes lane 0/1 of the next dword.
@@ -240,11 +240,11 @@ module sdram_controller_tb;
     end
 
     task automatic transfer(
-        input logic         write_access,
-        input logic [23: 0] address,
-        input logic [31: 0] data,
-        input logic [ 3: 0] mask,
-        input logic         change_host
+        input  logic         write_access,
+        input  logic [23: 0] address,
+        input  logic [31: 0] data,
+        input  logic [3: 0]  mask,
+        input  logic         change_host
     );
         int unsigned index;
         int timeout;

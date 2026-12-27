@@ -57,22 +57,22 @@ module pipeline_controller_tb;
     logic rst_n;
 
     pipeline_controller u_dut (
-        .i_branch_taken       (i_branch_taken),
-        .i_mem_stall          (i_mem_stall),
-        .i_multicycle_stall   (i_multicycle_stall),
-        .i_exception_valid    (i_exception_valid),
-        .i_hlt                (i_hlt),
-        .o_stall_ifu          (o_stall_ifu),
-        .o_stall_dec          (o_stall_dec),
-        .o_stall_reg          (o_stall_reg),
-        .o_stall_exu          (o_stall_exu),
-        .o_flush_ifu          (o_flush_ifu),
-        .o_flush_dec          (o_flush_dec),
-        .o_flush_reg          (o_flush_reg),
-        .o_flush_exu          (o_flush_exu),
-        .o_halted             (o_halted),
-        .clk                  (clk),
-        .rst_n                (rst_n)
+        .i_branch_taken     (i_branch_taken),
+        .i_mem_stall        (i_mem_stall),
+        .i_multicycle_stall (i_multicycle_stall),
+        .i_exception_valid  (i_exception_valid),
+        .i_hlt              (i_hlt),
+        .o_stall_ifu        (o_stall_ifu),
+        .o_stall_dec        (o_stall_dec),
+        .o_stall_reg        (o_stall_reg),
+        .o_stall_exu        (o_stall_exu),
+        .o_flush_ifu        (o_flush_ifu),
+        .o_flush_dec        (o_flush_dec),
+        .o_flush_reg        (o_flush_reg),
+        .o_flush_exu        (o_flush_exu),
+        .o_halted           (o_halted),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
     // Free-running clock generator with a 5 ns half period.

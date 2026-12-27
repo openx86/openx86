@@ -22,7 +22,7 @@
 `include "exu_common.h.sv"
 
 module exu_x87_ftst (
-    output exu_x87_compare_req_t o_req
+    output exu_x87_compare_req_t  o_req
 );
 
     assign o_req.operand = 80'd0;

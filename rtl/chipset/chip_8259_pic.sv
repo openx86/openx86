@@ -37,26 +37,26 @@ module chip_8259_pic (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic         i_a0,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic        i_cs_n,
+    input  logic        i_rd_n,
+    input  logic        i_wr_n,
+    input  logic        i_a0,
+    input  logic [7: 0] i_d,
+    output logic [7: 0] o_d,
 
     // =========================
     // interrupt interface
     // =========================
-    input  logic [ 7: 0] i_ir,
-    input  logic         i_inta,
-    output logic         o_intr,
-    output logic [ 7: 0] o_inta_vector,
+    input  logic [7: 0] i_ir,
+    input  logic        i_inta,
+    output logic        o_intr,
+    output logic [7: 0] o_inta_vector,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     // ============================================================

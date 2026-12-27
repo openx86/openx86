@@ -66,27 +66,27 @@ module paging_unit_tb;
     always #1 clk = ~clk;
 
     paging_unit dut (
-        .i_valid                 (valid),
-        .o_ready                 (ready),
-        .i_linear_address        (linear_address),
-        .i_page_directory_base   (page_dir_base),
-        .i_cpl                   (cpl),
-        .i_is_write              (is_write),
-        .i_tlb_invall            (1'b0),
-        .i_tlb_invlpg            (1'b0),
-        .i_tlb_invlpg_linear     (32'h0),
-        .o_physical_address      (physical_address),
-        .o_page_fault            (page_fault),
-        .o_fault_present         (fault_present),
-        .o_fault_linear_address  (fault_linear_address),
-        .o_bus_valid             (bus_valid),
-        .i_bus_ready             (bus_ready),
-        .o_bus_write_enable      (bus_we),
-        .o_bus_address           (bus_addr),
-        .i_bus_data_read         (bus_rdata),
-        .o_bus_data_write        (bus_wdata),
-        .clk                     (clk),
-        .rst_n                   (rst_n)
+        .i_valid                (valid),
+        .o_ready                (ready),
+        .i_linear_address       (linear_address),
+        .i_page_directory_base  (page_dir_base),
+        .i_cpl                  (cpl),
+        .i_is_write             (is_write),
+        .i_tlb_invall           (1'b0),
+        .i_tlb_invlpg           (1'b0),
+        .i_tlb_invlpg_linear    (32'h0),
+        .o_physical_address     (physical_address),
+        .o_page_fault           (page_fault),
+        .o_fault_present        (fault_present),
+        .o_fault_linear_address (fault_linear_address),
+        .o_bus_valid            (bus_valid),
+        .i_bus_ready            (bus_ready),
+        .o_bus_write_enable     (bus_we),
+        .o_bus_address          (bus_addr),
+        .i_bus_data_read        (bus_rdata),
+        .o_bus_data_write       (bus_wdata),
+        .clk                    (clk),
+        .rst_n                  (rst_n)
     );
 
     logic         bus_ready_r;
@@ -113,9 +113,9 @@ module paging_unit_tb;
     //   - Advance to the next rising edge of the clock.
     //   - Loop while ~ready holds, stepping through the operation until completion.
     task automatic do_translate(
-        input logic [31: 0] lin,
-        input logic         write_en,
-        input logic [ 1: 0] req_cpl
+        input  logic [31: 0] lin,
+        input  logic         write_en,
+        input  logic [1: 0]  req_cpl
     );
         begin
             linear_address  = lin;

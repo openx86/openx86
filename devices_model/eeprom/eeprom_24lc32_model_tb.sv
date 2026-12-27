@@ -31,8 +31,8 @@ module eeprom_24lc32_model_tb;
     assign sda = !(master_low || slave_low);
 
     eeprom_24lc32_model #(
-        .P_DEVICE_ADDRESS      (3'b000),
-        .P_WRITE_CYCLES        (1500),
+        .P_DEVICE_ADDRESS         (3'b000),
+        .P_WRITE_CYCLES           (1500),
         .P_MIN_SCL_HIGH_CYCLES    (2),
         .P_MIN_SCL_LOW_CYCLES     (2),
         .P_MIN_DATA_SETUP_CYCLES  (2),

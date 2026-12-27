@@ -65,17 +65,17 @@ module tb_pit_top;
     isa_if u_if (.*);
 
     chip_8254_pit u_dut (
-        .i_cs_n  ( u_if.cs_n ),
-        .i_rd_n  ( u_if.rd_n ),
-        .i_wr_n  ( u_if.wr_n ),
-        .i_a     ( u_if.addr[1:0] ),
-        .i_d     ( u_if.d_in ),
-        .o_d     ( u_if.d_out ),
-        .o_out0  ( out0 ),
-        .o_out1  ( out1 ),
-        .o_out2  ( out2 ),
-        .clk     ( clk ),
-        .rst_n   ( rst_n )
+        .i_cs_n ( u_if.cs_n ),
+        .i_rd_n ( u_if.rd_n ),
+        .i_wr_n ( u_if.wr_n ),
+        .i_a    ( u_if.addr[1:0] ),
+        .i_d    ( u_if.d_in ),
+        .o_d    ( u_if.d_out ),
+        .o_out0 ( out0 ),
+        .o_out1 ( out1 ),
+        .o_out2 ( out2 ),
+        .clk    ( clk ),
+        .rst_n  ( rst_n )
     );
 
     // One-time procedural initialization and stimulus block.

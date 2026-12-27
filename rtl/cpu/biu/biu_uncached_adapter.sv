@@ -41,7 +41,7 @@ module biu_uncached_adapter (
     output logic         o_data_ready,
     input  logic         i_data_write_enable,
     input  logic         i_data_io_access,
-    input  logic [ 1: 0] i_data_size,
+    input  logic [1: 0]  i_data_size,
     input  logic [31: 0] i_data_address,
     input  logic [31: 0] i_data_wdata,
     output logic [31: 0] o_data_rdata,
@@ -53,7 +53,7 @@ module biu_uncached_adapter (
     output logic         o_mem_write,
     output logic         o_mem_io,
     output logic         o_mem_code,
-    output logic [ 1: 0] o_mem_size,
+    output logic [1: 0]  o_mem_size,
     output logic [31: 0] o_mem_address,
     output logic [31: 0] o_mem_wdata,
     input  logic [31: 0] i_mem_rdata,
@@ -95,8 +95,8 @@ module biu_uncached_adapter (
 
     // Functional block: Extract one byte lane from a 32-bit word by index.
     function automatic logic [ 7: 0] f_byte_lane (
-        input logic [31: 0] word,
-        input logic [ 2: 0] index
+        input  logic [31: 0] word,
+        input  logic [2: 0]  index
     );
         unique case (index)
             3'd0:    f_byte_lane = word[ 7: 0];

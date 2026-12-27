@@ -28,58 +28,58 @@ module ifu (
     // =========================
     // instruction fetch bus interface
     // =========================
-    output logic         o_code_valid,
-    input  logic         i_code_ready,
-    output logic [31: 0] o_code_address,
-    input  logic [31: 0] i_code_data_read,
+    output logic               o_code_valid,
+    input  logic               i_code_ready,
+    output logic [31: 0]       o_code_address,
+    input  logic [31: 0]       i_code_data_read,
 
     // =========================
     // MMU translation interface
     // =========================
-    output logic         o_mmu_req_valid,
-    output logic [31: 0] o_mmu_effective_address,
-    input  logic         i_mmu_req_ready,
-    input  logic [31: 0] i_mmu_physical_address,
-    input  logic         i_mmu_segment_fault,
-    input  logic         i_mmu_page_fault,
-    input  logic         i_mmu_fault_present,
-    input  logic [31: 0] i_mmu_fault_linear_address,
+    output logic               o_mmu_req_valid,
+    output logic [31: 0]       o_mmu_effective_address,
+    input  logic               i_mmu_req_ready,
+    input  logic [31: 0]       i_mmu_physical_address,
+    input  logic               i_mmu_segment_fault,
+    input  logic               i_mmu_page_fault,
+    input  logic               i_mmu_fault_present,
+    input  logic [31: 0]       i_mmu_fault_linear_address,
 
     // =========================
     // CPU execution context
     // =========================
-    input  logic                i_protected_mode,
-    input  logic [ 5: 0][63: 0] i_segment_descriptor,
+    input  logic               i_protected_mode,
+    input  logic [5: 0][63: 0] i_segment_descriptor,
 
     // =========================
     // IFU control
     // =========================
-    input  logic         i_start,
-    input  logic [31: 0] i_initial_eip,
-    input  logic         i_reload_eip,
-    input  logic [31: 0] i_reload_eip_value,
+    input  logic               i_start,
+    input  logic [31: 0]       i_initial_eip,
+    input  logic               i_reload_eip,
+    input  logic [31: 0]       i_reload_eip_value,
 
     // =========================
     // IFU to DEC handshake
     // =========================
-    output logic [15: 0][ 7: 0] o_instruction,
-    output logic                o_instruction_valid,
-    output logic                o_segment_fault,
-    output logic                o_page_fault,
-    output logic [31: 0]        o_fault_linear_address,
-    output logic [ 5: 0]        o_fifo_count,
-    output logic [31: 0]        o_eip,
-    input  logic                i_dec_ready,
-    input  logic                i_dec_fire,
-    input  logic [ 3: 0]        i_dec_consume_bytes,
-    input  logic                i_dec_error,
-    input  logic                i_stall,
+    output logic [15: 0][7: 0] o_instruction,
+    output logic               o_instruction_valid,
+    output logic               o_segment_fault,
+    output logic               o_page_fault,
+    output logic [31: 0]       o_fault_linear_address,
+    output logic [5: 0]        o_fifo_count,
+    output logic [31: 0]       o_eip,
+    input  logic               i_dec_ready,
+    input  logic               i_dec_fire,
+    input  logic [3: 0]        i_dec_consume_bytes,
+    input  logic               i_dec_error,
+    input  logic               i_stall,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic               clk,
+    input  logic               rst_n
 );
 
     // Clear prefetch on control-flow redirect so decode does not drain stale bytes.

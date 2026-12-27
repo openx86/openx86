@@ -24,7 +24,7 @@
 module exu_string_compare (
     input  logic        [31: 0] i_lhs,
     input  logic        [31: 0] i_rhs,
-    input  logic        [ 1: 0] i_size,
+    input  logic        [1: 0]  i_size,
     output exu_result_t         o_result
 );
 

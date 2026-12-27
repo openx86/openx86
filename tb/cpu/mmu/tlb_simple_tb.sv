@@ -58,22 +58,22 @@ module tlb_simple_tb;
     always #1 clk = ~clk;
 
     tlb_simple dut (
-        .i_lookup_valid     (lookup_valid),
-        .i_lookup_linear    (lookup_linear),
-        .o_hit              (hit),
-        .o_hit_rw           (hit_rw),
-        .o_hit_us           (hit_us),
-        .o_phys_page_base   (phys_page),
-        .i_fill_valid       (fill_valid),
-        .i_fill_linear      (fill_linear),
-        .i_fill_phys_page   (fill_phys),
-        .i_fill_rw          (1'b0),
-        .i_fill_us          (1'b0),
-        .i_invall           (invall),
-        .i_invlpg           (invlpg),
-        .i_invlpg_linear    (invlpg_linear),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .i_lookup_valid   (lookup_valid),
+        .i_lookup_linear  (lookup_linear),
+        .o_hit            (hit),
+        .o_hit_rw         (hit_rw),
+        .o_hit_us         (hit_us),
+        .o_phys_page_base (phys_page),
+        .i_fill_valid     (fill_valid),
+        .i_fill_linear    (fill_linear),
+        .i_fill_phys_page (fill_phys),
+        .i_fill_rw        (1'b0),
+        .i_fill_us        (1'b0),
+        .i_invall         (invall),
+        .i_invlpg         (invlpg),
+        .i_invlpg_linear  (invlpg_linear),
+        .clk              (clk),
+        .rst_n            (rst_n)
     );
 
     // Verify TLB fill, lookup hit/miss, single-page invalidate, and invalidate-all.

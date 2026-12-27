@@ -29,8 +29,8 @@
 // ============================================================================
 
 interface bios_if (
-    input logic clk,
-    input logic rst_n
+    input  logic  clk,
+    input  logic  rst_n
 );
     logic sys_we;
     logic [31: 0] sys_wdata;

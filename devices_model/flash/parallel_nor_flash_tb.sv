@@ -82,10 +82,10 @@ module parallel_nor_flash_tb;
     end
 
     task automatic access_nor(
-        input logic [ 1: 0] operation,
-        input logic [22: 0] addr,
-        input logic [ 7: 0] data,
-        input logic         expect_error
+        input  logic [1: 0]  operation,
+        input  logic [22: 0] addr,
+        input  logic [7: 0]  data,
+        input  logic         expect_error
     );
         while (!ready)
             @(negedge clk);

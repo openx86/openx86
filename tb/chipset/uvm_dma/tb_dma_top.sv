@@ -64,25 +64,25 @@ module tb_dma_top;
     isa_if u_if (.*);
 
     chip_8237_dma u_dut (
-        .i_cs_n          (u_if.cs_n),
-        .i_rd_n          (u_if.rd_n),
-        .i_wr_n          (u_if.wr_n),
-        .i_addr          (u_if.addr),
-        .i_d             (u_if.d_in),
-        .o_d             (u_if.d_out),
-        .i_drq           (1'b0),
-        .o_dack          (),
-        .o_tc            (),
-        .i_device_data   (8'h00),
-        .o_device_data   (),
-        .o_master_valid  (),
-        .i_master_ready  (1'b0),
-        .o_master_we     (),
-        .o_master_addr   (),
-        .o_master_wdata  (),
-        .i_master_rdata  (8'h00),
-        .clk             (clk),
-        .rst_n           (rst_n)
+        .i_cs_n         (u_if.cs_n),
+        .i_rd_n         (u_if.rd_n),
+        .i_wr_n         (u_if.wr_n),
+        .i_addr         (u_if.addr),
+        .i_d            (u_if.d_in),
+        .o_d            (u_if.d_out),
+        .i_drq          (1'b0),
+        .o_dack         (),
+        .o_tc           (),
+        .i_device_data  (8'h00),
+        .o_device_data  (),
+        .o_master_valid (),
+        .i_master_ready (1'b0),
+        .o_master_we    (),
+        .o_master_addr  (),
+        .o_master_wdata (),
+        .i_master_rdata (8'h00),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     // One-time procedural initialization and stimulus block.

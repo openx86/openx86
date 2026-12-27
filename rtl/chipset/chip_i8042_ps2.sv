@@ -38,52 +38,52 @@ module chip_i8042_ps2 #(
     // =========================
     // CPU bus interface
     // =========================
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic         i_a0,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic        i_cs_n,
+    input  logic        i_rd_n,
+    input  logic        i_wr_n,
+    input  logic        i_a0,
+    input  logic [7: 0] i_d,
+    output logic [7: 0] o_d,
 
     // =========================
     // simulation injection interface
     // =========================
-    input  logic         i_kbd_push,
-    input  logic [ 7: 0] i_kbd_data,
-    input  logic         i_aux_push,
-    input  logic [ 7: 0] i_aux_data,
+    input  logic        i_kbd_push,
+    input  logic [7: 0] i_kbd_data,
+    input  logic        i_aux_push,
+    input  logic [7: 0] i_aux_data,
 
     // =========================
     // interrupt outputs
     // =========================
-    output logic         o_kbd_irq,
-    output logic         o_aux_irq,
+    output logic        o_kbd_irq,
+    output logic        o_aux_irq,
 
     // =========================
     // PS/2 keyboard interface
     // =========================
-    output logic         o_ps2_kbd_clk_out,
-    output logic         o_ps2_kbd_clk_oe,
-    input  logic         i_ps2_kbd_clk_in,
-    output logic         o_ps2_kbd_dat_out,
-    output logic         o_ps2_kbd_dat_oe,
-    input  logic         i_ps2_kbd_dat_in,
+    output logic        o_ps2_kbd_clk_out,
+    output logic        o_ps2_kbd_clk_oe,
+    input  logic        i_ps2_kbd_clk_in,
+    output logic        o_ps2_kbd_dat_out,
+    output logic        o_ps2_kbd_dat_oe,
+    input  logic        i_ps2_kbd_dat_in,
 
     // =========================
     // PS/2 auxiliary (mouse) interface
     // =========================
-    output logic         o_ps2_aux_clk_out,
-    output logic         o_ps2_aux_clk_oe,
-    input  logic         i_ps2_aux_clk_in,
-    output logic         o_ps2_aux_dat_out,
-    output logic         o_ps2_aux_dat_oe,
-    input  logic         i_ps2_aux_dat_in,
+    output logic        o_ps2_aux_clk_out,
+    output logic        o_ps2_aux_clk_oe,
+    input  logic        i_ps2_aux_clk_in,
+    output logic        o_ps2_aux_dat_out,
+    output logic        o_ps2_aux_dat_oe,
+    input  logic        i_ps2_aux_dat_in,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     // ============================================================
@@ -256,8 +256,8 @@ module chip_i8042_ps2 #(
             ps2_host_phy #(
                 .CLK_HZ ( P_CLK_HZ )
             ) u_kbd_phy (
-                .clk       ( clk ),
-                .rst_n       ( rst_n ),
+                .clk           ( clk ),
+                .rst_n         ( rst_n ),
                 .i_ps2_clk_in  ( i_ps2_kbd_clk_in ),
                 .i_ps2_dat_in  ( i_ps2_kbd_dat_in ),
                 .o_ps2_clk_out ( o_ps2_kbd_clk_out ),
@@ -277,8 +277,8 @@ module chip_i8042_ps2 #(
             ps2_host_phy #(
                 .CLK_HZ ( P_CLK_HZ )
             ) u_aux_phy (
-                .clk       ( clk ),
-                .rst_n       ( rst_n ),
+                .clk           ( clk ),
+                .rst_n         ( rst_n ),
                 .i_ps2_clk_in  ( i_ps2_aux_clk_in ),
                 .i_ps2_dat_in  ( i_ps2_aux_dat_in ),
                 .o_ps2_clk_out ( o_ps2_aux_clk_out ),

@@ -34,13 +34,13 @@ module eeprom_24lc32_model #(
     parameter int           P_MIN_STOP_SETUP_CYCLES = 30,
     parameter int           P_MIN_BUS_FREE_CYCLES   = 65
 ) (
-    input  logic i_scl,
-    input  logic i_sda,
-    input  logic i_wp,
-    output logic o_sda_drive_low,
-    output logic o_busy,
-    input  logic clk,
-    input  logic rst_n
+    input  logic  i_scl,
+    input  logic  i_sda,
+    input  logic  i_wp,
+    output logic  o_sda_drive_low,
+    output logic  o_busy,
+    input  logic  clk,
+    input  logic  rst_n
 );
 
     typedef enum logic [3: 0] {

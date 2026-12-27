@@ -28,288 +28,288 @@ module dec_x86_operand (
     // =========================
     // instruction inputs
     // =========================
-    input logic [15: 0][ 7: 0] i_instruction_bytes,
-    input logic [ 2: 0]        i_default_op_size,
-    input logic                i_opsz_override,
-    input logic                i_adsz_override,
-    input logic                i_opcode_x86_CMOVcc, // conditional_move
-    input logic                i_opcode_ext_2byte,
-    input logic                i_opcode_ext_modrm,
-    input logic                i_opcode_ext_imm8,
+    input  logic [15: 0][7: 0] i_instruction_bytes,
+    input  logic [2: 0]        i_default_op_size,
+    input  logic               i_opsz_override,
+    input  logic               i_adsz_override,
+    input  logic               i_opcode_x86_CMOVcc,                          // conditional_move
+    input  logic               i_opcode_ext_2byte,
+    input  logic               i_opcode_ext_modrm,
+    input  logic               i_opcode_ext_imm8,
 
     // =========================
     // opcode hit signals (passed through to field module)
     // =========================
-    input logic i_opcode_x86_AAA,                            // ASCII_adjust_after_add
-    input logic i_opcode_x86_AAD,                            // ASCII_AX_before_div
-    input logic i_opcode_x86_AAM,                            // ASCII_AX_after_mul
-    input logic i_opcode_x86_AAS,                            // ASCII_adjust_after_sub
-    input logic i_opcode_x86_ADC_reg_to_reg_mem,
-    input logic i_opcode_x86_ADC_reg_mem_to_reg,
-    input logic i_opcode_x86_ADC_imm_to_reg_mem,
-    input logic i_opcode_x86_ADC_imm_to_acc,
-    input logic i_opcode_x86_ADD_reg_to_reg_mem,
-    input logic i_opcode_x86_ADD_reg_mem_to_reg,
-    input logic i_opcode_x86_ADD_imm_to_reg_mem,
-    input logic i_opcode_x86_ADD_imm_to_acc,
-    input logic i_opcode_x86_AND_reg_to_reg_mem,
-    input logic i_opcode_x86_AND_reg_mem_to_reg,
-    input logic i_opcode_x86_AND_imm_to_reg_mem,
-    input logic i_opcode_x86_AND_imm_to_acc,
-    input logic i_opcode_x86_ARPL,                           // adjust_RPL_field_of_selector
-    input logic i_opcode_x86_BOUND,                          // check_array_against_bounds
-    input logic i_opcode_x86_BSF,                            // bit_scan_forward
-    input logic i_opcode_x86_BSR,                            // bit_scan_reverse
-    input logic i_opcode_x86_BSWAP,                          // byte_swap
-    input logic i_opcode_x86_BT_reg_mem_with_imm,
-    input logic i_opcode_x86_BT_reg_mem_with_reg,
-    input logic i_opcode_x86_BTC_reg_mem_with_imm,
-    input logic i_opcode_x86_BTC_reg_mem_with_reg,
-    input logic i_opcode_x86_BTR_reg_mem_with_imm,
-    input logic i_opcode_x86_BTR_reg_mem_with_reg,
-    input logic i_opcode_x86_BTS_reg_mem_with_imm,
-    input logic i_opcode_x86_BTS_reg_mem_with_reg,
-    input logic i_opcode_x86_CALL_in_same_segment_direct,
-    input logic i_opcode_x86_CALL_in_same_segment_indirect,
-    input logic i_opcode_x86_CALL_in_other_segment_direct,
-    input logic i_opcode_x86_CALL_in_other_segment_indirect,
-    input logic i_opcode_x86_CBW,                            // convert_byte_to_word
-    input logic i_opcode_x86_CDQ,                            // convert_double_word_to_quad_word
-    input logic i_opcode_x86_CLC,                            // carry
-    input logic i_opcode_x86_CLD,                            // dir
-    input logic i_opcode_x86_CLI,                            // int_en
-    input logic i_opcode_x86_CLTS,                           // clear_task_switched_flag
-    input logic i_opcode_x86_CMC,                            // carry
-    input logic i_opcode_x86_CMP_mem_with_reg,
-    input logic i_opcode_x86_CMP_reg_with_mem,
-    input logic i_opcode_x86_CMP_imm_with_reg_mem,
-    input logic i_opcode_x86_CMP,                            // imm_with_acc
-    input logic i_opcode_x86_CMPS,                           // compare_string_operands
-    input logic i_opcode_x86_CMPXCHG,                        // compare_and_exchange
-    input logic i_opcode_x86_CPUID,                          // CPU_identification
-    input logic i_opcode_x86_CWD,                            // convert_word_to_double
-    input logic i_opcode_x86_CWDE,                           // convert_word_to_double
-    input logic i_opcode_x86_DAA,                            // decimal_adjust_AL_after_add
-    input logic i_opcode_x86_DAS,                            // decimal_adjust_AL_after_sub
-    input logic i_opcode_x86_DEC_reg_mem,
-    input logic i_opcode_x86_DEC_reg,
-    input logic i_opcode_x86_DIV_acc_by_reg_mem,
-    input logic i_opcode_x86_HLT,                            // halt
-    input logic i_opcode_x86_IDIV_acc_by_reg_mem,
-    input logic i_opcode_x86_IMUL_acc_with_reg_mem,
-    input logic i_opcode_x86_IMUL_reg_with_reg_mem,
-    input logic i_opcode_x86_IMUL_reg_mem_with_imm_to_reg,
-    input logic i_opcode_x86_IN_port_fixed,
-    input logic i_opcode_x86_IN_port_variable,
-    input logic i_opcode_x86_INC_reg_mem,
-    input logic i_opcode_x86_INC_reg,
-    input logic i_opcode_x86_INS,                            // input_from_DX_port
-    input logic i_opcode_x86_INT_n,                          // interrupt_type
-    input logic i_opcode_x86_INT_3,                          // interrupt_type
-    input logic i_opcode_x86_INT_4,                          // interrupt_type
-    input logic i_opcode_x86_INVD,                           // invalidate_cache
-    input logic i_opcode_x86_INVLPG,                         // invalidate_TLB_entry
-    input logic i_opcode_x86_INVPCID,                        // invalidate_process_ctx_id_without_pfx_operand_size
-    input logic i_opcode_x86_IRET,                           // interrupt_return
-    input logic i_opcode_x86_Jcc_short,                      // jump_if_cond_is_met
-    input logic i_opcode_x86_Jcc_near,                       // jump_if_cond_is_met
-    input logic i_opcode_x86_JCXZ,                           // jump_on_CX_zero
-    input logic i_opcode_x86_JMP_to_same_segment_short,
-    input logic i_opcode_x86_JMP_to_same_segment_direct,
-    input logic i_opcode_x86_JMP_to_same_segment_indirect,
-    input logic i_opcode_x86_JMP_to_other_segment_direct,
-    input logic i_opcode_x86_JMP_to_other_segment_indirect,
-    input logic i_opcode_x86_LAHF,                           // load_flags_to_ah
-    input logic i_opcode_x86_LAR,                            // load_access_rights_byte
-    input logic i_opcode_x86_LDS,                            // load_pointer_to_DS
-    input logic i_opcode_x86_LEA,                            // load_effective_address_to_reg
-    input logic i_opcode_x86_ENTER,                          // enter_procedure
-    input logic i_opcode_x86_LEAVE,                          // high_level_procedure_exit
-    input logic i_opcode_x86_LES,                            // load_pointer_to_ES
-    input logic i_opcode_x86_LFS,                            // load_pointer_to_FS
-    input logic i_opcode_x86_LGDT,                           // load_global_descriptor_table_reg
-    input logic i_opcode_x86_LGS,                            // load_pointer_to_GS
-    input logic i_opcode_x86_LIDT,                           // load_interrupt_descriptor_table_reg
-    input logic i_opcode_x86_LLDT,                           // load_local_descriptor_table_reg
-    input logic i_opcode_x86_LMSW,                           // load_status_word
-    input logic i_opcode_x86_LODS,                           // load_string_operand
-    input logic i_opcode_x86_LOOP,                           // count
-    input logic i_opcode_x86_LOOPZ,                          // count_while_zero
-    input logic i_opcode_x86_LOOPNZ,                         // count_while_not_zero
-    input logic i_opcode_x86_LSL,                            // load_segment_limit
-    input logic i_opcode_x86_LSS,                            // load_pointer_to_SS
-    input logic i_opcode_x86_LTR,                            // load_task_register
-    input logic i_opcode_x86_MOV_reg_to_reg_mem,
-    input logic i_opcode_x86_MOV_reg_mem_to_reg,
-    input logic i_opcode_x86_MOV_imm_to_reg_mem,
-    input logic i_opcode_x86_MOV_imm_to_reg,
-    input logic i_opcode_x86_MOV_mem_to_acc,
-    input logic i_opcode_x86_MOV_acc_to_mem,
-    input logic i_opcode_x86_MOV_CR_from_reg,
-    input logic i_opcode_x86_MOV_reg_from_CR,
-    input logic i_opcode_x86_MOV_DR_from_reg,
-    input logic i_opcode_x86_MOV_reg_from_DR,
-    input logic i_opcode_x86_MOV_TR_from_reg,
-    input logic i_opcode_x86_MOV_reg_from_TR,
-    input logic i_opcode_x86_MOV_reg_mem_to_sreg,
-    input logic i_opcode_x86_MOV_sreg_to_reg_mem,
-    input logic i_opcode_x86_MOVBE_reg_mem_to_reg,           // move_data_after_swapping_bytes
-    input logic i_opcode_x86_MOVBE_reg_to_reg_mem,           // move_data_after_swapping_bytes
-    input logic i_opcode_x86_MOVS,                           // move_data_from_string_to_string
-    input logic i_opcode_x86_MOVSX_reg_mem_to_reg,           // move_with_sign_extend
-    input logic i_opcode_x86_MOVZX_reg_mem_to_reg,           // move_with_zero_extend
-    input logic i_opcode_x86_MUL_acc_with_reg_mem,
-    input logic i_opcode_x86_NEG,                            // two_s_complement_negation
-    input logic i_opcode_x86_NOP,                            // no_operation
-    input logic i_opcode_x86_NOP_multibyte,                  // no_operation
-    input logic i_opcode_x86_NOT,                            // one_s_complement_negation
-    input logic i_opcode_x86_OR_reg_to_reg_mem,
-    input logic i_opcode_x86_OR_reg_mem_to_reg,
-    input logic i_opcode_x86_OR_imm_to_reg_mem,
-    input logic i_opcode_x86_OR_imm_to_acc,
-    input logic i_opcode_x86_OUT_port_fixed,
-    input logic i_opcode_x86_OUT_port_variable,
-    input logic i_opcode_x86_OUTS,                           // output_string
-    input logic i_opcode_x86_POP_reg_mem,
-    input logic i_opcode_x86_POP_reg,
-    input logic i_opcode_x86_POP_sreg_2,
-    input logic i_opcode_x86_POP_sreg_3,
-    input logic i_opcode_x86_POPA,                           // popa_gpr
-    input logic i_opcode_x86_POPF,                           // popf_flags
-    input logic i_opcode_x86_PUSH_reg_mem,
-    input logic i_opcode_x86_PUSH_reg,
-    input logic i_opcode_x86_PUSH_sreg_2,
-    input logic i_opcode_x86_PUSH_sreg_3,
-    input logic i_opcode_x86_PUSH_imm,
-    input logic i_opcode_x86_PUSHA,                          // pusha_gpr
-    input logic i_opcode_x86_PUSHF,                          // pushf_flags
-    input logic i_opcode_x86_RCL_reg_mem_by_1,
-    input logic i_opcode_x86_RCL_reg_mem_by_CL,
-    input logic i_opcode_x86_RCL_reg_mem_by_imm,
-    input logic i_opcode_x86_RCR_reg_mem_by_1,
-    input logic i_opcode_x86_RCR_reg_mem_by_CL,
-    input logic i_opcode_x86_RCR_reg_mem_by_imm,
-    input logic i_opcode_x86_RDMSR,                          // read_from_model_specific_reg
-    input logic i_opcode_x86_RDPMC,                          // read_performance_monitoring_counters
-    input logic i_opcode_x86_RDTSC,                          // read_time_stamp_counter
-    input logic i_opcode_x86_RDTSCP,                         // read_time_stamp_counter_and_processor_id
-    input logic i_opcode_x86_RET_near,                       // ret
-    input logic i_opcode_x86_RET_near_imm,                   // ret
-    input logic i_opcode_x86_RET_far,                        // ret
-    input logic i_opcode_x86_RET_far_imm,                    // ret
-    input logic i_opcode_x86_ROL_reg_mem_by_1,
-    input logic i_opcode_x86_ROL_reg_mem_by_CL,
-    input logic i_opcode_x86_ROL_reg_mem_by_imm,
-    input logic i_opcode_x86_ROR_reg_mem_by_1,
-    input logic i_opcode_x86_ROR_reg_mem_by_CL,
-    input logic i_opcode_x86_ROR_reg_mem_by_imm,
-    input logic i_opcode_x86_RSM,                            // resume_from_system_management_mode
-    input logic i_opcode_x86_SAHF,                           // store_ah_to_flags
-    input logic i_opcode_x86_SAR_reg_mem_by_1,
-    input logic i_opcode_x86_SAR_reg_mem_by_CL,
-    input logic i_opcode_x86_SAR_reg_mem_by_imm,
-    input logic i_opcode_x86_SBB_reg_to_reg_mem,
-    input logic i_opcode_x86_SBB_reg_mem_to_reg,
-    input logic i_opcode_x86_SBB_imm_to_reg_mem,
-    input logic i_opcode_x86_SBB_imm_to_acc,
-    input logic i_opcode_x86_SCAS,                           // scan_string
-    input logic i_opcode_x86_SETcc,                          // byte_set_on_condition
-    input logic i_opcode_x86_SHL_reg_mem_by_1,
-    input logic i_opcode_x86_SHL_reg_mem_by_CL,
-    input logic i_opcode_x86_SHL_reg_mem_by_imm,
-    input logic i_opcode_x86_SHLD_reg_mem_by_imm,
-    input logic i_opcode_x86_SHLD_reg_mem_by_CL,
-    input logic i_opcode_x86_SHR_reg_mem_by_1,
-    input logic i_opcode_x86_SHR_reg_mem_by_CL,
-    input logic i_opcode_x86_SHR_reg_mem_by_imm,
-    input logic i_opcode_x86_SHRD_reg_mem_by_imm,
-    input logic i_opcode_x86_SHRD_reg_mem_by_CL,
-    input logic i_opcode_x86_SIDT,                           // store_interrupt_descriptor_table_register
-    input logic i_opcode_x86_SLDT,                           // store_local_descriptor_table_register
-    input logic i_opcode_x86_SMSW,                           // store_machine_status_word
-    input logic i_opcode_x86_STC,                            // set_carry_flag
-    input logic i_opcode_x86_STD,                            // set_direction_flag
-    input logic i_opcode_x86_STI,                            // set_interrupt_enable_flag
-    input logic i_opcode_x86_STOS,                           // store_string_data
-    input logic i_opcode_x86_STR,                            // store_task_register
-    input logic i_opcode_x86_SUB_reg_to_reg_mem,
-    input logic i_opcode_x86_SUB_reg_mem_to_reg,
-    input logic i_opcode_x86_SUB_imm_to_reg_mem,
-    input logic i_opcode_x86_SUB_imm_to_acc,
-    input logic i_opcode_x86_PUSH_reg_mem_and_reg,
-    input logic i_opcode_x86_TEST_reg_mem_and_reg,
-    input logic i_opcode_x86_TEST_imm_and_reg_mem,
-    input logic i_opcode_x86_TEST,                           // imm_and_acc
-    input logic i_opcode_x86_UD0,                            // undefined_instruction
-    input logic i_opcode_x86_UD1,                            // undefined_instruction
-    input logic i_opcode_x86_UD2,                            // undefined_instruction
-    input logic i_opcode_x86_VERR,                           // verify_a_segment_for_reading
-    input logic i_opcode_x86_VERW,                           // verify_a_segment_for_writing
-    input logic i_opcode_x86_WAIT,                           // wait
-    input logic i_opcode_x86_WBINVD,                         // writeback_and_invalidate_data_cache
-    input logic i_opcode_x86_WRMSR,                          // write_to_model_specific_register
-    input logic i_opcode_x86_XADD,                           // exchange_and_add
-    input logic i_opcode_x86_XCHG_reg_mem_with_reg,
-    input logic i_opcode_x86_XCHG_reg_with_acc_short,
-    input logic i_opcode_x86_XLAT,                           // table_look_up_translation
-    input logic i_opcode_x86_XOR_reg_to_reg_mem,
-    input logic i_opcode_x86_XOR_reg_mem_to_reg,
-    input logic i_opcode_x86_XOR_imm_to_reg_mem,
-    input logic i_opcode_x86_XOR_imm_to_acc,
+    input  logic               i_opcode_x86_AAA,                             // ASCII_adjust_after_add
+    input  logic               i_opcode_x86_AAD,                             // ASCII_AX_before_div
+    input  logic               i_opcode_x86_AAM,                             // ASCII_AX_after_mul
+    input  logic               i_opcode_x86_AAS,                             // ASCII_adjust_after_sub
+    input  logic               i_opcode_x86_ADC_reg_to_reg_mem,
+    input  logic               i_opcode_x86_ADC_reg_mem_to_reg,
+    input  logic               i_opcode_x86_ADC_imm_to_reg_mem,
+    input  logic               i_opcode_x86_ADC_imm_to_acc,
+    input  logic               i_opcode_x86_ADD_reg_to_reg_mem,
+    input  logic               i_opcode_x86_ADD_reg_mem_to_reg,
+    input  logic               i_opcode_x86_ADD_imm_to_reg_mem,
+    input  logic               i_opcode_x86_ADD_imm_to_acc,
+    input  logic               i_opcode_x86_AND_reg_to_reg_mem,
+    input  logic               i_opcode_x86_AND_reg_mem_to_reg,
+    input  logic               i_opcode_x86_AND_imm_to_reg_mem,
+    input  logic               i_opcode_x86_AND_imm_to_acc,
+    input  logic               i_opcode_x86_ARPL,                            // adjust_RPL_field_of_selector
+    input  logic               i_opcode_x86_BOUND,                           // check_array_against_bounds
+    input  logic               i_opcode_x86_BSF,                             // bit_scan_forward
+    input  logic               i_opcode_x86_BSR,                             // bit_scan_reverse
+    input  logic               i_opcode_x86_BSWAP,                           // byte_swap
+    input  logic               i_opcode_x86_BT_reg_mem_with_imm,
+    input  logic               i_opcode_x86_BT_reg_mem_with_reg,
+    input  logic               i_opcode_x86_BTC_reg_mem_with_imm,
+    input  logic               i_opcode_x86_BTC_reg_mem_with_reg,
+    input  logic               i_opcode_x86_BTR_reg_mem_with_imm,
+    input  logic               i_opcode_x86_BTR_reg_mem_with_reg,
+    input  logic               i_opcode_x86_BTS_reg_mem_with_imm,
+    input  logic               i_opcode_x86_BTS_reg_mem_with_reg,
+    input  logic               i_opcode_x86_CALL_in_same_segment_direct,
+    input  logic               i_opcode_x86_CALL_in_same_segment_indirect,
+    input  logic               i_opcode_x86_CALL_in_other_segment_direct,
+    input  logic               i_opcode_x86_CALL_in_other_segment_indirect,
+    input  logic               i_opcode_x86_CBW,                             // convert_byte_to_word
+    input  logic               i_opcode_x86_CDQ,                             // convert_double_word_to_quad_word
+    input  logic               i_opcode_x86_CLC,                             // carry
+    input  logic               i_opcode_x86_CLD,                             // dir
+    input  logic               i_opcode_x86_CLI,                             // int_en
+    input  logic               i_opcode_x86_CLTS,                            // clear_task_switched_flag
+    input  logic               i_opcode_x86_CMC,                             // carry
+    input  logic               i_opcode_x86_CMP_mem_with_reg,
+    input  logic               i_opcode_x86_CMP_reg_with_mem,
+    input  logic               i_opcode_x86_CMP_imm_with_reg_mem,
+    input  logic               i_opcode_x86_CMP,                             // imm_with_acc
+    input  logic               i_opcode_x86_CMPS,                            // compare_string_operands
+    input  logic               i_opcode_x86_CMPXCHG,                         // compare_and_exchange
+    input  logic               i_opcode_x86_CPUID,                           // CPU_identification
+    input  logic               i_opcode_x86_CWD,                             // convert_word_to_double
+    input  logic               i_opcode_x86_CWDE,                            // convert_word_to_double
+    input  logic               i_opcode_x86_DAA,                             // decimal_adjust_AL_after_add
+    input  logic               i_opcode_x86_DAS,                             // decimal_adjust_AL_after_sub
+    input  logic               i_opcode_x86_DEC_reg_mem,
+    input  logic               i_opcode_x86_DEC_reg,
+    input  logic               i_opcode_x86_DIV_acc_by_reg_mem,
+    input  logic               i_opcode_x86_HLT,                             // halt
+    input  logic               i_opcode_x86_IDIV_acc_by_reg_mem,
+    input  logic               i_opcode_x86_IMUL_acc_with_reg_mem,
+    input  logic               i_opcode_x86_IMUL_reg_with_reg_mem,
+    input  logic               i_opcode_x86_IMUL_reg_mem_with_imm_to_reg,
+    input  logic               i_opcode_x86_IN_port_fixed,
+    input  logic               i_opcode_x86_IN_port_variable,
+    input  logic               i_opcode_x86_INC_reg_mem,
+    input  logic               i_opcode_x86_INC_reg,
+    input  logic               i_opcode_x86_INS,                             // input_from_DX_port
+    input  logic               i_opcode_x86_INT_n,                           // interrupt_type
+    input  logic               i_opcode_x86_INT_3,                           // interrupt_type
+    input  logic               i_opcode_x86_INT_4,                           // interrupt_type
+    input  logic               i_opcode_x86_INVD,                            // invalidate_cache
+    input  logic               i_opcode_x86_INVLPG,                          // invalidate_TLB_entry
+    input  logic               i_opcode_x86_INVPCID,                         // invalidate_process_ctx_id_without_pfx_operand_size
+    input  logic               i_opcode_x86_IRET,                            // interrupt_return
+    input  logic               i_opcode_x86_Jcc_short,                       // jump_if_cond_is_met
+    input  logic               i_opcode_x86_Jcc_near,                        // jump_if_cond_is_met
+    input  logic               i_opcode_x86_JCXZ,                            // jump_on_CX_zero
+    input  logic               i_opcode_x86_JMP_to_same_segment_short,
+    input  logic               i_opcode_x86_JMP_to_same_segment_direct,
+    input  logic               i_opcode_x86_JMP_to_same_segment_indirect,
+    input  logic               i_opcode_x86_JMP_to_other_segment_direct,
+    input  logic               i_opcode_x86_JMP_to_other_segment_indirect,
+    input  logic               i_opcode_x86_LAHF,                            // load_flags_to_ah
+    input  logic               i_opcode_x86_LAR,                             // load_access_rights_byte
+    input  logic               i_opcode_x86_LDS,                             // load_pointer_to_DS
+    input  logic               i_opcode_x86_LEA,                             // load_effective_address_to_reg
+    input  logic               i_opcode_x86_ENTER,                           // enter_procedure
+    input  logic               i_opcode_x86_LEAVE,                           // high_level_procedure_exit
+    input  logic               i_opcode_x86_LES,                             // load_pointer_to_ES
+    input  logic               i_opcode_x86_LFS,                             // load_pointer_to_FS
+    input  logic               i_opcode_x86_LGDT,                            // load_global_descriptor_table_reg
+    input  logic               i_opcode_x86_LGS,                             // load_pointer_to_GS
+    input  logic               i_opcode_x86_LIDT,                            // load_interrupt_descriptor_table_reg
+    input  logic               i_opcode_x86_LLDT,                            // load_local_descriptor_table_reg
+    input  logic               i_opcode_x86_LMSW,                            // load_status_word
+    input  logic               i_opcode_x86_LODS,                            // load_string_operand
+    input  logic               i_opcode_x86_LOOP,                            // count
+    input  logic               i_opcode_x86_LOOPZ,                           // count_while_zero
+    input  logic               i_opcode_x86_LOOPNZ,                          // count_while_not_zero
+    input  logic               i_opcode_x86_LSL,                             // load_segment_limit
+    input  logic               i_opcode_x86_LSS,                             // load_pointer_to_SS
+    input  logic               i_opcode_x86_LTR,                             // load_task_register
+    input  logic               i_opcode_x86_MOV_reg_to_reg_mem,
+    input  logic               i_opcode_x86_MOV_reg_mem_to_reg,
+    input  logic               i_opcode_x86_MOV_imm_to_reg_mem,
+    input  logic               i_opcode_x86_MOV_imm_to_reg,
+    input  logic               i_opcode_x86_MOV_mem_to_acc,
+    input  logic               i_opcode_x86_MOV_acc_to_mem,
+    input  logic               i_opcode_x86_MOV_CR_from_reg,
+    input  logic               i_opcode_x86_MOV_reg_from_CR,
+    input  logic               i_opcode_x86_MOV_DR_from_reg,
+    input  logic               i_opcode_x86_MOV_reg_from_DR,
+    input  logic               i_opcode_x86_MOV_TR_from_reg,
+    input  logic               i_opcode_x86_MOV_reg_from_TR,
+    input  logic               i_opcode_x86_MOV_reg_mem_to_sreg,
+    input  logic               i_opcode_x86_MOV_sreg_to_reg_mem,
+    input  logic               i_opcode_x86_MOVBE_reg_mem_to_reg,            // move_data_after_swapping_bytes
+    input  logic               i_opcode_x86_MOVBE_reg_to_reg_mem,            // move_data_after_swapping_bytes
+    input  logic               i_opcode_x86_MOVS,                            // move_data_from_string_to_string
+    input  logic               i_opcode_x86_MOVSX_reg_mem_to_reg,            // move_with_sign_extend
+    input  logic               i_opcode_x86_MOVZX_reg_mem_to_reg,            // move_with_zero_extend
+    input  logic               i_opcode_x86_MUL_acc_with_reg_mem,
+    input  logic               i_opcode_x86_NEG,                             // two_s_complement_negation
+    input  logic               i_opcode_x86_NOP,                             // no_operation
+    input  logic               i_opcode_x86_NOP_multibyte,                   // no_operation
+    input  logic               i_opcode_x86_NOT,                             // one_s_complement_negation
+    input  logic               i_opcode_x86_OR_reg_to_reg_mem,
+    input  logic               i_opcode_x86_OR_reg_mem_to_reg,
+    input  logic               i_opcode_x86_OR_imm_to_reg_mem,
+    input  logic               i_opcode_x86_OR_imm_to_acc,
+    input  logic               i_opcode_x86_OUT_port_fixed,
+    input  logic               i_opcode_x86_OUT_port_variable,
+    input  logic               i_opcode_x86_OUTS,                            // output_string
+    input  logic               i_opcode_x86_POP_reg_mem,
+    input  logic               i_opcode_x86_POP_reg,
+    input  logic               i_opcode_x86_POP_sreg_2,
+    input  logic               i_opcode_x86_POP_sreg_3,
+    input  logic               i_opcode_x86_POPA,                            // popa_gpr
+    input  logic               i_opcode_x86_POPF,                            // popf_flags
+    input  logic               i_opcode_x86_PUSH_reg_mem,
+    input  logic               i_opcode_x86_PUSH_reg,
+    input  logic               i_opcode_x86_PUSH_sreg_2,
+    input  logic               i_opcode_x86_PUSH_sreg_3,
+    input  logic               i_opcode_x86_PUSH_imm,
+    input  logic               i_opcode_x86_PUSHA,                           // pusha_gpr
+    input  logic               i_opcode_x86_PUSHF,                           // pushf_flags
+    input  logic               i_opcode_x86_RCL_reg_mem_by_1,
+    input  logic               i_opcode_x86_RCL_reg_mem_by_CL,
+    input  logic               i_opcode_x86_RCL_reg_mem_by_imm,
+    input  logic               i_opcode_x86_RCR_reg_mem_by_1,
+    input  logic               i_opcode_x86_RCR_reg_mem_by_CL,
+    input  logic               i_opcode_x86_RCR_reg_mem_by_imm,
+    input  logic               i_opcode_x86_RDMSR,                           // read_from_model_specific_reg
+    input  logic               i_opcode_x86_RDPMC,                           // read_performance_monitoring_counters
+    input  logic               i_opcode_x86_RDTSC,                           // read_time_stamp_counter
+    input  logic               i_opcode_x86_RDTSCP,                          // read_time_stamp_counter_and_processor_id
+    input  logic               i_opcode_x86_RET_near,                        // ret
+    input  logic               i_opcode_x86_RET_near_imm,                    // ret
+    input  logic               i_opcode_x86_RET_far,                         // ret
+    input  logic               i_opcode_x86_RET_far_imm,                     // ret
+    input  logic               i_opcode_x86_ROL_reg_mem_by_1,
+    input  logic               i_opcode_x86_ROL_reg_mem_by_CL,
+    input  logic               i_opcode_x86_ROL_reg_mem_by_imm,
+    input  logic               i_opcode_x86_ROR_reg_mem_by_1,
+    input  logic               i_opcode_x86_ROR_reg_mem_by_CL,
+    input  logic               i_opcode_x86_ROR_reg_mem_by_imm,
+    input  logic               i_opcode_x86_RSM,                             // resume_from_system_management_mode
+    input  logic               i_opcode_x86_SAHF,                            // store_ah_to_flags
+    input  logic               i_opcode_x86_SAR_reg_mem_by_1,
+    input  logic               i_opcode_x86_SAR_reg_mem_by_CL,
+    input  logic               i_opcode_x86_SAR_reg_mem_by_imm,
+    input  logic               i_opcode_x86_SBB_reg_to_reg_mem,
+    input  logic               i_opcode_x86_SBB_reg_mem_to_reg,
+    input  logic               i_opcode_x86_SBB_imm_to_reg_mem,
+    input  logic               i_opcode_x86_SBB_imm_to_acc,
+    input  logic               i_opcode_x86_SCAS,                            // scan_string
+    input  logic               i_opcode_x86_SETcc,                           // byte_set_on_condition
+    input  logic               i_opcode_x86_SHL_reg_mem_by_1,
+    input  logic               i_opcode_x86_SHL_reg_mem_by_CL,
+    input  logic               i_opcode_x86_SHL_reg_mem_by_imm,
+    input  logic               i_opcode_x86_SHLD_reg_mem_by_imm,
+    input  logic               i_opcode_x86_SHLD_reg_mem_by_CL,
+    input  logic               i_opcode_x86_SHR_reg_mem_by_1,
+    input  logic               i_opcode_x86_SHR_reg_mem_by_CL,
+    input  logic               i_opcode_x86_SHR_reg_mem_by_imm,
+    input  logic               i_opcode_x86_SHRD_reg_mem_by_imm,
+    input  logic               i_opcode_x86_SHRD_reg_mem_by_CL,
+    input  logic               i_opcode_x86_SIDT,                            // store_interrupt_descriptor_table_register
+    input  logic               i_opcode_x86_SLDT,                            // store_local_descriptor_table_register
+    input  logic               i_opcode_x86_SMSW,                            // store_machine_status_word
+    input  logic               i_opcode_x86_STC,                             // set_carry_flag
+    input  logic               i_opcode_x86_STD,                             // set_direction_flag
+    input  logic               i_opcode_x86_STI,                             // set_interrupt_enable_flag
+    input  logic               i_opcode_x86_STOS,                            // store_string_data
+    input  logic               i_opcode_x86_STR,                             // store_task_register
+    input  logic               i_opcode_x86_SUB_reg_to_reg_mem,
+    input  logic               i_opcode_x86_SUB_reg_mem_to_reg,
+    input  logic               i_opcode_x86_SUB_imm_to_reg_mem,
+    input  logic               i_opcode_x86_SUB_imm_to_acc,
+    input  logic               i_opcode_x86_PUSH_reg_mem_and_reg,
+    input  logic               i_opcode_x86_TEST_reg_mem_and_reg,
+    input  logic               i_opcode_x86_TEST_imm_and_reg_mem,
+    input  logic               i_opcode_x86_TEST,                            // imm_and_acc
+    input  logic               i_opcode_x86_UD0,                             // undefined_instruction
+    input  logic               i_opcode_x86_UD1,                             // undefined_instruction
+    input  logic               i_opcode_x86_UD2,                             // undefined_instruction
+    input  logic               i_opcode_x86_VERR,                            // verify_a_segment_for_reading
+    input  logic               i_opcode_x86_VERW,                            // verify_a_segment_for_writing
+    input  logic               i_opcode_x86_WAIT,                            // wait
+    input  logic               i_opcode_x86_WBINVD,                          // writeback_and_invalidate_data_cache
+    input  logic               i_opcode_x86_WRMSR,                           // write_to_model_specific_register
+    input  logic               i_opcode_x86_XADD,                            // exchange_and_add
+    input  logic               i_opcode_x86_XCHG_reg_mem_with_reg,
+    input  logic               i_opcode_x86_XCHG_reg_with_acc_short,
+    input  logic               i_opcode_x86_XLAT,                            // table_look_up_translation
+    input  logic               i_opcode_x86_XOR_reg_to_reg_mem,
+    input  logic               i_opcode_x86_XOR_reg_mem_to_reg,
+    input  logic               i_opcode_x86_XOR_imm_to_reg_mem,
+    input  logic               i_opcode_x86_XOR_imm_to_acc,
 
     // Decoded operand outputs
-    output logic [ 3: 0] o_tttn,
-    output logic         o_gpr_reg_index_valid,
-    output logic [ 2: 0] o_gpr_reg_index,
-    output logic         o_seg_reg_index_valid,
-    output logic [ 2: 0] o_seg_reg_index,
-    output logic         o_w_valid,
-    output logic         o_w,
-    output logic         o_s_valid,
-    output logic         o_s,
-    output logic [ 2: 0] o_eee,
-    output logic         o_modrm_present,
-    output logic [ 1: 0] o_mod,
-    output logic [ 2: 0] o_rm,
-    output logic         o_imm_size_full,
-    output logic         o_imm_size_16b,
-    output logic         o_imm_size_8b,
-    output logic         o_imm_present,
-    output logic         o_disp_size_full,
-    output logic         o_disp_size_8b,
-    output logic         o_disp_present,
-    output logic         o_opcode_byte_1,
-    output logic         o_opcode_byte_2,
-    output logic         o_opcode_byte_3,
+    output logic [3: 0]        o_tttn,
+    output logic               o_gpr_reg_index_valid,
+    output logic [2: 0]        o_gpr_reg_index,
+    output logic               o_seg_reg_index_valid,
+    output logic [2: 0]        o_seg_reg_index,
+    output logic               o_w_valid,
+    output logic               o_w,
+    output logic               o_s_valid,
+    output logic               o_s,
+    output logic [2: 0]        o_eee,
+    output logic               o_modrm_present,
+    output logic [1: 0]        o_mod,
+    output logic [2: 0]        o_rm,
+    output logic               o_imm_size_full,
+    output logic               o_imm_size_16b,
+    output logic               o_imm_size_8b,
+    output logic               o_imm_present,
+    output logic               o_disp_size_full,
+    output logic               o_disp_size_8b,
+    output logic               o_disp_present,
+    output logic               o_opcode_byte_1,
+    output logic               o_opcode_byte_2,
+    output logic               o_opcode_byte_3,
 
     // Addressing mode outputs
-    output logic [ 2: 0] o_seg_reg_index_addr,
-    output logic         o_base_reg_valid,
-    output logic [ 2: 0] o_base_reg_index,
-    output logic         o_index_reg_valid,
-    output logic [ 2: 0] o_index_reg_index,
-    output logic         o_gpr_reg_valid,
-    output logic [ 2: 0] o_gpr_reg_index_addr,
-    output logic [ 2: 0] o_gpr_reg_bit_width,
-    output logic         o_disp_present_addr,
-    output logic         o_disp_size_8b_addr,
-    output logic         o_disp_size_16b,
-    output logic         o_disp_size_32b,
-    output logic         o_sib_present,
-    output logic [ 1: 0] o_scale,
-    output logic         o_index_reg_valid_sib,
-    output logic [ 2: 0] o_index_reg_index_sib,
-    output logic         o_base_reg_valid_sib,
-    output logic [ 2: 0] o_base_reg_index_sib,
-    output logic         o_disp_size_1b_sib,
-    output logic         o_disp_size_4b_sib,
-    output logic         o_ea_undefined,
+    output logic [2: 0]        o_seg_reg_index_addr,
+    output logic               o_base_reg_valid,
+    output logic [2: 0]        o_base_reg_index,
+    output logic               o_index_reg_valid,
+    output logic [2: 0]        o_index_reg_index,
+    output logic               o_gpr_reg_valid,
+    output logic [2: 0]        o_gpr_reg_index_addr,
+    output logic [2: 0]        o_gpr_reg_bit_width,
+    output logic               o_disp_present_addr,
+    output logic               o_disp_size_8b_addr,
+    output logic               o_disp_size_16b,
+    output logic               o_disp_size_32b,
+    output logic               o_sib_present,
+    output logic [1: 0]        o_scale,
+    output logic               o_index_reg_valid_sib,
+    output logic [2: 0]        o_index_reg_index_sib,
+    output logic               o_base_reg_valid_sib,
+    output logic [2: 0]        o_base_reg_index_sib,
+    output logic               o_disp_size_1b_sib,
+    output logic               o_disp_size_4b_sib,
+    output logic               o_ea_undefined,
 
     // Displacement and immediate values
-    output logic [31: 0] o_disp_value,
-    output logic [31: 0] o_imm_value,
-    output logic [ 3: 0] o_consume_byte_count,
-    output logic         o_decode_error
+    output logic [31: 0]       o_disp_value,
+    output logic [31: 0]       o_imm_value,
+    output logic [3: 0]        o_consume_byte_count,
+    output logic               o_decode_error
 );
 
     // Internal signals from field module

@@ -37,25 +37,25 @@ module chip_8254_pit #(
     // =========================
     // CPU bus interface
     // =========================
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [ 1: 0] i_a,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic        i_cs_n,
+    input  logic        i_rd_n,
+    input  logic        i_wr_n,
+    input  logic [1: 0] i_a,
+    input  logic [7: 0] i_d,
+    output logic [7: 0] o_d,
 
     // =========================
     // counter outputs
     // =========================
-    output logic         o_out0,
-    output logic         o_out1,
-    output logic         o_out2,
+    output logic        o_out0,
+    output logic        o_out1,
+    output logic        o_out2,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     localparam int LP_TICK_WIDTH = P_TICK_DIV > 1 ? $clog2(P_TICK_DIV) : 1;
@@ -157,9 +157,9 @@ module chip_8254_pit #(
 
     // Functional block: Resolve the effective reload value from the raw count, BCD flag, and channel mode, clamping modes 2/3 to at least 2.
     function automatic logic [16: 0] f_effective_reload(
-        input logic [15: 0] i_raw,
-        input logic [ 2: 0] i_mode,
-        input logic         i_bcd
+        input  logic [15: 0] i_raw,
+        input  logic [2: 0]  i_mode,
+        input  logic         i_bcd
     );
         logic [16: 0] v;
         if (i_bcd)
@@ -202,8 +202,8 @@ module chip_8254_pit #(
 
     // Functional block: Format a counter value for the CPU data bus, encoding the 65536 terminal count as zero in binary mode.
     function automatic logic [15: 0] f_count_to_bus(
-        input logic [16: 0] i_count,
-        input logic         i_bcd
+        input  logic [16: 0] i_count,
+        input  logic         i_bcd
     );
         if (i_bcd)
             f_count_to_bus = f_count_to_bcd(i_count);
@@ -215,9 +215,9 @@ module chip_8254_pit #(
 
     // Functional block: Select the low or high byte of a counter value according to the programmed read/write format and MSB phase.
     function automatic logic [ 7: 0] f_pick_read_byte(
-        input logic [15: 0] i_value,
-        input logic [ 1: 0] i_rw,
-        input logic         i_msb_phase
+        input  logic [15: 0] i_value,
+        input  logic [1: 0]  i_rw,
+        input  logic         i_msb_phase
     );
         unique case (i_rw)
             2'b01: f_pick_read_byte = i_value[ 7: 0];

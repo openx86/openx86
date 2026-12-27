@@ -30,8 +30,8 @@ module vga_graphics_adapter (
     input  logic         io_en_w,
     input  logic         io_en_r,
     input  logic [15: 0] io_addr,
-    input  logic [ 7: 0] io_data_w,
-    output logic [ 7: 0] io_data_r,
+    input  logic [7: 0]  io_data_w,
+    output logic [7: 0]  io_data_r,
 
     // =========================
     // CPU memory access (VRAM window)
@@ -39,23 +39,23 @@ module vga_graphics_adapter (
     input  logic         mem_en_w,
     input  logic         mem_en_r,
     input  logic [19: 0] mem_addr,
-    input  logic [ 7: 0] mem_data_w,
-    output logic [ 7: 0] mem_data_r,
+    input  logic [7: 0]  mem_data_w,
+    output logic [7: 0]  mem_data_r,
 
     // =========================
     // VGA physical signals
     // =========================
     output logic         vga_hsync,
     output logic         vga_vsync,
-    output logic [ 3: 0] vga_r,
-    output logic [ 3: 0] vga_g,
-    output logic [ 3: 0] vga_b,
+    output logic [3: 0]  vga_r,
+    output logic [3: 0]  vga_g,
+    output logic [3: 0]  vga_b,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic rst_n,
-    input  logic clk
+    input  logic         rst_n,
+    input  logic         clk
 );
 
     // ============================================================

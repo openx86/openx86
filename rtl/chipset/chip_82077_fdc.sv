@@ -30,15 +30,15 @@ module chip_82077_fdc #(
     input  logic         i_cs_n,
     input  logic         i_rd_n,
     input  logic         i_wr_n,
-    input  logic [ 2: 0] i_a,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic [2: 0]  i_a,
+    input  logic [7: 0]  i_d,
+    output logic [7: 0]  o_d,
     output logic         o_irq,
     output logic         o_drq,
-    output logic [ 7: 0] o_dma_data,
+    output logic [7: 0]  o_dma_data,
     input  logic         i_dack,
     input  logic         i_tc,
-    input  logic [ 7: 0] i_dma_data,
+    input  logic [7: 0]  i_dma_data,
     output logic         o_media_req,
     output logic         o_media_we,
     output logic [12: 0] o_media_lba,
@@ -47,10 +47,10 @@ module chip_82077_fdc #(
     input  logic         i_media_writable,
     input  logic         i_media_done,
     input  logic         i_media_error,
-    output logic [ 8: 0] o_media_byte_addr,
+    output logic [8: 0]  o_media_byte_addr,
     output logic         o_media_byte_we,
-    output logic [ 7: 0] o_media_wdata,
-    input  logic [ 7: 0] i_media_rdata,
+    output logic [7: 0]  o_media_wdata,
+    input  logic [7: 0]  i_media_rdata,
     input  logic         clk,
     input  logic         rst_n
 );
@@ -105,8 +105,8 @@ module chip_82077_fdc #(
     endfunction
 
     task automatic finish_data(
-        input logic [ 7: 0] status0,
-        input logic [ 7: 0] status1
+        input  logic [7: 0] status0,
+        input  logic [7: 0] status1
     );
         result[0]    <= status0 | {5'b0, head, 2'b0};
         result[1]    <= status1;

@@ -23,7 +23,7 @@
 
 module exu_misc_cdq (
     input  logic        [31: 0] i_src1_data,
-    input  logic        [ 1: 0] i_mem_size,
+    input  logic        [1: 0]  i_mem_size,
     output exu_result_t         o_result
 );
 

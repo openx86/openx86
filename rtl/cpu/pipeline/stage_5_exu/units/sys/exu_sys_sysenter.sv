@@ -23,11 +23,11 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_sysenter (
-    input  logic                             i_fast_seg_allowed,
-    input  logic                    [ 31: 0] i_msr_sysenter_eip,
-    input  logic                    [ 31: 0] i_msr_sysenter_esp,
-    input  logic                             i_zf,
-    output exu_misc_system_effect_t          o_effect
+    input  logic                            i_fast_seg_allowed,
+    input  logic                    [31: 0] i_msr_sysenter_eip,
+    input  logic                    [31: 0] i_msr_sysenter_esp,
+    input  logic                            i_zf,
+    output exu_misc_system_effect_t         o_effect
 );
 
     always_comb begin

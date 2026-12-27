@@ -700,11 +700,11 @@ module dec_tb;
     //   - Terminate the simulation with $finish.
     //   - Advance to the next falling edge of the clock.
     task automatic drive_instruction(
-        input logic [ 7: 0] b0,
-        input logic [ 7: 0] b1,
-        input logic [ 7: 0] b2,
-        input logic [ 7: 0] b3,
-        input logic [ 3: 0] count
+        input  logic [7: 0] b0,
+        input  logic [7: 0] b1,
+        input  logic [7: 0] b2,
+        input  logic [7: 0] b3,
+        input  logic [3: 0] count
     );
 
         // For block: Iterate over int i = 0; i < 16; i++ to apply and verify each directed vector or element.

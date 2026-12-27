@@ -26,27 +26,27 @@ module sdcard_controller #(
     parameter int P_BYTE_DEPTH    = 512 * 2048,
     parameter bit P_USE_SDIO_DISK = 1'b0
 ) (
-    input  logic [31: 0] i_disk_raddr, // disk linear byte read address
-    output logic [ 7: 0] o_disk_rdata, // byte read from the current address
-    output logic [ 7: 0] o_disk_rdata_next, // byte at raddr+1 (ATA PIO16)
-    input  logic [31: 0] i_disk_waddr, // disk linear byte write address
-    input  logic [ 7: 0] i_disk_wdata, // byte to write
-    input  logic [ 7: 0] i_disk_wdata_hi, // high byte for 16-bit PIO write
-    input  logic         i_disk_we,    // write enable (BRAM image path)
-    input  logic         i_disk_we_hi, // write enable for waddr+1
-    input  logic         i_disk_sector_req, // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
+    input  logic [31: 0] i_disk_raddr,                     // disk linear byte read address
+    output logic [7: 0]  o_disk_rdata,                     // byte read from the current address
+    output logic [7: 0]  o_disk_rdata_next,                // byte at raddr+1 (ATA PIO16)
+    input  logic [31: 0] i_disk_waddr,                     // disk linear byte write address
+    input  logic [7: 0]  i_disk_wdata,                     // byte to write
+    input  logic [7: 0]  i_disk_wdata_hi,                  // high byte for 16-bit PIO write
+    input  logic         i_disk_we,                        // write enable (BRAM image path)
+    input  logic         i_disk_we_hi,                     // write enable for waddr+1
+    input  logic         i_disk_sector_req,                // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
     input  logic         i_disk_sector_write,
-    output logic         o_disk_sector_ready, // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
+    output logic         o_disk_sector_ready,              // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
     output logic         o_disk_sector_error,
-    output logic         o_sdcard_controller_phy_clk, // SD clock down to PHY/card
-    output logic         o_sdcard_controller_phy_cmd_out, // CMD line drive data
-    output logic         o_sdcard_controller_phy_cmd_oe, // CMD output enable
-    input  logic         i_sdcard_controller_phy_cmd_in, // CMD bus readback
-    output logic [ 3: 0] o_sdcard_controller_phy_dat_out, // DAT[3: 0] drive
-    output logic         o_sdcard_controller_phy_dat_oe, // DAT output enable
-    input  logic [ 3: 0] i_sdcard_controller_phy_dat_in, // DAT bus readback
-    input  logic         clk, // controller clock
-    input  logic         rst_n // asynchronous active-low reset
+    output logic         o_sdcard_controller_phy_clk,      // SD clock down to PHY/card
+    output logic         o_sdcard_controller_phy_cmd_out,  // CMD line drive data
+    output logic         o_sdcard_controller_phy_cmd_oe,   // CMD output enable
+    input  logic         i_sdcard_controller_phy_cmd_in,   // CMD bus readback
+    output logic [3: 0]  o_sdcard_controller_phy_dat_out,  // DAT[3: 0] drive
+    output logic         o_sdcard_controller_phy_dat_oe,   // DAT output enable
+    input  logic [3: 0]  i_sdcard_controller_phy_dat_in,   // DAT bus readback
+    input  logic         clk,                              // controller clock
+    input  logic         rst_n                             // asynchronous active-low reset
 );
 
     localparam int LP_AW = $clog2(P_BYTE_DEPTH);
@@ -169,26 +169,26 @@ module sdcard_controller #(
             assign o_disk_sector_error = sector_error_hold;
 
             sdcard_native_host_4bit u_sd_host (
-                .i_start        ( sd_start ),
-                .i_write        ( sd_write ),
-                .i_lba          ( sd_lba ),
-                .i_write_data   ( sector_buf[sd_write_addr] ),
-                .o_write_addr   ( sd_write_addr ),
-                .o_busy         ( sd_busy ),
-                .o_done         ( sd_done ),
-                .o_err          ( sd_err ),
-                .o_payload_we   ( sd_payload_we ),
-                .o_payload_addr ( sd_payload_addr ),
-                .o_payload_data ( sd_payload_data ),
+                .i_start                               ( sd_start ),
+                .i_write                               ( sd_write ),
+                .i_lba                                 ( sd_lba ),
+                .i_write_data                          ( sector_buf[sd_write_addr] ),
+                .o_write_addr                          ( sd_write_addr ),
+                .o_busy                                ( sd_busy ),
+                .o_done                                ( sd_done ),
+                .o_err                                 ( sd_err ),
+                .o_payload_we                          ( sd_payload_we ),
+                .o_payload_addr                        ( sd_payload_addr ),
+                .o_payload_data                        ( sd_payload_data ),
                 .o_sdcard_native_host_4bit_phy_clk     ( o_sdcard_controller_phy_clk ),
-                .o_sdcard_native_host_4bit_phy_cmd_out   ( o_sdcard_controller_phy_cmd_out ),
-                .o_sdcard_native_host_4bit_phy_cmd_oe    ( o_sdcard_controller_phy_cmd_oe ),
-                .i_sdcard_native_host_4bit_phy_cmd_in    ( i_sdcard_controller_phy_cmd_in ),
-                .o_sdcard_native_host_4bit_phy_dat_out   ( o_sdcard_controller_phy_dat_out ),
-                .o_sdcard_native_host_4bit_phy_dat_oe    ( o_sdcard_controller_phy_dat_oe ),
-                .i_sdcard_native_host_4bit_phy_dat_in    ( i_sdcard_controller_phy_dat_in ),
-                .clk          ( clk ),
-                .rst_n        ( rst_n )
+                .o_sdcard_native_host_4bit_phy_cmd_out ( o_sdcard_controller_phy_cmd_out ),
+                .o_sdcard_native_host_4bit_phy_cmd_oe  ( o_sdcard_controller_phy_cmd_oe ),
+                .i_sdcard_native_host_4bit_phy_cmd_in  ( i_sdcard_controller_phy_cmd_in ),
+                .o_sdcard_native_host_4bit_phy_dat_out ( o_sdcard_controller_phy_dat_out ),
+                .o_sdcard_native_host_4bit_phy_dat_oe  ( o_sdcard_controller_phy_dat_oe ),
+                .i_sdcard_native_host_4bit_phy_dat_in  ( i_sdcard_controller_phy_dat_in ),
+                .clk                                   ( clk ),
+                .rst_n                                 ( rst_n )
             );
         end
     endgenerate

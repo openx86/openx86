@@ -23,13 +23,13 @@
 // ============================================================================
 
 module rf_x86_gdtr (
-    input  logic         gdtr_write_enable,       // GDTR write enable
-    input  logic [15: 0] gdtr_write_data_limit, // Write: GDT limit
-    input  logic [31: 0] gdtr_write_data_base, // Write: GDT linear base address
-    output logic [15: 0] gdtr_limit, // Current GDT limit
-    output logic [31: 0] gdtr_base, // Current GDT base address
-    input  logic         clk, // clock signal
-    input  logic         rst_n // reset signal
+    input  logic         gdtr_write_enable,      // GDTR write enable
+    input  logic [15: 0] gdtr_write_data_limit,  // Write: GDT limit
+    input  logic [31: 0] gdtr_write_data_base,   // Write: GDT linear base address
+    output logic [15: 0] gdtr_limit,             // Current GDT limit
+    output logic [31: 0] gdtr_base,              // Current GDT base address
+    input  logic         clk,                    // clock signal
+    input  logic         rst_n                   // reset signal
 );
 
 // Architectural register snapshot for SGDT read / LGDT write

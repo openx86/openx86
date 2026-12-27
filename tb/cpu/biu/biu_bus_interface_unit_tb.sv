@@ -211,8 +211,8 @@ biu_bus_interface_unit tb_bus_interface_unit (
     .o_bus_address       ( o_bus_address ),
     .i_bus_data_read     ( i_bus_data_read ),
     .o_bus_data_write    ( o_bus_data_write ),
-    .clk             ( clk ),
-    .rst_n             ( rst_n )
+    .clk                 ( clk ),
+    .rst_n               ( rst_n )
 );
 
 endmodule

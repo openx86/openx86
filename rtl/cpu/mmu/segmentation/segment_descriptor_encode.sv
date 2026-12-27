@@ -49,16 +49,16 @@ module segment_descriptor_encode (
     // =========================
     input  logic [31: 0] i_base,
     input  logic [19: 0] i_limit,
-    input  logic          i_present,
-    input  logic [ 1: 0] i_privilege_level,
-    input  logic          i_available_field,
-    input  logic          i_descriptor_type,
-    input  logic          i_data_or_code_granularity,
-    input  logic          i_data_or_code_default_operation_size,
-    input  logic          i_data_or_code_executable,
-    input  logic          i_data_expansion_direction_code_conforming,
-    input  logic          i_data_writable_code_readable,
-    input  logic          i_data_or_code_accessed,
+    input  logic         i_present,
+    input  logic [1: 0]  i_privilege_level,
+    input  logic         i_available_field,
+    input  logic         i_descriptor_type,
+    input  logic         i_data_or_code_granularity,
+    input  logic         i_data_or_code_default_operation_size,
+    input  logic         i_data_or_code_executable,
+    input  logic         i_data_expansion_direction_code_conforming,
+    input  logic         i_data_writable_code_readable,
+    input  logic         i_data_or_code_accessed,
 
     // =========================
     // output

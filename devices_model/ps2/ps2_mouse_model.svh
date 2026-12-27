@@ -25,18 +25,18 @@ module ps2_mouse_model #(
     parameter int P_HALF_CYCLES = 1250,
     parameter int P_INHIBIT_CYCLES = 5000
 ) (
-    input  logic         i_ps2_clk,
-    input  logic         i_ps2_data,
-    input  logic         i_send_valid,
-    input  logic [ 7: 0] i_send_byte,
-    output logic         o_send_ready,
-    output logic         o_clk_drive_low,
-    output logic         o_data_drive_low,
-    output logic         o_command_strobe,
-    output logic [ 7: 0] o_command,
-    output logic         o_frame_error,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic        i_ps2_clk,
+    input  logic        i_ps2_data,
+    input  logic        i_send_valid,
+    input  logic [7: 0] i_send_byte,
+    output logic        o_send_ready,
+    output logic        o_clk_drive_low,
+    output logic        o_data_drive_low,
+    output logic        o_command_strobe,
+    output logic [7: 0] o_command,
+    output logic        o_frame_error,
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     ps2_keyboard_model #(

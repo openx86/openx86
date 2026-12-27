@@ -26,8 +26,8 @@
 `include "exu_common.h.sv"
 
 module exu_data_xchg (
-    input  logic [31: 0] i_src1_data,
-    output exu_result_t   o_result
+    input  logic        [31: 0] i_src1_data,
+    output exu_result_t         o_result
 );
 
     // dest := src1; EXU dual-WB also writes EAX/other from src2 for XCHG r,acc

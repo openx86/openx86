@@ -30,7 +30,7 @@ module true_dual_port_ram #(
     // =========================
     // port A (typically for CPU access)
     // =========================
-    input  logic                      i_wea,
+    input  logic                       i_wea,
     input  logic [P_ADDR_WIDTH - 1: 0] i_addra,
     input  logic [P_DATA_WIDTH - 1: 0] i_wdataa,
     output logic [P_DATA_WIDTH - 1: 0] o_rdataa,
@@ -38,7 +38,7 @@ module true_dual_port_ram #(
     // =========================
     // port B (typically for VGA access)
     // =========================
-    input  logic                      i_web,
+    input  logic                       i_web,
     input  logic [P_ADDR_WIDTH - 1: 0] i_addrb,
     input  logic [P_DATA_WIDTH - 1: 0] i_wdatab,
     output logic [P_DATA_WIDTH - 1: 0] o_rdatab,
@@ -46,8 +46,8 @@ module true_dual_port_ram #(
     // =========================
     // clock and reset
     // =========================
-    input  logic                      clk,
-    input  logic                      rst_n
+    input  logic                       clk,
+    input  logic                       rst_n
 );
 
     // ============================================================

@@ -30,13 +30,13 @@ module rf_x86_gpr_ebx (
     input  logic         i_write_enable_BH,
     input  logic [31: 0] i_write_data_EBX,
     input  logic [15: 0] i_write_data_BX,
-    input  logic [ 7: 0] i_write_data_BL,
-    input  logic [ 7: 0] i_write_data_BH,
+    input  logic [7: 0]  i_write_data_BL,
+    input  logic [7: 0]  i_write_data_BH,
     // Read ports (natural widths)
     output logic [31: 0] o_EBX,
     output logic [15: 0] o_BX,
-    output logic [ 7: 0] o_BH,
-    output logic [ 7: 0] o_BL,
+    output logic [7: 0]  o_BH,
+    output logic [7: 0]  o_BL,
     input  logic         clk,
     input  logic         rst_n
 );

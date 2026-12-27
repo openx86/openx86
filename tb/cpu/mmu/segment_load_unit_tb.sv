@@ -78,19 +78,19 @@ module segment_load_unit_tb;
     int           pass_count;
 
     segment_descriptor_encode u_desc_enc (
-        .i_base                                      (32'h0001_0000),
-        .i_limit                                     (20'hF_FFFF),
-        .i_present                                   (1'b1),
-        .i_privilege_level                           (2'b00),
-        .i_available_field                           (1'b0),
-        .i_descriptor_type                           (1'b1),
-        .i_data_or_code_granularity                  (1'b1),
-        .i_data_or_code_default_operation_size       (1'b1),
-        .i_data_or_code_executable                   (1'b1),
-        .i_data_expansion_direction_code_conforming  (1'b0),
-        .i_data_writable_code_readable               (1'b1),
-        .i_data_or_code_accessed                     (1'b0),
-        .o_descriptor                                (expected_descriptor)
+        .i_base                                     (32'h0001_0000),
+        .i_limit                                    (20'hF_FFFF),
+        .i_present                                  (1'b1),
+        .i_privilege_level                          (2'b00),
+        .i_available_field                          (1'b0),
+        .i_descriptor_type                          (1'b1),
+        .i_data_or_code_granularity                 (1'b1),
+        .i_data_or_code_default_operation_size      (1'b1),
+        .i_data_or_code_executable                  (1'b1),
+        .i_data_expansion_direction_code_conforming (1'b0),
+        .i_data_writable_code_readable              (1'b1),
+        .i_data_or_code_accessed                    (1'b0),
+        .o_descriptor                               (expected_descriptor)
     );
 
     // Free-running clock generator with a 1 ns half period.
@@ -99,36 +99,36 @@ module segment_load_unit_tb;
     always #1 clk = ~clk;
 
     segment_load_unit dut (
-        .i_valid                 (valid),
-        .o_ready                 (ready),
-        .i_op_type               (op_type),
-        .i_protected_mode        (protected_mode),
-        .i_cpl                   (cpl),
-        .i_selector              (selector),
-        .i_target_seg_index      (target_seg_index),
-        .i_gdtr_base             (gdtr_base),
-        .i_gdtr_limit            (gdtr_limit),
-        .i_ldtr_selector         (ldtr_selector),
-        .i_ldtr_descriptor       (ldtr_descriptor),
-        .i_far_offset            (far_offset),
-        .i_far_selector          (far_selector),
-        .o_seg_write_enable      (seg_write_enable),
-        .o_seg_write_index       (seg_write_index),
-        .o_seg_write_selector    (seg_write_selector),
-        .o_seg_write_descriptor  (seg_write_descriptor),
-        .o_ip_write_enable       (ip_write_enable),
-        .o_ip_write_data         (ip_write_data),
-        .o_segment_not_present   (segment_not_present),
-        .o_stack_segment_fault   (stack_segment_fault),
-        .o_segment_fault         (segment_fault),
-        .o_bus_valid             (bus_valid),
-        .i_bus_ready             (bus_ready),
-        .o_bus_write_enable      (bus_we),
-        .o_bus_address           (bus_addr),
-        .i_bus_data_read         (bus_rdata),
-        .o_bus_data_write        (bus_wdata),
-        .clk                     (clk),
-        .rst_n                   (rst_n)
+        .i_valid                (valid),
+        .o_ready                (ready),
+        .i_op_type              (op_type),
+        .i_protected_mode       (protected_mode),
+        .i_cpl                  (cpl),
+        .i_selector             (selector),
+        .i_target_seg_index     (target_seg_index),
+        .i_gdtr_base            (gdtr_base),
+        .i_gdtr_limit           (gdtr_limit),
+        .i_ldtr_selector        (ldtr_selector),
+        .i_ldtr_descriptor      (ldtr_descriptor),
+        .i_far_offset           (far_offset),
+        .i_far_selector         (far_selector),
+        .o_seg_write_enable     (seg_write_enable),
+        .o_seg_write_index      (seg_write_index),
+        .o_seg_write_selector   (seg_write_selector),
+        .o_seg_write_descriptor (seg_write_descriptor),
+        .o_ip_write_enable      (ip_write_enable),
+        .o_ip_write_data        (ip_write_data),
+        .o_segment_not_present  (segment_not_present),
+        .o_stack_segment_fault  (stack_segment_fault),
+        .o_segment_fault        (segment_fault),
+        .o_bus_valid            (bus_valid),
+        .i_bus_ready            (bus_ready),
+        .o_bus_write_enable     (bus_we),
+        .o_bus_address          (bus_addr),
+        .i_bus_data_read        (bus_rdata),
+        .o_bus_data_write       (bus_wdata),
+        .clk                    (clk),
+        .rst_n                  (rst_n)
     );
 
     logic bus_ready_r;
@@ -154,9 +154,9 @@ module segment_load_unit_tb;
     //   - Drive the stimulus/control signals far_offset, far_selector, valid to their programmed values.
     //   - Advance to the next rising edge of the clock.
     task automatic do_far_op(
-        input logic [ 1: 0] op,
-        input logic [31: 0] f_offset,
-        input logic [15: 0] f_selector
+        input  logic [1: 0]  op,
+        input  logic [31: 0] f_offset,
+        input  logic [15: 0] f_selector
     );
         begin
             op_type      = op;

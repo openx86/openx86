@@ -65,16 +65,16 @@ module chip_ns16550_com_tb;
     // DUT instantiation
     // ============================================================
     chip_ns16550_com dut (
-        .clk    ( clk ),
-        .rst_n  ( rst_n ),
-        .i_cs_n     ( cs_n ),
-        .i_rd_n     ( rd_n ),
-        .i_wr_n     ( wr_n ),
-        .i_a        ( io_addr[ 2: 0] ),
-        .i_d        ( io_wdata ),
-        .o_d        ( io_rdata ),
-        .i_rx_push  ( rx_push ),
-        .i_rx_data  ( rx_data )
+        .clk       ( clk ),
+        .rst_n     ( rst_n ),
+        .i_cs_n    ( cs_n ),
+        .i_rd_n    ( rd_n ),
+        .i_wr_n    ( wr_n ),
+        .i_a       ( io_addr[ 2: 0] ),
+        .i_d       ( io_wdata ),
+        .o_d       ( io_rdata ),
+        .i_rx_push ( rx_push ),
+        .i_rx_data ( rx_data )
     );
 
     // ============================================================
@@ -125,9 +125,9 @@ module chip_ns16550_com_tb;
     //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
     //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_eq(
-        input logic [ 7: 0] got,
-        input logic [ 7: 0] exp,
-        input string        tag
+        input  logic  [7: 0] got,
+        input  logic  [7: 0] exp,
+        input  string        tag
     );
         if (got !== exp) begin
             $display("FAIL %s got=%h exp=%h", tag, got, exp);
@@ -143,10 +143,10 @@ module chip_ns16550_com_tb;
     //   - Abort the simulation with $fatal when a protocol or data check fails (check failure).
     //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic check_mask_eq(
-        input logic [ 7: 0] got,
-        input logic [ 7: 0] mask,
-        input logic [ 7: 0] exp,
-        input string        tag
+        input  logic  [7: 0] got,
+        input  logic  [7: 0] mask,
+        input  logic  [7: 0] exp,
+        input  string        tag
     );
         if ((got & mask) !== exp) begin
             $display("FAIL %s got=%h mask=%h exp=%h", tag, got, mask, exp);

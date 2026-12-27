@@ -42,7 +42,7 @@ module bus_controller #(
     input  logic         i_bus_valid,
     input  logic         i_bus_write_enable,
     input  logic         i_bus_io_access,
-    input  logic [ 3: 0] i_bus_be_n,
+    input  logic [3: 0]  i_bus_be_n,
     output logic         o_bus_ready,
     output logic         o_bus_busy,
 
@@ -70,7 +70,7 @@ module bus_controller #(
     output logic         o_sdram_we,
     output logic [23: 0] o_sdram_addr_off,
     output logic [31: 0] o_sdram_wdata,
-    output logic [ 3: 0] o_sdram_be_n,
+    output logic [3: 0]  o_sdram_be_n,
 
     // =========================
     // VGA VRAM interface
@@ -78,8 +78,8 @@ module bus_controller #(
     output logic         o_vga_mem_en_w,
     output logic         o_vga_mem_en_r,
     output logic [19: 0] o_vga_mem_addr,
-    output logic [ 7: 0] o_vga_mem_data_w,
-    input  logic [ 7: 0] i_vga_mem_data_r,
+    output logic [7: 0]  o_vga_mem_data_w,
+    input  logic [7: 0]  i_vga_mem_data_r,
 
     // =========================
     // VGA I/O interface
@@ -87,24 +87,24 @@ module bus_controller #(
     output logic         o_vga_io_en_w,
     output logic         o_vga_io_en_r,
     output logic [15: 0] o_vga_io_addr,
-    output logic [ 7: 0] o_vga_io_data_w,
-    input  logic [ 7: 0] i_vga_io_data_r,
+    output logic [7: 0]  o_vga_io_data_w,
+    input  logic [7: 0]  i_vga_io_data_r,
 
     // =========================
     // PS2 keyboard/mouse interface
     // =========================
-    output logic o_ps2_kbd_clk_out,
-    output logic o_ps2_kbd_clk_oe,
-    input  logic i_ps2_kbd_clk_in,
-    output logic o_ps2_kbd_dat_out,
-    output logic o_ps2_kbd_dat_oe,
-    input  logic i_ps2_kbd_dat_in,
-    output logic o_ps2_aux_clk_out,
-    output logic o_ps2_aux_clk_oe,
-    input  logic i_ps2_aux_clk_in,
-    output logic o_ps2_aux_dat_out,
-    output logic o_ps2_aux_dat_oe,
-    input  logic i_ps2_aux_dat_in,
+    output logic         o_ps2_kbd_clk_out,
+    output logic         o_ps2_kbd_clk_oe,
+    input  logic         i_ps2_kbd_clk_in,
+    output logic         o_ps2_kbd_dat_out,
+    output logic         o_ps2_kbd_dat_oe,
+    input  logic         i_ps2_kbd_dat_in,
+    output logic         o_ps2_aux_clk_out,
+    output logic         o_ps2_aux_clk_oe,
+    input  logic         i_ps2_aux_clk_in,
+    output logic         o_ps2_aux_dat_out,
+    output logic         o_ps2_aux_dat_oe,
+    input  logic         i_ps2_aux_dat_in,
 
     // =========================
     // SDIO interface
@@ -113,9 +113,9 @@ module bus_controller #(
     output logic         o_sdio_cmd_o,
     output logic         o_sdio_cmd_oe,
     input  logic         i_sdio_cmd_i,
-    output logic [ 3: 0] o_sdio_dat_o,
+    output logic [3: 0]  o_sdio_dat_o,
     output logic         o_sdio_dat_oe,
-    input  logic [ 3: 0] i_sdio_dat_i,
+    input  logic [3: 0]  i_sdio_dat_i,
 
     // =========================
     // Interrupt output
@@ -130,25 +130,25 @@ module bus_controller #(
     input  logic         i_floppy_writable,
     input  logic         i_floppy_done,
     input  logic         i_floppy_error,
-    output logic [ 8: 0] o_floppy_byte_addr,
+    output logic [8: 0]  o_floppy_byte_addr,
     output logic         o_floppy_byte_we,
-    output logic [ 7: 0] o_floppy_wdata,
-    input  logic [ 7: 0] i_floppy_rdata,
+    output logic [7: 0]  o_floppy_wdata,
+    input  logic [7: 0]  i_floppy_rdata,
 
     // =========================
     // NMI / board signals (speaker, fast reset from system port A)
     // =========================
-    input  logic i_nmi_ext,
-    output logic o_nmi,
-    output logic o_speaker,
-    output logic o_fast_reset,
-    output logic [ 7: 0] o_pic_inta_vector,
+    input  logic         i_nmi_ext,
+    output logic         o_nmi,
+    output logic         o_speaker,
+    output logic         o_fast_reset,
+    output logic [7: 0]  o_pic_inta_vector,
 
     // =========================
     // Clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     // ============================================================
@@ -654,31 +654,31 @@ chip_8237_dma u_chip_dma (
 );
 
 chip_8259_pic u_chip_pic_m (
-    .clk    (clk),
-    .rst_n  (rst_n),
-    .i_cs_n (cs_pic_m_n),
-    .i_rd_n (rd_pic_m_n),
-    .i_wr_n (wr_pic_m_n),
-    .i_a0   (chip_io_addr[0]),
-    .i_d    (i_bus_data_write[ 7: 0]),
-    .o_d    (r_pic_m),
-    .i_ir   (ir_m),
-    .o_intr (intr_m),
+    .clk           (clk),
+    .rst_n         (rst_n),
+    .i_cs_n        (cs_pic_m_n),
+    .i_rd_n        (rd_pic_m_n),
+    .i_wr_n        (wr_pic_m_n),
+    .i_a0          (chip_io_addr[0]),
+    .i_d           (i_bus_data_write[ 7: 0]),
+    .o_d           (r_pic_m),
+    .i_ir          (ir_m),
+    .o_intr        (intr_m),
     .i_inta        (i_pic_inta),
     .o_inta_vector (inta_vector_m)
 );
 
 chip_8259_pic u_chip_pic_s (
-    .clk    (clk),
-    .rst_n  (rst_n),
-    .i_cs_n (cs_pic_s_n),
-    .i_rd_n (rd_pic_s_n),
-    .i_wr_n (wr_pic_s_n),
-    .i_a0   (chip_io_addr[0]),
-    .i_d    (i_bus_data_write[ 7: 0]),
-    .o_d    (r_pic_s),
-    .i_ir   (pic_slave_ir_merged),
-    .o_intr (intr_s),
+    .clk           (clk),
+    .rst_n         (rst_n),
+    .i_cs_n        (cs_pic_s_n),
+    .i_rd_n        (rd_pic_s_n),
+    .i_wr_n        (wr_pic_s_n),
+    .i_a0          (chip_io_addr[0]),
+    .i_d           (i_bus_data_write[ 7: 0]),
+    .o_d           (r_pic_s),
+    .i_ir          (pic_slave_ir_merged),
+    .o_intr        (intr_s),
     .i_inta        (i_pic_inta && pic_cascade_selected),
     .o_inta_vector (inta_vector_s)
 );

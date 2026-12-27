@@ -47,8 +47,8 @@ module exu_lsu_access_memory (
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     typedef enum logic [ 1: 0] {

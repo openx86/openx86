@@ -29,7 +29,7 @@ module eiu_interrupt_delivery_unit (
     input  logic         i_start,
     input  logic         i_is_iret,
     input  logic         i_is_external,
-    input  logic [ 7: 0] i_vector,
+    input  logic [7: 0]  i_vector,
     input  logic         i_has_error_code,
     input  logic [31: 0] i_error_code,
     input  logic [31: 0] i_saved_eip,
@@ -41,9 +41,9 @@ module eiu_interrupt_delivery_unit (
     input  logic         i_protected_mode,
     input  logic [31: 0] i_ss_base,
     input  logic         i_inta_vector_valid,
-    input  logic [ 7: 0] i_inta_vector,
-    input  logic [ 1: 0] i_cpl,
-    input  logic [ 1: 0] i_gate_dpl,
+    input  logic [7: 0]  i_inta_vector,
+    input  logic [1: 0]  i_cpl,
+    input  logic [1: 0]  i_gate_dpl,
     input  logic         i_need_stack_switch,
     input  logic [15: 0] i_new_ss,
     input  logic [31: 0] i_new_esp,
@@ -64,7 +64,7 @@ module eiu_interrupt_delivery_unit (
     output logic         o_mem_valid,
     input  logic         i_mem_ready,
     output logic         o_mem_write_enable,
-    output logic [ 1: 0] o_mem_size,
+    output logic [1: 0]  o_mem_size,
     output logic [31: 0] o_mem_address,
     output logic [31: 0] o_mem_write_data,
     input  logic [31: 0] i_mem_rdata,
@@ -134,9 +134,9 @@ module eiu_interrupt_delivery_unit (
 
     // Functional block: Check whether a vector's IDT gate lies beyond the programmed IDT limit.
     function automatic logic f_idt_limit_fault (
-        input logic [ 7: 0] vec,
-        input logic         protected_mode,
-        input logic [15: 0] limit
+        input  logic [7: 0]  vec,
+        input  logic         protected_mode,
+        input  logic [15: 0] limit
     );
         if (protected_mode)
             return (({21'd0, vec, 3'b000} + 32'd7) > {16'd0, limit});

@@ -28,27 +28,27 @@ module uop_to_exu (
     // =========================
     // Stage 3 inputs (from FIFO output)
     // =========================
-    input  logic                i_uop_valid,
-    input  micro_op_t           i_uop,
+    input  logic       i_uop_valid,
+    input  micro_op_t  i_uop,
 
     // =========================
     // Stage 4 handshake (to EXU)
     // =========================
-    input  logic                i_exu_ready,
-    output logic                o_stage3_ready,
-    output logic                o_uop_valid,
-    output micro_op_t           o_uop,
+    input  logic       i_exu_ready,
+    output logic       o_stage3_ready,
+    output logic       o_uop_valid,
+    output micro_op_t  o_uop,
 
     // =========================
     // Pipeline control
     // =========================
-    input  logic                i_flush,
+    input  logic       i_flush,
 
     // =========================
     // Clock and reset
     // =========================
-    input  logic                clk,
-    input  logic                rst_n
+    input  logic       clk,
+    input  logic       rst_n
 );
 
     // ============================================================

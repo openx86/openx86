@@ -26,18 +26,18 @@
 `include "openx86_defs.h.sv"
 
 module reg_read (
-    input  micro_op_t           i_uop,
-    input  logic [31: 0]        i_gpr_eax,
-    input  logic [31: 0]        i_gpr_ebx,
-    input  logic [31: 0]        i_gpr_ecx,
-    input  logic [31: 0]        i_gpr_edx,
-    input  logic [31: 0]        i_gpr_esp,
-    input  logic [31: 0]        i_gpr_ebp,
-    input  logic [31: 0]        i_gpr_esi,
-    input  logic [31: 0]        i_gpr_edi,
-    output logic [31: 0]        o_src1_data,
-    output logic [31: 0]        o_src2_data,
-    output logic [31: 0]        o_src3_data
+    input  micro_op_t         i_uop,
+    input  logic      [31: 0] i_gpr_eax,
+    input  logic      [31: 0] i_gpr_ebx,
+    input  logic      [31: 0] i_gpr_ecx,
+    input  logic      [31: 0] i_gpr_edx,
+    input  logic      [31: 0] i_gpr_esp,
+    input  logic      [31: 0] i_gpr_ebp,
+    input  logic      [31: 0] i_gpr_esi,
+    input  logic      [31: 0] i_gpr_edi,
+    output logic      [31: 0] o_src1_data,
+    output logic      [31: 0] o_src2_data,
+    output logic      [31: 0] o_src3_data
 );
 
     logic [31: 0] gpr_by_idx [0: 7];

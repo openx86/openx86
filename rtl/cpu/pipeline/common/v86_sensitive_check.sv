@@ -23,17 +23,17 @@
 // ============================================================================
 
 module v86_sensitive_check (
-    input  logic         i_vm,
-    input  logic [ 1: 0] i_iopl,
-    input  logic         i_op_cli,
-    input  logic         i_op_sti,
-    input  logic         i_op_pushf,
-    input  logic         i_op_popf,
-    input  logic         i_op_int,
-    input  logic         i_op_iret,
-    input  logic         i_op_in,
-    input  logic         i_op_out,
-    output logic         o_trap_gp
+    input  logic        i_vm,
+    input  logic [1: 0] i_iopl,
+    input  logic        i_op_cli,
+    input  logic        i_op_sti,
+    input  logic        i_op_pushf,
+    input  logic        i_op_popf,
+    input  logic        i_op_int,
+    input  logic        i_op_iret,
+    input  logic        i_op_in,
+    input  logic        i_op_out,
+    output logic        o_trap_gp
 );
 
     logic sensitive;

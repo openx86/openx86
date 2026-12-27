@@ -23,7 +23,7 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_mov_tr (
-    input  logic                    [ 2: 0] i_dest_reg,
+    input  logic                    [2: 0]  i_dest_reg,
     input  logic                    [31: 0] i_src2_data,
     input  logic                            i_zf,
     output exu_misc_system_effect_t         o_effect

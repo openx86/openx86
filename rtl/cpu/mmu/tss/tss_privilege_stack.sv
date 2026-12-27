@@ -27,7 +27,7 @@
 module tss_privilege_stack (
     input  logic         i_start,
     input  logic [31: 0] i_tss_base,
-    input  logic [ 1: 0] i_target_cpl,
+    input  logic [1: 0]  i_target_cpl,
     output logic         o_busy,
     output logic         o_done,
     output logic [31: 0] o_new_esp,

@@ -26,7 +26,7 @@ module exu_data_cmpxchg_lane (
     input  logic        [31: 0] i_b,
     input  logic                i_byte,
     input  logic                i_word,
-    input  logic        [ 4: 0] i_sign_index,
+    input  logic        [4: 0]  i_sign_index,
     output exu_result_t         o_result,
     output logic                o_equal
 );

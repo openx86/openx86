@@ -50,28 +50,28 @@ module sdram_controller #(
     parameter int REFRESH_CYCLES = 390
 ) (
     // Host (in the SoC driven only by bus_controller o_sdram_*; the CPU accesses SDRAM through bus_controller)
-    input  logic         i_en, // host request: paired with handshake to initiate one 32-bit access
-    input  logic         i_we, // 1 = write, 0 = read (latched when i_en is asserted)
-    input  logic [23: 0] i_addr_off, // byte offset; bit 1 selects the starting halfword
-    input  logic [31: 0] i_wdata, // write data (32 bits, sent to DQ as two 16-bit beats)
-    input  logic [ 3: 0] i_be_n, // active-low byte enables (0 = write that byte)
-    output logic [31: 0] o_rdata, // readback data (assembled from two 16-bit beats)
-    output logic         o_ready, // one-cycle completion pulse: transaction finished and ready for a new request
-    output logic         o_busy, // not idle: initialization, refresh, or transfer in progress
+    input  logic         i_en,            // host request: paired with handshake to initiate one 32-bit access
+    input  logic         i_we,            // 1 = write, 0 = read (latched when i_en is asserted)
+    input  logic [23: 0] i_addr_off,      // byte offset; bit 1 selects the starting halfword
+    input  logic [31: 0] i_wdata,         // write data (32 bits, sent to DQ as two 16-bit beats)
+    input  logic [3: 0]  i_be_n,          // active-low byte enables (0 = write that byte)
+    output logic [31: 0] o_rdata,         // readback data (assembled from two 16-bit beats)
+    output logic         o_ready,         // one-cycle completion pulse: transaction finished and ready for a new request
+    output logic         o_busy,          // not idle: initialization, refresh, or transfer in progress
 
     // SDRAM PHY
-    output logic         o_sdram_clk, // clock sent to the device (tied directly to clk in this implementation)
-    output logic         o_sdram_cke, // clock enable (tied high)
-    output logic         o_sdram_cs_n, // chip select# (combined with RAS/CAS/WE to form commands)
-    output logic         o_sdram_ras_n, // row address strobe#
-    output logic         o_sdram_cas_n, // column address strobe#
-    output logic         o_sdram_we_n, // write enable#
-    output logic [ 1: 0] o_sdram_ba, // bank select
-    output logic [12: 0] o_sdram_a, // address/mode field (including A10 auto-precharge semantics)
-    output logic [ 1: 0] o_sdram_dqm, // active-high byte masks for write beats
-    output logic [15: 0] o_sdram_dq_out, // write data driven onto the DQ bus
-    output logic         o_sdram_dq_oe, // DQ output enable (asserted on write beats)
-    input  logic [15: 0] i_sdram_dq_in, // sampled from the DQ bus (read data)
+    output logic         o_sdram_clk,     // clock sent to the device (tied directly to clk in this implementation)
+    output logic         o_sdram_cke,     // clock enable (tied high)
+    output logic         o_sdram_cs_n,    // chip select# (combined with RAS/CAS/WE to form commands)
+    output logic         o_sdram_ras_n,   // row address strobe#
+    output logic         o_sdram_cas_n,   // column address strobe#
+    output logic         o_sdram_we_n,    // write enable#
+    output logic [1: 0]  o_sdram_ba,      // bank select
+    output logic [12: 0] o_sdram_a,       // address/mode field (including A10 auto-precharge semantics)
+    output logic [1: 0]  o_sdram_dqm,     // active-high byte masks for write beats
+    output logic [15: 0] o_sdram_dq_out,  // write data driven onto the DQ bus
+    output logic         o_sdram_dq_oe,   // DQ output enable (asserted on write beats)
+    input  logic [15: 0] i_sdram_dq_in,   // sampled from the DQ bus (read data)
     input  logic         clk,
     input  logic         rst_n
 );

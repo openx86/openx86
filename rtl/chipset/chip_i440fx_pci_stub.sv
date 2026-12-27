@@ -26,7 +26,7 @@ module chip_i440fx_pci_stub (
     input  logic         i_cs_n,
     input  logic         i_rd_n,
     input  logic         i_wr_n,
-    input  logic         i_addr_n,   // 0=CF8 address, 1=CFC data
+    input  logic         i_addr_n,  // 0=CF8 address, 1=CFC data
     input  logic [31: 0] i_d,
     output logic [31: 0] o_d,
     input  logic         clk,

@@ -30,13 +30,13 @@ module rf_x86_gpr_edx (
     input  logic         i_write_enable_DH,
     input  logic [31: 0] i_write_data_EDX,
     input  logic [15: 0] i_write_data_DX,
-    input  logic [ 7: 0] i_write_data_DL,
-    input  logic [ 7: 0] i_write_data_DH,
+    input  logic [7: 0]  i_write_data_DL,
+    input  logic [7: 0]  i_write_data_DH,
     // Read ports (natural widths)
     output logic [31: 0] o_EDX,
     output logic [15: 0] o_DX,
-    output logic [ 7: 0] o_DH,
-    output logic [ 7: 0] o_DL,
+    output logic [7: 0]  o_DH,
+    output logic [7: 0]  o_DL,
     input  logic         clk,
     input  logic         rst_n
 );

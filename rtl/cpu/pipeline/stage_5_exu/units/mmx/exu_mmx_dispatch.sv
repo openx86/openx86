@@ -23,11 +23,11 @@
 `include "exu_common.h.sv"
 
 module exu_mmx_dispatch (
-    input  logic [63: 0]  i_mmx_dest_val,
-    input  logic [7: 0]   i_mmx_imm8,
-    input  logic [63: 0]  i_mmx_src_val,
-    input  logic [7: 0]   i_mmx_subop,
-    output logic [63: 0]  o_mmx_result
+    input  logic [63: 0] i_mmx_dest_val,
+    input  logic [7: 0]  i_mmx_imm8,
+    input  logic [63: 0] i_mmx_src_val,
+    input  logic [7: 0]  i_mmx_subop,
+    output logic [63: 0] o_mmx_result
 );
 
     // Mmx

@@ -23,23 +23,23 @@
 // ============================================================================
 
 module dec_x86_opcode_286 (
-    output logic                o_opcode_x86_ARPL, // adjust_RPL_field_of_selector
-    output logic                o_opcode_x86_CLTS, // clear_task_switched_flag
-    output logic                o_opcode_x86_LGDT, // load_global_descriptor_table_reg
-    output logic                o_opcode_x86_SGDT, // store_global_descriptor_table_register
-    output logic                o_opcode_x86_LIDT, // load_interrupt_descriptor_table_reg
-    output logic                o_opcode_x86_SIDT, // store_interrupt_descriptor_table_register
-    output logic                o_opcode_x86_LLDT, // load_local_descriptor_table_reg
-    output logic                o_opcode_x86_SLDT, // store_local_descriptor_table_register
-    output logic                o_opcode_x86_LMSW, // load_status_word
-    output logic                o_opcode_x86_SMSW, // store_machine_status_word
-    output logic                o_opcode_x86_LTR,  // load_task_register
-    output logic                o_opcode_x86_STR,  // store_task_register
-    output logic                o_opcode_x86_LAR,  // load_access_rights_byte
-    output logic                o_opcode_x86_LSL,  // load_segment_limit
-    output logic                o_opcode_x86_VERR, // verify_a_segment_for_reading
-    output logic                o_opcode_x86_VERW, // verify_a_segment_for_writing
-    input  logic [ 3: 0][ 7: 0] i_instruction
+    output logic              o_opcode_x86_ARPL,  // adjust_RPL_field_of_selector
+    output logic              o_opcode_x86_CLTS,  // clear_task_switched_flag
+    output logic              o_opcode_x86_LGDT,  // load_global_descriptor_table_reg
+    output logic              o_opcode_x86_SGDT,  // store_global_descriptor_table_register
+    output logic              o_opcode_x86_LIDT,  // load_interrupt_descriptor_table_reg
+    output logic              o_opcode_x86_SIDT,  // store_interrupt_descriptor_table_register
+    output logic              o_opcode_x86_LLDT,  // load_local_descriptor_table_reg
+    output logic              o_opcode_x86_SLDT,  // store_local_descriptor_table_register
+    output logic              o_opcode_x86_LMSW,  // load_status_word
+    output logic              o_opcode_x86_SMSW,  // store_machine_status_word
+    output logic              o_opcode_x86_LTR,   // load_task_register
+    output logic              o_opcode_x86_STR,   // store_task_register
+    output logic              o_opcode_x86_LAR,   // load_access_rights_byte
+    output logic              o_opcode_x86_LSL,   // load_segment_limit
+    output logic              o_opcode_x86_VERR,  // verify_a_segment_for_reading
+    output logic              o_opcode_x86_VERW,  // verify_a_segment_for_writing
+    input  logic [3: 0][7: 0] i_instruction
 );
 
     // 80286 new instructions

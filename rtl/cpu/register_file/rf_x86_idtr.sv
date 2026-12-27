@@ -23,13 +23,13 @@
 // ============================================================================
 
 module rf_x86_idtr (
-    input  logic         idtr_write_enable,       // IDTR write enable
-    input  logic [15: 0] idtr_write_data_limit, // Write: IDT limit
-    input  logic [31: 0] idtr_write_data_base, // Write: IDT linear base address
-    output logic [15: 0] idtr_limit, // Current IDT limit
-    output logic [31: 0] idtr_base, // Current IDT base address
-    input  logic         clk, // clock signal
-    input  logic         rst_n // reset signal
+    input  logic         idtr_write_enable,      // IDTR write enable
+    input  logic [15: 0] idtr_write_data_limit,  // Write: IDT limit
+    input  logic [31: 0] idtr_write_data_base,   // Write: IDT linear base address
+    output logic [15: 0] idtr_limit,             // Current IDT limit
+    output logic [31: 0] idtr_base,              // Current IDT base address
+    input  logic         clk,                    // clock signal
+    input  logic         rst_n                   // reset signal
 );
 
 // Architectural register snapshot for SIDT read / LIDT write

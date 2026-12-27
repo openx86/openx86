@@ -21,7 +21,7 @@
 
 module exu_mmx_psrld_imm (
     input  logic [63: 0] i_src1,
-    input  logic [ 7: 0] i_imm8,
+    input  logic [7: 0]  i_imm8,
     output logic [63: 0] o_result
 );
 

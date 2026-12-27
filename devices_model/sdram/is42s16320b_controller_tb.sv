@@ -111,10 +111,10 @@ module is42s16320b_controller_tb;
     end
 
     task automatic transfer(
-        input logic         write_access,
-        input logic [23: 0] address,
-        input logic [31: 0] data,
-        input logic [ 3: 0] byte_mask,
+        input  logic         write_access,
+        input  logic [23: 0] address,
+        input  logic [31: 0] data,
+        input  logic [3: 0]  byte_mask,
         output logic [31: 0] result
     );
         int timeout;
@@ -138,9 +138,9 @@ module is42s16320b_controller_tb;
     endtask
 
     task automatic write_with_changed_host_address(
-        input logic [23: 0] accepted_address,
-        input logic [23: 0] next_address,
-        input logic [31: 0] data
+        input  logic [23: 0] accepted_address,
+        input  logic [23: 0] next_address,
+        input  logic [31: 0] data
     );
         int timeout;
         @(negedge clk);

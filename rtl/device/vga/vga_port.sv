@@ -29,29 +29,29 @@ module vga_port #(
     // VRAM read interface
     // =========================
     output logic [P_VRAM_ADDR_WIDTH-1: 0] vram_rd_addr,
-    input  logic [ 7: 0]                   vram_rd_data,
+    input  logic [7: 0]                   vram_rd_data,
 
     // =========================
     // VGA physical signal outputs
     // =========================
-    output logic                   vga_hsync,
-    output logic                   vga_vsync,
-    output logic [ 3: 0]           vga_r,
-    output logic [ 3: 0]           vga_g,
-    output logic [ 3: 0]           vga_b,
+    output logic                          vga_hsync,
+    output logic                          vga_vsync,
+    output logic [3: 0]                   vga_r,
+    output logic [3: 0]                   vga_g,
+    output logic [3: 0]                   vga_b,
 
     // =========================
     // timing outputs (for other modules)
     // =========================
-    output logic [$clog2(800)-1: 0] h_count,
-    output logic [$clog2(525)-1: 0] v_count,
-    output logic                   video_active,
+    output logic [$clog2(800)-1: 0]       h_count,
+    output logic [$clog2(525)-1: 0]       v_count,
+    output logic                          video_active,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                    rst_n,
-    input  logic                    clk
+    input  logic                          rst_n,
+    input  logic                          clk
 );
 
     // ============================================================

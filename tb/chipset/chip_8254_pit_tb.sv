@@ -72,17 +72,17 @@ module chip_8254_pit_tb;
     // DUT instantiation
     // ============================================================
     chip_8254_pit dut (
-        .clk      ( clk ),
-        .rst_n    ( rst_n ),
-        .i_cs_n     ( cs_n ),
-        .i_rd_n     ( rd_n ),
-        .i_wr_n     ( wr_n ),
-        .i_a        ( addr[ 1: 0] ),
-        .i_d        ( wdata ),
-        .o_d        ( rdata ),
-        .o_out0     ( out0 ),
-        .o_out1     ( out1 ),
-        .o_out2     ( out2 )
+        .clk    ( clk ),
+        .rst_n  ( rst_n ),
+        .i_cs_n ( cs_n ),
+        .i_rd_n ( rd_n ),
+        .i_wr_n ( wr_n ),
+        .i_a    ( addr[ 1: 0] ),
+        .i_d    ( wdata ),
+        .o_d    ( rdata ),
+        .o_out0 ( out0 ),
+        .o_out1 ( out1 ),
+        .o_out2 ( out2 )
     );
 
     // ============================================================

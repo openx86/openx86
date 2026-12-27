@@ -37,7 +37,7 @@ module parallel_nor_flash_model #(
     parameter real  P_MIN_WRITE_HIGH_NS  = 0.0
 ) (
     input  logic [22: 0] i_addr,
-    input  logic [ 7: 0] i_data,
+    input  logic [7: 0]  i_data,
     input  logic         i_drive,
     input  logic         i_ce_n,
     input  logic         i_oe_n,
@@ -45,7 +45,7 @@ module parallel_nor_flash_model #(
     input  logic         i_rst_n,
     input  logic         i_wp_n,
     input  logic         i_force_busy,
-    output logic [ 7: 0] o_data,
+    output logic [7: 0]  o_data,
     output logic         o_ready
 );
 

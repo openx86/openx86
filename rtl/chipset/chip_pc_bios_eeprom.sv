@@ -43,8 +43,8 @@ module chip_pc_bios_eeprom #(
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     localparam int unsigned LP_EEPROM_BYTES = 131072;

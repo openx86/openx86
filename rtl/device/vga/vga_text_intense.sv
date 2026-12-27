@@ -31,36 +31,36 @@ module vga_text_intense (
     // =========================
     // VRAM read interface (text mode: 80x25 = 2000 chars = 4000 bytes)
     // =========================
-    output logic [12: 0]          vram_rd_addr,
-    input  logic [ 7: 0]           vram_char_data,
-    input  logic [ 7: 0]           vram_attr_data,
+    output logic [12: 0]            vram_rd_addr,
+    input  logic [7: 0]             vram_char_data,
+    input  logic [7: 0]             vram_attr_data,
 
     // =========================
     // font generator interface
     // =========================
-    output logic [ 7: 0]          font_char_code,
-    output logic [ 3: 0]          font_row_index,
-    input  logic [ 7: 0]           font_data,
+    output logic [7: 0]             font_char_code,
+    output logic [3: 0]             font_row_index,
+    input  logic [7: 0]             font_data,
 
     // =========================
     // VGA output
     // =========================
-    output logic [ 3: 0]          vga_r,
-    output logic [ 3: 0]          vga_g,
-    output logic [ 3: 0]          vga_b,
+    output logic [3: 0]             vga_r,
+    output logic [3: 0]             vga_g,
+    output logic [3: 0]             vga_b,
 
     // =========================
     // timing input
     // =========================
     input  logic [$clog2(800)-1: 0] h_count,
     input  logic [$clog2(525)-1: 0] v_count,
-    input  logic                   video_active,
+    input  logic                    video_active,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                   clk,
-    input  logic                   rst_n
+    input  logic                    clk,
+    input  logic                    rst_n
 );
 
     // ============================================================

@@ -42,7 +42,7 @@ module is61wv102416_model #(
     input  logic         i_lb_n,
     input  logic         i_ub_n,
     output logic [15: 0] o_data,
-    output logic [ 1: 0] o_data_oe,
+    output logic [1: 0]  o_data_oe,
     input  logic         clk,
     input  logic         rst_n
 );

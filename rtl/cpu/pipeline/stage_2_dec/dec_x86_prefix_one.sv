@@ -25,22 +25,22 @@
 `include "openx86_defs.h.sv"
 // Single-byte prefix decode: classify the byte into one of the four instruction-manual prefix groups and provide the segment-override index
 module dec_x86_prefix_one (
-    input  logic [ 7: 0] i_instruction,                 // current byte
-    output logic         o_group_1_lock_bus,
-    output logic         o_group_1_repeat_not_equal,
-    output logic         o_group_1_repeat_equal,
-    output logic         o_group_1_bound,
-    output logic         o_group_2_segment_override,
-    output logic         o_group_2_hint_branch_not_taken,
-    output logic         o_group_2_hint_branch_taken,
-    output logic         o_group_3_operand_size,
-    output logic         o_group_4_address_size,
-    output logic         o_group_1_is_present,
-    output logic         o_group_2_is_present,
-    output logic         o_group_3_is_present,
-    output logic         o_group_4_is_present,
-    output logic         o_is_present,
-    output logic [ 2: 0] o_segment_override_index
+    input  logic [7: 0] i_instruction,                    // current byte
+    output logic        o_group_1_lock_bus,
+    output logic        o_group_1_repeat_not_equal,
+    output logic        o_group_1_repeat_equal,
+    output logic        o_group_1_bound,
+    output logic        o_group_2_segment_override,
+    output logic        o_group_2_hint_branch_not_taken,
+    output logic        o_group_2_hint_branch_taken,
+    output logic        o_group_3_operand_size,
+    output logic        o_group_4_address_size,
+    output logic        o_group_1_is_present,
+    output logic        o_group_2_is_present,
+    output logic        o_group_3_is_present,
+    output logic        o_group_4_is_present,
+    output logic        o_is_present,
+    output logic [2: 0] o_segment_override_index
 );
 
     // Shared single-byte prefix predicates.

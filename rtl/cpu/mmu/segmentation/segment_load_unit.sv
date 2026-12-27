@@ -30,11 +30,11 @@ module segment_load_unit (
     // =========================
     input  logic         i_valid,
     output logic         o_ready,
-    input  logic [ 1: 0] i_op_type,
+    input  logic [1: 0]  i_op_type,
     input  logic         i_protected_mode,
-    input  logic [ 1: 0] i_cpl,
+    input  logic [1: 0]  i_cpl,
     input  logic [15: 0] i_selector,
-    input  logic [ 2: 0] i_target_seg_index,
+    input  logic [2: 0]  i_target_seg_index,
     input  logic [31: 0] i_gdtr_base,
     input  logic [15: 0] i_gdtr_limit,
     input  logic [15: 0] i_ldtr_selector,
@@ -46,7 +46,7 @@ module segment_load_unit (
     // segment register writeback
     // =========================
     output logic         o_seg_write_enable,
-    output logic [ 2: 0] o_seg_write_index,
+    output logic [2: 0]  o_seg_write_index,
     output logic [15: 0] o_seg_write_selector,
     output logic [63: 0] o_seg_write_descriptor,
     output logic         o_ip_write_enable,
@@ -55,9 +55,9 @@ module segment_load_unit (
     // =========================
     // fault outputs
     // =========================
-    output logic o_segment_not_present,
-    output logic o_stack_segment_fault,
-    output logic o_segment_fault,
+    output logic         o_segment_not_present,
+    output logic         o_stack_segment_fault,
+    output logic         o_segment_fault,
 
     // =========================
     // memory bus for descriptor reads
@@ -72,8 +72,8 @@ module segment_load_unit (
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     logic real_mode_active;
@@ -269,8 +269,8 @@ module segment_load_unit (
     // Functional block: Check selector bounds and privilege for a segment load, reporting SS or GP faults.
     function automatic void check_selector_faults(
         input  logic [15: 0] sel,
-        input  logic [ 2: 0] target,
-        input  logic [ 1: 0] op,
+        input  logic [2: 0]  target,
+        input  logic [1: 0]  op,
         input  logic [31: 0] tbl_base_in,
         input  logic [15: 0] tbl_limit_in,
         output logic         ss_fault,

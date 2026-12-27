@@ -161,9 +161,9 @@ module chip_8237_dma_tb;
     //   - Report a FAIL diagnostic and terminate the simulation when the check fails.
     //   - Report a labeled PASS diagnostic when the checked condition holds.
     task automatic expect_eq(
-        input string      i_tag,
-        input logic [7: 0] i_got,
-        input logic [7: 0] i_exp
+        input  string        i_tag,
+        input  logic  [7: 0] i_got,
+        input  logic  [7: 0] i_exp
     );
         if (i_got !== i_exp) begin
             fail_count = fail_count + 1;

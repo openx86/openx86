@@ -20,7 +20,7 @@
 // ============================================================================
 
 module exu_x87_fldlg2 (
-    input  logic [ 1: 0] i_round,
+    input  logic [1: 0]  i_round,
     output logic [79: 0] o_value
 );
 

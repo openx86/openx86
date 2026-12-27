@@ -22,15 +22,15 @@
 // ============================================================================
 
 module dec_x86_opcode_486 (
-    output logic                o_opcode_x86_BSWAP,   // byte_swap
-    output logic                o_opcode_x86_CMPXCHG, // compare_and_exchange
-    output logic                o_opcode_x86_CPUID,   // CPU_identification
-    output logic                o_opcode_x86_INVD,    // invalidate_cache
-    output logic                o_opcode_x86_INVLPG,  // invalidate_TLB_entry
-    output logic                o_opcode_x86_WBINVD,  // writeback_and_invalidate_data_cache
-    output logic                o_opcode_x86_XADD,    // exchange_and_add
-    output logic                o_opcode_x86_UD2,     // undefined_instruction
-    input  logic [ 3: 0][ 7: 0] i_instruction
+    output logic              o_opcode_x86_BSWAP,    // byte_swap
+    output logic              o_opcode_x86_CMPXCHG,  // compare_and_exchange
+    output logic              o_opcode_x86_CPUID,    // CPU_identification
+    output logic              o_opcode_x86_INVD,     // invalidate_cache
+    output logic              o_opcode_x86_INVLPG,   // invalidate_TLB_entry
+    output logic              o_opcode_x86_WBINVD,   // writeback_and_invalidate_data_cache
+    output logic              o_opcode_x86_XADD,     // exchange_and_add
+    output logic              o_opcode_x86_UD2,      // undefined_instruction
+    input  logic [3: 0][7: 0] i_instruction
 );
 
     // 80486 new instructions

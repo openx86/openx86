@@ -34,7 +34,7 @@ module rf_x86_eflags (
     output logic         o_IF,
     output logic         o_DF,
     output logic         o_OF,
-    output logic [ 1: 0] o_IOPL,
+    output logic [1: 0]  o_IOPL,
     output logic         o_NT,
     output logic         o_RF,
     output logic         o_VM,

@@ -61,14 +61,14 @@ module chip_i440fx_pci_stub_tb;
     // DUT instantiation
     // ============================================================
     chip_i440fx_pci_stub dut (
-        .clk     ( clk ),
-        .rst_n   ( rst_n ),
-        .i_cs_n  ( cs_n ),
-        .i_rd_n  ( rd_n ),
-        .i_wr_n  ( wr_n ),
+        .clk      ( clk ),
+        .rst_n    ( rst_n ),
+        .i_cs_n   ( cs_n ),
+        .i_rd_n   ( rd_n ),
+        .i_wr_n   ( wr_n ),
         .i_addr_n ( addr_n ),
-        .i_d     ( wdata ),
-        .o_d     ( rdata )
+        .i_d      ( wdata ),
+        .o_d      ( rdata )
     );
 
     // ============================================================

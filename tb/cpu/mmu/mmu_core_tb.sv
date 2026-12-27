@@ -93,36 +93,36 @@ module mmu_core_tb;
     assign bus_ready = bus_ready_r;
 
     mmu_core dut (
-        .i_valid                 (valid),
-        .o_ready                 (ready),
-        .i_protected_mode        (protected_mode),
-        .i_segment_selector      (segment_selector),
-        .i_segment_descriptor    (segment_descriptor),
+        .i_valid                   (valid),
+        .o_ready                   (ready),
+        .i_protected_mode          (protected_mode),
+        .i_segment_selector        (segment_selector),
+        .i_segment_descriptor      (segment_descriptor),
         .i_current_privilege_level (cpl),
-        .i_segment_index         (segment_index),
-        .i_effective_address     (effective_address),
-        .i_write_enable          (write_enable),
-        .i_paging_enable         (paging_enable),
-        .i_page_directory_base   (page_directory_base),
-        .i_virtual_8086_mode     (1'b0),
-        .i_tlb_invall            (1'b0),
-        .i_tlb_invlpg            (1'b0),
-        .i_tlb_invlpg_linear     (32'h0),
-        .o_physical_address      (physical_address),
-        .o_segment_fault         (segment_fault),
-        .o_segment_not_present   (segment_not_present),
-        .o_stack_segment_fault   (stack_segment_fault),
-        .o_page_fault            (page_fault),
-        .o_fault_present         (fault_present),
-        .o_fault_linear_address  (fault_linear_address),
-        .o_bus_valid             (bus_valid),
-        .i_bus_ready             (bus_ready),
-        .o_bus_write_enable      (bus_we),
-        .o_bus_address           (bus_addr),
-        .i_bus_data_read         (bus_rdata),
-        .o_bus_data_write        (bus_wdata),
-        .clk                     (clk),
-        .rst_n                   (rst_n)
+        .i_segment_index           (segment_index),
+        .i_effective_address       (effective_address),
+        .i_write_enable            (write_enable),
+        .i_paging_enable           (paging_enable),
+        .i_page_directory_base     (page_directory_base),
+        .i_virtual_8086_mode       (1'b0),
+        .i_tlb_invall              (1'b0),
+        .i_tlb_invlpg              (1'b0),
+        .i_tlb_invlpg_linear       (32'h0),
+        .o_physical_address        (physical_address),
+        .o_segment_fault           (segment_fault),
+        .o_segment_not_present     (segment_not_present),
+        .o_stack_segment_fault     (stack_segment_fault),
+        .o_page_fault              (page_fault),
+        .o_fault_present           (fault_present),
+        .o_fault_linear_address    (fault_linear_address),
+        .o_bus_valid               (bus_valid),
+        .i_bus_ready               (bus_ready),
+        .o_bus_write_enable        (bus_we),
+        .o_bus_address             (bus_addr),
+        .i_bus_data_read           (bus_rdata),
+        .o_bus_data_write          (bus_wdata),
+        .clk                       (clk),
+        .rst_n                     (rst_n)
     );
 
     // Drive one translation request and wait for the MMU to assert ready.
@@ -130,8 +130,8 @@ module mmu_core_tb;
     //   - Advance to the next rising edge of the clock.
     //   - Loop while ~ready holds, stepping through the operation until completion.
     task automatic do_translate(
-        input logic [31: 0] ea,
-        input logic         paging_on
+        input  logic [31: 0] ea,
+        input  logic         paging_on
     );
         begin
             effective_address   = ea;

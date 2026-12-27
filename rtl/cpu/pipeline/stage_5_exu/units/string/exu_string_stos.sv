@@ -29,7 +29,7 @@ module exu_string_stos (
     input  logic            [31: 0] i_di,
     input  logic            [31: 0] i_data,
     input  logic            [31: 0] i_src2,
-    input  logic            [ 1: 0] i_size,
+    input  logic            [1: 0]  i_size,
     output exu_string_req_t         o_req
 );
 

@@ -26,18 +26,18 @@ module sd_card_model #(
     parameter int P_RESPONSE_DELAY = 2,
     parameter int P_WRITE_BUSY_CYCLES = 8
 ) (
-    input  logic         i_sd_clk,
-    input  logic         i_cmd,
-    input  logic         i_host_cmd_oe,
-    input  logic [ 3: 0] i_dat,
-    input  logic         i_host_dat_oe,
-    input  logic         i_corrupt_data_crc,
-    output logic         o_cmd,
-    output logic         o_cmd_oe,
-    output logic [ 3: 0] o_dat,
-    output logic         o_dat_oe,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic        i_sd_clk,
+    input  logic        i_cmd,
+    input  logic        i_host_cmd_oe,
+    input  logic [3: 0] i_dat,
+    input  logic        i_host_dat_oe,
+    input  logic        i_corrupt_data_crc,
+    output logic        o_cmd,
+    output logic        o_cmd_oe,
+    output logic [3: 0] o_dat,
+    output logic        o_dat_oe,
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     typedef enum logic [2: 0] {

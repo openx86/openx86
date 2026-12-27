@@ -22,13 +22,13 @@
 `include "exu_common.h.sv"
 
 module exu_flag_stc (
-    input  logic        i_cf,
-    input  logic        i_pf,
-    input  logic        i_af,
-    input  logic        i_zf,
-    input  logic        i_sf,
-    input  logic        i_of,
-    output exu_result_t o_result
+    input  logic         i_cf,
+    input  logic         i_pf,
+    input  logic         i_af,
+    input  logic         i_zf,
+    input  logic         i_sf,
+    input  logic         i_of,
+    output exu_result_t  o_result
 );
 
     always_comb begin

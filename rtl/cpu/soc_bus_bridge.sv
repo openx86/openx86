@@ -31,7 +31,7 @@ module soc_bus_bridge (
     input  logic [31: 0] i_data_out,
     input  logic         i_data_oe,
     output logic [31: 0] o_data_in,
-    input  logic [ 3: 0] i_be_n,
+    input  logic [3: 0]  i_be_n,
     input  logic         i_wr_n,
     input  logic         i_mio_n,
     input  logic         i_blast_n,
@@ -48,7 +48,7 @@ module soc_bus_bridge (
     output logic [31: 0] o_bus_address,
     input  logic [31: 0] i_bus_read_data,
     output logic [31: 0] o_bus_write_data,
-    output logic [ 3: 0] o_bus_be_n,
+    output logic [3: 0]  o_bus_be_n,
 
     input  logic         clk,
     input  logic         rst_n

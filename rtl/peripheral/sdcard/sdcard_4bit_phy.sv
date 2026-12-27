@@ -23,20 +23,20 @@
 // ============================================================================
 
 module sdcard_4bit_phy (
-    input  logic         i_sd_clk, // internally generated SD clock toward the pad
-    input  logic         i_host_cmd_out, // controller-side CMD drive level
-    input  logic         i_host_cmd_oe, // controller-side CMD output enable
-    output logic         o_host_cmd_in, // readback of pad CMD (including external device drive)
-    input  logic [ 3: 0] i_host_dat_out, // controller-side DAT drive
-    input  logic         i_host_dat_oe, // controller-side DAT output enable
-    output logic [ 3: 0] o_host_dat_in, // readback of pad DAT
-    output logic         o_sd_clk_pin, // output to board-level SD_CLK
-    output logic         o_sd_cmd_out, // CMD output to IOBUF/PAD
-    output logic         o_sd_cmd_oe, // CMD tri-state enable
-    input  logic         i_sd_cmd_in, // readback from board-level CMD pad
-    output logic [ 3: 0] o_sd_dat_out, // DAT to PAD
-    output logic         o_sd_dat_oe, // DAT tri-state enable
-    input  logic [ 3: 0] i_sd_dat_in // readback from board-level DAT pad
+    input  logic        i_sd_clk,        // internally generated SD clock toward the pad
+    input  logic        i_host_cmd_out,  // controller-side CMD drive level
+    input  logic        i_host_cmd_oe,   // controller-side CMD output enable
+    output logic        o_host_cmd_in,   // readback of pad CMD (including external device drive)
+    input  logic [3: 0] i_host_dat_out,  // controller-side DAT drive
+    input  logic        i_host_dat_oe,   // controller-side DAT output enable
+    output logic [3: 0] o_host_dat_in,   // readback of pad DAT
+    output logic        o_sd_clk_pin,    // output to board-level SD_CLK
+    output logic        o_sd_cmd_out,    // CMD output to IOBUF/PAD
+    output logic        o_sd_cmd_oe,     // CMD tri-state enable
+    input  logic        i_sd_cmd_in,     // readback from board-level CMD pad
+    output logic [3: 0] o_sd_dat_out,    // DAT to PAD
+    output logic        o_sd_dat_oe,     // DAT tri-state enable
+    input  logic [3: 0] i_sd_dat_in      // readback from board-level DAT pad
 );
 
     // clock passthrough to the board

@@ -33,8 +33,8 @@
 // ============================================================================
 
 interface isa_if (
-    input logic clk,
-    input logic rst_n
+    input  logic  clk,
+    input  logic  rst_n
 );
 
     logic         cs_n;
@@ -103,8 +103,8 @@ interface isa_if (
     //   - Drive the stimulus/control signals request_address, request_wdata, request_read, request_valid to their programmed values.
     //   - Advance to the next falling edge of the clock.
     task automatic transfer(input logic [15: 0] address,
-                            input logic read_cycle,
-                            input logic [ 7: 0] write_data,
+                            input  logic        read_cycle,
+                            input  logic [7: 0] write_data,
                             output logic [ 7: 0] read_data);
         @(posedge clk);
         request_address = address;

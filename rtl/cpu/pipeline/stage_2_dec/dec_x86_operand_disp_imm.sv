@@ -31,18 +31,18 @@ Intel486(TM) DX MICROPROCESSOR 32-BIT CHMOS MICROPROCESSOR WITH INTEGRATED MEMOR
 
 module dec_x86_operand_disp_imm (
     // Contiguous byte window starting at the displacement (up to 8 bytes, covering combined disp+imm)
-    input  logic [ 7: 0][ 7: 0] i_instruction_bytes,
-    input  logic                i_disp_size_1b,
-    input  logic                i_disp_size_2b,
-    input  logic                i_disp_size_4b,
-    input  logic                i_imm_size_1b,
-    input  logic                i_imm_size_2b,
-    input  logic                i_imm_size_4b,
-    input  logic                i_imm_size_full,
-    output logic [31: 0]        o_disp_value,
-    output logic [31: 0]        o_imm_value,
-    output logic [ 3: 0]        o_consume_byte_count,
-    output logic                o_decode_error
+    input  logic [7: 0][7: 0] i_instruction_bytes,
+    input  logic              i_disp_size_1b,
+    input  logic              i_disp_size_2b,
+    input  logic              i_disp_size_4b,
+    input  logic              i_imm_size_1b,
+    input  logic              i_imm_size_2b,
+    input  logic              i_imm_size_4b,
+    input  logic              i_imm_size_full,
+    output logic [31: 0]      o_disp_value,
+    output logic [31: 0]      o_imm_value,
+    output logic [3: 0]       o_consume_byte_count,
+    output logic              o_decode_error
 );
 
     logic [ 7: 0] instruction_for_immediate [ 0: 3]; // immediate bytes sliced relative to the displacement

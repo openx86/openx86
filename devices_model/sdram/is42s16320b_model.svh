@@ -34,17 +34,17 @@ module is42s16320b_model #(
     parameter bit   P_CHECK_TIMING = 1'b1
 ) (
     input  logic [12: 0] i_addr,
-    input  logic [ 1: 0] i_ba,
+    input  logic [1: 0]  i_ba,
     input  logic         i_cke,
     input  logic         i_cs_n,
     input  logic         i_ras_n,
     input  logic         i_cas_n,
     input  logic         i_we_n,
-    input  logic [ 1: 0] i_dqm,
+    input  logic [1: 0]  i_dqm,
     input  logic [15: 0] i_dq,
     input  logic         i_dq_oe,
     output logic [15: 0] o_dq,
-    output logic [ 1: 0] o_dq_oe,
+    output logic [1: 0]  o_dq_oe,
     input  logic         clk,
     input  logic         rst_n
 );

@@ -32,18 +32,18 @@ module chip_centronics_lpt (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [ 2: 0] i_a,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic        i_cs_n,
+    input  logic        i_rd_n,
+    input  logic        i_wr_n,
+    input  logic [2: 0] i_a,
+    input  logic [7: 0] i_d,
+    output logic [7: 0] o_d,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     // ============================================================

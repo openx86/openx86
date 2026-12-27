@@ -35,8 +35,8 @@ module single_port_rom #(
     // =========================
     // clock and reset
     // =========================
-    input  logic                      clk,
-    input  logic                      rst_n
+    input  logic                       clk,
+    input  logic                       rst_n
 );
 
     // ============================================================

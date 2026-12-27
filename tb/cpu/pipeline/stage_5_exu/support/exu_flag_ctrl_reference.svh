@@ -28,14 +28,14 @@
 `include "exu_common.h.sv"
 
 module exu_flag_ctrl_reference (
-    input  logic         i_cf,
-    input  logic         i_pf,
-    input  logic         i_af,
-    input  logic         i_zf,
-    input  logic         i_sf,
-    input  logic         i_of,
-    input  logic [31: 0] i_immediate,
-    output exu_result_t  o_result
+    input  logic                i_cf,
+    input  logic                i_pf,
+    input  logic                i_af,
+    input  logic                i_zf,
+    input  logic                i_sf,
+    input  logic                i_of,
+    input  logic        [31: 0] i_immediate,
+    output exu_result_t         o_result
 );
 
     // result[10]=DF shadow, result[9]=IF shadow for parent merge (CLD/STD/CLI/STI)

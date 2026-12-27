@@ -41,26 +41,26 @@ module sd_card_host_tb;
     assign bus_dat = host_dat_oe ? host_dat : card_dat_oe ? card_dat : 4'hf;
 
     sdcard_native_host_4bit host (
-        .i_start                                    (start),
-        .i_write                                    (write_access),
-        .i_lba                                      (lba),
-        .i_write_data                               (8'(write_addr) ^ 8'ha5),
-        .o_write_addr                               (write_addr),
-        .o_busy                                     (busy),
-        .o_done                                     (done),
-        .o_err                                      (error),
-        .o_payload_we                               (payload_we),
-        .o_payload_addr                             (payload_addr),
-        .o_payload_data                             (payload_data),
-        .o_sdcard_native_host_4bit_phy_clk          (sd_clk),
-        .o_sdcard_native_host_4bit_phy_cmd_out      (host_cmd),
-        .o_sdcard_native_host_4bit_phy_cmd_oe       (host_cmd_oe),
-        .i_sdcard_native_host_4bit_phy_cmd_in       (bus_cmd),
-        .o_sdcard_native_host_4bit_phy_dat_out      (host_dat),
-        .o_sdcard_native_host_4bit_phy_dat_oe       (host_dat_oe),
-        .i_sdcard_native_host_4bit_phy_dat_in       (bus_dat),
-        .clk                                        (clk),
-        .rst_n                                      (rst_n)
+        .i_start                               (start),
+        .i_write                               (write_access),
+        .i_lba                                 (lba),
+        .i_write_data                          (8'(write_addr) ^ 8'ha5),
+        .o_write_addr                          (write_addr),
+        .o_busy                                (busy),
+        .o_done                                (done),
+        .o_err                                 (error),
+        .o_payload_we                          (payload_we),
+        .o_payload_addr                        (payload_addr),
+        .o_payload_data                        (payload_data),
+        .o_sdcard_native_host_4bit_phy_clk     (sd_clk),
+        .o_sdcard_native_host_4bit_phy_cmd_out (host_cmd),
+        .o_sdcard_native_host_4bit_phy_cmd_oe  (host_cmd_oe),
+        .i_sdcard_native_host_4bit_phy_cmd_in  (bus_cmd),
+        .o_sdcard_native_host_4bit_phy_dat_out (host_dat),
+        .o_sdcard_native_host_4bit_phy_dat_oe  (host_dat_oe),
+        .i_sdcard_native_host_4bit_phy_dat_in  (bus_dat),
+        .clk                                   (clk),
+        .rst_n                                 (rst_n)
     );
 
     sd_card_model #(

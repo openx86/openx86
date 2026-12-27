@@ -59,18 +59,18 @@ module chip_8259_pic_tb;
     assign rd_n = !(valid && !we && hit);
 
     chip_8259_pic dut (
-        .i_cs_n         ( cs_n ),
-        .i_rd_n         ( rd_n ),
-        .i_wr_n         ( wr_n ),
-        .i_a0           ( addr[0] ),
-        .i_d            ( wdata ),
-        .o_d            ( rdata ),
-        .i_ir           ( ir ),
-        .i_inta         (inta),
-        .o_intr         ( intr ),
-        .o_inta_vector  (vector),
-        .clk            ( clk ),
-        .rst_n          ( rst_n )
+        .i_cs_n        ( cs_n ),
+        .i_rd_n        ( rd_n ),
+        .i_wr_n        ( wr_n ),
+        .i_a0          ( addr[0] ),
+        .i_d           ( wdata ),
+        .o_d           ( rdata ),
+        .i_ir          ( ir ),
+        .i_inta        (inta),
+        .o_intr        ( intr ),
+        .o_inta_vector (vector),
+        .clk           ( clk ),
+        .rst_n         ( rst_n )
     );
 
     // Free-running clock generator with a 5 time half period.

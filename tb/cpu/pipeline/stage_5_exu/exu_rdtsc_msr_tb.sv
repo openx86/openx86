@@ -60,9 +60,9 @@ module exu_rdtsc_msr_tb;
         .i_enable     (tsc_en),
         .i_write      (msr_valid && msr_write && (msr_addr == 32'h0000_0010)),
         .i_write_data ({msr_edx_in, msr_eax_in}),
-        .o_tsc    (tsc),
-        .clk      (clk),
-        .rst_n    (rst_n)
+        .o_tsc        (tsc),
+        .clk          (clk),
+        .rst_n        (rst_n)
     );
 
     exu_msr u_msr (

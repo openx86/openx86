@@ -23,21 +23,21 @@
 // ============================================================================
 
 module dec_x86_opcode_p6 (
-    output logic                o_opcode_x86_CMOVcc,               // conditional_move
-    output logic                o_opcode_x86_CMPXCHG8B,            // compare_and_exchange_8_bytes
-    output logic                o_opcode_x86_SYSENTER,             // fast_system_call
-    output logic                o_opcode_x86_SYSEXIT,              // fast_system_return
-    output logic                o_opcode_x86_FXSAVE,               // save_FPU_MMX_state
-    output logic                o_opcode_x86_FXRSTOR,              // restore_FPU_MMX_state
-    output logic                o_opcode_x86_RDPMC,                // read_performance_monitoring_counters
-    output logic                o_opcode_x86_RDTSCP,               // read_time_stamp_counter_and_processor_id
-    output logic                o_opcode_x86_NOP_multibyte,        // no_operation
-    output logic                o_opcode_x86_UD0,                  // undefined_instruction
-    output logic                o_opcode_x86_UD1,                  // undefined_instruction
-    output logic                o_opcode_x86_MOVBE_reg_mem_to_reg, // move_data_after_swapping_bytes
-    output logic                o_opcode_x86_MOVBE_reg_to_reg_mem, // move_data_after_swapping_bytes
-    output logic                o_opcode_x86_INVPCID,              // invalidate_process_ctx_id_without_pfx_operand_size
-    input  logic [ 3: 0][ 7: 0] i_instruction
+    output logic              o_opcode_x86_CMOVcc,                // conditional_move
+    output logic              o_opcode_x86_CMPXCHG8B,             // compare_and_exchange_8_bytes
+    output logic              o_opcode_x86_SYSENTER,              // fast_system_call
+    output logic              o_opcode_x86_SYSEXIT,               // fast_system_return
+    output logic              o_opcode_x86_FXSAVE,                // save_FPU_MMX_state
+    output logic              o_opcode_x86_FXRSTOR,               // restore_FPU_MMX_state
+    output logic              o_opcode_x86_RDPMC,                 // read_performance_monitoring_counters
+    output logic              o_opcode_x86_RDTSCP,                // read_time_stamp_counter_and_processor_id
+    output logic              o_opcode_x86_NOP_multibyte,         // no_operation
+    output logic              o_opcode_x86_UD0,                   // undefined_instruction
+    output logic              o_opcode_x86_UD1,                   // undefined_instruction
+    output logic              o_opcode_x86_MOVBE_reg_mem_to_reg,  // move_data_after_swapping_bytes
+    output logic              o_opcode_x86_MOVBE_reg_to_reg_mem,  // move_data_after_swapping_bytes
+    output logic              o_opcode_x86_INVPCID,               // invalidate_process_ctx_id_without_pfx_operand_size
+    input  logic [3: 0][7: 0] i_instruction
 );
 
     logic [ 7: 0] op;

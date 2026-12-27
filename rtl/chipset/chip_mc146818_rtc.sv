@@ -41,28 +41,28 @@ module chip_mc146818_rtc #(
     // =========================
     // CPU bus interface
     // =========================
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic         i_a0,
-    input  logic [ 7: 0] i_d,
-    output logic [ 7: 0] o_d,
+    input  logic        i_cs_n,
+    input  logic        i_rd_n,
+    input  logic        i_wr_n,
+    input  logic        i_a0,
+    input  logic [7: 0] i_d,
+    output logic [7: 0] o_d,
 
     // =========================
     // interrupt output
     // =========================
-    output logic         o_rtc_irq,
+    output logic        o_rtc_irq,
 
     // =========================
     // NMI mask (0x70 bit7: 0=NMI enabled, 1=masked)
     // =========================
-    output logic         o_nmi_mask,
+    output logic        o_nmi_mask,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     localparam int UIP_CYC = (64'(P_CLK_HZ) * 64'd244 >= 64'd1_000_000) ?
@@ -218,17 +218,17 @@ module chip_mc146818_rtc #(
 
     // Functional block: Encode a seconds or minutes value in binary or BCD format according to register B.
     function automatic logic [ 7: 0] enc_sec_min(
-        input  logic [ 5: 0] binv,
-        input  logic bin_mode
+        input  logic [5: 0] binv,
+        input  logic        bin_mode
     );
         enc_sec_min = bin_mode ? {2'b0, binv} : u6_to_bcd(binv);
     endfunction
 
     // Functional block: Encode a 24-hour value into the RTC hour register in either 12-hour (with PM bit) or 24-hour format.
     function automatic logic [ 7: 0] enc_hour(
-        input  logic [ 4: 0] h24,
-        input  logic bin_mode,
-        input  logic is_24h
+        input  logic [4: 0] h24,
+        input  logic        bin_mode,
+        input  logic        is_24h
     );
         logic [ 4: 0] h12v;
         logic pm;
@@ -257,9 +257,9 @@ module chip_mc146818_rtc #(
 
     // Functional block: Decode the RTC hour register into a 5-bit 24-hour value, honoring the PM bit for 12-hour mode.
     function automatic logic [ 4: 0] dec_hour(
-        input  logic [ 7: 0] raw,
-        input  logic bin_mode,
-        input  logic is_24h
+        input  logic [7: 0] raw,
+        input  logic        bin_mode,
+        input  logic        is_24h
     );
         logic [ 4: 0] h;
         logic pm;

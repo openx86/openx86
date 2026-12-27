@@ -64,16 +64,16 @@ module tb_uart_top;
     isa_if u_if (.*);
 
     chip_ns16550_com u_dut (
-        .i_cs_n     ( u_if.cs_n ),
-        .i_rd_n     ( u_if.rd_n ),
-        .i_wr_n     ( u_if.wr_n ),
-        .i_a        ( u_if.addr[2:0] ),
-        .i_d        ( u_if.d_in ),
-        .o_d        ( u_if.d_out ),
-        .i_rx_push  ( 1'b0 ),
-        .i_rx_data  ( 8'h00 ),
-        .clk        ( clk ),
-        .rst_n      ( rst_n )
+        .i_cs_n    ( u_if.cs_n ),
+        .i_rd_n    ( u_if.rd_n ),
+        .i_wr_n    ( u_if.wr_n ),
+        .i_a       ( u_if.addr[2:0] ),
+        .i_d       ( u_if.d_in ),
+        .o_d       ( u_if.d_out ),
+        .i_rx_push ( 1'b0 ),
+        .i_rx_data ( 8'h00 ),
+        .clk       ( clk ),
+        .rst_n     ( rst_n )
     );
 
     // One-time procedural initialization and stimulus block.

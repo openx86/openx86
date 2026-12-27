@@ -30,13 +30,13 @@ module rf_x86_gpr_eax (
     input  logic         i_write_enable_AH,
     input  logic [31: 0] i_write_data_EAX,
     input  logic [15: 0] i_write_data_AX,
-    input  logic [ 7: 0] i_write_data_AL,
-    input  logic [ 7: 0] i_write_data_AH,
+    input  logic [7: 0]  i_write_data_AL,
+    input  logic [7: 0]  i_write_data_AH,
     // Read ports (natural widths)
     output logic [31: 0] o_EAX,
     output logic [15: 0] o_AX,
-    output logic [ 7: 0] o_AH,
-    output logic [ 7: 0] o_AL,
+    output logic [7: 0]  o_AH,
+    output logic [7: 0]  o_AL,
     input  logic         clk,
     input  logic         rst_n
 );

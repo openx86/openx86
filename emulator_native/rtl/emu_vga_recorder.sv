@@ -34,22 +34,22 @@ module emu_vga_recorder #(
     parameter int P_FRAME_H = 480
 ) (
     // Pixel stream from the VGA source (qualified by i_pix_valid)
-    input  logic        i_pix_valid,
-    input  logic [ 9: 0] i_pix_x,
-    input  logic [ 9: 0] i_pix_y,
-    input  logic [ 3: 0] i_pix_r,
-    input  logic [ 3: 0] i_pix_g,
-    input  logic [ 3: 0] i_pix_b,
+    input  logic         i_pix_valid,
+    input  logic [9: 0]  i_pix_x,
+    input  logic [9: 0]  i_pix_y,
+    input  logic [3: 0]  i_pix_r,
+    input  logic [3: 0]  i_pix_g,
+    input  logic [3: 0]  i_pix_b,
     // Frame boundary pulse and raw sync pins (for timing telemetry)
-    input  logic        i_frame_end,
-    input  logic        i_hsync,
-    input  logic        i_vsync,
+    input  logic         i_frame_end,
+    input  logic         i_hsync,
+    input  logic         i_vsync,
     // Status counters for testbench flow control
     output logic [31: 0] o_completed_frames,
     output logic [31: 0] o_saved_frames,
     // Clock and reset
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     localparam int LP_PIXELS = P_FRAME_W * P_FRAME_H;

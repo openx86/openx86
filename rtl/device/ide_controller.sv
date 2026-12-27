@@ -44,15 +44,15 @@ module ide_controller #(
     output logic         o_sdio_cmd_out,
     output logic         o_sdio_cmd_oe,
     input  logic         i_sdio_cmd_in,
-    output logic [ 3: 0] o_sdio_dat_out,
+    output logic [3: 0]  o_sdio_dat_out,
     output logic         o_sdio_dat_oe,
-    input  logic [ 3: 0] i_sdio_dat_in,
+    input  logic [3: 0]  i_sdio_dat_in,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic clk,
-    input  logic rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     // ============================================================

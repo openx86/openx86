@@ -65,18 +65,18 @@ module tb_pic_top;
 
 
     chip_8259_pic u_dut (
-        .i_cs_n         (u_if.cs_n),
-        .i_rd_n         (u_if.rd_n),
-        .i_wr_n         (u_if.wr_n),
-        .i_a0           (u_if.addr[0]),
-        .i_d            (u_if.d_in),
-        .o_d            (u_if.d_out),
-        .i_ir           (u_if.irq_in),
-        .i_inta         (u_if.irq_ack),
-        .o_intr         (u_if.irq_out),
-        .o_inta_vector  (u_if.irq_vector),
-        .clk            (clk),
-        .rst_n          (rst_n)
+        .i_cs_n        (u_if.cs_n),
+        .i_rd_n        (u_if.rd_n),
+        .i_wr_n        (u_if.wr_n),
+        .i_a0          (u_if.addr[0]),
+        .i_d           (u_if.d_in),
+        .o_d           (u_if.d_out),
+        .i_ir          (u_if.irq_in),
+        .i_inta        (u_if.irq_ack),
+        .o_intr        (u_if.irq_out),
+        .o_inta_vector (u_if.irq_vector),
+        .clk           (clk),
+        .rst_n         (rst_n)
     );
 
     // One-time procedural initialization and stimulus block.

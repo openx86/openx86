@@ -22,16 +22,16 @@
 `include "openx86_defs.h.sv"
 
 module dec_x87_subop (
-    input  logic [ 3: 0][ 7: 0] i_instruction,
-    input  logic [ 5: 0]        i_encoded_subop,
-    input  logic                i_encoded_mem_access,
-    input  logic                i_encoded_is_store,
-    output logic [ 5: 0]        o_x87_exe_subop,
-    output logic                o_x87_mem64,
-    output logic [ 1: 0]        o_x87_int_mem,
-    output logic [10: 0]        o_x87_opcode,
-    output logic                o_x87_mem_access,
-    output logic                o_x87_is_store
+    input  logic [3: 0][7: 0] i_instruction,
+    input  logic [5: 0]       i_encoded_subop,
+    input  logic              i_encoded_mem_access,
+    input  logic              i_encoded_is_store,
+    output logic [5: 0]       o_x87_exe_subop,
+    output logic              o_x87_mem64,
+    output logic [1: 0]       o_x87_int_mem,
+    output logic [10: 0]      o_x87_opcode,
+    output logic              o_x87_mem_access,
+    output logic              o_x87_is_store
 );
     wire logic [ 7: 0] opcode_byte     = i_instruction[0];
     wire logic [ 7: 0] modrm_byte      = i_instruction[1];

@@ -23,10 +23,10 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_lsl (
-    input  logic                    [ 31: 0] i_desc_lsl_result,
-    input  logic                             i_desc_match,
-    input  logic                             i_zf,
-    output exu_misc_system_effect_t          o_effect
+    input  logic                    [31: 0] i_desc_lsl_result,
+    input  logic                            i_desc_match,
+    input  logic                            i_zf,
+    output exu_misc_system_effect_t         o_effect
 );
 
     always_comb begin

@@ -26,7 +26,7 @@ module exu_x87_fsincos (
     input  logic                   [79: 0] i_b,
     input  logic signed            [31: 0] i_exp,
     input  logic                   [63: 0] i_sig,
-    input  logic                   [ 1: 0] i_round,
+    input  logic                   [1: 0]  i_round,
     output exu_x87_trans_special_t         o_special
 );
 

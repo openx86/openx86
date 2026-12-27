@@ -31,15 +31,15 @@ module vga_font_rom (
     // =========================
     // font lookup interface
     // =========================
-    input  logic [ 7: 0]  char_code,
-    input  logic [ 3: 0]  row_index,
-    output logic [ 7: 0] font_data,
+    input  logic [7: 0] char_code,
+    input  logic [3: 0] row_index,
+    output logic [7: 0] font_data,
 
     // =========================
     // clock and reset
     // =========================
-    input  logic          rst_n,
-    input  logic          clk
+    input  logic        rst_n,
+    input  logic        clk
 );
 
     // ============================================================

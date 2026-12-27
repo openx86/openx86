@@ -75,27 +75,27 @@ addressing modes.
 
 module dec_x86_operand_mod_rm (
     // ModR/M inputs: mod/rm + W + address/operand size produce addressing components and displacement width
-    input  logic [ 1: 0] i_mod,
-    input  logic [ 2: 0] i_rm,
-    input  logic         i_w_present,
-    input  logic         i_w,
+    input  logic [1: 0] i_mod,
+    input  logic [2: 0] i_rm,
+    input  logic        i_w_present,
+    input  logic        i_w,
     // Address size (CS.D XOR 0x67) — SIB / base / disp form
-    input  logic         i_address_size_32,
+    input  logic        i_address_size_32,
     // Operand size (CS.D XOR 0x66) — mod=11 GPR width
-    input  logic         i_operand_size_32,
-    output logic [ 2: 0] o_seg_reg_index,
-    output logic         o_base_reg_valid,
-    output logic [ 2: 0] o_base_reg_index,
-    output logic         o_index_reg_valid,
-    output logic [ 2: 0] o_index_reg_index,
-    output logic         o_gpr_reg_valid,
-    output logic [ 2: 0] o_gpr_reg_index,
-    output logic [ 2: 0] o_gpr_reg_bit_width,
-    output logic         o_disp_present,
-    output logic         o_disp_size_8b,
-    output logic         o_disp_size_16b,
-    output logic         o_disp_size_32b,
-    output logic         o_sib_present
+    input  logic        i_operand_size_32,
+    output logic [2: 0] o_seg_reg_index,
+    output logic        o_base_reg_valid,
+    output logic [2: 0] o_base_reg_index,
+    output logic        o_index_reg_valid,
+    output logic [2: 0] o_index_reg_index,
+    output logic        o_gpr_reg_valid,
+    output logic [2: 0] o_gpr_reg_index,
+    output logic [2: 0] o_gpr_reg_bit_width,
+    output logic        o_disp_present,
+    output logic        o_disp_size_8b,
+    output logic        o_disp_size_16b,
+    output logic        o_disp_size_32b,
+    output logic        o_sib_present
 );
 
     // When o_sib_present=1 (32-bit addressing with rm=100), a SIB byte follows, so the base/index/seg outputs here are only partially valid

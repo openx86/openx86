@@ -27,9 +27,6 @@
 `define EXU_COMMON_SVH
 `include "openx86_defs.h.sv"
 
-// ============================================================
-// Execution unit result structure
-// ============================================================
 // Shared x87 execution requests and special results.
 typedef struct packed {
     logic [79: 0] lhs;
@@ -82,6 +79,9 @@ typedef struct packed {
     logic [179: 0] angle;
 } exu_x87_trans_special_t;
 
+// ============================================================
+// Execution unit result structure
+// ============================================================
 typedef struct packed {
     logic [31: 0] result;
     logic         cf;
@@ -162,12 +162,12 @@ endfunction
 
 // Functional block: Evaluate a Jcc/SETcc condition code from the supplied status flags.
 function automatic logic compute_condition (
-    input  logic [ 3: 0] tttn_val,
-    input  logic         of_val,
-    input  logic         cf_val,
-    input  logic         zf_val,
-    input  logic         sf_val,
-    input  logic         pf_val
+    input  logic [3: 0] tttn_val,
+    input  logic        of_val,
+    input  logic        cf_val,
+    input  logic        zf_val,
+    input  logic        sf_val,
+    input  logic        pf_val
 );
     case (tttn_val)
         4'h0: compute_condition = of_val;
@@ -219,8 +219,8 @@ endfunction
 
 // Rotate count reduction for ROL/ROR: modulo operand width (8/16/32).
 function automatic logic [ 5: 0] exu_rotate_count (
-    input logic [ 4: 0] count,
-    input logic [ 1: 0] size
+    input  logic [4: 0] count,
+    input  logic [1: 0] size
 );
     if (count == 5'd0)
         return 6'd0;
@@ -233,8 +233,8 @@ endfunction
 
 // The five-bit x86 count is reduced modulo the carry-inclusive width.
 function automatic logic [ 4: 0] carry_rotate_count (
-    input  logic [ 4: 0] count,
-    input  logic [ 1: 0] size
+    input  logic [4: 0] count,
+    input  logic [1: 0] size
 );
     unique case (size)
         2'b00:   return count % 5'd9;
@@ -246,8 +246,8 @@ endfunction
 // Functional block: Perform an RCL/RCR rotate through carry at the selected operand width.
 function automatic exu_result_t rotate_through_carry (
     input  logic [31: 0] operand,
-    input  logic [ 4: 0] count,
-    input  logic [ 1: 0] size,
+    input  logic [4: 0]  count,
+    input  logic [1: 0]  size,
     input  logic         carry_in,
     input  logic         rotate_right
 );
@@ -278,26 +278,26 @@ endfunction
 
 // Second ALU/bit operand: immediate form uses imm, register form uses src2.
 function automatic logic [31: 0] exu_select_src2 (
-    input logic         has_imm,
-    input logic [31: 0] imm,
-    input logic [31: 0] src2
+    input  logic         has_imm,
+    input  logic [31: 0] imm,
+    input  logic [31: 0] src2
 );
     return has_imm ? imm : src2;
 endfunction
 
 // Shift/bit count (CL or imm8 low five bits).
 function automatic logic [ 4: 0] exu_select_count (
-    input logic         has_imm,
-    input logic [31: 0] imm,
-    input logic [31: 0] src
+    input  logic         has_imm,
+    input  logic [31: 0] imm,
+    input  logic [31: 0] src
 );
     return has_imm ? imm[4: 0] : src[4: 0];
 endfunction
 
 // Width-mask an operand by mem_size: 2'b00=byte, 2'b01=word, 2'b10=dword.
 function automatic logic [31: 0] exu_width_mask (
-    input logic [31: 0] data,
-    input logic [ 1: 0] size
+    input  logic [31: 0] data,
+    input  logic [1: 0]  size
 );
     unique case (size)
         2'b00:   return {24'h0, data[ 7: 0]};
@@ -361,10 +361,10 @@ endfunction
 
 // Shared arithmetic overflow predicate for add/sub and carry/borrow forms.
 function automatic logic f_arith_overflow (
-    input logic src1_sign,
-    input logic src2_sign,
-    input logic result_sign,
-    input logic is_sub
+    input  logic  src1_sign,
+    input  logic  src2_sign,
+    input  logic  result_sign,
+    input  logic  is_sub
 );
     if (is_sub)
         return (~src1_sign & src2_sign & result_sign) |
@@ -444,7 +444,7 @@ endfunction
 // Extract the selected byte, word, or dword from an operand.
 function automatic logic [31: 0] exu_lane_extract (
     input  logic [31: 0] val,
-    input  logic [ 1: 0] size,
+    input  logic [1: 0]  size,
     input  logic         high
 );
     unique case (size)

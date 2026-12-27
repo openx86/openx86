@@ -26,9 +26,9 @@
 `include "exu_common.h.sv"
 
 module exu_alu_dec (
-    input  logic [31: 0] i_src1_data,
-    input  logic         i_cf,
-    output exu_result_t   o_result
+    input  logic        [31: 0] i_src1_data,
+    input  logic                i_cf,
+    output exu_result_t         o_result
 );
 
     logic [31: 0] operand;

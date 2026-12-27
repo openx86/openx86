@@ -30,7 +30,7 @@ module paging_unit (
     output logic         o_ready,
     input  logic [31: 0] i_linear_address,
     input  logic [31: 0] i_page_directory_base,
-    input  logic [ 1: 0] i_cpl,
+    input  logic [1: 0]  i_cpl,
     input  logic         i_is_write,
     input  logic         i_tlb_invall,
     input  logic         i_tlb_invlpg,
@@ -45,8 +45,8 @@ module paging_unit (
     output logic [31: 0] o_bus_address,
     input  logic [31: 0] i_bus_data_read,
     output logic [31: 0] o_bus_data_write,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     logic  [ 9: 0] page_directory_index;
@@ -104,22 +104,22 @@ module paging_unit (
     assign pte_us_effective = pde_us_r & i_bus_data_read[`PTE_BIT_US];
 
     tlb_simple u_tlb (
-        .i_lookup_valid     (tlb_lookup_valid),
-        .i_lookup_linear    (i_linear_address),
-        .o_hit              (tlb_hit),
-        .o_phys_page_base   (tlb_phys_page),
-        .o_hit_rw           (tlb_hit_rw),
-        .o_hit_us           (tlb_hit_us),
-        .i_fill_valid       (tlb_fill_valid),
-        .i_fill_linear      (tlb_fill_linear),
-        .i_fill_phys_page   (tlb_fill_phys),
-        .i_fill_rw          (tlb_fill_rw),
-        .i_fill_us          (tlb_fill_us),
-        .i_invall           (i_tlb_invall),
-        .i_invlpg           (i_tlb_invlpg),
-        .i_invlpg_linear    (i_tlb_invlpg_linear),
-        .clk                (clk),
-        .rst_n              (rst_n)
+        .i_lookup_valid   (tlb_lookup_valid),
+        .i_lookup_linear  (i_linear_address),
+        .o_hit            (tlb_hit),
+        .o_phys_page_base (tlb_phys_page),
+        .o_hit_rw         (tlb_hit_rw),
+        .o_hit_us         (tlb_hit_us),
+        .i_fill_valid     (tlb_fill_valid),
+        .i_fill_linear    (tlb_fill_linear),
+        .i_fill_phys_page (tlb_fill_phys),
+        .i_fill_rw        (tlb_fill_rw),
+        .i_fill_us        (tlb_fill_us),
+        .i_invall         (i_tlb_invall),
+        .i_invlpg         (i_tlb_invlpg),
+        .i_invlpg_linear  (i_tlb_invlpg_linear),
+        .clk              (clk),
+        .rst_n            (rst_n)
     );
 
     always_ff @(posedge clk or negedge rst_n) begin

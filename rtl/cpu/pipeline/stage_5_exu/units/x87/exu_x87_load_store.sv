@@ -30,7 +30,7 @@ module exu_x87_load_store (
     input  logic         i_integer,
     input  logic         i_int16,
     input  logic         i_bcd,
-    input  logic [ 1: 0] i_round_mode,
+    input  logic [1: 0]  i_round_mode,
     input  logic [79: 0] i_mem_data,
     input  logic [79: 0] i_st_val,
     output logic [79: 0] o_st_val,

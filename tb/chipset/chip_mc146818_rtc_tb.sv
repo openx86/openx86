@@ -82,8 +82,8 @@ module chip_mc146818_rtc_tb;
     chip_mc146818_rtc #(
         .P_CLK_HZ ( RTC_HZ )
     ) dut (
-        .clk    ( clk ),
-        .rst_n    ( rst_n ),
+        .clk        ( clk ),
+        .rst_n      ( rst_n ),
         .i_cs_n     ( cs_n ),
         .i_rd_n     ( rd_n ),
         .i_wr_n     ( wr_n ),

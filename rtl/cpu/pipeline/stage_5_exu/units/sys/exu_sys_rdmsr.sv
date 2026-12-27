@@ -23,10 +23,10 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_rdmsr (
-    input  logic                             i_msr_access_fault,
-    input  logic                    [ 31: 0] i_msr_eax,
-    input  logic                             i_zf,
-    output exu_misc_system_effect_t          o_effect
+    input  logic                            i_msr_access_fault,
+    input  logic                    [31: 0] i_msr_eax,
+    input  logic                            i_zf,
+    output exu_misc_system_effect_t         o_effect
 );
 
     always_comb begin

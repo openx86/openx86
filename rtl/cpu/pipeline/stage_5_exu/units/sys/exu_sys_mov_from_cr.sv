@@ -27,7 +27,7 @@ module exu_sys_mov_from_cr (
     input  logic                    [31: 0] i_cr2_data,
     input  logic                    [31: 0] i_cr3_data,
     input  logic                    [31: 0] i_cr4_data,
-    input  logic                    [ 2: 0] i_eee,
+    input  logic                    [2: 0]  i_eee,
     input  logic                            i_zf,
     output exu_misc_system_effect_t         o_effect
 );

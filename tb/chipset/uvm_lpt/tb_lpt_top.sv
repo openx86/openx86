@@ -76,14 +76,14 @@ module tb_lpt_top;
     // DUT
     // ============================================================
     chip_centronics_lpt u_dut (
-        .i_cs_n  ( u_if.cs_n ),
-        .i_rd_n  ( u_if.rd_n ),
-        .i_wr_n  ( u_if.wr_n ),
-        .i_a     ( u_if.addr[2:0] ),
-        .i_d     ( u_if.d_in ),
-        .o_d     ( u_if.d_out ),
-        .clk     ( clk ),
-        .rst_n   ( rst_n )
+        .i_cs_n ( u_if.cs_n ),
+        .i_rd_n ( u_if.rd_n ),
+        .i_wr_n ( u_if.wr_n ),
+        .i_a    ( u_if.addr[2:0] ),
+        .i_d    ( u_if.d_in ),
+        .o_d    ( u_if.d_out ),
+        .clk    ( clk ),
+        .rst_n  ( rst_n )
     );
 
     // ============================================================
