@@ -66,9 +66,6 @@ rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
 rtl/cpu/pipeline/stage_5_exu/units/exu_cpuid.sv
 rtl/cpu/pipeline/stage_5_exu/exu_common.h.sv
 rtl/cpu/pipeline/stage_5_exu/exu.sv
-rtl/cpu/pipeline/stage_5_exu/units/int/exu_int_dispatch.sv
-rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_dispatch.sv
-rtl/cpu/pipeline/stage_5_exu/units/system/exu_system_dispatch.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_adc.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_add.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_and.sv

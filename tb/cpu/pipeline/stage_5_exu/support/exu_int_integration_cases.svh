@@ -14,9 +14,9 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_int_dispatch_tb.sv
+//  File        : exu_int_integration_cases.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Self-checking exu_int_dispatch test
+//  Description : Check integrated int execution units
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -25,7 +25,7 @@
 `include "exu_common.h.sv"
 `include "tb/cpu/pipeline/stage_5_exu/support/exu_unit_vectors.svh"
 
-module exu_int_dispatch_tb;
+module exu_int_integration_cases (output logic done);
     logic i_alu_mask_en;
     logic [ 1: 0] i_alu_size;
     logic [31: 0] i_cpuid_eax;
@@ -66,7 +66,7 @@ module exu_int_dispatch_tb;
     logic [1: 0] size;
     logic sel;
 
-    exu_int_dispatch u_dut (
+    exu_int_integration_test_adapter u_dut (
         .i_alu_mask_en        (i_alu_mask_en),
         .i_alu_size           (i_alu_size),
         .i_cpuid_eax          (i_cpuid_eax),
@@ -99,6 +99,7 @@ module exu_int_dispatch_tb;
     );
 
     initial begin
+        done = 1'b0;
         for (int i = 0; i < 128; i++) begin
             a = exu_tb_word(i, 0);
             b = exu_tb_word(i, 1);
@@ -163,8 +164,7 @@ module exu_int_dispatch_tb;
                 #1;
                 if (o_disp_handled) $fatal(1, "Invalid uop should be suppressed at %0d", i);
         end
-        $display("PASS exu_int_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

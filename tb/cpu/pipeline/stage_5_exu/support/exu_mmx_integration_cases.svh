@@ -14,9 +14,9 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_mmx_dispatch_tb.sv
+//  File        : exu_mmx_integration_cases.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Self-checking exu_mmx_dispatch test
+//  Description : Check integrated mmx execution units
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -25,7 +25,7 @@
 `include "exu_common.h.sv"
 `include "tb/cpu/pipeline/stage_5_exu/support/exu_unit_vectors.svh"
 
-module exu_mmx_dispatch_tb;
+module exu_mmx_integration_cases (output logic done);
     logic [ 63: 0] i_mmx_dest_val;
     logic [  7: 0] i_mmx_imm8;
     logic [ 63: 0] i_mmx_src_val;
@@ -42,7 +42,7 @@ module exu_mmx_dispatch_tb;
     logic [1: 0] size;
     logic sel;
 
-    exu_mmx_dispatch u_dut (
+    exu_mmx_integration_test_adapter u_dut (
         .i_mmx_dest_val (i_mmx_dest_val),
         .i_mmx_imm8     (i_mmx_imm8),
         .i_mmx_src_val  (i_mmx_src_val),
@@ -51,6 +51,7 @@ module exu_mmx_dispatch_tb;
     );
 
     initial begin
+        done = 1'b0;
         for (int i = 0; i < 128; i++) begin
             a = exu_tb_word(i, 0);
             b = exu_tb_word(i, 1);
@@ -95,8 +96,7 @@ module exu_mmx_dispatch_tb;
                     if (o_mmx_result !== expected) $fatal(1, "MMX dispatch mismatch at %0d", i);
                 end
         end
-        $display("PASS exu_mmx_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

@@ -885,8 +885,6 @@ tb/cpu/pipeline/stage_5_exu/units/data/exu_data_movzx_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/data/exu_data_setcc_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/data/exu_data_xadd_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/data/exu_data_xchg_tb.sv
-tb/cpu/pipeline/stage_5_exu/units/int/exu_int_dispatch_tb.sv
-tb/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/exu_msr_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/exu_rdtsc_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/shift/exu_shift_rcl_tb.sv
@@ -901,5 +899,4 @@ tb/cpu/pipeline/stage_5_exu/units/stack/exu_stack_call_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/stack/exu_stack_pop_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/stack/exu_stack_push_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/stack/exu_stack_ret_tb.sv
-tb/cpu/pipeline/stage_5_exu/units/system/exu_system_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu_access_memory_tb.sv

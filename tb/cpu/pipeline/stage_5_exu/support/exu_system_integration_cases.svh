@@ -14,9 +14,9 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_system_dispatch_tb.sv
+//  File        : exu_system_integration_cases.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Self-checking exu_system_dispatch test
+//  Description : Check integrated system execution units
 // ============================================================================
 
 `timescale 1ns/1ns
@@ -27,7 +27,7 @@
 
 `include "exu_misc_system_effect.h.sv"
 
-module exu_system_dispatch_tb;
+module exu_system_integration_cases (output logic done);
     logic [31: 0] i_agu_addr;
     logic [ 31: 0] i_desc_lar_result;
     logic [ 31: 0] i_desc_lsl_result;
@@ -93,7 +93,7 @@ module exu_system_dispatch_tb;
     logic [1: 0] size;
     logic sel;
 
-    exu_system_dispatch u_dut (
+    exu_system_integration_test_adapter u_dut (
         .i_agu_addr                        (i_agu_addr),
         .i_desc_lar_result                 (i_desc_lar_result),
         .i_desc_lsl_result                 (i_desc_lsl_result),
@@ -151,6 +151,7 @@ module exu_system_dispatch_tb;
     );
 
     initial begin
+        done = 1'b0;
         for (int i = 0; i < 128; i++) begin
             a = exu_tb_word(i, 0);
             b = exu_tb_word(i, 1);
@@ -235,8 +236,7 @@ module exu_system_dispatch_tb;
                     if (o_misc_system_effect !== expected) $fatal(1, "System dispatch mismatch at %0d", i);
                 end
         end
-        $display("PASS exu_system_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

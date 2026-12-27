@@ -1267,9 +1267,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_4_reg/reg_read.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/int/exu_int_dispatch.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_dispatch.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/system/exu_system_dispatch.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_adc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_add.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_and.sv
@@ -1635,7 +1632,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../include/openx86_defs.h.s
 
 
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
-set_global_assignment -name SEARCH_PATH ../../..
 set_global_assignment -name MISC_FILE ../../../rtl/device/vga/vga_cga_palette.hex
 set_global_assignment -name MISC_FILE ../../../rtl/device/vga/vga_font_8x16.hex
 set_global_assignment -name MISC_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_angle_rom.hex

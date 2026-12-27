@@ -36,8 +36,12 @@
 
 `include "tb/cpu/pipeline/stage_5_exu/support/exu_pipeline_cases.svh"
 
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_int_integration_cases.svh"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_mmx_integration_cases.svh"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_system_integration_cases.svh"
+
 module exu_tb;
-    logic [12: 0] done;
+    logic [15: 0] done;
     exu_pipeline_cases u_pipeline_cases (
         .done (done[12])
     );
@@ -78,6 +82,15 @@ module exu_tb;
         .done (done[11])
     );
 
+    exu_int_integration_cases u_int_integration_cases (
+        .done (done[13])
+    );
+    exu_mmx_integration_cases u_mmx_integration_cases (
+        .done (done[14])
+    );
+    exu_system_integration_cases u_system_integration_cases (
+        .done (done[15])
+    );
     initial begin
         wait (&done);
         $display("PASS exu_tb");
