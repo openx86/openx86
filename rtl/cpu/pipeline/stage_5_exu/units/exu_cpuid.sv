@@ -67,9 +67,9 @@ module exu_cpuid (
         `cpuid_feature_ia64,    // 30
         `cpuid_feature_tm,      // 29
         `cpuid_feature_htt,     // 28
-        `cpuid_feature_ss,      // 27
-        `cpuid_feature_sse2,    // 26
-        `cpuid_feature_sse,     // 25
+        1'b0,                   // 27 reserved
+        1'b0,                   // 26 reserved
+        1'b0,                   // 25 reserved
         `cpuid_feature_fxsr,    // 24
         `cpuid_feature_mmx,     // 23
         `cpuid_feature_acpi,    // 22

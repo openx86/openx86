@@ -1192,7 +1192,7 @@ module dec (
         .o_x87_is_store       (o_x87_is_store)
     );
     assign o_x87_sti = x87_sti;
-    // 66/F2/F3 select later SIMD encodings for overlapping MMX opcodes.
+    // 66/F2/F3 prefixes select unsupported vector encodings of overlapping opcodes.
     wire logic opcode_mmx_any = opcode_mmx_any_raw && !prefix_group_3_operand_size &&
                             !prefix_group_1_repeat_equal && !prefix_group_1_repeat_not_equal &&
                             !prefix_group_1_lock_bus;

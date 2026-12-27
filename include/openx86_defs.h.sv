@@ -50,7 +50,7 @@
 `define cpuid_logical_processors_count 8'b0
 `define cpuid_local_APIC_id 8'b0
 
-// Feature EDX bits for leaf 1 (Intel layout). Only FPU is advertised for 486DX.
+// Feature EDX bits for leaf 1 (Intel layout).
 `define cpuid_feature_fpu           1'b1
 `define cpuid_feature_vme            1'b0
 `define cpuid_feature_de             1'b0
@@ -74,44 +74,10 @@
 `define cpuid_feature_acpi           1'b0
 `define cpuid_feature_mmx            1'b1
 `define cpuid_feature_fxsr           1'b1
-`define cpuid_feature_sse            1'b0
-`define cpuid_feature_sse2           1'b0
-`define cpuid_feature_ss             1'b0
 `define cpuid_feature_htt            1'b0
 `define cpuid_feature_tm             1'b0
 `define cpuid_feature_ia64           1'b0
 `define cpuid_feature_pbe            1'b0
-`define cpuid_feature_sse3           1'b0
-`define cpuid_feature_pclmulqdq      1'b0
-`define cpuid_feature_dtes64         1'b0
-`define cpuid_feature_monitor        1'b0
-`define cpuid_feature_ds_cpl         1'b0
-`define cpuid_feature_vmx            1'b0
-`define cpuid_feature_smx            1'b0
-`define cpuid_feature_est            1'b0
-`define cpuid_feature_tm2            1'b0
-`define cpuid_feature_ssse3          1'b0
-`define cpuid_feature_cnxt_id        1'b0
-`define cpuid_feature_sdbg           1'b0
-`define cpuid_feature_fma            1'b0
-`define cpuid_feature_cx16           1'b0
-`define cpuid_feature_xtpr           1'b0
-`define cpuid_feature_pdcm           1'b0
-`define cpuid_feature_pcid           1'b0
-`define cpuid_feature_pdca           1'b0
-`define cpuid_feature_sse41          1'b0
-`define cpuid_feature_sse42          1'b0
-`define cpuid_feature_x2apic         1'b0
-`define cpuid_feature_movbe          1'b0
-`define cpuid_feature_popcnt         1'b0
-`define cpuid_feature_tsc_deadline   1'b0
-`define cpuid_feature_aes            1'b0
-`define cpuid_feature_xsave          1'b0
-`define cpuid_feature_osxsave        1'b0
-`define cpuid_feature_avx            1'b0
-`define cpuid_feature_f16c           1'b0
-`define cpuid_feature_rdrnd          1'b0
-`define cpuid_feature_hypervisor     1'b0
 
 // segment register
 `define sreg_index_ES 3'b000
