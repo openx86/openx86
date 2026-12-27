@@ -26,41 +26,41 @@ module dec_x87_opcode (
     // =========================
     // x87 basic data transfer
     // =========================
-    output logic o_opcode_x87_FLD_load_real,
-    output logic o_opcode_x87_FST_store_real,
-    output logic o_opcode_x87_FSTP_store_pop_real,
-    output logic o_opcode_x87_FILD_load_int,
-    output logic o_opcode_x87_FIST_store_int,
-    output logic o_opcode_x87_FISTP_store_pop_int,
+    output logic                o_opcode_x87_FLD_load_real,
+    output logic                o_opcode_x87_FST_store_real,
+    output logic                o_opcode_x87_FSTP_store_pop_real,
+    output logic                o_opcode_x87_FILD_load_int,
+    output logic                o_opcode_x87_FIST_store_int,
+    output logic                o_opcode_x87_FISTP_store_pop_int,
 
     // =========================
     // x87 arithmetic
     // =========================
-    output logic o_opcode_x87_FADD,
-    output logic o_opcode_x87_FMUL,
-    output logic o_opcode_x87_FCOM,
-    output logic o_opcode_x87_FCOMP,
-    output logic o_opcode_x87_FSUB,
-    output logic o_opcode_x87_FSUBR,
-    output logic o_opcode_x87_FDIV,
-    output logic o_opcode_x87_FDIVR,
+    output logic                o_opcode_x87_FADD,
+    output logic                o_opcode_x87_FMUL,
+    output logic                o_opcode_x87_FCOM,
+    output logic                o_opcode_x87_FCOMP,
+    output logic                o_opcode_x87_FSUB,
+    output logic                o_opcode_x87_FSUBR,
+    output logic                o_opcode_x87_FDIV,
+    output logic                o_opcode_x87_FDIVR,
 
     // =========================
     // x87 register stack ops
     // =========================
-    output logic o_opcode_x87_FLD_STi,
-    output logic o_opcode_x87_FXCH,
-    output logic o_opcode_x87_FFREE,
-    output logic o_opcode_x87_FST_STi,
+    output logic                o_opcode_x87_FLD_STi,
+    output logic                o_opcode_x87_FXCH,
+    output logic                o_opcode_x87_FFREE,
+    output logic                o_opcode_x87_FST_STi,
 
     // =========================
     // control / status
     // =========================
-    output logic o_opcode_x87_FINCSTP,
-    output logic o_opcode_x87_FDECSTP,
-    output logic o_opcode_x87_FINIT,
-    output logic o_opcode_x87_FCLEX,
-    output logic o_opcode_x87_FNSTSW,
+    output logic                o_opcode_x87_FINCSTP,
+    output logic                o_opcode_x87_FDECSTP,
+    output logic                o_opcode_x87_FINIT,
+    output logic                o_opcode_x87_FCLEX,
+    output logic                o_opcode_x87_FNSTSW,
 
     // =========================
     // input
@@ -90,12 +90,12 @@ module dec_x87_opcode (
     logic         modrm_reg_is_101;
     logic         modrm_reg_is_110;
     logic         modrm_reg_is_111;
-    assign opcode_is_d8   = (i_instruction[0] == 8'hD8);
-    assign opcode_is_d9   = (i_instruction[0] == 8'hD9);
-    assign opcode_is_db   = (i_instruction[0] == 8'hDB);
-    assign opcode_is_dd   = (i_instruction[0] == 8'hDD);
-    assign opcode_is_df   = (i_instruction[0] == 8'hDF);
-    assign modrm_mod_is_11 = (mod == 2'b11);
+    assign opcode_is_d8     = (i_instruction[0] == 8'hD8);
+    assign opcode_is_d9     = (i_instruction[0] == 8'hD9);
+    assign opcode_is_db     = (i_instruction[0] == 8'hDB);
+    assign opcode_is_dd     = (i_instruction[0] == 8'hDD);
+    assign opcode_is_df     = (i_instruction[0] == 8'hDF);
+    assign modrm_mod_is_11  = (mod == 2'b11);
     assign modrm_reg_is_000 = (modrm_reg == 3'b000);
     assign modrm_reg_is_001 = (modrm_reg == 3'b001);
     assign modrm_reg_is_010 = (modrm_reg == 3'b010);

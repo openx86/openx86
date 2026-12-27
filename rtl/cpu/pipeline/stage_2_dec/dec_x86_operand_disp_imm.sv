@@ -45,94 +45,69 @@ module dec_x86_operand_disp_imm (
     output logic                o_decode_error
 );
 
-logic [ 7: 0] instruction_for_immediate [ 0: 3]; // immediate bytes sliced relative to the displacement
-logic [31: 0] disp8_sign_ext;
-logic [15: 0] disp16_value;
-logic [31: 0] disp32_value;
-logic [15: 0] imm16_value;
-logic [31: 0] imm32_value;
+    logic [ 7: 0] instruction_for_immediate [ 0: 3]; // immediate bytes sliced relative to the displacement
+    logic [31: 0] disp8_sign_ext;
+    logic [15: 0] disp16_value;
+    logic [31: 0] disp32_value;
+    logic [15: 0] imm16_value;
+    logic [31: 0] imm32_value;
 
-assign disp8_sign_ext = {{24{i_instruction_bytes[0][7]}}, i_instruction_bytes[0][7: 0]};
-assign disp16_value   = {i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
-assign disp32_value   = {i_instruction_bytes[3][7: 0], i_instruction_bytes[2][7: 0],
-                         i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
-assign imm16_value    = {instruction_for_immediate[1][7: 0],
-                         instruction_for_immediate[0][7: 0]};
-assign imm32_value    = {instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0],
-                         instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
+    assign disp8_sign_ext = {{24{i_instruction_bytes[0][7]}}, i_instruction_bytes[0][7: 0]};
+    assign disp16_value   = {i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+    assign disp32_value   = {i_instruction_bytes[3][7: 0], i_instruction_bytes[2][7: 0],
+                             i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+    assign imm16_value    = {instruction_for_immediate[1][7: 0],
+                             instruction_for_immediate[0][7: 0]};
+    assign imm32_value    = {instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0],
+                             instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
 
-// First extract the displacement by its width and adjust the immediate byte start offset
-always_comb begin
-    case (1'b1)
-        i_disp_size_1b: begin
-            instruction_for_immediate[0] = i_instruction_bytes[1];
-            instruction_for_immediate[1] = i_instruction_bytes[2];
-            instruction_for_immediate[2] = i_instruction_bytes[3];
-            instruction_for_immediate[3] = i_instruction_bytes[4];
-            // ModRM/SIB disp8 is sign-extended (FreeDOS MOV [BP-40h],imm used
-            // C0 as unsigned and corrupted LES at BP+C0).
-            o_disp_value               = disp8_sign_ext;
-        end
-        i_disp_size_2b: begin
-            instruction_for_immediate[0] = i_instruction_bytes[2];
-            instruction_for_immediate[1] = i_instruction_bytes[3];
-            instruction_for_immediate[2] = i_instruction_bytes[4];
-            instruction_for_immediate[3] = i_instruction_bytes[5];
-            o_disp_value               = {16'b0, disp16_value};
-        end
-        i_disp_size_4b: begin
-            instruction_for_immediate[0] = i_instruction_bytes[4];
-            instruction_for_immediate[1] = i_instruction_bytes[5];
-            instruction_for_immediate[2] = i_instruction_bytes[6];
-            instruction_for_immediate[3] = i_instruction_bytes[7];
-            o_disp_value               = disp32_value;
-        end
-        default: begin
-            instruction_for_immediate[0] = i_instruction_bytes[0];
-            instruction_for_immediate[1] = i_instruction_bytes[1];
-            instruction_for_immediate[2] = i_instruction_bytes[2];
-            instruction_for_immediate[3] = i_instruction_bytes[3];
-            o_disp_value               = 32'b0;
-        end
-    endcase
-end
-
-// Immediate: 1/2/4-byte zero-extension or 32-bit assembly (4 bytes in full mode)
-always_comb begin
-    case (1'b1)
-        i_imm_size_1b:   o_imm_value = {24'b0, instruction_for_immediate[0][7: 0]};
-        i_imm_size_2b:   o_imm_value = {16'b0, imm16_value};
-        i_imm_size_4b:   o_imm_value = imm32_value;
-        i_imm_size_full: o_imm_value = imm32_value;
-        default:         o_imm_value = 32'b0;
-    endcase
-end
-
-logic [ 3: 0] disp_byte_count;
-// Count bytes occupied by the displacement
-always_comb begin
-    case (1'b1)
-        i_disp_size_1b: disp_byte_count = 4'h1;
-        i_disp_size_2b: disp_byte_count = 4'h2;
-        i_disp_size_4b: disp_byte_count = 4'h4;
-        default         : disp_byte_count = 4'h0;
-    endcase
-end
-
-logic [ 3: 0] imm_byte_count;
-// Count bytes occupied by the immediate
-always_comb begin
-    case (1'b1)
-        i_imm_size_1b:  imm_byte_count = 4'h1;
-        i_imm_size_2b:  imm_byte_count = 4'h2;
-        i_imm_size_4b:  imm_byte_count = 4'h4;
-        i_imm_size_full: imm_byte_count = 4'h4;
-        default          : imm_byte_count = 4'h0;
-    endcase
-end
-
-assign o_consume_byte_count = disp_byte_count + imm_byte_count;
-// The current displacement/immediate slice path produces no independent error code; a zero placeholder is provided for upstream OR aggregation
-assign o_decode_error       = 1'b0;
+    // Select the byte window after the displacement.
+    assign instruction_for_immediate[0] =
+        i_disp_size_1b ? i_instruction_bytes[1] :
+        i_disp_size_2b ? i_instruction_bytes[2] :
+        i_disp_size_4b ? i_instruction_bytes[4] :
+        i_instruction_bytes[0];
+    assign instruction_for_immediate[1] =
+        i_disp_size_1b ? i_instruction_bytes[2] :
+        i_disp_size_2b ? i_instruction_bytes[3] :
+        i_disp_size_4b ? i_instruction_bytes[5] :
+        i_instruction_bytes[1];
+    assign instruction_for_immediate[2] =
+        i_disp_size_1b ? i_instruction_bytes[3] :
+        i_disp_size_2b ? i_instruction_bytes[4] :
+        i_disp_size_4b ? i_instruction_bytes[6] :
+        i_instruction_bytes[2];
+    assign instruction_for_immediate[3] =
+        i_disp_size_1b ? i_instruction_bytes[4] :
+        i_disp_size_2b ? i_instruction_bytes[5] :
+        i_disp_size_4b ? i_instruction_bytes[7] :
+        i_instruction_bytes[3];
+    assign o_disp_value                 =
+        i_disp_size_1b ? disp8_sign_ext :
+        i_disp_size_2b ? {16'b0, disp16_value} :
+        i_disp_size_4b ? disp32_value :
+        32'b0;
+    assign o_imm_value                  =
+        i_imm_size_1b   ? {24'b0, instruction_for_immediate[0]} :
+        i_imm_size_2b   ? {16'b0, imm16_value} :
+        i_imm_size_4b   ? imm32_value :
+        i_imm_size_full ? imm32_value :
+        32'b0;
+    logic [ 3: 0] disp_byte_count;
+    assign disp_byte_count =
+        i_disp_size_1b ? 4'd1 :
+        i_disp_size_2b ? 4'd2 :
+        i_disp_size_4b ? 4'd4 :
+        4'd0;
+    logic [ 3: 0] imm_byte_count;
+    assign imm_byte_count       =
+        i_imm_size_1b   ? 4'd1 :
+        i_imm_size_2b   ? 4'd2 :
+        i_imm_size_4b   ? 4'd4 :
+        i_imm_size_full ? 4'd4 :
+        4'd0;
+    assign o_consume_byte_count = disp_byte_count + imm_byte_count;
+    // The current displacement/immediate slice path produces no independent error code; a zero placeholder is provided for upstream OR aggregation
+    assign o_decode_error = 1'b0;
 
 endmodule

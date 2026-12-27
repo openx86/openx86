@@ -47,6 +47,7 @@ tb/cpu/pipeline/stage_2_dec/dec_x86_prefix_one_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_opcode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_operand_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_encode_tb.sv
+tb/cpu/pipeline/stage_2_dec/dec_x87_subop_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_core_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_alu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_trans_tb.sv

@@ -71,15 +71,15 @@ module dec_x86_opcode_p6 (
     // ============================================================
     // P6 extension opcodes (two-byte escape and 0F 38 group)
     // ============================================================
-    assign o_opcode_x86_RDPMC_read_performance_monitoring_counters    = esc_0f & (op == 8'h33);
+    assign o_opcode_x86_RDPMC_read_performance_monitoring_counters = esc_0f & (op == 8'h33);
 
     assign o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id = esc_0f & (op == 8'h01) & (i_instruction[2][7: 0] == 8'hF9);
 
-    assign o_opcode_x86_NOP_no_operation_multi_byte                 = esc_0f & (op == 8'h1F) & (modrm_reg == 3'b000);
+    assign o_opcode_x86_NOP_no_operation_multi_byte = esc_0f & (op == 8'h1F) & (modrm_reg == 3'b000);
 
-    assign o_opcode_x86_UD0_undefined_instruction                     = esc_0f & (op == 8'hFF);
+    assign o_opcode_x86_UD0_undefined_instruction = esc_0f & (op == 8'hFF);
 
-    assign o_opcode_x86_UD1_undefined_instruction                     = esc_0f & (op == 8'hB9);
+    assign o_opcode_x86_UD1_undefined_instruction = esc_0f & (op == 8'hB9);
 
     assign o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg = is_0f38_opcode & (i_instruction[2][7: 0] == 8'hF0);
     assign o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem = is_0f38_opcode & (i_instruction[2][7: 0] == 8'hF1);

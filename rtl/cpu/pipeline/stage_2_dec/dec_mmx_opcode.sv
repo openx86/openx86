@@ -80,6 +80,7 @@ module dec_mmx_opcode (
     output logic                o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32,
     output logic                o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64,
     output logic                o_opcode_mmx_EMMS_empty_MMX_state,
+    output logic [ 5: 0]        o_mmx_subop,
     output logic                o_opcode_mmx_any,
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
@@ -87,16 +88,18 @@ module dec_mmx_opcode (
     logic         valid_0f;
     logic [ 7: 0] op;
     logic [ 2: 0] modrm_reg;
+    logic         modrm_is_register;
 
-    assign valid_0f  = (i_instruction[0][7: 0] == 8'h0F);
-    assign op        = i_instruction[1][7: 0];
-    assign modrm_reg = i_instruction[2][5: 3];
+    assign valid_0f             = (i_instruction[0][7: 0] == 8'h0F);
+    assign op                   = i_instruction[1][7: 0];
+    assign modrm_reg            = i_instruction[2][5: 3];
+    assign modrm_is_register    = i_instruction[2][7: 6] == 2'b11;
     logic         modrm_reg_is_010;
     logic         modrm_reg_is_100;
     logic         modrm_reg_is_110;
-    assign modrm_reg_is_010 = (modrm_reg == 3'b010);
-    assign modrm_reg_is_100 = (modrm_reg == 3'b100);
-    assign modrm_reg_is_110 = (modrm_reg == 3'b110);
+    assign modrm_reg_is_010     = (modrm_reg == 3'b010);
+    assign modrm_reg_is_100     = (modrm_reg == 3'b100);
+    assign modrm_reg_is_110     = (modrm_reg == 3'b110);
 
     // ============================================================
     // Data transfer
@@ -168,14 +171,14 @@ module dec_mmx_opcode (
     // ============================================================
     // Packed shift by immediate
     // ============================================================
-    assign o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm     = valid_0f & (op == 8'h71) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_110;
-    assign o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm     = valid_0f & (op == 8'h72) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_110;
-    assign o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm     = valid_0f & (op == 8'h73) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_110;
-    assign o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm    = valid_0f & (op == 8'h71) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_010;
-    assign o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm    = valid_0f & (op == 8'h72) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_010;
-    assign o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm    = valid_0f & (op == 8'h73) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_010;
-    assign o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm = valid_0f & (op == 8'h71) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_100;
-    assign o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm = valid_0f & (op == 8'h72) & (i_instruction[2][7: 6] == 2'b11) & modrm_reg_is_100;
+    assign o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm     = valid_0f & (op == 8'h71) & modrm_is_register & modrm_reg_is_110;
+    assign o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm     = valid_0f & (op == 8'h72) & modrm_is_register & modrm_reg_is_110;
+    assign o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm     = valid_0f & (op == 8'h73) & modrm_is_register & modrm_reg_is_110;
+    assign o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm    = valid_0f & (op == 8'h71) & modrm_is_register & modrm_reg_is_010;
+    assign o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm    = valid_0f & (op == 8'h72) & modrm_is_register & modrm_reg_is_010;
+    assign o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm    = valid_0f & (op == 8'h73) & modrm_is_register & modrm_reg_is_010;
+    assign o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm = valid_0f & (op == 8'h71) & modrm_is_register & modrm_reg_is_100;
+    assign o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm = valid_0f & (op == 8'h72) & modrm_is_register & modrm_reg_is_100;
 
     // ============================================================
     // Pack / unpack
@@ -255,5 +258,62 @@ module dec_mmx_opcode (
         | o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32
         | o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64
         | o_opcode_mmx_EMMS_empty_MMX_state;
+
+    // Opcode and ModR/M matches are mutually exclusive. Encode their suboperations in parallel.
+    assign o_mmx_subop =
+        ({6{o_opcode_mmx_MOVD_move_32_bit}} & 6'd1) |
+        ({6{o_opcode_mmx_PADDB_add_packed_8_bit}} & 6'd2) |
+        ({6{o_opcode_mmx_PADDW_add_packed_16_bit}} & 6'd3) |
+        ({6{o_opcode_mmx_PADDD_add_packed_32_bit}} & 6'd4) |
+        ({6{o_opcode_mmx_PSUBB_subtract_packed_8_bit}} & 6'd6) |
+        ({6{o_opcode_mmx_PSUBW_subtract_packed_16_bit}} & 6'd7) |
+        ({6{o_opcode_mmx_PSUBD_subtract_packed_32_bit}} & 6'd8) |
+        ({6{o_opcode_mmx_PADDSB_add_packed_8_bit_signed_saturation}} & 6'd10) |
+        ({6{o_opcode_mmx_PADDSW_add_packed_16_bit_signed_saturation}} & 6'd11) |
+        ({6{o_opcode_mmx_PADDUSB_add_packed_8_bit_unsigned_saturation}} & 6'd12) |
+        ({6{o_opcode_mmx_PADDUSW_add_packed_16_bit_unsigned_saturation}} & 6'd13) |
+        ({6{o_opcode_mmx_PSUBSB_subtract_packed_8_bit_signed_saturation}} & 6'd14) |
+        ({6{o_opcode_mmx_PSUBSW_subtract_packed_16_bit_signed_saturation}} & 6'd15) |
+        ({6{o_opcode_mmx_PSUBUSB_subtract_packed_8_bit_unsigned_saturation}} & 6'd16) |
+        ({6{o_opcode_mmx_PSUBUSW_subtract_packed_16_bit_unsigned_saturation}} & 6'd17) |
+        ({6{o_opcode_mmx_PMULLW_multiply_packed_16_bit_low}} & 6'd18) |
+        ({6{o_opcode_mmx_PMULHW_multiply_packed_16_bit_high}} & 6'd19) |
+        ({6{o_opcode_mmx_PMADDWD_multiply_and_add_packed_16_bit}} & 6'd20) |
+        ({6{o_opcode_mmx_PCMPEQB_compare_packed_8_bit_equal}} & 6'd21) |
+        ({6{o_opcode_mmx_PCMPEQW_compare_packed_16_bit_equal}} & 6'd22) |
+        ({6{o_opcode_mmx_PCMPEQD_compare_packed_32_bit_equal}} & 6'd23) |
+        ({6{o_opcode_mmx_PCMPGTB_compare_packed_8_bit_greater}} & 6'd24) |
+        ({6{o_opcode_mmx_PCMPGTW_compare_packed_16_bit_greater}} & 6'd25) |
+        ({6{o_opcode_mmx_PCMPGTD_compare_packed_32_bit_greater}} & 6'd26) |
+        ({6{o_opcode_mmx_PAND_bitwise_and}} & 6'd27) |
+        ({6{o_opcode_mmx_PANDN_bitwise_and_not}} & 6'd28) |
+        ({6{o_opcode_mmx_POR_bitwise_or}} & 6'd29) |
+        ({6{o_opcode_mmx_PXOR_bitwise_xor}} & 6'd30) |
+        ({6{o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit}} & 6'd31) |
+        ({6{o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit}} & 6'd32) |
+        ({6{o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit}} & 6'd33) |
+        ({6{o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit}} & 6'd34) |
+        ({6{o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit}} & 6'd35) |
+        ({6{o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit}} & 6'd36) |
+        ({6{o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit}} & 6'd37) |
+        ({6{o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit}} & 6'd38) |
+        ({6{o_opcode_mmx_PSLLW_shift_left_logical_packed_16_bit_imm}} & 6'd39) |
+        ({6{o_opcode_mmx_PSLLD_shift_left_logical_packed_32_bit_imm}} & 6'd40) |
+        ({6{o_opcode_mmx_PSLLQ_shift_left_logical_packed_64_bit_imm}} & 6'd41) |
+        ({6{o_opcode_mmx_PSRLW_shift_right_logical_packed_16_bit_imm}} & 6'd42) |
+        ({6{o_opcode_mmx_PSRLD_shift_right_logical_packed_32_bit_imm}} & 6'd43) |
+        ({6{o_opcode_mmx_PSRLQ_shift_right_logical_packed_64_bit_imm}} & 6'd44) |
+        ({6{o_opcode_mmx_PSRAW_shift_right_arithmetic_packed_16_bit_imm}} & 6'd45) |
+        ({6{o_opcode_mmx_PSRAD_shift_right_arithmetic_packed_32_bit_imm}} & 6'd46) |
+        ({6{o_opcode_mmx_PACKSSWB_pack_signed_saturate_16_to_8}} & 6'd47) |
+        ({6{o_opcode_mmx_PACKSSDW_pack_signed_saturate_32_to_16}} & 6'd48) |
+        ({6{o_opcode_mmx_PACKUSWB_pack_unsigned_saturate_16_to_8}} & 6'd49) |
+        ({6{o_opcode_mmx_PUNPCKHBW_unpack_high_packed_8_to_16}} & 6'd50) |
+        ({6{o_opcode_mmx_PUNPCKHWD_unpack_high_packed_16_to_32}} & 6'd51) |
+        ({6{o_opcode_mmx_PUNPCKHDQ_unpack_high_packed_32_to_64}} & 6'd52) |
+        ({6{o_opcode_mmx_PUNPCKLBW_unpack_low_packed_8_to_16}} & 6'd53) |
+        ({6{o_opcode_mmx_PUNPCKLWD_unpack_low_packed_16_to_32}} & 6'd54) |
+        ({6{o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64}} & 6'd55) |
+        ({6{o_opcode_mmx_EMMS_empty_MMX_state}} & 6'd56);
 
 endmodule

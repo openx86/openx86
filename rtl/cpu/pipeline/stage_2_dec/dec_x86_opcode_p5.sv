@@ -30,18 +30,18 @@ module dec_x86_opcode_p5 (
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
 
-// Pentium (P5) new instructions
+    // Pentium (P5) new instructions
 
-// Shared two-byte escape predicate.
+    // Shared two-byte escape predicate.
     logic is_0f_opcode;
     assign is_0f_opcode = (i_instruction[0][ 7: 0] == 8'b0000_1111);
 
-assign o_opcode_x86_RDTSC_read_time_stamp_counter    = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0001);
+    assign o_opcode_x86_RDTSC_read_time_stamp_counter = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0001);
 
-assign o_opcode_x86_RDMSR_read_from_model_specific_reg = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0010);
+    assign o_opcode_x86_RDMSR_read_from_model_specific_reg = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0010);
 
-assign o_opcode_x86_WRMSR_write_to_model_specific_register = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0000);
+    assign o_opcode_x86_WRMSR_write_to_model_specific_register = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0000);
 
-assign o_opcode_x86_RSM_resume_from_system_management_mode = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b1010_1010);
+    assign o_opcode_x86_RSM_resume_from_system_management_mode = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b1010_1010);
 
 endmodule

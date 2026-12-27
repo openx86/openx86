@@ -98,8 +98,10 @@ module dec_mmx_opcode_tb;
     logic o_opcode_mmx_PUNPCKLDQ_unpack_low_packed_32_to_64;
     logic o_opcode_mmx_EMMS_empty_MMX_state;
     logic o_opcode_mmx_any;
+    logic [ 5: 0] o_mmx_subop;
 
     dec_mmx_opcode u_dut (
+        .o_mmx_subop                                                     (o_mmx_subop),
         .o_opcode_mmx_MOVQ_move_64_bit                                   (o_opcode_mmx_MOVQ_move_64_bit),
         .o_opcode_mmx_MOVD_move_32_bit                                   (o_opcode_mmx_MOVD_move_32_bit),
         .o_opcode_mmx_PADDB_add_packed_8_bit                             (o_opcode_mmx_PADDB_add_packed_8_bit),
@@ -193,6 +195,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd0) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b1) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -262,6 +265,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd1) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b1) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -331,6 +335,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd2) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b1) ||
@@ -400,6 +405,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd3) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -469,6 +475,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd4) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -538,6 +545,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd0) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -607,6 +615,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd6) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -676,6 +685,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd7) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -745,6 +755,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd8) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -814,6 +825,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd0) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -883,6 +895,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd10) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -952,6 +965,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd11) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1021,6 +1035,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd12) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1090,6 +1105,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd13) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1159,6 +1175,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd14) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1228,6 +1245,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd15) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1297,6 +1315,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd16) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1366,6 +1385,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd17) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1435,6 +1455,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd18) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1504,6 +1525,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd19) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1573,6 +1595,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd20) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1642,6 +1665,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd21) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1711,6 +1735,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd22) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1780,6 +1805,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd23) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1849,6 +1875,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd24) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1918,6 +1945,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd25) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -1987,6 +2015,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd26) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2056,6 +2085,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd27) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2125,6 +2155,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd28) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2194,6 +2225,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd29) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2263,6 +2295,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd30) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2332,6 +2365,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd31) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2401,6 +2435,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd32) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2470,6 +2505,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd33) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2539,6 +2575,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd34) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2608,6 +2645,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd35) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2677,6 +2715,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd36) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2746,6 +2785,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd37) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2815,6 +2855,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd38) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2884,6 +2925,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd39) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -2953,6 +2995,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd40) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3022,6 +3065,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd41) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3091,6 +3135,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd42) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3160,6 +3205,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd43) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3229,6 +3275,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd44) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3298,6 +3345,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd45) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3367,6 +3415,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd46) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3436,6 +3485,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd47) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3505,6 +3555,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd48) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3574,6 +3625,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd49) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3643,6 +3695,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd50) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3712,6 +3765,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd51) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3781,6 +3835,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd52) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3850,6 +3905,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd53) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3919,6 +3975,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd54) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -3988,6 +4045,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd55) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
@@ -4057,6 +4115,7 @@ module dec_mmx_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
+            (o_mmx_subop !== 6'd56) ||
             (o_opcode_mmx_MOVQ_move_64_bit !== 1'b0) ||
             (o_opcode_mmx_MOVD_move_32_bit !== 1'b0) ||
             (o_opcode_mmx_PADDB_add_packed_8_bit !== 1'b0) ||
