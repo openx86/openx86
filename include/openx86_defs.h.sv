@@ -180,7 +180,6 @@
 `define index_reg__mm___6 (3'b110)
 `define index_reg__mm___7 (3'b111)
 
-
 // index of segment register
 `define index_reg_seg__ES (3'b000)
 `define index_reg_seg__CS (3'b001)

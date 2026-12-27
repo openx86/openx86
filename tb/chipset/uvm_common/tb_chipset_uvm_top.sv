@@ -22,7 +22,6 @@
 //  per-controller chipset UVM testbench top for a shared build.
 // ============================================================================
 
-
 module tb_chipset_uvm_top;
     tb_dma_top  u_dma  ();
     tb_fdc_top  u_fdc  ();
