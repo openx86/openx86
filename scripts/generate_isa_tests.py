@@ -58,10 +58,10 @@ VECTOR_RECORDS = []
 WRITE_TESTBENCHES = True
 
 
-def pack_vector(program, checks, mode, end32=False, reserved_flag=False):
+def pack_vector(program, checks, mode, end32=False):
     locations = list(REGS) + ["data_mem[128]"]
     record = ((mode << 2720) | (int.from_bytes(program, "little") << 32) |
-              (int(reserved_flag) << 17) | (int(end32) << 16) | len(program))
+              (int(end32) << 16) | len(program))
     for location, value, mask in checks:
         slot = locations.index(location)
         record |= ((mask << 32) | (value & mask)) << (2080 + 64 * slot)
@@ -89,7 +89,6 @@ def generate(name, target, cases, modes=(0, 1, 2), check_cmpxchg_write=False):
         lines.insert(lines.index("    initial begin"), "    logic [1: 0] cmpxchg_write_seen;")
     index = 0
     for label, source, checks in cases:
-        reserved_flag = False
         for mode in modes:
             program = assemble(source, 32 if mode == 2 else 16)
             if len(program) > 256:
@@ -98,8 +97,8 @@ def generate(name, target, cases, modes=(0, 1, 2), check_cmpxchg_write=False):
                 lines.extend(f"        // {line}" for line in source.splitlines())
             mode_label = f"{label}_mode{mode}"
             end32 = mode == 1 and ".code32" in source
-            VECTOR_RECORDS.append((f"{module}:{mode_label}", program, checks, mode, end32, reserved_flag))
-            lines.append(f"        vectors[{index}] = 2722'h{pack_vector(program, checks, mode, end32, reserved_flag):x};")
+            VECTOR_RECORDS.append((f"{module}:{mode_label}", program, checks, mode, end32))
+            lines.append(f"        vectors[{index}] = 2722'h{pack_vector(program, checks, mode, end32):x};")
             lines.append(f'        labels[{index}] = "{mode_label}";')
             index += 1
     if check_cmpxchg_write:
@@ -1613,8 +1612,8 @@ def write_verification_data(directory):
     directory.mkdir(parents=True, exist_ok=True)
     records = []
     labels = []
-    for label, program, checks, mode, end32, reserved_flag in VECTOR_RECORDS:
-        record = pack_vector(program, checks, mode, end32, reserved_flag)
+    for label, program, checks, mode, end32 in VECTOR_RECORDS:
+        record = pack_vector(program, checks, mode, end32)
         if label.startswith("isa_test_cmpxchg8b_exchange_tb:"):
             record |= 1 << 18
         records.append(f"{record:0681x}")
@@ -1648,7 +1647,7 @@ def write_verification_data(directory):
              '        if (!$value$plusargs("FIRST=%d", first_vector)) first_vector = 0;',
              f'        if (!$value$plusargs("LAST=%d", last_vector)) last_vector = {len(records)};',
              "        for (int i = first_vector; i < last_vector; i++) begin",
-             "            prepare_case(int'(vectors[i][2721: 2720]), vectors[i][17]);",
+             "            prepare_case(int'(vectors[i][2721: 2720]));",
              "            load_program(vectors[i][2079: 32], int'(vectors[i][15: 0]));",
              '            run_case($sformatf("vector_%0d", i), 1\'b0, vectors[i][16]);',
              '            if (!case_completed) begin',

@@ -94,10 +94,11 @@ tb/device/vga/vga_font_rom_tb.sv
 tb/device/vga/vga_port_tb.sv
 tb/device/vga/vga_text_color_tb.sv
 tb/device/vga/vga_text_intense_tb.sv
-emulator_native/tb/seabios_post_tb.sv
-emulator_native/tb/freedos_boot_tb.sv
-emulator_native/tb/freedos_floppy_boot_tb.sv
-emulator_native/tb/changwei_boot_tb.sv
+emulator/tb/seabios_post_tb.sv
+emulator/tb/freedos_boot_tb.sv
+emulator/tb/freedos_floppy_boot_tb.sv
+emulator/tb/changwei_boot_tb.sv
+emulator/tb/emu_soc_platform_tb.sv
 # Win95 boot validation is deferred in the local _todo directory.
 
 # Generated directed ISA testbenches.

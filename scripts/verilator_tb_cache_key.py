@@ -57,9 +57,12 @@ def main():
     for command in (["verilator", "--version"], shlex.split(os.environ.get("CXX", "g++")) + ["--version"], ["make", "--version"]):
         add(digest, subprocess.check_output(command, stderr=subprocess.STDOUT))
     paths = {Path(testbench), Path(__file__), Path("scripts/sim_tb_verilator.sh")}
+    if Path(testbench).parts[0] == "emulator":
+        paths.update(path for path in Path("emulator/capture").rglob("*")
+                     if path.is_file() and path.suffix.lower() in {".c", ".cc", ".cpp", ".h", ".hpp"})
     # Hash all HDL sources and headers in the supported include trees. Including
     # names as well as content catches additions and deletions of dependencies.
-    roots = [Path("rtl"), Path("include"), Path("tb"), Path("emulator_native/rtl"), Path("emulator_native/tb"), Path(testbench).parent]
+    roots = [Path("rtl"), Path("include"), Path("tb"), Path("emulator/rtl"), Path("emulator/tb"), Path(testbench).parent]
     for root in roots:
         if root.is_dir():
             paths.update(path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in HDL_SUFFIXES)

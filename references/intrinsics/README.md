@@ -34,7 +34,6 @@ decoder index lists output names and candidate test filenames. Generic
 families and aliases can require manual matching.
 
 ```sh
-python3 scripts/audit_isa_reference.py > references/intrinsics/rtl-sse-index.csv
 python3 scripts/audit_isa_reference.py --kind simd > references/intrinsics/rtl-simd-guide-index.csv
 python3 scripts/audit_isa_reference.py --kind tests > references/intrinsics/isa-test-index.csv
 python3 scripts/audit_isa_reference.py --kind decode > references/intrinsics/decoder-form-index.csv

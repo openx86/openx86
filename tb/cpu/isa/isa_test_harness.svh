@@ -147,7 +147,7 @@
         .rst_n               (rst_n)
     );
 
-    task automatic prepare_case(input int mode = 0, input bit unused_legacy_flag = 1'b0);
+    task automatic prepare_case(input int mode = 0);
         rst_n = 1'b0;
         execution_mode = mode;
         for (int i = 0; i < 4096; i++)
@@ -233,7 +233,7 @@
     endtask
 
     task automatic run_vector(input logic [2721: 0] vector_data, input string name);
-        prepare_case(int'(vector_data[2721: 2720]), vector_data[17]);
+        prepare_case(int'(vector_data[2721: 2720]));
         load_program(vector_data[2079: 32], int'(vector_data[15: 0]));
         run_case(name, 1'b1, vector_data[16]);
         check_vector_value({name, "_eax"}, vector_data, 0, dut.u_rf_gpr_eax.register);

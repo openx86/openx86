@@ -316,11 +316,8 @@ module cpu_core (
     logic [31: 0] IDTR_base;
     logic [31: 0] tr_base;
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (~rst_n) begin
-            tr_base <= 32'h0;
-        end
-    end
+    // The soft TR base is not writable in this core.
+    assign tr_base = 32'h0000_0000;
 
     // ============================================================
     // general purpose registers (individual modules)

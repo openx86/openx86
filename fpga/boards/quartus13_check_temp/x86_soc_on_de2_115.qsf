@@ -1621,5 +1621,15 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/openx86_soc_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_4bit_phy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_native_host_4bit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/eiu_pipeline.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/pipeline_bus_arbiter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_2_dec/dec_x87_subop.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_4_reg/reg_exu_pipeline_reg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_issue_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_memory_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_pipeline.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/exu_segment_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_6_wbu/wbu_pipeline.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../include/openx86_defs.h.sv
+
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

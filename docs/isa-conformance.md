@@ -56,11 +56,11 @@ CI regression.
 ## Earlier WSL run
 
 Verilator 5.055 ran the complete CI list in 12 independent shards. The
-[per-testbench results](isa-regression-results.csv) record 642 passes and one
-failure out of 643 entries. The combined bench passed 5,995 vectors and RTL
-lint passed. The [input hashes](isa-regression-inputs.sha256) identify the
-source and fixture files used for the run. Verify them from the repository
-root with `sha256sum -c docs/isa-regression-inputs.sha256`.
+[per-testbench results](isa-regression-results.csv) and [input hashes](isa-regression-inputs.sha256)
+are filtered historical records: entries for removed SSE support have been
+omitted, so they do not represent the complete original run or current files.
+The original run recorded 642 passes and one failure out of 643 entries.
+The combined bench passed 5,995 vectors and RTL lint passed.
 
 Earlier WSL native-reference runs passed 49,152 x87
 arithmetic vectors, 15,552 x87 edge vectors, 49,152 x87 vectors with unmasked

@@ -37,7 +37,7 @@ def disassemble(records, directory):
     for bits in (16, 32):
         image = bytearray()
         positions = []
-        for index, (_, program, _, mode, _, _) in enumerate(records):
+        for index, (_, program, _, mode, _) in enumerate(records):
             if (32 if mode == 2 else 16) != bits:
                 continue
             positions.append((len(image), len(image) + len(program), index))
@@ -87,13 +87,13 @@ def main():
     counts = collections.Counter()
     details = args.details.open("w", encoding="utf-8") if args.details else None
     try:
-        for (label, program, checks, mode, end32, enable_sse), decoded in zip(records, instructions):
+        for (label, program, checks, mode, end32), decoded in zip(records, instructions):
             for mnemonic in {entry["mnemonic"] for entry in decoded}:
                 counts[mnemonic] += 1
                 index[mnemonic].add(label.split(":", 1)[0])
             if details:
                 details.write(json.dumps({"label": label, "mode": mode, "end32": end32,
-                                          "enable_sse": enable_sse, "program": program.hex(),
+                                          "program": program.hex(),
                                           "checks": checks,
                                           "instructions": decoded}) + "\n")
     finally:

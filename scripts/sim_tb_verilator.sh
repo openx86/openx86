@@ -92,20 +92,23 @@ find rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort >>"$RTL_LIST"
 
 # Build a Verilator command file with include paths, RTL sources, and the TB.
 CMDFILE="${OBJDIR}/verilator_tb.vf"
+CYCLE_CAPTURE_LINK_ARGS=""
 {
   printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/pipeline/stage_5_exu"
   cat "$RTL_LIST"
-  # Emulator testbenches reuse trace packages and VGA recorder helpers under emulator_native/rtl.
+  # Emulator testbenches reuse trace packages and VGA recorder helpers under emulator/rtl.
   case "$TB" in
-    emulator_native/*)
-      if [ -d emulator_native/rtl ]; then
-        find emulator_native/rtl -type f -name '*_pkg.sv' | LC_ALL=C sort
-        find emulator_native/rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort
+    emulator/*)
+      if [ -d emulator/rtl ]; then
+        find emulator/rtl -type f -name '*_pkg.sv' | LC_ALL=C sort
+        find emulator/rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort
       fi
+      printf '"%s"\n' "$ROOT/emulator/capture/emu_cycle_capture.cpp"
+      CYCLE_CAPTURE_LINK_ARGS="-LDFLAGS -lz"
       ;;
   esac
   case "$TB" in
-    emulator_native/tb/*) printf '%s\n' emulator_native/tb/emu_soc_platform.sv ;;
+    emulator/tb/*) printf '%s\n' emulator/tb/emu_soc_platform.sv ;;
   esac
   printf '%s\n' "$TB"
 } >"$CMDFILE"
@@ -178,6 +181,7 @@ if [ "$CACHE_HIT" -eq 0 ]; then
   --top-module "$TOP" \
   -Mdir "$OBJDIR" \
   -f "$CMDFILE" \
+    ${CYCLE_CAPTURE_LINK_ARGS:-} \
     ${VERILATOR_TB_BUILD_ARGS:-}
 fi
 

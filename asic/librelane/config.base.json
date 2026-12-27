@@ -12,5 +12,9 @@
   },
   "scl::sky130_fd_sc_hd": {
     "CLOCK_PERIOD": 20
-  }
+  },
+  "USE_SLANG": true,
+  "SLANG_ARGUMENTS": [
+    "--keep-hierarchy"
+  ]
 }

@@ -757,8 +757,8 @@ module exu (
     logic [  2: 0] wide_beats_r;
     logic [  2: 0] wide_beat_r;
     logic [ 31: 0] wide_base_r;
-    logic [127: 0] wide_rdata_r;
-    logic [127: 0] wide_wdata_r;
+    logic [ 95: 0] wide_rdata_r;
+    logic [ 95: 0] wide_wdata_r;
     logic          fx_active_r;
     logic          fx_restore_r;
     logic [ 6: 0] fx_beat_r;
@@ -913,11 +913,11 @@ module exu (
         end
     endgenerate
     logic         mmx_state_op;
-    logic [127: 0] wide_rdata_final;
+    logic [ 95: 0] wide_rdata_final;
     logic          wide_done_now;
     logic          bound_outside;
     logic [  2: 0] wide_req_beats;
-    logic [127: 0] wide_req_wdata;
+    logic [ 95: 0] wide_req_wdata;
     logic         table_store;
     logic [ 15: 0] ldt_selector_r;
     logic [ 15: 0] tr_selector_r;
@@ -3357,7 +3357,7 @@ module exu (
     exu_mmx_movd u_movd (
         .i_store      (is_store),
         .i_mem_access (mem_access),
-        .i_mem_data   (wide_rdata_final),
+        .i_mem_data   (wide_rdata_final[63: 0]),
         .i_reg_data   (f_mm_read(i_uop.uop_src1_reg)),
         .i_gpr_data   (src1_data),
         .i_store_data (mmx_store_val),
@@ -3368,7 +3368,7 @@ module exu (
     exu_mmx_movq u_movq (
         .i_store      (is_store),
         .i_mem_access (mem_access),
-        .i_mem_data   (wide_rdata_final),
+        .i_mem_data   (wide_rdata_final[63: 0]),
         .i_reg_data   (f_mm_read(i_uop.uop_src1_reg)),
         .i_gpr_data   (src1_data),
         .i_store_data (mmx_store_val),
@@ -4268,14 +4268,14 @@ module exu (
                                          (immediate[7: 0] == `MISC_SUB_SIDT));
     assign wide_req_wdata = table_store ?
                              ((immediate[7: 0] == `MISC_SUB_SGDT) ?
-                              {80'h0, i_gdtr_base, i_gdtr_limit} :
-                              {80'h0, i_idtr_base, i_idtr_limit}) :
-                             x87_mem64 ? {48'd0, x87_mem_wdata_hi, x87_result.mem_write_data} :
-                             (uop_is_mmx) ? {64'h0, mmx_store_val} :
-                             128'h0;
+                              {48'h0, i_gdtr_base, i_gdtr_limit} :
+                              {48'h0, i_idtr_base, i_idtr_limit}) :
+                             x87_mem64 ? {16'd0, x87_mem_wdata_hi, x87_result.mem_write_data} :
+                             (uop_is_mmx) ? {32'h0, mmx_store_val} :
+                             96'h0;
     assign wide_rdata_final = wide_rdata_r |
                               ((load_pending_r & i_mem_done & wide_active_r) ?
-                               ({96'h0, i_mem_rdata} << (wide_beat_r * 32)) : 128'h0);
+                               ({64'h0, i_mem_rdata} << (wide_beat_r * 32)) : 96'h0);
     assign wide_done_now = load_pending_r & i_mem_done & wide_active_r &
                            (wide_beat_r + 3'd1 == wide_beats_r);
     exu_bound_check u_bound_check (
@@ -4472,8 +4472,8 @@ module exu (
             wide_beats_r            <= 3'd0;
             wide_beat_r             <= 3'd0;
             wide_base_r             <= 32'h0;
-            wide_rdata_r            <= 128'h0;
-            wide_wdata_r            <= 128'h0;
+            wide_rdata_r            <= 96'h0;
+            wide_wdata_r            <= 96'h0;
             cmpxchg8b_store_r       <= 1'b0;
             aux_wb_done_r           <= 1'b0;
             ldt_selector_r          <= 16'h0;
@@ -4602,8 +4602,8 @@ module exu (
                                      (uop_is_cmpxchg8b || table_store || uop_is_bound || x87_mem64) ? 3'd2 : wide_req_beats;
                     wide_beat_r   <= 3'd0;
                     wide_base_r   <= mem_address;
-                    wide_rdata_r  <= 128'h0;
-                    wide_wdata_r  <= (uop_is_cmpxchg8b) ? 128'h0 : wide_req_wdata;
+                    wide_rdata_r  <= 96'h0;
+                    wide_wdata_r  <= (uop_is_cmpxchg8b) ? 96'h0 : wide_req_wdata;
                 end
                 if (string_is_str & ~movs_active_r) begin
                     movs_active_r      <= 1'b1;
@@ -4719,7 +4719,7 @@ module exu (
                         cmpxchg8b_store_r  <= 1'b1;
                         wide_beat_r        <= 3'd0;
                         wide_beats_r       <= 3'd2;
-                        wide_wdata_r       <= {64'h0, cmpxchg8b_store_data};
+                        wide_wdata_r       <= {32'h0, cmpxchg8b_store_data};
                         mem_hold_addr_r    <= wide_base_r;
                         mem_hold_we_r      <= 1'b1;
                         mem_hold_valid_r   <= 1'b1;

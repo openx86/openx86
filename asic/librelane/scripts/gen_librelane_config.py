@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Merge asic/librelane/config.base.json with Verilog sources parsed from sim/filelists/rtl.f.
+Merge the LibreLane base config with the filelist and the complete RTL tree.
 
-Outputs asic/librelane/generated.config.json with paths relative to the design directory.
+Outputs asic/librelane/generated.config.json with design-directory-relative paths.
 """
 
 from __future__ import annotations
@@ -87,11 +87,25 @@ def main() -> int:
         return 2
 
     verilog_abs, incdirs_abs = parse_rtl_filelist(repo_root, filelist_path)
+    # The simulation filelist is a subset. Synthesis needs every module that
+    # can be instantiated by the selected top, including newly added units.
+    seen_verilog = set(verilog_abs)
+    rtl_sources = sorted((repo_root / "rtl").rglob("*.sv"))
+    for source in rtl_sources:
+        if source.name.endswith(".h.sv"):
+            continue
+        source_path = str(source.resolve())
+        if source_path not in seen_verilog:
+            verilog_abs.append(source_path)
+            seen_verilog.add(source_path)
+    for extra in (repo_root / "rtl/cpu", repo_root / "rtl/cpu/include"):
+        if extra.is_dir() and str(extra) not in incdirs_abs:
+            incdirs_abs.append(str(extra))
     design_dir = output_path.parent.resolve()
 
     def rel_to_design(p: str) -> str:
         rel = os.path.relpath(p, start=design_dir)
-        return Path(rel).as_posix()
+        return "dir::" + Path(rel).as_posix()
 
     cfg = json.loads(base_path.read_text(encoding="utf-8"))
     cfg["VERILOG_FILES"] = [rel_to_design(p) for p in verilog_abs]

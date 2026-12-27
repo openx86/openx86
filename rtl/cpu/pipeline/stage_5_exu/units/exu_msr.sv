@@ -49,7 +49,6 @@ module exu_msr (
     logic [ 63: 0] msr_sysenter_cs_r;
     logic [ 63: 0] msr_sysenter_esp_r;
     logic [ 63: 0] msr_sysenter_eip_r;
-    logic [ 63: 0] msr_mtrrcap_r;
     logic [ 63: 0] msr_mtrrdef_r;
     logic [ 63: 0] msr_pat_r;
     logic [ 63: 0] msr_mtrr_base [0: 7];
@@ -87,7 +86,6 @@ module exu_msr (
             msr_sysenter_cs_r  <= 64'd0;
             msr_sysenter_esp_r <= 64'd0;
             msr_sysenter_eip_r <= 64'd0;
-            msr_mtrrcap_r      <= 64'h0000_0000_0000_0508;
             msr_mtrrdef_r      <= 64'h0000_0000_0000_0006;
             msr_pat_r          <= 64'h0007_0406_0007_0406;
             for (int i = 0; i < 8; i++) begin
@@ -127,7 +125,7 @@ module exu_msr (
             32'h0000_0176: read_data = msr_sysenter_eip_r;
             32'h0000_0277: read_data = msr_pat_r;
             32'h0000_02FF: read_data = msr_mtrrdef_r;
-            32'h0000_00FE: read_data = msr_mtrrcap_r;
+            32'h0000_00FE: read_data = 64'h0000_0000_0000_0508;
             default: begin
                 if ((i_address >= 32'h0000_0200) && (i_address <= 32'h0000_020F)) begin
                     if (i_address[0])
