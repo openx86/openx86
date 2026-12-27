@@ -30,17 +30,20 @@ module rf_x86_eip (
     input  logic         rst_n
 );
 
-logic [31: 0] instruction_pointer;
+logic [31: 0] register_data;
 
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-        instruction_pointer <= 32'h0000_FFF0;
-    end else if (i_write_enable) begin
-        instruction_pointer <= i_write_data;
-    end
-end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'h0000_FFF0)
+) u_register (
+    .i_write_enable (i_write_enable),
+    .i_write_data   (i_write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
 
-assign o_IP  = instruction_pointer[15: 0];
-assign o_EIP = instruction_pointer[31: 0];
+assign o_IP  = register_data[15: 0];
+assign o_EIP = register_data[31: 0];
 
 endmodule

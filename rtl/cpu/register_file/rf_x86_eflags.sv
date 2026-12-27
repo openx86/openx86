@@ -44,31 +44,33 @@ module rf_x86_eflags (
     input  logic         rst_n
 );
 
-logic [31: 0] flags_reg;
+logic [31: 0] register_data;
 
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-        flags_reg <= 32'b0;
-    end else if (i_write_enable) begin
-        flags_reg <= i_write_data;
-    end
-end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'b0)
+) u_register (
+    .i_write_enable (i_write_enable),
+    .i_write_data   (i_write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
 
-assign o_EFLAGS = flags_reg[31: 0];
-assign o_FLAGS  = flags_reg[15: 0];
-
-assign o_CF   = flags_reg[    0];
-assign o_PF   = flags_reg[    2];
-assign o_AF   = flags_reg[    4];
-assign o_ZF   = flags_reg[    6];
-assign o_SF   = flags_reg[    7];
-assign o_TF   = flags_reg[    8];
-assign o_IF   = flags_reg[    9];
-assign o_DF   = flags_reg[   10];
-assign o_OF   = flags_reg[   11];
-assign o_IOPL = flags_reg[13: 12];
-assign o_NT   = flags_reg[   14];
-assign o_RF   = flags_reg[   16];
-assign o_VM   = flags_reg[   17];
+assign o_EFLAGS = register_data[31: 0];
+assign o_FLAGS  = register_data[15: 0];
+assign o_CF     = register_data[    0];
+assign o_PF     = register_data[    2];
+assign o_AF     = register_data[    4];
+assign o_ZF     = register_data[    6];
+assign o_SF     = register_data[    7];
+assign o_TF     = register_data[    8];
+assign o_IF     = register_data[    9];
+assign o_DF     = register_data[   10];
+assign o_OF     = register_data[   11];
+assign o_IOPL   = register_data[13: 12];
+assign o_NT     = register_data[   14];
+assign o_RF     = register_data[   16];
+assign o_VM     = register_data[   17];
 
 endmodule

@@ -41,28 +41,40 @@ module rf_x86_gpr_edx (
     input  logic         rst_n
 );
 
-logic [31: 0] register;
+logic [31: 0] register_data;
+logic [31: 0] write_data;
+logic         write_enable;
 
-// Functional block: Update EDX from the 32-bit, 16-bit, or byte write enables; reset clears the register to zero.
-always_ff @(posedge clk or negedge rst_n) begin : ff_register
-    if (~rst_n) begin
-        register <= 32'h0;
-    end else begin
-        if (i_write_enable_EDX) begin
-            register <= i_write_data_EDX;
-        end else if (i_write_enable_DX) begin
-            register[15: 0] <= i_write_data_DX;
-        end else if (i_write_enable_DL) begin
-            register[ 7: 0] <= i_write_data_DL;
-        end else if (i_write_enable_DH) begin
-            register[15: 8] <= i_write_data_DH;
-        end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'h0)
+) u_register (
+    .i_write_enable (write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_enable = i_write_enable_EDX | i_write_enable_DX | i_write_enable_DL | i_write_enable_DH;
+
+// 按全宽/16 位/8 位写使能优先级合成下一拍写入数据
+always_comb begin : comb_write_data
+    write_data = register_data;
+    if (i_write_enable_EDX) begin
+        write_data = i_write_data_EDX;
+    end else if (i_write_enable_DX) begin
+        write_data[15: 0] = i_write_data_DX;
+    end else if (i_write_enable_DL) begin
+        write_data[ 7: 0] = i_write_data_DL;
+    end else if (i_write_enable_DH) begin
+        write_data[15: 8] = i_write_data_DH;
     end
 end
 
-assign o_EDX = register;
-assign o_DX  = register[15: 0];
-assign o_DH  = register[15: 8];
-assign o_DL  = register[ 7: 0];
+assign o_EDX = register_data;
+assign o_DX  = register_data[15: 0];
+assign o_DH  = register_data[15: 8];
+assign o_DL  = register_data[ 7: 0];
 
 endmodule

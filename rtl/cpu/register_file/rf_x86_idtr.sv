@@ -32,15 +32,23 @@ module rf_x86_idtr (
     input  logic         rst_n                   // reset signal
 );
 
-// Architectural register snapshot for SIDT read / LIDT write
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin  // Reset: real-mode default IDTR base=0, limit=3FFh
-        idtr_limit <= 16'h03FF;
-        idtr_base  <= 32'h0;
-    end else if (idtr_write_enable) begin  // Load IDTR (typically from LIDT)
-        idtr_limit <= idtr_write_data_limit;
-        idtr_base  <= idtr_write_data_base;
-    end
-end
+// Real-mode reset default: IDTR base=0, limit=03FFh; snapshot for SIDT read / LIDT write
+logic [47: 0] register_data;
+logic [47: 0] write_data;
+
+register #(
+    .P_WIDTH       (48),
+    .P_RESET_VALUE (48'h0000_0000_03FF)
+) u_register (
+    .i_write_enable (idtr_write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_data = {idtr_write_data_base, idtr_write_data_limit};
+assign idtr_limit = register_data[15: 0];
+assign idtr_base  = register_data[47: 16];
 
 endmodule

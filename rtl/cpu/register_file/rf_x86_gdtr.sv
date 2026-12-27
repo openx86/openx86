@@ -33,14 +33,22 @@ module rf_x86_gdtr (
 );
 
 // Architectural register snapshot for SGDT read / LGDT write
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin  // Reset: clear base and limit
-        gdtr_limit <= 16'b0;
-        gdtr_base <= 32'b0;
-    end else if (gdtr_write_enable) begin  // Load GDTR (typically from LGDT)
-        gdtr_limit <= gdtr_write_data_limit;
-        gdtr_base <= gdtr_write_data_base;
-    end
-end
+logic [47: 0] register_data;
+logic [47: 0] write_data;
+
+register #(
+    .P_WIDTH       (48),
+    .P_RESET_VALUE ('0)
+) u_register (
+    .i_write_enable (gdtr_write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_data = {gdtr_write_data_base, gdtr_write_data_limit};
+assign gdtr_limit = register_data[15: 0];
+assign gdtr_base  = register_data[47: 16];
 
 endmodule

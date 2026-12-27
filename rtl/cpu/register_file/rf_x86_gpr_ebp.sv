@@ -34,21 +34,33 @@ module rf_x86_gpr_ebp (
     input  logic         rst_n
 );
 
-logic [31: 0] register;
+logic [31: 0] register_data;
+logic [31: 0] write_data;
+logic         write_enable;
 
-// Functional block: Update EBP from the 32-bit or 16-bit write enable; reset clears the register to zero.
-always_ff @(posedge clk or negedge rst_n) begin : ff_register
-    if (~rst_n) begin
-        register <= 32'h0;
-    end else begin
-        if (i_write_enable_EBP) begin
-            register <= i_write_data_EBP;
-        end else if (i_write_enable_BP) begin
-            register[15: 0] <= i_write_data_BP;
-        end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'h0)
+) u_register (
+    .i_write_enable (write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_enable = i_write_enable_EBP | i_write_enable_BP;
+
+// 按全宽/16 位/8 位写使能优先级合成下一拍写入数据
+always_comb begin : comb_write_data
+    write_data = register_data;
+    if (i_write_enable_EBP) begin
+        write_data = i_write_data_EBP;
+    end else if (i_write_enable_BP) begin
+        write_data[15: 0] = i_write_data_BP;
     end
 end
 
-assign o_EBP = register;
+assign o_EBP = register_data;
 
 endmodule

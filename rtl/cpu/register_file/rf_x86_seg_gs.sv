@@ -32,20 +32,22 @@ module rf_x86_seg_gs (
     input  logic         rst_n
 );
 
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-        o_selector <= 16'b0;
-    end else if (i_write_enable) begin
-        o_selector <= i_write_selector;
-    end
-end
+logic [79: 0] register_data;
+logic [79: 0] write_data;
 
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-        o_descriptor <= 64'b0;
-    end else if (i_write_enable) begin
-        o_descriptor <= i_write_descriptor;
-    end
-end
+register #(
+    .P_WIDTH       (80),
+    .P_RESET_VALUE ('0)
+) u_register (
+    .i_write_enable (i_write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_data   = {i_write_selector, i_write_descriptor};
+assign o_selector   = register_data[79: 64];
+assign o_descriptor = register_data[63: 0];
 
 endmodule

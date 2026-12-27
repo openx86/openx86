@@ -36,22 +36,25 @@ module rf_x86_cr0 (
     input  logic         rst_n
 );
 
-logic [31: 0] register;
+logic [31: 0] register_data;
 
-always_ff @(posedge clk or negedge rst_n) begin : ff_register
-    if (~rst_n) begin
-        register <= 32'b0;
-    end else if (i_write_enable) begin
-        register <= i_write_data;
-    end
-end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'b0)
+) u_register (
+    .i_write_enable (i_write_enable),
+    .i_write_data   (i_write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
 
-assign o_data = register;
-assign o_PE  = register[0];
-assign o_MP  = register[1];
-assign o_EM  = register[2];
-assign o_TS  = register[3];
-assign o_R   = register[4];
-assign o_PG  = register[31];
+assign o_data = register_data;
+assign o_PE   = register_data[0];
+assign o_MP   = register_data[1];
+assign o_EM   = register_data[2];
+assign o_TS   = register_data[3];
+assign o_R    = register_data[4];
+assign o_PG   = register_data[31];
 
 endmodule

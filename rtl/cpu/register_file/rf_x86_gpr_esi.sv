@@ -34,21 +34,33 @@ module rf_x86_gpr_esi (
     input  logic         rst_n
 );
 
-logic [31: 0] register;
+logic [31: 0] register_data;
+logic [31: 0] write_data;
+logic         write_enable;
 
-// Functional block: Update ESI from the 32-bit or 16-bit write enable; reset clears the register to zero.
-always_ff @(posedge clk or negedge rst_n) begin : ff_register
-    if (~rst_n) begin
-        register <= 32'h0;
-    end else begin
-        if (i_write_enable_ESI) begin
-            register <= i_write_data_ESI;
-        end else if (i_write_enable_SI) begin
-            register[15: 0] <= i_write_data_SI;
-        end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'h0)
+) u_register (
+    .i_write_enable (write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_enable = i_write_enable_ESI | i_write_enable_SI;
+
+// 按全宽/16 位/8 位写使能优先级合成下一拍写入数据
+always_comb begin : comb_write_data
+    write_data = register_data;
+    if (i_write_enable_ESI) begin
+        write_data = i_write_data_ESI;
+    end else if (i_write_enable_SI) begin
+        write_data[15: 0] = i_write_data_SI;
     end
 end
 
-assign o_ESI = register;
+assign o_ESI = register_data;
 
 endmodule

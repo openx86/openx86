@@ -41,28 +41,40 @@ module rf_x86_gpr_ecx (
     input  logic         rst_n
 );
 
-logic [31: 0] register;
+logic [31: 0] register_data;
+logic [31: 0] write_data;
+logic         write_enable;
 
-// Functional block: Update ECX from the 32-bit, 16-bit, or byte write enables; reset clears the register to zero.
-always_ff @(posedge clk or negedge rst_n) begin : ff_register
-    if (~rst_n) begin
-        register <= 32'h0;
-    end else begin
-        if (i_write_enable_ECX) begin
-            register <= i_write_data_ECX;
-        end else if (i_write_enable_CX) begin
-            register[15: 0] <= i_write_data_CX;
-        end else if (i_write_enable_CL) begin
-            register[ 7: 0] <= i_write_data_CL;
-        end else if (i_write_enable_CH) begin
-            register[15: 8] <= i_write_data_CH;
-        end
+register #(
+    .P_WIDTH       (32),
+    .P_RESET_VALUE (32'h0)
+) u_register (
+    .i_write_enable (write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_enable = i_write_enable_ECX | i_write_enable_CX | i_write_enable_CL | i_write_enable_CH;
+
+// 按全宽/16 位/8 位写使能优先级合成下一拍写入数据
+always_comb begin : comb_write_data
+    write_data = register_data;
+    if (i_write_enable_ECX) begin
+        write_data = i_write_data_ECX;
+    end else if (i_write_enable_CX) begin
+        write_data[15: 0] = i_write_data_CX;
+    end else if (i_write_enable_CL) begin
+        write_data[ 7: 0] = i_write_data_CL;
+    end else if (i_write_enable_CH) begin
+        write_data[15: 8] = i_write_data_CH;
     end
 end
 
-assign o_ECX = register;
-assign o_CX  = register[15: 0];
-assign o_CH  = register[15: 8];
-assign o_CL  = register[ 7: 0];
+assign o_ECX = register_data;
+assign o_CX  = register_data[15: 0];
+assign o_CH  = register_data[15: 8];
+assign o_CL  = register_data[ 7: 0];
 
 endmodule

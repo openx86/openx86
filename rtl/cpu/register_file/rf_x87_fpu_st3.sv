@@ -30,16 +30,19 @@ module rf_x87_fpu_st3 (
     input  logic         rst_n
 );
 
-logic [79: 0] register;
+logic [79: 0] register_data;
 
-always_ff @(posedge clk or negedge rst_n) begin : ff_register
-    if (~rst_n) begin
-        register <= 80'h0;
-    end else if (i_write_enable) begin
-        register <= i_write_data;
-    end
-end
+register #(
+    .P_WIDTH       (80),
+    .P_RESET_VALUE (80'b0)
+) u_register (
+    .i_write_enable (i_write_enable),
+    .i_write_data   (i_write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
 
-assign o_data = register;
+assign o_data = register_data;
 
 endmodule

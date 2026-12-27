@@ -88,6 +88,7 @@ tb/device/vga/vga_graphics_adapter_tb.sv
 tb/chipset/chip_8237_dma_tb.sv
 tb/chipset/chip_centronics_lpt_tb.sv
 tb/chipset/chip_i8042_ps2_tb.sv
+tb/common/register_tb.sv
 tb/common/single_port_rom_tb.sv
 tb/common/true_dual_port_ram_tb.sv
 tb/device/vga/vga_font_rom_tb.sv

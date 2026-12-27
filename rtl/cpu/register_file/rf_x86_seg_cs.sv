@@ -32,22 +32,23 @@ module rf_x86_seg_cs (
     input  logic         rst_n
 );
 
-// PC-compatible reset: CS=F000 so real-mode base=F0000 with EIP=FFF0 → PA=FFFF0
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-        o_selector <= 16'hF000;
-    end else if (i_write_enable) begin
-        o_selector <= i_write_selector;
-    end
-end
+// PC 兼容复位: CS=F000 配合 EIP=FFF0 指向 FFFF0; 隐藏描述符缓存对应实模式代码段
+logic [79: 0] register_data;
+logic [79: 0] write_data;
 
-// Hidden cache matches real-mode CS=F000 (base=F0000, limit=FFFF, code AR=9B)
-always_ff @(posedge clk or negedge rst_n) begin
-    if (~rst_n) begin
-        o_descriptor <= 64'h0000_FFFF_0000_9B0F;
-    end else if (i_write_enable) begin
-        o_descriptor <= i_write_descriptor;
-    end
-end
+register #(
+    .P_WIDTH       (80),
+    .P_RESET_VALUE (80'hF000_0000_FFFF_0000_9B0F)
+) u_register (
+    .i_write_enable (i_write_enable),
+    .i_write_data   (write_data),
+    .o_data         (register_data),
+    .clk            (clk),
+    .rst_n          (rst_n)
+);
+
+assign write_data   = {i_write_selector, i_write_descriptor};
+assign o_selector   = register_data[79: 64];
+assign o_descriptor = register_data[63: 0];
 
 endmodule
