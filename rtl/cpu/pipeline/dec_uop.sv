@@ -623,7 +623,6 @@ module dec_uop (
         .o_opcode_mmx_PUNPCKLBW       (),
         .o_opcode_mmx_PUNPCKLWD       (),
         .o_opcode_mmx_PUNPCKLDQ       (),
-        .o_opcode_mmx_EMMS            (),
         .o_opcode_x86_CMOVcc          (w_opcode_x86_CMOVcc),
         .o_opcode_x86_CMPXCHG8B       (w_opcode_x86_CMPXCHG8B),
         .o_opcode_x86_SYSENTER        (w_opcode_x86_SYSENTER),

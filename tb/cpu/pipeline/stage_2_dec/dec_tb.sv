@@ -335,7 +335,6 @@ module dec_tb;
     logic o_opcode_mmx_PUNPCKLBW; // unpack_low_packed_8_to_16
     logic o_opcode_mmx_PUNPCKLWD; // unpack_low_packed_16_to_32
     logic o_opcode_mmx_PUNPCKLDQ; // unpack_low_packed_32_to_64
-    logic o_opcode_mmx_EMMS; // empty_MMX_state
     logic o_opcode_x86_CMOVcc; // conditional_move
     logic o_opcode_x86_CMPXCHG8B; // compare_and_exchange_8_bytes
     logic o_opcode_x86_SYSENTER; // fast_system_call
@@ -655,7 +654,6 @@ module dec_tb;
         .o_opcode_mmx_PUNPCKLBW       (o_opcode_mmx_PUNPCKLBW),
         .o_opcode_mmx_PUNPCKLWD       (o_opcode_mmx_PUNPCKLWD),
         .o_opcode_mmx_PUNPCKLDQ       (o_opcode_mmx_PUNPCKLDQ),
-        .o_opcode_mmx_EMMS            (o_opcode_mmx_EMMS),
         .o_opcode_x86_CMOVcc          (o_opcode_x86_CMOVcc),
         .o_opcode_x86_CMPXCHG8B       (o_opcode_x86_CMPXCHG8B),
         .o_opcode_x86_SYSENTER        (o_opcode_x86_SYSENTER),

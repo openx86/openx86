@@ -338,7 +338,6 @@ module dec (
     output logic               o_opcode_mmx_PUNPCKLBW,        // unpack_low_packed_8_to_16
     output logic               o_opcode_mmx_PUNPCKLWD,        // unpack_low_packed_16_to_32
     output logic               o_opcode_mmx_PUNPCKLDQ,        // unpack_low_packed_32_to_64
-    output logic               o_opcode_mmx_EMMS,             // empty_MMX_state
     output logic               o_opcode_x86_CMOVcc,           // conditional_move
     output logic               o_opcode_x86_CMPXCHG8B,        // compare_and_exchange_8_bytes
     output logic               o_opcode_x86_SYSENTER,         // fast_system_call
@@ -1276,7 +1275,6 @@ module dec (
     assign o_opcode_mmx_PUNPCKLBW = opcode_mmx_PUNPCKLBW; // unpack_low_packed_8_to_16
     assign o_opcode_mmx_PUNPCKLWD = opcode_mmx_PUNPCKLWD; // unpack_low_packed_16_to_32
     assign o_opcode_mmx_PUNPCKLDQ = opcode_mmx_PUNPCKLDQ; // unpack_low_packed_32_to_64
-    assign o_opcode_mmx_EMMS      = opcode_mmx_emms; // empty_MMX_state
     assign o_opcode_x86_CMOVcc    = opcode_x86_CMOVcc; // conditional_move
     assign o_opcode_x86_CMPXCHG8B = opcode_x86_CMPXCHG8B; // compare_and_exchange_8_bytes
     assign o_opcode_x86_SYSENTER  = opcode_x86_SYSENTER; // fast_system_call
