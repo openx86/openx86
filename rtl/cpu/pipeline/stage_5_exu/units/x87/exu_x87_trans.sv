@@ -19,7 +19,7 @@
 //  Description : Iterative x87 transcendental arithmetic
 // ============================================================================
 
-`include "exu_x87_trans_special.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_trans (
     input  logic                           i_start,

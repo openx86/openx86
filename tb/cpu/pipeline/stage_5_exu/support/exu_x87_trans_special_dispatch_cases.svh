@@ -19,7 +19,7 @@
 //  Description : Self-checking transcendental special-case dispatch test
 // ============================================================================
 
-`include "exu_x87_trans_special.h.sv"
+`include "exu_common.h.sv"
 
 `include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 

@@ -19,7 +19,7 @@
 //  Description : Self-checking FLD80 request test
 // ============================================================================
 
-`include "exu_x87_mem_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fld80_tb;
 

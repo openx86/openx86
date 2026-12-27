@@ -28,10 +28,6 @@
 
 `include "openx86_defs.h.sv"
 `include "exu_common.h.sv"
-`include "exu_x87_trans_special.h.sv"
-`include "exu_x87_arith_req.h.sv"
-`include "exu_x87_compare_req.h.sv"
-`include "exu_x87_mem_req.h.sv"
 `include "exu_misc_system_effect.h.sv"
 `include "exu_string_req.h.sv"
 

@@ -30,6 +30,58 @@
 // ============================================================
 // Execution unit result structure
 // ============================================================
+// Shared x87 execution requests and special results.
+typedef struct packed {
+    logic [79: 0] lhs;
+    logic [79: 0] rhs;
+    logic         add;
+    logic         sub;
+    logic         mul;
+    logic         div;
+    logic         sqrt;
+    logic         round;
+    logic         rem;
+    logic         rem_nearest;
+    logic         scale;
+    logic         dst_sti;
+    logic         pop;
+} exu_x87_arith_req_t;
+
+typedef struct packed {
+    logic [79: 0] operand;
+    logic         active;
+    logic         quiet;
+    logic         eflags;
+} exu_x87_compare_req_t;
+
+typedef struct packed {
+    logic [79: 0] stack_value;
+    logic          load;
+    logic          store;
+    logic          pop;
+    logic          real80;
+    logic          int16;
+    logic          int_mode;
+    logic          bcd;
+    logic          fldcw;
+    logic          fstcw;
+    logic          fstsw;
+    logic          finit;
+    logic          fclex;
+    logic          inc_top;
+    logic          dec_top;
+    logic          fld_sti;
+} exu_x87_mem_req_t;
+
+typedef struct packed {
+    logic         special;
+    logic [79: 0] result;
+    logic [79: 0] aux;
+    logic [ 5: 0] flags;
+    logic         range_error;
+    logic [179: 0] angle;
+} exu_x87_trans_special_t;
+
 typedef struct packed {
     logic [31: 0] result;
     logic         cf;

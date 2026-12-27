@@ -19,7 +19,7 @@
 //  Description : FMUL_STI operand selection and arithmetic request
 // ============================================================================
 
-`include "exu_x87_arith_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fmul_sti (
     input  logic               [79: 0] i_st0,

@@ -19,7 +19,7 @@
 //  Description : F2XM1 special-case execution
 // ============================================================================
 
-`include "exu_x87_trans_special.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_f2xm1 (
     input  logic                   [79: 0] i_a,

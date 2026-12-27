@@ -19,7 +19,7 @@
 //  Description : Self-checking FSUBR_STI request test
 // ============================================================================
 
-`include "exu_x87_arith_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fsubr_sti_tb;
     logic [79: 0] st0;

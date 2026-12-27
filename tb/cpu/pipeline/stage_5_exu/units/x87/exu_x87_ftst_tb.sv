@@ -19,7 +19,7 @@
 //  Description : Self-checking exu_x87_ftst test
 // ============================================================================
 
-`include "exu_x87_compare_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_ftst_tb;
 

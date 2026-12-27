@@ -19,7 +19,7 @@
 //  Description : Self-checking FYL2X special-case test
 // ============================================================================
 
-`include "exu_x87_trans_special.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fyl2x_tb;
 

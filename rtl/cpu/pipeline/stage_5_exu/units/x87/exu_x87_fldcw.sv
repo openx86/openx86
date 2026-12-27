@@ -19,7 +19,7 @@
 //  Description : FLDCW memory or state request
 // ============================================================================
 
-`include "exu_x87_mem_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fldcw (
     output exu_x87_mem_req_t o_req

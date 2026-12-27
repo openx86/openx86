@@ -19,7 +19,7 @@
 //  Description : FCOMIP comparison request
 // ============================================================================
 
-`include "exu_x87_compare_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fcomip (
     input  logic                 [79: 0] i_sti,

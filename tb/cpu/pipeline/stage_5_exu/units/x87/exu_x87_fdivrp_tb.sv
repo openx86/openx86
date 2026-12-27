@@ -19,7 +19,7 @@
 //  Description : Self-checking FDIVRP request test
 // ============================================================================
 
-`include "exu_x87_arith_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fdivrp_tb;
     logic [79: 0] st0;

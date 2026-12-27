@@ -19,7 +19,7 @@
 //  Description : FLD_STI memory or state request
 // ============================================================================
 
-`include "exu_x87_mem_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fld_sti (
     input  logic             [79: 0] i_sti,

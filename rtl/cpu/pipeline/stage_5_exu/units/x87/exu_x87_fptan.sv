@@ -19,7 +19,7 @@
 //  Description : FPTAN special-case execution
 // ============================================================================
 
-`include "exu_x87_trans_special.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_fptan (
     input  logic                   [79: 0] i_a,

@@ -21,7 +21,7 @@
 
 `include "openx86_defs.h.sv"
 `include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
-`include "exu_x87_mem_req.h.sv"
+`include "exu_common.h.sv"
 
 module exu_x87_mem_dispatch_cases (output logic done);
     initial done = 1'b0;
