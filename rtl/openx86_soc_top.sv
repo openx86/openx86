@@ -31,7 +31,7 @@ module openx86_soc_top #(
     parameter bit P_USE_PS2_PHY       = 1'b1,
     parameter bit P_BEHAVIORAL_MEM    = 1'b1,
     parameter int P_DISK_SECTOR_COUNT = 2880,
-    parameter string P_BIOS_INIT_FILE = "",
+    parameter P_BIOS_INIT_FILE = "",
     parameter bit P_ENABLE_FLOPPY = 1'b0,
     parameter int P_FLASH_ACCESS_CYCLES = 8,
     parameter int P_FLASH_RESET_CYCLES = 2_500,
@@ -350,87 +350,90 @@ module openx86_soc_top #(
         .rst_n              (rst_n)
     );
 
-    if (P_ENABLE_FLOPPY) begin : g_floppy
-        localparam logic [22: 0] LP_JOURNAL_END = P_FLOPPY_JOURNAL_BASE + 23'h5A_0000;
-        logic         nor_req, nor_ready, nor_writable, nor_done, nor_error;
-        logic [ 1: 0] nor_op;
-        logic [22: 0] nor_addr;
-        logic [ 7: 0] nor_wdata, nor_rdata;
+    generate
+        if (P_ENABLE_FLOPPY) begin : g_floppy
+            localparam logic [22: 0] LP_JOURNAL_END = P_FLOPPY_JOURNAL_BASE + 23'h5A_0000;
+            logic         nor_req, nor_ready, nor_writable, nor_done, nor_error;
+            logic [ 1: 0] nor_op;
+            logic [22: 0] nor_addr;
+            logic [ 7: 0] nor_wdata, nor_rdata;
 
-        floppy_flash_media #(
-            .P_IMAGE_BASE   (P_FLOPPY_IMAGE_BASE),
-            .P_JOURNAL_BASE (P_FLOPPY_JOURNAL_BASE)
-        ) u_media (
-            .i_req          (floppy_req),
-            .i_we           (floppy_we),
-            .i_lba          (floppy_lba),
-            .o_ready        (floppy_ready),
-            .o_present      (floppy_present),
-            .o_writable     (floppy_writable),
-            .o_done         (floppy_done),
-            .o_error        (floppy_error),
-            .i_byte_addr    (floppy_byte_addr),
-            .i_byte_we      (floppy_byte_we),
-            .i_wdata        (floppy_wdata),
-            .o_rdata        (floppy_rdata),
-            .o_nor_req      (nor_req),
-            .o_nor_op       (nor_op),
-            .o_nor_addr     (nor_addr),
-            .o_nor_wdata    (nor_wdata),
-            .i_nor_ready    (nor_ready),
-            .i_nor_writable (nor_writable),
-            .i_nor_done     (nor_done),
-            .i_nor_error    (nor_error),
-            .i_nor_rdata    (nor_rdata),
-            .clk            (clk),
-            .rst_n          (rst_n)
-        );
+            floppy_flash_media #(
+                .P_IMAGE_BASE   (P_FLOPPY_IMAGE_BASE),
+                .P_JOURNAL_BASE (P_FLOPPY_JOURNAL_BASE)
+            ) u_media (
+                .i_req          (floppy_req),
+                .i_we           (floppy_we),
+                .i_lba          (floppy_lba),
+                .o_ready        (floppy_ready),
+                .o_present      (floppy_present),
+                .o_writable     (floppy_writable),
+                .o_done         (floppy_done),
+                .o_error        (floppy_error),
+                .i_byte_addr    (floppy_byte_addr),
+                .i_byte_we      (floppy_byte_we),
+                .i_wdata        (floppy_wdata),
+                .o_rdata        (floppy_rdata),
+                .o_nor_req      (nor_req),
+                .o_nor_op       (nor_op),
+                .o_nor_addr     (nor_addr),
+                .o_nor_wdata    (nor_wdata),
+                .i_nor_ready    (nor_ready),
+                .i_nor_writable (nor_writable),
+                .i_nor_done     (nor_done),
+                .i_nor_error    (nor_error),
+                .i_nor_rdata    (nor_rdata),
+                .clk            (clk),
+                .rst_n          (rst_n)
+            );
 
-        parallel_nor_flash #(
-            .P_ACCESS_CYCLES  (P_FLASH_ACCESS_CYCLES),
-            .P_RESET_CYCLES   (P_FLASH_RESET_CYCLES),
-            .P_TIMEOUT_CYCLES (P_FLASH_TIMEOUT_CYCLES),
-            .P_WRITE_BASE     (P_FLOPPY_JOURNAL_BASE),
-            .P_WRITE_END      (LP_JOURNAL_END)
-        ) u_flash (
-            .i_req                          (nor_req),
-            .i_op                           (nor_op),
-            .i_addr                         (nor_addr),
-            .i_wdata                        (nor_wdata),
-            .o_ready                        (nor_ready),
-            .o_writable                     (nor_writable),
-            .o_done                         (nor_done),
-            .o_error                        (nor_error),
-            .o_rdata                        (nor_rdata),
-            .o_parallel_nor_flash_phy_addr  (o_openx86_soc_top_phy_flash_addr),
-            .o_parallel_nor_flash_phy_d     (o_openx86_soc_top_phy_flash_d),
-            .o_parallel_nor_flash_phy_d_oe  (o_openx86_soc_top_phy_flash_d_oe),
-            .i_parallel_nor_flash_phy_d     (i_openx86_soc_top_phy_flash_d),
-            .i_parallel_nor_flash_phy_ready (i_openx86_soc_top_phy_flash_ready),
-            .o_parallel_nor_flash_phy_ce_n  (o_openx86_soc_top_phy_flash_ce_n),
-            .o_parallel_nor_flash_phy_oe_n  (o_openx86_soc_top_phy_flash_oe_n),
-            .o_parallel_nor_flash_phy_we_n  (o_openx86_soc_top_phy_flash_we_n),
-            .o_parallel_nor_flash_phy_rst_n (o_openx86_soc_top_phy_flash_rst_n),
-            .o_parallel_nor_flash_phy_wp_n  (o_openx86_soc_top_phy_flash_wp_n),
-            .clk                            (clk),
-            .rst_n                          (rst_n)
-        );
-    end else begin : g_no_floppy
-        assign floppy_ready                     = 1'b1;
-        assign floppy_present                   = 1'b0;
-        assign floppy_writable                  = 1'b0;
-        assign floppy_done                      = 1'b0;
-        assign floppy_error                     = 1'b0;
-        assign floppy_rdata                     = 8'hFF;
-        assign o_openx86_soc_top_phy_flash_addr  = 23'd0;
-        assign o_openx86_soc_top_phy_flash_d     = 8'hFF;
-        assign o_openx86_soc_top_phy_flash_d_oe  = 1'b0;
-        assign o_openx86_soc_top_phy_flash_ce_n  = 1'b1;
-        assign o_openx86_soc_top_phy_flash_oe_n  = 1'b1;
-        assign o_openx86_soc_top_phy_flash_we_n  = 1'b1;
-        assign o_openx86_soc_top_phy_flash_rst_n = 1'b0;
-        assign o_openx86_soc_top_phy_flash_wp_n  = 1'b0;
-    end
+            parallel_nor_flash #(
+                .P_ACCESS_CYCLES  (P_FLASH_ACCESS_CYCLES),
+                .P_RESET_CYCLES   (P_FLASH_RESET_CYCLES),
+                .P_TIMEOUT_CYCLES (P_FLASH_TIMEOUT_CYCLES),
+                .P_WRITE_BASE     (P_FLOPPY_JOURNAL_BASE),
+                .P_WRITE_END      (LP_JOURNAL_END)
+            ) u_flash (
+                .i_req                          (nor_req),
+                .i_op                           (nor_op),
+                .i_addr                         (nor_addr),
+                .i_wdata                        (nor_wdata),
+                .o_ready                        (nor_ready),
+                .o_writable                     (nor_writable),
+                .o_done                         (nor_done),
+                .o_error                        (nor_error),
+                .o_rdata                        (nor_rdata),
+                .o_parallel_nor_flash_phy_addr  (o_openx86_soc_top_phy_flash_addr),
+                .o_parallel_nor_flash_phy_d     (o_openx86_soc_top_phy_flash_d),
+                .o_parallel_nor_flash_phy_d_oe  (o_openx86_soc_top_phy_flash_d_oe),
+                .i_parallel_nor_flash_phy_d     (i_openx86_soc_top_phy_flash_d),
+                .i_parallel_nor_flash_phy_ready (i_openx86_soc_top_phy_flash_ready),
+                .o_parallel_nor_flash_phy_ce_n  (o_openx86_soc_top_phy_flash_ce_n),
+                .o_parallel_nor_flash_phy_oe_n  (o_openx86_soc_top_phy_flash_oe_n),
+                .o_parallel_nor_flash_phy_we_n  (o_openx86_soc_top_phy_flash_we_n),
+                .o_parallel_nor_flash_phy_rst_n (o_openx86_soc_top_phy_flash_rst_n),
+                .o_parallel_nor_flash_phy_wp_n  (o_openx86_soc_top_phy_flash_wp_n),
+                .clk                            (clk),
+                .rst_n                          (rst_n)
+            );
+        end else begin : g_no_floppy
+            assign floppy_ready                     = 1'b1;
+            assign floppy_present                   = 1'b0;
+            assign floppy_writable                  = 1'b0;
+            assign floppy_done                      = 1'b0;
+            assign floppy_error                     = 1'b0;
+            assign floppy_rdata                     = 8'hFF;
+            assign o_openx86_soc_top_phy_flash_addr  = 23'd0;
+            assign o_openx86_soc_top_phy_flash_d     = 8'hFF;
+            assign o_openx86_soc_top_phy_flash_d_oe  = 1'b0;
+            assign o_openx86_soc_top_phy_flash_ce_n  = 1'b1;
+            assign o_openx86_soc_top_phy_flash_oe_n  = 1'b1;
+            assign o_openx86_soc_top_phy_flash_we_n  = 1'b1;
+            assign o_openx86_soc_top_phy_flash_rst_n = 1'b0;
+            assign o_openx86_soc_top_phy_flash_wp_n  = 1'b0;
+        end
+
+    endgenerate
 
     sdcard_4bit_phy u_sdio_phy (
         .i_sd_clk       (b_sd_nat_clk),

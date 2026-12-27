@@ -113,9 +113,12 @@ module fifo #(
     assign o_empty = (count == LP_COUNT_WIDTH'(0));
     assign o_full  = (count == LP_DEPTH_W);
 
-    for (genvar i = 0; i < P_PUSH_MAX; i++) begin : g_push_index
-        assign push_index[i] = f_wrap_index(tail_ptr, LP_COUNT_WIDTH'(i));
-    end
+    generate
+        genvar g_push_index_index;
+        for (g_push_index_index = 0; g_push_index_index < P_PUSH_MAX; g_push_index_index++) begin : g_push_index
+            assign push_index[g_push_index_index] = f_wrap_index(tail_ptr, LP_COUNT_WIDTH'(g_push_index_index));
+        end
+    endgenerate
 
     // ============================================================
     // window data generation

@@ -1322,9 +1322,12 @@ module dec (
     // Prefix module instantiation (bytes[0:3])
     // ============================================================
     logic [ 3: 0][ 7: 0] prefix_instruction_bytes;
-    for (genvar i = 0; i < 4; i++) begin : gen_prefix_bytes
-        assign prefix_instruction_bytes[i] = i_ifu_instruction[4'(i)];
-    end
+    generate
+        genvar gen_prefix_bytes_index;
+        for (gen_prefix_bytes_index = 0; gen_prefix_bytes_index < 4; gen_prefix_bytes_index++) begin : gen_prefix_bytes
+            assign prefix_instruction_bytes[gen_prefix_bytes_index] = i_ifu_instruction[4'(gen_prefix_bytes_index)];
+        end
+    endgenerate
 
     dec_x86_prefix u_prefix (
         .i_instruction                   (prefix_instruction_bytes),
@@ -1354,9 +1357,12 @@ module dec (
     // ============================================================
     // 4-byte window starting after prefixes (not a single zero-extended byte)
     // Use the live prefix count while sampling the opcode size.
-    for (genvar i = 0; i < 4; i++) begin : gen_opcode_bytes
-        assign opcode_instruction_bytes[i] = i_ifu_instruction[prefix_byte_count + 4'(i)];
-    end
+    generate
+        genvar gen_opcode_bytes_index;
+        for (gen_opcode_bytes_index = 0; gen_opcode_bytes_index < 4; gen_opcode_bytes_index++) begin : gen_opcode_bytes
+            assign opcode_instruction_bytes[gen_opcode_bytes_index] = i_ifu_instruction[prefix_byte_count + 4'(gen_opcode_bytes_index)];
+        end
+    endgenerate
 
     /* verilator lint_off PINMISSING */
     dec_x86_opcode u_opcode (
@@ -1743,10 +1749,13 @@ module dec (
     logic [15: 0][ 7: 0] operand_instruction_bytes;
     wire logic [ 3: 0] operand_byte_offset = stage2_prefix_bytes_r;
 
-    for (genvar i = 0; i < 16; i++) begin : gen_operand_bytes
-        assign operand_instruction_bytes[i] = (int'(operand_byte_offset) + i < 16) ?
-                                             i_ifu_instruction[4'(int'(operand_byte_offset) + i)] : 8'h00;
-    end
+    generate
+        genvar gen_operand_bytes_index;
+        for (gen_operand_bytes_index = 0; gen_operand_bytes_index < 16; gen_operand_bytes_index++) begin : gen_operand_bytes
+            assign operand_instruction_bytes[gen_operand_bytes_index] = (int'(operand_byte_offset) + gen_operand_bytes_index < 16) ?
+                                                 i_ifu_instruction[4'(int'(operand_byte_offset) + gen_operand_bytes_index)] : 8'h00;
+        end
+    endgenerate
 
     /* verilator lint_off PINMISSING */
     /* verilator lint_off PINCONNECTEMPTY */

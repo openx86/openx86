@@ -16,7 +16,7 @@ python3 scripts/prepare_de2_115_floppy.py
 cp artifacts/de2-115-floppy/bios-floppy.hex fpga/boards/de2_115/
 ```
 
-ROM 初始化文件每行一个字节，容量为 128 KiB。用支持 Cyclone IV 的 Quartus 打开 `x86_soc_on_de2_115.qpf`，或在本目录执行 `quartus_sh --flow compile x86_soc_on_de2_115`。在 TimeQuest 中核对 50 MHz 时钟、Flash 数据与控制端口的约束。
+ROM 初始化文件每行一个字节，容量为 128 KiB。可用 Quartus II 13.1 打开 `x86_soc_on_de2_115.qpf`，或在本目录执行 `quartus_sh --flow compile x86_soc_on_de2_115`。较新版本保存工程后，若 13.1 报告不认识的 QSF 设置，需要删除对应的新版本设置。在 TimeQuest 中核对 50 MHz 时钟、Flash 数据与控制端口的约束。
 
 ## U18 布局
 

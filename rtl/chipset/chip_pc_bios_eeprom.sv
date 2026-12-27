@@ -26,7 +26,7 @@
 // Extended ROM window C0000–DFFFF aliases into the same array (low 17 bits).
 
 module chip_pc_bios_eeprom #(
-    parameter string P_ROM_INIT_FILE = ""
+    parameter P_ROM_INIT_FILE = ""
 ) (
     // =========================
     // system BIOS window interface (E0000–FFFFF, 17-bit offset)

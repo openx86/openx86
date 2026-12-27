@@ -14,7 +14,7 @@ set_global_assignment -name DEVICE EP4CE115F29C7
 set_global_assignment -name TOP_LEVEL_ENTITY x86_soc_on_de2_115
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION "9.1 SP1"
 set_global_assignment -name PROJECT_CREATION_TIME_DATE "09:10:21  MARCH 29, 2010"
-set_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "13.1"
 set_global_assignment -name USE_GENERATED_PHYSICAL_CONSTRAINTS OFF -section_id eda_blast_fpga
 set_global_assignment -name SEARCH_PATH ../../../rtl
 set_global_assignment -name SEARCH_PATH ../../../include
@@ -1190,15 +1190,10 @@ set_instance_assignment -name IO_MAXIMUM_TOGGLE_RATE "0 MHz" -to HEX3[1]
 set_instance_assignment -name IO_MAXIMUM_TOGGLE_RATE "0 MHz" -to HEX3[0]
 
 set_global_assignment -name DEVICE_FILTER_PACKAGE FBGA
-set_global_assignment -name MISC_FILE "D:/Assignment/x86_soc_on_de2_115/x86_soc_on_de2_115.dpf"
 set_global_assignment -name USE_CONFIGURATION_DEVICE ON
 set_global_assignment -name CYCLONEIII_CONFIGURATION_DEVICE EPCS64
 
-set_global_assignment -name MISC_FILE "E:/SVN/DE2_115/trunk/ref_design/x86_soc_on_de2_115/x86_soc_on_de2_115.dpf"
 
-set_global_assignment -name MISC_FILE "E:/DE2_115_NEW/trunk/ref_design/x86_soc_on_de2_115/x86_soc_on_de2_115.dpf"
-set_global_assignment -name TIMING_ANALYZER_MULTICORNER_ANALYSIS ON
-set_global_assignment -name TIMING_ANALYZER_DO_CCPP_REMOVAL ON
 set_global_assignment -name ON_CHIP_BITSTREAM_DECOMPRESSION OFF
 
 set_global_assignment -name CRC_ERROR_OPEN_DRAIN OFF
@@ -1627,4 +1622,5 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sd
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_native_host_4bit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../include/openx86_defs.h.sv
+
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

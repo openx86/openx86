@@ -905,10 +905,13 @@ module exu (
         end
     end
 
-    for (genvar k = 0; k < 8; k++) begin : gen_env_restore_st
-        assign fx_env_restore_st[k] = fx_restore_image[(fx_env_32_r ? 224 : 112) +
-                                     80 * int'(3'(k - fx_env_fsw[13: 11])) +: 80];
-    end
+    generate
+        genvar gen_env_restore_st_index;
+        for (gen_env_restore_st_index = 0; gen_env_restore_st_index < 8; gen_env_restore_st_index++) begin : gen_env_restore_st
+            assign fx_env_restore_st[gen_env_restore_st_index] = fx_restore_image[(fx_env_32_r ? 224 : 112) +
+                                         80 * int'(3'(gen_env_restore_st_index - fx_env_fsw[13: 11])) +: 80];
+        end
+    endgenerate
     logic         mmx_state_op;
     logic [127: 0] wide_rdata_final;
     logic          wide_done_now;
@@ -1647,9 +1650,12 @@ module exu (
     assign fx_st[5]         = o_fpu_st5_we ? o_fpu_st5_wdata : i_fpu_st5;
     assign fx_st[6]         = o_fpu_st6_we ? o_fpu_st6_wdata : i_fpu_st6;
     assign fx_st[7]         = o_fpu_st7_we ? o_fpu_st7_wdata : i_fpu_st7;
-    for (genvar k = 0; k < 8; k++) begin : gen_fx_restore_st
-        assign fx_restore_st[k] = fx_restore_image[256 + 128 * int'(3'(k - fx_restore_image[29: 27])) +: 80];
-    end
+    generate
+        genvar gen_fx_restore_st_index;
+        for (gen_fx_restore_st_index = 0; gen_fx_restore_st_index < 8; gen_fx_restore_st_index++) begin : gen_fx_restore_st
+            assign fx_restore_st[gen_fx_restore_st_index] = fx_restore_image[256 + 128 * int'(3'(gen_fx_restore_st_index - fx_restore_image[29: 27])) +: 80];
+        end
+    endgenerate
 
     always_comb begin
         fx_save_image = 2304'd0;
@@ -2233,6 +2239,7 @@ module exu (
         .i_st0   (fpu_stack_st0_val),
         .o_class (fpu_stack_examine_class)
     );
+    exu_x87_compare_req_t fpu_stack_compare_req;
     assign fpu_stack_op_arith_pop    = fpu_stack_arith_req.pop;
     assign fpu_stack_op_dst_sti      = fpu_stack_arith_req.dst_sti;
     assign fpu_stack_op_load         = fpu_stack_mem_req.load;
@@ -2336,7 +2343,6 @@ module exu (
     assign fpu_stack_stack_fault    = fpu_stack_stack_overflow || (fpu_stack_stack_need_st0 && !fx_tags_r[fpu_stack_stack_top]) ||
                          (fpu_stack_stack_need_sti && !fx_tags_r[fpu_stack_phys_sti]) ||
                          ((fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale || fpu_stack_trans_pop) && !fx_tags_r[3'(fpu_stack_stack_top + 3'd1)]);
-    exu_x87_compare_req_t fpu_stack_compare_req;
 
     // X87 compare dispatch
     exu_x87_compare_req_t fpu_compare_req_req_fcom;

@@ -789,9 +789,12 @@ module dec_x86_operand (
         (field_modrm_present ? 4'd1 : 4'd0) +
         (sib_present_eff ? 4'd1 : 4'd0);
 
-    for (genvar i = 0; i < 8; i++) begin : gen_disp_imm_bytes
-        assign disp_imm_instruction_bytes[i] = i_instruction_bytes[disp_imm_byte_offset + 4'(i)];
-    end
+    generate
+        genvar gen_disp_imm_bytes_index;
+        for (gen_disp_imm_bytes_index = 0; gen_disp_imm_bytes_index < 8; gen_disp_imm_bytes_index++) begin : gen_disp_imm_bytes
+            assign disp_imm_instruction_bytes[gen_disp_imm_bytes_index] = i_instruction_bytes[disp_imm_byte_offset + 4'(gen_disp_imm_bytes_index)];
+        end
+    endgenerate
 
     dec_x86_operand_disp_imm u_disp_imm (
         .i_instruction_bytes  (disp_imm_instruction_bytes),
