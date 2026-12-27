@@ -3,7 +3,7 @@
 #  Description : QuestaSim compile/run script for chipset UVM verification
 #  Usage       : vsim -c -do "set MODULE pic; do uvm_common/sim_questa.tcl"
 #  Variables   :
-#    MODULE    - module name (lpt|dma|pic|pit|uart|rtc|ps2|bios)
+#    MODULE    - module name (lpt|dma|pic|pit|uart|rtc|ps2)
 #    TESTNAME  - UVM test name (default: {module}_smoke_test)
 # ============================================================================
 
@@ -11,7 +11,7 @@ if {[info exists MODULE]} {
     set module $MODULE
 } else {
     puts "Usage: set MODULE <name>; do uvm_common/sim_questa.tcl"
-    puts "  where name is: lpt|dma|pic|pit|uart|rtc|ps2|bios"
+    puts "  where name is: lpt|dma|pic|pit|uart|rtc|ps2"
     puts "Example: vsim -c -do "set MODULE lpt; do uvm_common/sim_questa.tcl""
     exit
 }
@@ -91,20 +91,12 @@ switch -exact $module {
         set tb_file tb_ps2_top.sv
         set top tb_ps2_top
     }
-    bios {
-        set rtl_file ../../rtl/chipset/chip_pc_bios_eeprom.sv
-        set pkg_dir uvm_bios
-        set pkg_file uvm_bios_pkg.sv
-        set tb_file tb_bios_top.sv
-        set top tb_bios_top
-    }
     default {
         puts "Unknown module: $module"
         exit
     }
 }
 
-if {$module eq "bios"} { compile_sv -sv uvm_bios/bios_if.sv }
 compile_sv -sv +incdir+../../rtl/chipset $rtl_file
 
 # -- 3. Module-specific UVM package --

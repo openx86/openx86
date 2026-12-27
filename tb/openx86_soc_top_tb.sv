@@ -52,6 +52,14 @@ module openx86_soc_top_tb;
     logic  [ 3: 0] io_sdio_dat;
     int          max_cycles;
     int          c;
+    logic [16: 0] bios_addr;
+    logic         bios_we;
+    logic [31: 0] bios_wdata;
+    logic [31: 0] bios_rdata;
+    logic         bios_ready;
+    logic [16: 0] ext_bios_addr;
+    logic [31: 0] ext_bios_rdata;
+    logic         ext_bios_ready;
 
     openx86_soc_top #(
         .P_USE_SDIO_DISK ( 1'b0 )
@@ -86,6 +94,18 @@ module openx86_soc_top_tb;
         .o_openx86_soc_top_phy_flash_we_n  (),
         .o_openx86_soc_top_phy_flash_rst_n (),
         .o_openx86_soc_top_phy_flash_wp_n  (),
+        .o_openx86_soc_top_flash_ready     (),
+        .i_openx86_soc_top_flash_bios_grant ( 1'b0 ),
+        .o_openx86_soc_top_bios_addr       ( bios_addr ),
+        .o_openx86_soc_top_bios_req        (),
+        .o_openx86_soc_top_bios_we         ( bios_we ),
+        .o_openx86_soc_top_bios_wdata      ( bios_wdata ),
+        .i_openx86_soc_top_bios_rdata      ( bios_rdata ),
+        .i_openx86_soc_top_bios_ready      ( bios_ready ),
+        .o_openx86_soc_top_ext_bios_addr   ( ext_bios_addr ),
+        .o_openx86_soc_top_ext_bios_req    (),
+        .i_openx86_soc_top_ext_bios_rdata  ( ext_bios_rdata ),
+        .i_openx86_soc_top_ext_bios_ready  ( ext_bios_ready ),
         .io_sdio_cmd                       ( io_sdio_cmd ),
         .io_sdio_dat                       ( io_sdio_dat ),
         .o_sdram_clk                       ( ),
@@ -100,8 +120,21 @@ module openx86_soc_top_tb;
         .io_sdram_dq                       ( sdram_dq )
     );
 
+    bios_external_model u_bios_24lc32 (
+        .i_sys_bios_byte_off ( bios_addr ),
+        .o_sys_bios_rdata    ( bios_rdata ),
+        .o_sys_bios_ready    ( bios_ready ),
+        .i_sys_bios_we       ( bios_we ),
+        .i_sys_bios_wdata    ( bios_wdata ),
+        .i_ext_bios_byte_off ( ext_bios_addr ),
+        .o_ext_bios_rdata    ( ext_bios_rdata ),
+        .o_ext_bios_ready    ( ext_bios_ready ),
+        .clk                 ( clk ),
+        .rst_n               ( rst_n )
+    );
+
     // Hierarchical image paths (P_USE_SDIO_DISK=0):
-    //   BIOS EEPROM : dut.u_bios_24lc32.mem
+    //   External BIOS chip : u_bios_24lc32.mem
     //   IDE disk BRAM : dut.u_bus_controller.u_ide.u_disk.g_bram_only.image
     //   COM1 TX probe : dut.u_bus_controller.u_chip_com1.thr_shadow
     //                   dut.u_bus_controller.u_chip_com1.thr_write_pulse
@@ -117,7 +150,7 @@ module openx86_soc_top_tb;
             $display("soc_top_tb: cannot open SEABIOS_BIN %s", path);
             return;
         end
-        n = $fread(dut.u_bios_24lc32.mem, fh);
+        n = $fread(u_bios_24lc32.mem, fh);
         $fclose(fh);
         $display("soc_top_tb: SEABIOS_BIN loaded %0d bytes", n);
     endtask
@@ -141,34 +174,34 @@ module openx86_soc_top_tb;
 
     // Write a minimal PC boot stub into the BIOS ROM when no image is supplied.
     // Operation:
-    //   - Drive dut.u_bios_24lc32.mem[base+0] from 8'h66.
-    //   - Drive dut.u_bios_24lc32.mem[base+1] from 8'hB8.
-    //   - Drive dut.u_bios_24lc32.mem[base+2] from 8'h34.
-    //   - Drive dut.u_bios_24lc32.mem[base+3] from 8'h12.
-    //   - Drive dut.u_bios_24lc32.mem[base+4] from 8'h00.
-    //   - Drive dut.u_bios_24lc32.mem[base+5] from 8'h00.
-    //   - Drive dut.u_bios_24lc32.mem[base+6] from 8'h66.
-    //   - Drive dut.u_bios_24lc32.mem[base+7] from 8'h05.
-    //   - Drive dut.u_bios_24lc32.mem[base+8] from 8'h01.
-    //   - Drive dut.u_bios_24lc32.mem[base+9] from 8'h00.
+    //   - Drive u_bios_24lc32.mem[base+0] from 8'h66.
+    //   - Drive u_bios_24lc32.mem[base+1] from 8'hB8.
+    //   - Drive u_bios_24lc32.mem[base+2] from 8'h34.
+    //   - Drive u_bios_24lc32.mem[base+3] from 8'h12.
+    //   - Drive u_bios_24lc32.mem[base+4] from 8'h00.
+    //   - Drive u_bios_24lc32.mem[base+5] from 8'h00.
+    //   - Drive u_bios_24lc32.mem[base+6] from 8'h66.
+    //   - Drive u_bios_24lc32.mem[base+7] from 8'h05.
+    //   - Drive u_bios_24lc32.mem[base+8] from 8'h01.
+    //   - Drive u_bios_24lc32.mem[base+9] from 8'h00.
     task automatic tb_apply_default_pc_bootstub();
         int unsigned base = 32'h0000_0FF0;
-        dut.u_bios_24lc32.mem[base+0]  = 8'h66;
-        dut.u_bios_24lc32.mem[base+1]  = 8'hB8;
-        dut.u_bios_24lc32.mem[base+2]  = 8'h34;
-        dut.u_bios_24lc32.mem[base+3]  = 8'h12;
-        dut.u_bios_24lc32.mem[base+4]  = 8'h00;
-        dut.u_bios_24lc32.mem[base+5]  = 8'h00;
-        dut.u_bios_24lc32.mem[base+6]  = 8'h66;
-        dut.u_bios_24lc32.mem[base+7]  = 8'h05;
-        dut.u_bios_24lc32.mem[base+8]  = 8'h01;
-        dut.u_bios_24lc32.mem[base+9]  = 8'h00;
-        dut.u_bios_24lc32.mem[base+10] = 8'h00;
-        dut.u_bios_24lc32.mem[base+11] = 8'h00;
-        dut.u_bios_24lc32.mem[base+12] = 8'hF4;
-        dut.u_bios_24lc32.mem[base+13] = 8'h90;
-        dut.u_bios_24lc32.mem[base+14] = 8'h90;
-        dut.u_bios_24lc32.mem[base+15] = 8'h90;
+        u_bios_24lc32.mem[base+0]  = 8'h66;
+        u_bios_24lc32.mem[base+1]  = 8'hB8;
+        u_bios_24lc32.mem[base+2]  = 8'h34;
+        u_bios_24lc32.mem[base+3]  = 8'h12;
+        u_bios_24lc32.mem[base+4]  = 8'h00;
+        u_bios_24lc32.mem[base+5]  = 8'h00;
+        u_bios_24lc32.mem[base+6]  = 8'h66;
+        u_bios_24lc32.mem[base+7]  = 8'h05;
+        u_bios_24lc32.mem[base+8]  = 8'h01;
+        u_bios_24lc32.mem[base+9]  = 8'h00;
+        u_bios_24lc32.mem[base+10] = 8'h00;
+        u_bios_24lc32.mem[base+11] = 8'h00;
+        u_bios_24lc32.mem[base+12] = 8'hF4;
+        u_bios_24lc32.mem[base+13] = 8'h90;
+        u_bios_24lc32.mem[base+14] = 8'h90;
+        u_bios_24lc32.mem[base+15] = 8'h90;
     endtask
 
     // Load optional BIOS and disk images, falling back to the built-in boot stub.
@@ -177,18 +210,17 @@ module openx86_soc_top_tb;
     //   - Evaluate $value$plusargs("SEABIOS_BIN=%s", p) and drive the corresponding conditional behavior.
     //   - Evaluate $value$plusargs("DISK_IMG=%s", p) and drive the corresponding conditional behavior.
     initial begin
-        $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.u_vga.font_rom_inst.font_rom_inst.rom);
 
         begin
             automatic string p;
 
             // For block: Iterate over int i = 0; i < 4096; i++ to apply and verify each directed vector or element.
             for (int i = 0; i < 4096; i++)
-                dut.u_bios_24lc32.mem[i] = 8'hFF;
+                u_bios_24lc32.mem[i] = 8'hFF;
             if ($value$plusargs("SEABIOS_BIN=%s", p))
                 tb_load_bin_to_bios(p);
             else if ($value$plusargs("SEABIOS_HEX=%s", p))
-                $readmemh(p, dut.u_bios_24lc32.mem);
+                $readmemh(p, u_bios_24lc32.mem);
             else
                 tb_apply_default_pc_bootstub();
         end

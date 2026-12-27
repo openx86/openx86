@@ -1,0 +1,188 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : bios_flash_controller.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : External BIOS chip backed by parallel NOR flash and PAM shadow RAM
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Implements the external BIOS chip interface of openx86_soc_top using a
+//  shared 8-bit parallel NOR flash plus on-chip PAM shadow RAM. BIOS reads
+//  fetch 4 consecutive bytes from the top of the flash when the shadow bytes
+//  are invalid; writes from the CPU update only the shadow bytes.
+// ============================================================================
+
+module bios_flash_controller #(
+    parameter int          P_ACCESS_CYCLES    = 8,
+    parameter logic [22: 0] P_BIOS_FLASH_BASE = 23'h7E_0000
+) (
+    input  logic [16: 0] i_sys_bios_byte_off,
+    input  logic         i_sys_bios_req,
+    output logic [31: 0] o_sys_bios_rdata,
+    output logic         o_sys_bios_ready,
+    input  logic         i_sys_bios_we,
+    input  logic [31: 0] i_sys_bios_wdata,
+    input  logic [16: 0] i_ext_bios_byte_off,
+    input  logic         i_ext_bios_req,
+    output logic [31: 0] o_ext_bios_rdata,
+    output logic         o_ext_bios_ready,
+
+    output logic         o_flash_req,
+    input  logic         i_flash_grant,
+    input  logic         i_floppy_idle,
+
+    output logic [22: 0] o_bios_flash_controller_phy_addr,
+    output logic [ 7: 0] o_bios_flash_controller_phy_d,
+    output logic         o_bios_flash_controller_phy_d_oe,
+    input  logic [ 7: 0] i_bios_flash_controller_phy_d,
+    input  logic         i_bios_flash_controller_phy_ready,
+    output logic         o_bios_flash_controller_phy_ce_n,
+    output logic         o_bios_flash_controller_phy_oe_n,
+    output logic         o_bios_flash_controller_phy_we_n,
+    output logic         o_bios_flash_controller_phy_rst_n,
+    output logic         o_bios_flash_controller_phy_wp_n,
+
+    input  logic         clk,
+    input  logic         rst_n
+);
+
+    localparam int unsigned LP_WORDS = 32768;
+
+    typedef enum logic [2: 0] {
+        B_CLEAR, B_IDLE, B_LOOKUP, B_WAIT_GRANT, B_READ_BYTE, B_DONE
+    } bios_state_t;
+
+    (* ramstyle = "M9K" *)
+    logic [32: 0] shadow_mem [0: LP_WORDS - 1];
+    logic [32: 0] shadow_read_r;
+    logic [14: 0] clear_addr_r;
+    bios_state_t  state_r;
+    logic [16: 0] req_addr_r;
+    logic [ 1: 0] byte_idx_r;
+    logic [31: 0] wait_count;
+    logic [31: 0] flash_word_r;
+    logic [31: 0] flash_word_next;
+    logic [31: 0] result_word_r;
+    logic         req_is_sys_r;
+    logic         ready_meta;
+    logic         ready_sync;
+    logic         bios_read_req;
+    logic [16: 0] req_word_addr;
+
+    // The three BIOS windows alias the same 128 KiB image.
+    assign bios_read_req = i_sys_bios_req || i_ext_bios_req;
+    assign req_word_addr = i_sys_bios_req ? {i_sys_bios_byte_off[16: 2], 2'b00} :
+                                           {i_ext_bios_byte_off[16: 2], 2'b00};
+    always_comb begin
+        flash_word_next = flash_word_r;
+        flash_word_next[8 * byte_idx_r +: 8] = i_bios_flash_controller_phy_d;
+    end
+
+    assign o_flash_req = state_r == B_WAIT_GRANT || state_r == B_READ_BYTE;
+    assign o_sys_bios_ready = (state_r == B_IDLE && i_sys_bios_we) ||
+                              (state_r == B_DONE && req_is_sys_r);
+    assign o_ext_bios_ready = state_r == B_DONE && !req_is_sys_r;
+    assign o_sys_bios_rdata = result_word_r;
+    assign o_ext_bios_rdata = result_word_r;
+
+    assign o_bios_flash_controller_phy_addr = P_BIOS_FLASH_BASE +
+                                              {6'd0, req_addr_r} + 23'(byte_idx_r);
+    assign o_bios_flash_controller_phy_d = 8'h00;
+    assign o_bios_flash_controller_phy_d_oe = 1'b0;
+    assign o_bios_flash_controller_phy_ce_n = state_r != B_READ_BYTE;
+    assign o_bios_flash_controller_phy_oe_n = state_r != B_READ_BYTE;
+    assign o_bios_flash_controller_phy_we_n = 1'b1;
+    assign o_bios_flash_controller_phy_rst_n = rst_n;
+    assign o_bios_flash_controller_phy_wp_n = 1'b1;
+
+    // Clear the valid bit with a sequential sweep to allow block RAM inference.
+    always_ff @(posedge clk) begin : ff_shadow_ram
+        if (state_r == B_CLEAR)
+            shadow_mem[clear_addr_r] <= 33'd0;
+        else if (state_r == B_IDLE && i_sys_bios_we)
+            shadow_mem[i_sys_bios_byte_off[16: 2]] <= {1'b1, i_sys_bios_wdata};
+        else if (state_r == B_IDLE && bios_read_req)
+            shadow_read_r <= shadow_mem[req_word_addr[16: 2]];
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin : ff_ready_sync
+        if (!rst_n) begin
+            ready_meta <= 1'b0;
+            ready_sync <= 1'b0;
+        end else begin
+            ready_meta <= i_bios_flash_controller_phy_ready;
+            ready_sync <= ready_meta;
+        end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin : ff_bios_flash
+        if (!rst_n) begin
+            state_r       <= B_CLEAR;
+            clear_addr_r  <= 15'd0;
+            req_addr_r    <= 17'd0;
+            byte_idx_r    <= 2'd0;
+            wait_count    <= 32'd0;
+            flash_word_r  <= 32'd0;
+            result_word_r <= 32'd0;
+            req_is_sys_r  <= 1'b0;
+        end else begin
+            case (state_r)
+                B_CLEAR: begin
+                    if (clear_addr_r == 15'(LP_WORDS - 1))
+                        state_r <= B_IDLE;
+                    else
+                        clear_addr_r <= clear_addr_r + 15'd1;
+                end
+                B_IDLE: begin
+                    if (bios_read_req && !i_sys_bios_we) begin
+                        req_addr_r   <= req_word_addr;
+                        req_is_sys_r <= i_sys_bios_req;
+                        state_r      <= B_LOOKUP;
+                    end
+                end
+                B_LOOKUP: begin
+                    if (shadow_read_r[32]) begin
+                        result_word_r <= shadow_read_r[31: 0];
+                        state_r       <= B_DONE;
+                    end else
+                        state_r <= B_WAIT_GRANT;
+                end
+                B_WAIT_GRANT: begin
+                    if (i_flash_grant && i_floppy_idle) begin
+                        byte_idx_r <= 2'd0;
+                        wait_count <= 32'(P_ACCESS_CYCLES - 1);
+                        state_r    <= B_READ_BYTE;
+                    end
+                end
+                B_READ_BYTE: begin
+                    if (i_flash_grant && wait_count == 32'd0 && ready_sync) begin
+                        flash_word_r <= flash_word_next;
+                        if (byte_idx_r == 2'd3) begin
+                            result_word_r <= flash_word_next;
+                            state_r       <= B_DONE;
+                        end else begin
+                            byte_idx_r <= byte_idx_r + 2'd1;
+                            wait_count <= 32'(P_ACCESS_CYCLES - 1);
+                        end
+                    end else if (wait_count != 32'd0)
+                        wait_count <= wait_count - 32'd1;
+                end
+                B_DONE: state_r <= B_IDLE;
+                default: state_r <= B_CLEAR;
+            endcase
+        end
+    end
+endmodule

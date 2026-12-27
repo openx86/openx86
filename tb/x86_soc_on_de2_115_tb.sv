@@ -65,9 +65,7 @@ module x86_soc_on_de2_115_tb;
     localparam logic [24: 0] LP_FLASH_STATUS = {2'b10, 13'h0000, 10'h08c};
     localparam logic [63: 0] LP_FLASH_MAGIC = 64'h3143_4446_3638_584f;
 
-    x86_soc_on_de2_115 #(
-        .P_BIOS_INIT_FILE ("")
-    ) board (
+    x86_soc_on_de2_115 board (
         .CLOCK_50       (clk),
         .CLOCK2_50      (clk),
         .CLOCK3_50      (clk),
@@ -354,16 +352,16 @@ module x86_soc_on_de2_115_tb;
     // A reset-vector jump enters a short ROM program that writes and copies a
     // dword through the real CPU, bus, SDRAM controller and external DQ pins.
     initial begin
-        board.u_openx86_soc.u_bios_24lc32.mem[17'h1fff0] = 8'hea;
-        board.u_openx86_soc.u_bios_24lc32.mem[17'h1fff1] = 8'h00;
-        board.u_openx86_soc.u_bios_24lc32.mem[17'h1fff2] = 8'h00;
-        board.u_openx86_soc.u_bios_24lc32.mem[17'h1fff3] = 8'h00;
-        board.u_openx86_soc.u_bios_24lc32.mem[17'h1fff4] = 8'hf0;
         $readmemh("tb/board/de2_115_boot.hex", boot_program);
-        for (int i = 0; i < 238; i++)
-            board.u_openx86_soc.u_bios_24lc32.mem[17'h10000 + 17'(i)] = boot_program[i];
         for (int i = 0; i < 1024; i++) sd_card.image[i] = 8'(i) ^ 8'h5a;
         #1;
+        flash.mem[23'h7E_0000 + 17'h1fff0] = 8'hea;
+        flash.mem[23'h7E_0000 + 17'h1fff1] = 8'h00;
+        flash.mem[23'h7E_0000 + 17'h1fff2] = 8'h00;
+        flash.mem[23'h7E_0000 + 17'h1fff3] = 8'h00;
+        flash.mem[23'h7E_0000 + 17'h1fff4] = 8'hf0;
+        for (int i = 0; i < 238; i++)
+            flash.mem[23'h7E_0000 + 17'h10000 + 17'(i)] = boot_program[i];
         for (int i = 0; i < 8; i++)
             flash.mem[23'h010000 + 23'(i)] = LP_FLASH_MAGIC[8*i +: 8];
         for (int i = 0; i < 512; i++)

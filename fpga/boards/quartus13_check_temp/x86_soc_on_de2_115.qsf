@@ -17,6 +17,7 @@ set_global_assignment -name PROJECT_CREATION_TIME_DATE "09:10:21  MARCH 29, 2010
 set_global_assignment -name LAST_QUARTUS_VERSION "13.1"
 set_global_assignment -name USE_GENERATED_PHYSICAL_CONSTRAINTS OFF -section_id eda_blast_fpga
 set_global_assignment -name SEARCH_PATH ../../../rtl
+set_global_assignment -name SEARCH_PATH ../../../
 set_global_assignment -name SEARCH_PATH ../../../include
 set_global_assignment -name SEARCH_PATH ../../../rtl/cpu/include
 set_global_assignment -name SEARCH_PATH ../../../rtl/cpu/pipeline/stage_5_exu
@@ -1213,7 +1214,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_i440fx_
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_i8042_ps2.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_mc146818_rtc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_ns16550_com.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_pc_bios_eeprom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/bios_flash_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_pc_sysport.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/single_port_rom.sv
@@ -1633,3 +1634,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_6
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../include/openx86_defs.h.sv
 
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+
+set_global_assignment -name SEARCH_PATH ../../..
+set_global_assignment -name MISC_FILE ../../../rtl/device/vga/vga_cga_palette.hex
+set_global_assignment -name MISC_FILE ../../../rtl/device/vga/vga_font_8x16.hex
+set_global_assignment -name MISC_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_angle_rom.hex

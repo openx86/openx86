@@ -50,7 +50,9 @@ module bus_controller #(
     // BIOS ROM interface
     // =========================
     input  logic [31: 0] i_bios_rdata,
+    input  logic         i_bios_ready,
     output logic [16: 0] o_bios_addr,
+    output logic         o_bios_req,
     output logic         o_bios_we,
     output logic [31: 0] o_bios_wdata,
 
@@ -58,7 +60,9 @@ module bus_controller #(
     // Extended BIOS ROM interface
     // =========================
     input  logic [31: 0] i_ext_bios_rdata,
+    input  logic         i_ext_bios_ready,
     output logic [16: 0] o_ext_bios_addr,
+    output logic         o_ext_bios_req,
 
     // =========================
     // SDRAM interface
@@ -412,8 +416,8 @@ assign ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
 assign vram_ready_internal = vram_wr_busy_r ? (vram_wr_count_r == 3'd1) :
                              ((vram_write_access) ? (vram_be_count <= 3'd1) :
                                                     vram_rd_ready_r);
-assign bios_ready_internal = is_sys_bios_access ? 1'b1 : 1'b0;
-assign ext_bios_ready_internal = is_ext_bios_access ? 1'b1 : 1'b0;
+assign bios_ready_internal = is_sys_bios_access ? i_bios_ready : 1'b0;
+assign ext_bios_ready_internal = is_ext_bios_access ? i_ext_bios_ready : 1'b0;
 assign sdram_ready_internal = (is_main_mem_access) ? i_sdram_ready : 1'b0;
 assign io_ready_internal = o_vga_io_en_w | o_vga_io_en_r | is_other_io_access;
 
@@ -1011,6 +1015,8 @@ assign o_bios_addr = decode_bios_hi_hit ?
                      decode_addr[16: 0] :
                      (decode_addr[16: 0] - MEM_BASE_SYS_BIOS[16: 0]);
 assign o_ext_bios_addr = decode_addr[16: 0] - MEM_BASE_EXT_BIOS[16: 0];
+assign o_bios_req      = is_sys_bios_access && mux_valid && !mux_we;
+assign o_ext_bios_req  = is_ext_bios_access && mux_valid && !mux_we;
 assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
 
@@ -1073,9 +1079,7 @@ end
 
 // Ready signals of each peripheral
 
-// BIOS ROM is synchronous and assumed to complete immediately
-
-// Bus ready: SDRAM asserts ready after multiple cycles, while other I/O and ROM assert ready combinationally.
+// Bus ready: SDRAM and external BIOS may take multiple cycles, while other I/O completes combinationally.
 logic bus_ready_internal;
 
 // Functional block: Select the ready signal from the addressed slave region (main memory, VRAM, BIOS, or I/O).

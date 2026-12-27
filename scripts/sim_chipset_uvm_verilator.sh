@@ -23,7 +23,7 @@ while (($#)); do
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
-all_modules=(bios dma fdc lpt pci pic pit ps2 rtc sysport uart)
+all_modules=(dma fdc lpt pci pic pit ps2 rtc sysport uart)
 modules=("${all_modules[@]}")
 if [[ "$module" != all ]]; then
     found=0
@@ -58,21 +58,21 @@ if [[ ! -f "$uvm_home/src/uvm_pkg.sv" ]]; then
     git -C "$uvm_home" checkout -q --detach FETCH_HEAD
 fi
 declare -A rtl=(
-    [bios]=chip_pc_bios_eeprom [dma]=chip_8237_dma [fdc]=chip_82077_fdc
+    [dma]=chip_8237_dma [fdc]=chip_82077_fdc
     [lpt]=chip_centronics_lpt [pci]=chip_i440fx_pci_stub [sysport]=chip_pc_sysport
     [pic]=chip_8259_pic [pit]=chip_8254_pit [ps2]=chip_i8042_ps2
     [rtc]=chip_mc146818_rtc [uart]=chip_ns16550_com
 )
 sources=("$uvm_home/src/uvm_pkg.sv" tb/chipset/uvm_common/isa_if.sv
          tb/chipset/uvm_common/chipset_aux_if.sv tb/chipset/uvm_common/uvm_chipset_pkg.sv
-         tb/chipset/uvm_common/uvm_chipset_extra_pkg.sv tb/chipset/uvm_bios/bios_if.sv
+         tb/chipset/uvm_common/uvm_chipset_extra_pkg.sv
          rtl/device/ps2/ps2_host_phy.sv)
 includes=("+incdir+$uvm_home/src" +incdir+tb/chipset/uvm_common)
 for m in "${all_modules[@]}"; do
-    sources+=("rtl/chipset/${rtl[$m]}.sv")
+    [[ -n "${rtl[$m]:-}" ]] && sources+=("rtl/chipset/${rtl[$m]}.sv")
     includes+=("+incdir+tb/chipset/uvm_$m")
 done
-for m in bios dma lpt pic pit ps2 rtc uart; do sources+=("tb/chipset/uvm_$m/uvm_${m}_pkg.sv"); done
+for m in dma lpt pic pit ps2 rtc uart; do sources+=("tb/chipset/uvm_$m/uvm_${m}_pkg.sv"); done
 for m in "${all_modules[@]}"; do sources+=("tb/chipset/uvm_$m/tb_${m}_top.sv"); done
 sources+=(tb/chipset/uvm_common/tb_chipset_uvm_top.sv)
 flags=(--timing --assert --coverage --timescale 1ns/1ps -Wno-fatal -Wno-TIMESCALEMOD

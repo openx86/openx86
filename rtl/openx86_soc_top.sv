@@ -31,7 +31,6 @@ module openx86_soc_top #(
     parameter bit P_USE_PS2_PHY       = 1'b1,
     parameter bit P_BEHAVIORAL_MEM    = 1'b1,
     parameter int P_DISK_SECTOR_COUNT = 2880,
-    parameter P_BIOS_INIT_FILE = "",
     parameter bit P_ENABLE_FLOPPY = 1'b0,
     parameter int P_FLASH_ACCESS_CYCLES = 8,
     parameter int P_FLASH_RESET_CYCLES = 2_500,
@@ -95,6 +94,22 @@ module openx86_soc_top #(
     output logic         o_openx86_soc_top_phy_flash_we_n,
     output logic         o_openx86_soc_top_phy_flash_rst_n,
     output logic         o_openx86_soc_top_phy_flash_wp_n,
+    output logic         o_openx86_soc_top_flash_ready,
+    input  logic         i_openx86_soc_top_flash_bios_grant,
+
+    // =========================
+    // external BIOS chip interface (E0000-FFFFF and C0000-DFFFF alias)
+    // =========================
+    output logic [16: 0] o_openx86_soc_top_bios_addr,
+    output logic         o_openx86_soc_top_bios_req,
+    output logic         o_openx86_soc_top_bios_we,
+    output logic [31: 0] o_openx86_soc_top_bios_wdata,
+    input  logic [31: 0] i_openx86_soc_top_bios_rdata,
+    input  logic         i_openx86_soc_top_bios_ready,
+    output logic [16: 0] o_openx86_soc_top_ext_bios_addr,
+    output logic         o_openx86_soc_top_ext_bios_req,
+    input  logic [31: 0] i_openx86_soc_top_ext_bios_rdata,
+    input  logic         i_openx86_soc_top_ext_bios_ready,
 
     // =========================
     // board-level clock and reset
@@ -133,13 +148,6 @@ module openx86_soc_top #(
     logic [15: 0] vga_io_addr;
     logic [ 7: 0]  vga_io_data_w;
     logic [ 7: 0]  vga_io_data_r;
-
-    logic [16: 0] bios_addr;     // byte offset within E0000-FFFFF
-    logic [31: 0] bios_rdata;
-    logic         bios_we;
-    logic [31: 0] bios_wdata;
-    logic [16: 0] ext_bios_addr; // expansion ROM window address
-    logic [31: 0] ext_bios_rdata;
 
     logic        o_sdram_en;     // SDRAM controller access request
     logic        o_sdram_we;
@@ -294,12 +302,16 @@ module openx86_soc_top #(
         .o_vga_io_addr      (vga_io_addr),
         .o_vga_io_data_w    (vga_io_data_w),
         .i_vga_io_data_r    (vga_io_data_r),
-        .o_bios_addr        (bios_addr),
-        .i_bios_rdata       (bios_rdata),
-        .o_bios_we          (bios_we),
-        .o_bios_wdata       (bios_wdata),
-        .o_ext_bios_addr    (ext_bios_addr),
-        .i_ext_bios_rdata   (ext_bios_rdata),
+        .o_bios_addr        (o_openx86_soc_top_bios_addr),
+        .o_bios_req         (o_openx86_soc_top_bios_req),
+        .i_bios_rdata       (i_openx86_soc_top_bios_rdata),
+        .i_bios_ready       (i_openx86_soc_top_bios_ready),
+        .o_bios_we          (o_openx86_soc_top_bios_we),
+        .o_bios_wdata       (o_openx86_soc_top_bios_wdata),
+        .o_ext_bios_addr    (o_openx86_soc_top_ext_bios_addr),
+        .o_ext_bios_req     (o_openx86_soc_top_ext_bios_req),
+        .i_ext_bios_rdata   (i_openx86_soc_top_ext_bios_rdata),
+        .i_ext_bios_ready   (i_openx86_soc_top_ext_bios_ready),
         .o_sdram_en         (o_sdram_en),
         .o_sdram_we         (o_sdram_we),
         .o_sdram_addr_off   (o_sdram_addr_off),
@@ -357,6 +369,9 @@ module openx86_soc_top #(
             logic [ 1: 0] nor_op;
             logic [22: 0] nor_addr;
             logic [ 7: 0] nor_wdata, nor_rdata;
+            // Hold off the floppy NOR controller while the board BIOS reader owns the pins.
+            logic         nor_ready_arb;
+            assign nor_ready_arb = nor_ready && !i_openx86_soc_top_flash_bios_grant;
 
             floppy_flash_media #(
                 .P_IMAGE_BASE   (P_FLOPPY_IMAGE_BASE),
@@ -378,7 +393,7 @@ module openx86_soc_top #(
                 .o_nor_op       (nor_op),
                 .o_nor_addr     (nor_addr),
                 .o_nor_wdata    (nor_wdata),
-                .i_nor_ready    (nor_ready),
+                .i_nor_ready    (nor_ready_arb),
                 .i_nor_writable (nor_writable),
                 .i_nor_done     (nor_done),
                 .i_nor_error    (nor_error),
@@ -416,6 +431,7 @@ module openx86_soc_top #(
                 .clk                            (clk),
                 .rst_n                          (rst_n)
             );
+            assign o_openx86_soc_top_flash_ready = nor_ready;
         end else begin : g_no_floppy
             assign floppy_ready                     = 1'b1;
             assign floppy_present                   = 1'b0;
@@ -431,6 +447,7 @@ module openx86_soc_top #(
             assign o_openx86_soc_top_phy_flash_we_n  = 1'b1;
             assign o_openx86_soc_top_phy_flash_rst_n = 1'b0;
             assign o_openx86_soc_top_phy_flash_wp_n  = 1'b0;
+            assign o_openx86_soc_top_flash_ready     = 1'b1;
         end
 
     endgenerate
@@ -507,20 +524,6 @@ module openx86_soc_top #(
         .vga_b      (o_vga_b),
         .clk        (clk),
         .rst_n      (rst_n)
-    );
-
-    // System BIOS 0xE0000-0xFFFFF maps to a 128 KiB linear ROM (reset vector at offset 0x1FFF0)
-    chip_pc_bios_eeprom #(
-        .P_ROM_INIT_FILE (P_BIOS_INIT_FILE)
-    ) u_bios_24lc32 (
-        .clk                 (clk),
-        .rst_n               (rst_n),
-        .i_sys_bios_byte_off (bios_addr),
-        .i_ext_bios_byte_off (ext_bios_addr),
-        .o_sys_bios_rdata    (bios_rdata),
-        .o_ext_bios_rdata    (ext_bios_rdata),
-        .i_sys_bios_we       (bios_we),
-        .i_sys_bios_wdata    (bios_wdata)
     );
 
 endmodule

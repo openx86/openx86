@@ -26,7 +26,7 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
   适配器（`biu_uncached_adapter`，处理未对齐拆分与 I/O 直通）。
 - **PC 芯片组**：8259 PIC、8254 PIT、8237 DMA、NS16550 COM、i8042 PS/2、
   MC146818 RTC、82077 FDC、Centronics LPT、PC 系统端口（A20/Port 92）、
-  BIOS EEPROM、i440fx PCI 存根。
+  外部 BIOS 接口、i440fx PCI 存根。
 - **存储与设备**：SDRAM 控制器（16 位芯片两拍拼 32 位）、IDE/ATA 控制器、
   原生 SDIO 4-bit 卡控制器与 PHY、VGA 文本/图形适配器与字库 ROM。
 - **可启动性**：SeaBIOS（PC 变体补丁）完成 POST 后经 ATA/SD 卡引导 FreeDOS，
@@ -197,7 +197,7 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 | `chipset/chip_82077_fdc` | 软盘控制器寄存器模型。 |
 | `chipset/chip_centronics_lpt` | 并口 LPT。 |
 | `chipset/chip_pc_sysport` | 系统端口 0x92（A20 快速门控）。 |
-| `chipset/chip_pc_bios_eeprom` | BIOS ROM/EEPROM（`$readmemh` 初始化，FPGA ROM 包装）。 |
+| `chipset/bios_flash_controller` | 外部 BIOS 芯片控制器：DE2-115 U18 Flash 顶部 128 KiB 作为 BIOS，配合片上 PAM shadow RAM；CPU 写入只更新 shadow。复位时先清除 shadow 有效位，随后从 Flash 读取。 |
 | `chipset/chip_at24lc32_eeprom` | I2C EEPROM。 |
 | `chipset/chip_i440fx_pci_stub` | i440fx PCI 配置空间存根。 |
 | `device/ide_controller` | ATA PIO 控制器（主通道 0x1F0/0x3F6，扇区读写给 BIOS INT 13h）。 |
@@ -242,3 +242,7 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 
 - `docs/win95_boot_roadmap.md`：Win95 引导路线图（目标与差距）。
 - 本仓库代码以 MIT 许可发布（见 [LICENSE](LICENSE)）。
+
+### DE2-115 BIOS Flash
+
+将 128 KiB BIOS 镜像按字节顺序写入 U18 Flash 的 `0x7E0000–0x7FFFFF`，复位向量位于 `0x7FFFF0`。该区域由 BIOS 读取，软盘控制器使用其余配置的 Flash 区域。上电后控制器用 32768 个时钟周期清除 shadow RAM 有效位。

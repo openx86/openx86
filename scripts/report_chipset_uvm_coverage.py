@@ -51,7 +51,6 @@ def main():
                     print(f"  {name}")
     if args.require_complete:
         expected = {
-            "uvm_bios_pkg::bios_smoke_test::cg_bios_windows",
             "uvm_chipset_extra_pkg::fdc_state_test::cg_fdc_decode",
             "uvm_chipset_extra_pkg::pci_state_test::cg_pci_decode",
             "uvm_chipset_extra_pkg::sysport_state_test::cg_sysport",

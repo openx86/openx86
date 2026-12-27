@@ -1,0 +1,97 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : bios_external_model.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : External 128KiB BIOS chip model with PAM shadow RAM
+// ----------------------------------------------------------------------------
+//  Module Overview:
+//  Simulation model of the external BIOS chip connected to openx86_soc_top.
+//  The system BIOS window E0000-FFFFF and the C0000-DFFFF extended window
+//  alias into the same 128-KiB image; PAM shadow writes are kept per byte.
+// ============================================================================
+
+module bios_external_model #(
+    parameter P_ROM_INIT_FILE = ""
+) (
+    input  logic [16: 0] i_sys_bios_byte_off,
+    output logic [31: 0] o_sys_bios_rdata,
+    output logic         o_sys_bios_ready,
+    input  logic         i_sys_bios_we,
+    input  logic [31: 0] i_sys_bios_wdata,
+    input  logic [16: 0] i_ext_bios_byte_off,
+    output logic [31: 0] o_ext_bios_rdata,
+    output logic         o_ext_bios_ready,
+    input  logic         clk,
+    input  logic         rst_n
+);
+
+    localparam int unsigned LP_EEPROM_BYTES = 131072;
+
+    logic [ 7: 0] mem [0:LP_EEPROM_BYTES - 1] /* verilator public_flat_rw */;
+    logic [ 7: 0] shadow_mem [0:LP_EEPROM_BYTES - 1];
+    logic [LP_EEPROM_BYTES - 1: 0] shadow_valid;
+    logic [16: 0] sys_a0;
+    logic [16: 0] sys_a1;
+    logic [16: 0] sys_a2;
+    logic [16: 0] sys_a3;
+    logic [16: 0] ext_a0;
+    logic [16: 0] ext_a1;
+    logic [16: 0] ext_a2;
+    logic [16: 0] ext_a3;
+
+    function automatic logic [7: 0] f_bios_byte(input logic [16: 0] a);
+        f_bios_byte = shadow_valid[a] ? shadow_mem[a] : mem[a];
+    endfunction
+
+    assign sys_a0 = i_sys_bios_byte_off;
+    assign sys_a1 = i_sys_bios_byte_off + 17'd1;
+    assign sys_a2 = i_sys_bios_byte_off + 17'd2;
+    assign sys_a3 = i_sys_bios_byte_off + 17'd3;
+    assign ext_a0 = i_ext_bios_byte_off;
+    assign ext_a1 = i_ext_bios_byte_off + 17'd1;
+    assign ext_a2 = i_ext_bios_byte_off + 17'd2;
+    assign ext_a3 = i_ext_bios_byte_off + 17'd3;
+    assign o_sys_bios_rdata = {f_bios_byte(sys_a3), f_bios_byte(sys_a2),
+                               f_bios_byte(sys_a1), f_bios_byte(sys_a0)};
+    assign o_ext_bios_rdata = {f_bios_byte(ext_a3), f_bios_byte(ext_a2),
+                               f_bios_byte(ext_a1), f_bios_byte(ext_a0)};
+    assign o_sys_bios_ready = 1'b1;
+    assign o_ext_bios_ready = 1'b1;
+
+    initial begin : initialize_rom
+        if (P_ROM_INIT_FILE != "")
+            $readmemh(P_ROM_INIT_FILE, mem);
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin : ff_shadow
+        if (!rst_n) begin
+            /* verilator lint_off WIDTHCONCAT */
+            shadow_valid <= '0;
+            /* verilator lint_on WIDTHCONCAT */
+        end else if (i_sys_bios_we) begin
+            shadow_mem[sys_a0]   <= i_sys_bios_wdata[ 7: 0];
+            shadow_mem[sys_a1]   <= i_sys_bios_wdata[15: 8];
+            shadow_mem[sys_a2]   <= i_sys_bios_wdata[23: 16];
+            shadow_mem[sys_a3]   <= i_sys_bios_wdata[31: 24];
+            shadow_valid[sys_a0] <= 1'b1;
+            shadow_valid[sys_a1] <= 1'b1;
+            shadow_valid[sys_a2] <= 1'b1;
+            shadow_valid[sys_a3] <= 1'b1;
+        end
+    end
+
+endmodule

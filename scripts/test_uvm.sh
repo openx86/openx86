@@ -21,14 +21,14 @@ mapfile -t packages < <(find rtl -type f -name '*_pkg.sv' | LC_ALL=C sort)
 mapfile -t modules < <(find rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort)
 # Default to all chipset UVM suites when no suite is named.
 if (($# == 0)); then
-    set -- pic uart rtc ps2 pit lpt dma bios
+    set -- pic uart rtc ps2 pit lpt dma
 fi
 
 failures=0
 # Validate each requested suite name against the supported set.
 for suite; do
     case "$suite" in
-        pic|uart|rtc|ps2|pit|lpt|dma|bios) ;;
+        pic|uart|rtc|ps2|pit|lpt|dma) ;;
         *) echo "Unknown UVM suite: $suite" >&2; exit 2 ;;
     esac
 
@@ -38,11 +38,6 @@ for suite; do
     run_dir="$log_dir/$suite"
     mkdir -p "$run_dir"
     interfaces=("$common/isa_if.sv")
-    # Add the BIOS interface to the generic ISA interface.
-    case "$suite" in
-        bios) interfaces+=("$area/bios_if.sv") ;;
-    esac
-
     # Compile the suite with UVM sources enabled and capture the build log.
     if ! verilator --binary --assert --timescale 1ns/1ps --converge-limit 10000 \
         --output-split 3000 --output-split-cfuncs 1500 -CFLAGS -O0 \

@@ -13,12 +13,12 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_pc_bios_eeprom_tb.sv
+//  File        : bios_external_model_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_pc_bios_eeprom_tb module
+//  Description : bios_external_model_tb module
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  Self-checking testbench for chip_pc_bios_eeprom that applies directed
+//  Self-checking testbench for bios_external_model that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
 // ----------------------------------------------------------------------------
 //  Test Objectives:
@@ -34,11 +34,11 @@
 // ============================================================================
 
 // ============================================================================
-// chip_pc_bios_eeprom testbench: system BIOS window (E0000-FFFFF, 17-bit offset)
+// bios_external_model testbench: system BIOS window (E0000-FFFFF, 17-bit offset)
 // 32-bit write/read, extended ROM window (C0000-DFFFF) alias reads, writes ignored during reset
 // ============================================================================
 `timescale 1ns/1ps
-module chip_pc_bios_eeprom_tb;
+module bios_external_model_tb;
 
     // ============================================================
     // test signals
@@ -51,6 +51,8 @@ module chip_pc_bios_eeprom_tb;
     logic [31: 0] sys_wdata;
     logic [16: 0] ext_off;
     logic [31: 0] ext_rdata;
+    logic        sys_ready;
+    logic        ext_ready;
 
     // ============================================================
     // internal signals
@@ -60,7 +62,7 @@ module chip_pc_bios_eeprom_tb;
     // ============================================================
     // DUT instantiation
     // ============================================================
-    chip_pc_bios_eeprom dut (
+    bios_external_model dut (
         .clk                 (clk),
         .rst_n               (rst_n),
         .i_sys_bios_byte_off (sys_off),
@@ -68,7 +70,9 @@ module chip_pc_bios_eeprom_tb;
         .i_sys_bios_we       (sys_we),
         .i_sys_bios_wdata    (sys_wdata),
         .i_ext_bios_byte_off (ext_off),
-        .o_ext_bios_rdata    (ext_rdata)
+        .o_ext_bios_rdata    (ext_rdata),
+        .o_sys_bios_ready    (sys_ready),
+        .o_ext_bios_ready    (ext_ready)
     );
 
     // ============================================================
@@ -232,9 +236,11 @@ module chip_pc_bios_eeprom_tb;
                 $fatal(1, "BIOS word %0d sys=%h ext=%h", word_idx, sys_rdata, ext_rdata);
         end
 
+        if (!sys_ready || !ext_ready)
+            $fatal(1, "bios_external_model ready must stay asserted");
         if (fail_cnt != 0)
-            $fatal(1, "chip_pc_bios_eeprom_tb FAIL: %0d checks failed", fail_cnt);
-        $display("PASS chip_pc_bios_eeprom_tb");
+            $fatal(1, "bios_external_model_tb FAIL: %0d checks failed", fail_cnt);
+        $display("PASS bios_external_model_tb");
         $finish;
     end
 

@@ -79,7 +79,8 @@ tb/chipset/chip_82077_fdc_tb.sv
 devices_model/flash/parallel_nor_flash_tb.sv
 tb/device/floppy_flash_media_tb.sv
 tb/chipset/chip_i440fx_pci_stub_tb.sv
-tb/chipset/chip_pc_bios_eeprom_tb.sv
+tb/chipset/bios_external_model_tb.sv
+tb/chipset/bios_flash_controller_tb.sv
 tb/chipset/chip_8259_pic_tb.sv
 tb/chipset/chip_ns16550_com_tb.sv
 tb/device/ide_controller_tb.sv
