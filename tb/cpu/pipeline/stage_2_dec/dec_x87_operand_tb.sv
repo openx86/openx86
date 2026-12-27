@@ -39,12 +39,12 @@
 
 module dec_x87_operand_tb;
 
-    logic i_opcode_x87_FLD_load_real;
-    logic i_opcode_x87_FST_store_real;
-    logic i_opcode_x87_FSTP_store_pop_real;
-    logic i_opcode_x87_FILD_load_int;
-    logic i_opcode_x87_FIST_store_int;
-    logic i_opcode_x87_FISTP_store_pop_int;
+    logic i_opcode_x87_FLD; // load_real
+    logic i_opcode_x87_FST; // store_real
+    logic i_opcode_x87_FSTP; // store_pop_real
+    logic i_opcode_x87_FILD; // load_int
+    logic i_opcode_x87_FIST; // store_int
+    logic i_opcode_x87_FISTP; // store_pop_int
     logic i_opcode_x87_FADD;
     logic i_opcode_x87_FMUL;
     logic i_opcode_x87_FSUB;
@@ -65,30 +65,30 @@ module dec_x87_operand_tb;
     logic o_op_x87_mem_bcd;
 
     dec_x87_operand u_dut (
-        .o_op_x87_is_memory               (o_op_x87_is_memory),
-        .o_op_x87_is_reg_stack            (o_op_x87_is_reg_stack),
-        .o_op_x87_sti                     (o_op_x87_sti),
-        .o_op_x87_use_st0                 (o_op_x87_use_st0),
-        .o_op_x87_use_sti                 (o_op_x87_use_sti),
-        .o_op_x87_mem_real32              (o_op_x87_mem_real32),
-        .o_op_x87_mem_real64              (o_op_x87_mem_real64),
-        .o_op_x87_mem_int16               (o_op_x87_mem_int16),
-        .o_op_x87_mem_int32               (o_op_x87_mem_int32),
-        .o_op_x87_mem_int64               (o_op_x87_mem_int64),
-        .o_op_x87_mem_bcd                 (o_op_x87_mem_bcd),
-        .i_opcode_x87_FLD_load_real       (i_opcode_x87_FLD_load_real),
-        .i_opcode_x87_FST_store_real      (i_opcode_x87_FST_store_real),
-        .i_opcode_x87_FSTP_store_pop_real (i_opcode_x87_FSTP_store_pop_real),
-        .i_opcode_x87_FILD_load_int       (i_opcode_x87_FILD_load_int),
-        .i_opcode_x87_FIST_store_int      (i_opcode_x87_FIST_store_int),
-        .i_opcode_x87_FISTP_store_pop_int (i_opcode_x87_FISTP_store_pop_int),
-        .i_opcode_x87_FADD                (i_opcode_x87_FADD),
-        .i_opcode_x87_FMUL                (i_opcode_x87_FMUL),
-        .i_opcode_x87_FSUB                (i_opcode_x87_FSUB),
-        .i_opcode_x87_FDIV                (i_opcode_x87_FDIV),
-        .i_opcode_x87_FLD_STi             (i_opcode_x87_FLD_STi),
-        .i_opcode_x87_FXCH                (i_opcode_x87_FXCH),
-        .i_instruction                    (i_instruction)
+        .o_op_x87_is_memory    (o_op_x87_is_memory),
+        .o_op_x87_is_reg_stack (o_op_x87_is_reg_stack),
+        .o_op_x87_sti          (o_op_x87_sti),
+        .o_op_x87_use_st0      (o_op_x87_use_st0),
+        .o_op_x87_use_sti      (o_op_x87_use_sti),
+        .o_op_x87_mem_real32   (o_op_x87_mem_real32),
+        .o_op_x87_mem_real64   (o_op_x87_mem_real64),
+        .o_op_x87_mem_int16    (o_op_x87_mem_int16),
+        .o_op_x87_mem_int32    (o_op_x87_mem_int32),
+        .o_op_x87_mem_int64    (o_op_x87_mem_int64),
+        .o_op_x87_mem_bcd      (o_op_x87_mem_bcd),
+        .i_opcode_x87_FLD      (i_opcode_x87_FLD),
+        .i_opcode_x87_FST      (i_opcode_x87_FST),
+        .i_opcode_x87_FSTP     (i_opcode_x87_FSTP),
+        .i_opcode_x87_FILD     (i_opcode_x87_FILD),
+        .i_opcode_x87_FIST     (i_opcode_x87_FIST),
+        .i_opcode_x87_FISTP    (i_opcode_x87_FISTP),
+        .i_opcode_x87_FADD     (i_opcode_x87_FADD),
+        .i_opcode_x87_FMUL     (i_opcode_x87_FMUL),
+        .i_opcode_x87_FSUB     (i_opcode_x87_FSUB),
+        .i_opcode_x87_FDIV     (i_opcode_x87_FDIV),
+        .i_opcode_x87_FLD_STi  (i_opcode_x87_FLD_STi),
+        .i_opcode_x87_FXCH     (i_opcode_x87_FXCH),
+        .i_instruction         (i_instruction)
     );
 
     // Verify x87 operand classification for register and memory forms.
@@ -111,40 +111,40 @@ module dec_x87_operand_tb;
     //   - Drive i_instruction[1] from 8'hC0.
     initial begin
         // Default neutral stimulus
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h00;
-        i_instruction[1] = 8'h00;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h00;
+        i_instruction[1]     = 8'h00;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         // Vector 1: o_op_x87_is_memory
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'h00;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'h00;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b1) ||
@@ -163,22 +163,22 @@ module dec_x87_operand_tb;
             $finish(1);
         end
         // Vector 2: o_op_x87_is_reg_stack
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'hC0;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'hC0;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b0) ||
@@ -197,22 +197,22 @@ module dec_x87_operand_tb;
             $finish(1);
         end
         // Vector 3: o_op_x87_sti
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'hFF;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'hFF;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b0) ||
@@ -231,22 +231,22 @@ module dec_x87_operand_tb;
             $finish(1);
         end
         // Vector 4: o_op_x87_mem_real32
-        i_opcode_x87_FLD_load_real = 1'b1;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b1;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'h00;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'h00;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b1) ||
@@ -265,22 +265,22 @@ module dec_x87_operand_tb;
             $finish(1);
         end
         // Vector 5: o_op_x87_mem_real64
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b1;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b1;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'h00;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'h00;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b1) ||
@@ -299,22 +299,22 @@ module dec_x87_operand_tb;
             $finish(1);
         end
         // Vector 6: o_op_x87_mem_int16
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b1;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b1;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'h00;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'h00;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b1) ||
@@ -333,22 +333,22 @@ module dec_x87_operand_tb;
             $finish(1);
         end
         // Vector 7: o_op_x87_mem_int64
-        i_opcode_x87_FLD_load_real = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int = 1'b0;
-        i_opcode_x87_FIST_store_int = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b1;
-        i_opcode_x87_FADD = 1'b0;
-        i_opcode_x87_FMUL = 1'b0;
-        i_opcode_x87_FSUB = 1'b0;
-        i_opcode_x87_FDIV = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b1;
+        i_opcode_x87_FADD    = 1'b0;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
         i_opcode_x87_FLD_STi = 1'b0;
-        i_opcode_x87_FXCH = 1'b0;
-        i_instruction[0] = 8'h0F;
-        i_instruction[1] = 8'h00;
-        i_instruction[2] = 8'h00;
-        i_instruction[3] = 8'h00;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_instruction[0]     = 8'h0F;
+        i_instruction[1]     = 8'h00;
+        i_instruction[2]     = 8'h00;
+        i_instruction[3]     = 8'h00;
         #1;
         if (
             (o_op_x87_is_memory !== 1'b1) ||

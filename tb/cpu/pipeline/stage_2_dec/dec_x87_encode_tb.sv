@@ -39,12 +39,12 @@
 
 module dec_x87_encode_tb;
 
-    logic i_opcode_x87_FLD_load_real;
-    logic i_opcode_x87_FST_store_real;
-    logic i_opcode_x87_FSTP_store_pop_real;
-    logic i_opcode_x87_FILD_load_int;
-    logic i_opcode_x87_FIST_store_int;
-    logic i_opcode_x87_FISTP_store_pop_int;
+    logic i_opcode_x87_FLD; // load_real
+    logic i_opcode_x87_FST; // store_real
+    logic i_opcode_x87_FSTP; // store_pop_real
+    logic i_opcode_x87_FILD; // load_int
+    logic i_opcode_x87_FIST; // store_int
+    logic i_opcode_x87_FISTP; // store_pop_int
     logic i_opcode_x87_FINIT;
     logic i_opcode_x87_FCLEX;
     logic i_opcode_x87_FADD;
@@ -65,30 +65,30 @@ module dec_x87_encode_tb;
     logic o_x87_is_store;
 
     dec_x87_encode u_dut (
-        .o_x87_any                        (o_x87_any),
-        .o_x87_exe_subop                  (o_x87_exe_subop),
-        .o_x87_mem_access                 (o_x87_mem_access),
-        .o_x87_is_store                   (o_x87_is_store),
-        .i_opcode_x87_FLD_load_real       (i_opcode_x87_FLD_load_real),
-        .i_opcode_x87_FST_store_real      (i_opcode_x87_FST_store_real),
-        .i_opcode_x87_FSTP_store_pop_real (i_opcode_x87_FSTP_store_pop_real),
-        .i_opcode_x87_FILD_load_int       (i_opcode_x87_FILD_load_int),
-        .i_opcode_x87_FIST_store_int      (i_opcode_x87_FIST_store_int),
-        .i_opcode_x87_FISTP_store_pop_int (i_opcode_x87_FISTP_store_pop_int),
-        .i_opcode_x87_FADD                (i_opcode_x87_FADD),
-        .i_opcode_x87_FMUL                (i_opcode_x87_FMUL),
-        .i_opcode_x87_FCOM                (i_opcode_x87_FCOM),
-        .i_opcode_x87_FCOMP               (i_opcode_x87_FCOMP),
-        .i_opcode_x87_FSUB                (i_opcode_x87_FSUB),
-        .i_opcode_x87_FSUBR               (i_opcode_x87_FSUBR),
-        .i_opcode_x87_FDIV                (i_opcode_x87_FDIV),
-        .i_opcode_x87_FDIVR               (i_opcode_x87_FDIVR),
-        .i_opcode_x87_FLD_STi             (i_opcode_x87_FLD_STi),
-        .i_opcode_x87_FXCH                (i_opcode_x87_FXCH),
-        .i_opcode_x87_FST_STi             (i_opcode_x87_FST_STi),
-        .i_opcode_x87_FINIT               (i_opcode_x87_FINIT),
-        .i_opcode_x87_FCLEX               (i_opcode_x87_FCLEX),
-        .i_op_x87_is_memory               (i_op_x87_is_memory)
+        .o_x87_any            (o_x87_any),
+        .o_x87_exe_subop      (o_x87_exe_subop),
+        .o_x87_mem_access     (o_x87_mem_access),
+        .o_x87_is_store       (o_x87_is_store),
+        .i_opcode_x87_FLD     (i_opcode_x87_FLD),
+        .i_opcode_x87_FST     (i_opcode_x87_FST),
+        .i_opcode_x87_FSTP    (i_opcode_x87_FSTP),
+        .i_opcode_x87_FILD    (i_opcode_x87_FILD),
+        .i_opcode_x87_FIST    (i_opcode_x87_FIST),
+        .i_opcode_x87_FISTP   (i_opcode_x87_FISTP),
+        .i_opcode_x87_FADD    (i_opcode_x87_FADD),
+        .i_opcode_x87_FMUL    (i_opcode_x87_FMUL),
+        .i_opcode_x87_FCOM    (i_opcode_x87_FCOM),
+        .i_opcode_x87_FCOMP   (i_opcode_x87_FCOMP),
+        .i_opcode_x87_FSUB    (i_opcode_x87_FSUB),
+        .i_opcode_x87_FSUBR   (i_opcode_x87_FSUBR),
+        .i_opcode_x87_FDIV    (i_opcode_x87_FDIV),
+        .i_opcode_x87_FDIVR   (i_opcode_x87_FDIVR),
+        .i_opcode_x87_FLD_STi (i_opcode_x87_FLD_STi),
+        .i_opcode_x87_FXCH    (i_opcode_x87_FXCH),
+        .i_opcode_x87_FST_STi (i_opcode_x87_FST_STi),
+        .i_opcode_x87_FINIT   (i_opcode_x87_FINIT),
+        .i_opcode_x87_FCLEX   (i_opcode_x87_FCLEX),
+        .i_op_x87_is_memory   (i_op_x87_is_memory)
     );
 
     // Map decoded x87 opcode hits to execution suboperations and memory flags.
@@ -106,42 +106,42 @@ module dec_x87_encode_tb;
     //   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
     //   - Terminate the simulation immediately with $finish.
     initial begin
-        i_opcode_x87_FLD_load_real       = 1'b0;
-        i_opcode_x87_FST_store_real      = 1'b0;
-        i_opcode_x87_FSTP_store_pop_real = 1'b0;
-        i_opcode_x87_FILD_load_int       = 1'b0;
-        i_opcode_x87_FIST_store_int      = 1'b0;
-        i_opcode_x87_FISTP_store_pop_int = 1'b0;
-        i_opcode_x87_FINIT               = 1'b0;
-        i_opcode_x87_FCLEX               = 1'b0;
-        i_opcode_x87_FADD                = 1'b1;
-        i_opcode_x87_FMUL                = 1'b0;
-        i_opcode_x87_FCOM               = 1'b0;
-        i_opcode_x87_FCOMP              = 1'b0;
-        i_opcode_x87_FSUB               = 1'b0;
-        i_opcode_x87_FSUBR              = 1'b0;
-        i_opcode_x87_FDIV               = 1'b0;
-        i_opcode_x87_FDIVR              = 1'b0;
-        i_opcode_x87_FLD_STi            = 1'b0;
-        i_opcode_x87_FXCH               = 1'b0;
-        i_opcode_x87_FST_STi            = 1'b0;
-        i_op_x87_is_memory              = 1'b0;
+        i_opcode_x87_FLD     = 1'b0;
+        i_opcode_x87_FST     = 1'b0;
+        i_opcode_x87_FSTP    = 1'b0;
+        i_opcode_x87_FILD    = 1'b0;
+        i_opcode_x87_FIST    = 1'b0;
+        i_opcode_x87_FISTP   = 1'b0;
+        i_opcode_x87_FINIT   = 1'b0;
+        i_opcode_x87_FCLEX   = 1'b0;
+        i_opcode_x87_FADD    = 1'b1;
+        i_opcode_x87_FMUL    = 1'b0;
+        i_opcode_x87_FCOM    = 1'b0;
+        i_opcode_x87_FCOMP   = 1'b0;
+        i_opcode_x87_FSUB    = 1'b0;
+        i_opcode_x87_FSUBR   = 1'b0;
+        i_opcode_x87_FDIV    = 1'b0;
+        i_opcode_x87_FDIVR   = 1'b0;
+        i_opcode_x87_FLD_STi = 1'b0;
+        i_opcode_x87_FXCH    = 1'b0;
+        i_opcode_x87_FST_STi = 1'b0;
+        i_op_x87_is_memory   = 1'b0;
         #1;
         if (!o_x87_any || (o_x87_exe_subop !== `EXE_X87_FADD)) begin
             $display("FAIL FADD encode: any=%b subop=%0d", o_x87_any, o_x87_exe_subop);
             $finish(1);
         end
 
-        i_opcode_x87_FADD           = 1'b0;
-        i_opcode_x87_FST_store_real = 1'b1;
-        i_op_x87_is_memory          = 1'b1;
+        i_opcode_x87_FADD  = 1'b0;
+        i_opcode_x87_FST   = 1'b1;
+        i_op_x87_is_memory = 1'b1;
         #1;
         if (!o_x87_any || !o_x87_mem_access || !o_x87_is_store) begin
             $display("FAIL FST memory encode");
             $finish(1);
         end
 
-        i_opcode_x87_FST_store_real = 1'b0;
+        i_opcode_x87_FST   = 1'b0;
         i_op_x87_is_memory = 1'b0;
         i_opcode_x87_FINIT = 1'b1;
         #1;

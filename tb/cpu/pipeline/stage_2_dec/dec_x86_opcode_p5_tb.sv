@@ -40,17 +40,17 @@
 module dec_x86_opcode_p5_tb;
 
     logic [ 3: 0][ 7: 0] i_instruction;
-    logic o_opcode_x86_RDTSC_read_time_stamp_counter;
-    logic o_opcode_x86_RDMSR_read_from_model_specific_reg;
-    logic o_opcode_x86_WRMSR_write_to_model_specific_register;
-    logic o_opcode_x86_RSM_resume_from_system_management_mode;
+    logic o_opcode_x86_RDTSC; // read_time_stamp_counter
+    logic o_opcode_x86_RDMSR; // read_from_model_specific_reg
+    logic o_opcode_x86_WRMSR; // write_to_model_specific_register
+    logic o_opcode_x86_RSM; // resume_from_system_management_mode
 
     dec_x86_opcode_p5 u_dut (
-        .o_opcode_x86_RDTSC_read_time_stamp_counter          (o_opcode_x86_RDTSC_read_time_stamp_counter),
-        .o_opcode_x86_RDMSR_read_from_model_specific_reg     (o_opcode_x86_RDMSR_read_from_model_specific_reg),
-        .o_opcode_x86_WRMSR_write_to_model_specific_register (o_opcode_x86_WRMSR_write_to_model_specific_register),
-        .o_opcode_x86_RSM_resume_from_system_management_mode (o_opcode_x86_RSM_resume_from_system_management_mode),
-        .i_instruction                                       (i_instruction)
+        .o_opcode_x86_RDTSC (o_opcode_x86_RDTSC),
+        .o_opcode_x86_RDMSR (o_opcode_x86_RDMSR),
+        .o_opcode_x86_WRMSR (o_opcode_x86_WRMSR),
+        .o_opcode_x86_RSM   (o_opcode_x86_RSM),
+        .i_instruction      (i_instruction)
     );
 
     // Exhaustively apply P5-era x86 opcodes and assert exactly one opcodehit per encoding.
@@ -85,10 +85,10 @@ module dec_x86_opcode_p5_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_RDTSC_read_time_stamp_counter !== 1'b1) ||
-            (o_opcode_x86_RDMSR_read_from_model_specific_reg !== 1'b0) ||
-            (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b0) ||
-            (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b0)
+            (o_opcode_x86_RDTSC !== 1'b1) ||
+            (o_opcode_x86_RDMSR !== 1'b0) ||
+            (o_opcode_x86_WRMSR !== 1'b0) ||
+            (o_opcode_x86_RSM !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p5 vector 1 (o_opcode_x86_RDTSC_read_time_stamp_counter)");
             $finish(1);
@@ -100,10 +100,10 @@ module dec_x86_opcode_p5_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_RDTSC_read_time_stamp_counter !== 1'b0) ||
-            (o_opcode_x86_RDMSR_read_from_model_specific_reg !== 1'b1) ||
-            (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b0) ||
-            (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b0)
+            (o_opcode_x86_RDTSC !== 1'b0) ||
+            (o_opcode_x86_RDMSR !== 1'b1) ||
+            (o_opcode_x86_WRMSR !== 1'b0) ||
+            (o_opcode_x86_RSM !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p5 vector 2 (o_opcode_x86_RDMSR_read_from_model_specific_reg)");
             $finish(1);
@@ -115,10 +115,10 @@ module dec_x86_opcode_p5_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_RDTSC_read_time_stamp_counter !== 1'b0) ||
-            (o_opcode_x86_RDMSR_read_from_model_specific_reg !== 1'b0) ||
-            (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b1) ||
-            (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b0)
+            (o_opcode_x86_RDTSC !== 1'b0) ||
+            (o_opcode_x86_RDMSR !== 1'b0) ||
+            (o_opcode_x86_WRMSR !== 1'b1) ||
+            (o_opcode_x86_RSM !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p5 vector 3 (o_opcode_x86_WRMSR_write_to_model_specific_register)");
             $finish(1);
@@ -130,10 +130,10 @@ module dec_x86_opcode_p5_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_RDTSC_read_time_stamp_counter !== 1'b0) ||
-            (o_opcode_x86_RDMSR_read_from_model_specific_reg !== 1'b0) ||
-            (o_opcode_x86_WRMSR_write_to_model_specific_register !== 1'b0) ||
-            (o_opcode_x86_RSM_resume_from_system_management_mode !== 1'b1)
+            (o_opcode_x86_RDTSC !== 1'b0) ||
+            (o_opcode_x86_RDMSR !== 1'b0) ||
+            (o_opcode_x86_WRMSR !== 1'b0) ||
+            (o_opcode_x86_RSM !== 1'b1)
         ) begin
             $display("FAIL dec_x86_opcode_p5 vector 4 (o_opcode_x86_RSM_resume_from_system_management_mode)");
             $finish(1);

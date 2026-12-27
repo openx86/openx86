@@ -40,8 +40,8 @@
 module dec_x86_opcode_386_tb;
 
     logic [ 3: 0][ 7: 0] i_instruction;
-    logic o_opcode_x86_BSF_bit_scan_forward;
-    logic o_opcode_x86_BSR_bit_scan_reverse;
+    logic o_opcode_x86_BSF; // bit_scan_forward
+    logic o_opcode_x86_BSR; // bit_scan_reverse
     logic o_opcode_x86_BT_reg_mem_with_imm;
     logic o_opcode_x86_BT_reg_mem_with_reg;
     logic o_opcode_x86_BTC_reg_mem_with_imm;
@@ -50,14 +50,14 @@ module dec_x86_opcode_386_tb;
     logic o_opcode_x86_BTR_reg_mem_with_reg;
     logic o_opcode_x86_BTS_reg_mem_with_imm;
     logic o_opcode_x86_BTS_reg_mem_with_reg;
-    logic o_opcode_x86_CDQ_convert_double_word_to_quad_word;
-    logic o_opcode_x86_CWDE_convert_word_to_double;
-    logic o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp;
-    logic o_opcode_x86_LFS_load_pointer_to_FS;
-    logic o_opcode_x86_LGS_load_pointer_to_GS;
-    logic o_opcode_x86_LSS_load_pointer_to_SS;
-    logic o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg;
-    logic o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg;
+    logic o_opcode_x86_CDQ; // convert_double_word_to_quad_word
+    logic o_opcode_x86_CWDE; // convert_word_to_double
+    logic o_opcode_x86_Jcc_near; // jump_if_cond_is_met
+    logic o_opcode_x86_LFS; // load_pointer_to_FS
+    logic o_opcode_x86_LGS; // load_pointer_to_GS
+    logic o_opcode_x86_LSS; // load_pointer_to_SS
+    logic o_opcode_x86_MOVSX_reg_mem_to_reg; // move_with_sign_extend
+    logic o_opcode_x86_MOVZX_reg_mem_to_reg; // move_with_zero_extend
     logic o_opcode_x86_MOV_CR_from_reg;
     logic o_opcode_x86_MOV_reg_from_CR;
     logic o_opcode_x86_MOV_DR_from_reg;
@@ -66,7 +66,7 @@ module dec_x86_opcode_386_tb;
     logic o_opcode_x86_MOV_reg_from_TR;
     logic o_opcode_x86_POP_sreg_3;
     logic o_opcode_x86_PUSH_sreg_3;
-    logic o_opcode_x86_SETcc_byte_set_on_condition;
+    logic o_opcode_x86_SETcc; // byte_set_on_condition
     logic o_opcode_x86_SHLD_reg_mem_by_imm;
     logic o_opcode_x86_SHLD_reg_mem_by_CL;
     logic o_opcode_x86_SHRD_reg_mem_by_imm;
@@ -74,39 +74,39 @@ module dec_x86_opcode_386_tb;
     logic o_opcode_x86_IMUL_reg_with_reg_mem;
 
     dec_x86_opcode_386 u_dut (
-        .o_opcode_x86_BSF_bit_scan_forward                       (o_opcode_x86_BSF_bit_scan_forward),
-        .o_opcode_x86_BSR_bit_scan_reverse                       (o_opcode_x86_BSR_bit_scan_reverse),
-        .o_opcode_x86_BT_reg_mem_with_imm                        (o_opcode_x86_BT_reg_mem_with_imm),
-        .o_opcode_x86_BT_reg_mem_with_reg                        (o_opcode_x86_BT_reg_mem_with_reg),
-        .o_opcode_x86_BTC_reg_mem_with_imm                       (o_opcode_x86_BTC_reg_mem_with_imm),
-        .o_opcode_x86_BTC_reg_mem_with_reg                       (o_opcode_x86_BTC_reg_mem_with_reg),
-        .o_opcode_x86_BTR_reg_mem_with_imm                       (o_opcode_x86_BTR_reg_mem_with_imm),
-        .o_opcode_x86_BTR_reg_mem_with_reg                       (o_opcode_x86_BTR_reg_mem_with_reg),
-        .o_opcode_x86_BTS_reg_mem_with_imm                       (o_opcode_x86_BTS_reg_mem_with_imm),
-        .o_opcode_x86_BTS_reg_mem_with_reg                       (o_opcode_x86_BTS_reg_mem_with_reg),
-        .o_opcode_x86_CDQ_convert_double_word_to_quad_word       (o_opcode_x86_CDQ_convert_double_word_to_quad_word),
-        .o_opcode_x86_CWDE_convert_word_to_double                (o_opcode_x86_CWDE_convert_word_to_double),
-        .o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp          (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp),
-        .o_opcode_x86_LFS_load_pointer_to_FS                     (o_opcode_x86_LFS_load_pointer_to_FS),
-        .o_opcode_x86_LGS_load_pointer_to_GS                     (o_opcode_x86_LGS_load_pointer_to_GS),
-        .o_opcode_x86_LSS_load_pointer_to_SS                     (o_opcode_x86_LSS_load_pointer_to_SS),
-        .o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg),
-        .o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg),
-        .o_opcode_x86_MOV_CR_from_reg                            (o_opcode_x86_MOV_CR_from_reg),
-        .o_opcode_x86_MOV_reg_from_CR                            (o_opcode_x86_MOV_reg_from_CR),
-        .o_opcode_x86_MOV_DR_from_reg                            (o_opcode_x86_MOV_DR_from_reg),
-        .o_opcode_x86_MOV_reg_from_DR                            (o_opcode_x86_MOV_reg_from_DR),
-        .o_opcode_x86_MOV_TR_from_reg                            (o_opcode_x86_MOV_TR_from_reg),
-        .o_opcode_x86_MOV_reg_from_TR                            (o_opcode_x86_MOV_reg_from_TR),
-        .o_opcode_x86_POP_sreg_3                                 (o_opcode_x86_POP_sreg_3),
-        .o_opcode_x86_PUSH_sreg_3                                (o_opcode_x86_PUSH_sreg_3),
-        .o_opcode_x86_SETcc_byte_set_on_condition                (o_opcode_x86_SETcc_byte_set_on_condition),
-        .o_opcode_x86_SHLD_reg_mem_by_imm                        (o_opcode_x86_SHLD_reg_mem_by_imm),
-        .o_opcode_x86_SHLD_reg_mem_by_CL                         (o_opcode_x86_SHLD_reg_mem_by_CL),
-        .o_opcode_x86_SHRD_reg_mem_by_imm                        (o_opcode_x86_SHRD_reg_mem_by_imm),
-        .o_opcode_x86_SHRD_reg_mem_by_CL                         (o_opcode_x86_SHRD_reg_mem_by_CL),
-        .o_opcode_x86_IMUL_reg_with_reg_mem                      (o_opcode_x86_IMUL_reg_with_reg_mem),
-        .i_instruction                                           (i_instruction)
+        .o_opcode_x86_BSF                   (o_opcode_x86_BSF),
+        .o_opcode_x86_BSR                   (o_opcode_x86_BSR),
+        .o_opcode_x86_BT_reg_mem_with_imm   (o_opcode_x86_BT_reg_mem_with_imm),
+        .o_opcode_x86_BT_reg_mem_with_reg   (o_opcode_x86_BT_reg_mem_with_reg),
+        .o_opcode_x86_BTC_reg_mem_with_imm  (o_opcode_x86_BTC_reg_mem_with_imm),
+        .o_opcode_x86_BTC_reg_mem_with_reg  (o_opcode_x86_BTC_reg_mem_with_reg),
+        .o_opcode_x86_BTR_reg_mem_with_imm  (o_opcode_x86_BTR_reg_mem_with_imm),
+        .o_opcode_x86_BTR_reg_mem_with_reg  (o_opcode_x86_BTR_reg_mem_with_reg),
+        .o_opcode_x86_BTS_reg_mem_with_imm  (o_opcode_x86_BTS_reg_mem_with_imm),
+        .o_opcode_x86_BTS_reg_mem_with_reg  (o_opcode_x86_BTS_reg_mem_with_reg),
+        .o_opcode_x86_CDQ                   (o_opcode_x86_CDQ),
+        .o_opcode_x86_CWDE                  (o_opcode_x86_CWDE),
+        .o_opcode_x86_Jcc_near              (o_opcode_x86_Jcc_near),
+        .o_opcode_x86_LFS                   (o_opcode_x86_LFS),
+        .o_opcode_x86_LGS                   (o_opcode_x86_LGS),
+        .o_opcode_x86_LSS                   (o_opcode_x86_LSS),
+        .o_opcode_x86_MOVSX_reg_mem_to_reg  (o_opcode_x86_MOVSX_reg_mem_to_reg),
+        .o_opcode_x86_MOVZX_reg_mem_to_reg  (o_opcode_x86_MOVZX_reg_mem_to_reg),
+        .o_opcode_x86_MOV_CR_from_reg       (o_opcode_x86_MOV_CR_from_reg),
+        .o_opcode_x86_MOV_reg_from_CR       (o_opcode_x86_MOV_reg_from_CR),
+        .o_opcode_x86_MOV_DR_from_reg       (o_opcode_x86_MOV_DR_from_reg),
+        .o_opcode_x86_MOV_reg_from_DR       (o_opcode_x86_MOV_reg_from_DR),
+        .o_opcode_x86_MOV_TR_from_reg       (o_opcode_x86_MOV_TR_from_reg),
+        .o_opcode_x86_MOV_reg_from_TR       (o_opcode_x86_MOV_reg_from_TR),
+        .o_opcode_x86_POP_sreg_3            (o_opcode_x86_POP_sreg_3),
+        .o_opcode_x86_PUSH_sreg_3           (o_opcode_x86_PUSH_sreg_3),
+        .o_opcode_x86_SETcc                 (o_opcode_x86_SETcc),
+        .o_opcode_x86_SHLD_reg_mem_by_imm   (o_opcode_x86_SHLD_reg_mem_by_imm),
+        .o_opcode_x86_SHLD_reg_mem_by_CL    (o_opcode_x86_SHLD_reg_mem_by_CL),
+        .o_opcode_x86_SHRD_reg_mem_by_imm   (o_opcode_x86_SHRD_reg_mem_by_imm),
+        .o_opcode_x86_SHRD_reg_mem_by_CL    (o_opcode_x86_SHRD_reg_mem_by_CL),
+        .o_opcode_x86_IMUL_reg_with_reg_mem (o_opcode_x86_IMUL_reg_with_reg_mem),
+        .i_instruction                      (i_instruction)
     );
 
     // Exhaustively apply 386-era x86 opcodes and assert exactly one opcodehit per encoding.
@@ -141,8 +141,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b1) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b1) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -151,14 +151,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -167,7 +167,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -184,8 +184,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b1) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b1) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -194,14 +194,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -210,7 +210,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -227,8 +227,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b1) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -237,14 +237,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -253,7 +253,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -270,8 +270,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b1) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -280,14 +280,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -296,7 +296,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -313,8 +313,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b1) ||
@@ -323,14 +323,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -339,7 +339,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -356,8 +356,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -366,14 +366,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -382,7 +382,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -399,8 +399,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -409,14 +409,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b1) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -425,7 +425,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -442,8 +442,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -452,14 +452,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b1) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -468,7 +468,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -485,8 +485,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -495,14 +495,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b1) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b1) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -511,7 +511,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -528,8 +528,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -538,14 +538,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b1) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b1) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -554,7 +554,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -571,8 +571,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -581,14 +581,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b1) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b1) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -597,7 +597,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -614,8 +614,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -624,14 +624,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b1) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b1) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -640,7 +640,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -657,8 +657,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -667,14 +667,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b1) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b1) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -683,7 +683,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -700,8 +700,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -710,14 +710,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b1) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b1) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -726,7 +726,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -743,8 +743,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -753,14 +753,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b1) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b1) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -769,7 +769,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -786,8 +786,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -796,14 +796,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b1) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b1) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -812,7 +812,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -829,8 +829,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -839,14 +839,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b1) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -855,7 +855,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -872,8 +872,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -882,14 +882,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b1) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -898,7 +898,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -915,8 +915,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -925,14 +925,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b1) ||
@@ -941,7 +941,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -958,8 +958,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -968,14 +968,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -984,7 +984,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -1001,8 +1001,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1011,14 +1011,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1027,7 +1027,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -1044,8 +1044,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1054,14 +1054,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1070,7 +1070,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b1) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -1087,8 +1087,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1097,14 +1097,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1113,7 +1113,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b1) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -1130,8 +1130,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1140,14 +1140,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1156,7 +1156,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b1) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -1173,8 +1173,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1183,14 +1183,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1199,7 +1199,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b1) ||
@@ -1216,8 +1216,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1226,14 +1226,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1242,7 +1242,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||
@@ -1259,8 +1259,8 @@ module dec_x86_opcode_386_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSF_bit_scan_forward !== 1'b0) ||
-            (o_opcode_x86_BSR_bit_scan_reverse !== 1'b0) ||
+            (o_opcode_x86_BSF !== 1'b0) ||
+            (o_opcode_x86_BSR !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BT_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTC_reg_mem_with_imm !== 1'b0) ||
@@ -1269,14 +1269,14 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_BTR_reg_mem_with_reg !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_imm !== 1'b0) ||
             (o_opcode_x86_BTS_reg_mem_with_reg !== 1'b0) ||
-            (o_opcode_x86_CDQ_convert_double_word_to_quad_word !== 1'b0) ||
-            (o_opcode_x86_CWDE_convert_word_to_double !== 1'b0) ||
-            (o_opcode_x86_Jcc_jump_if_cond_is_met_full_disp !== 1'b0) ||
-            (o_opcode_x86_LFS_load_pointer_to_FS !== 1'b0) ||
-            (o_opcode_x86_LGS_load_pointer_to_GS !== 1'b0) ||
-            (o_opcode_x86_LSS_load_pointer_to_SS !== 1'b0) ||
-            (o_opcode_x86_MOVSX_move_with_sign_extend_mem_reg_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVZX_move_with_zero_extend_mem_reg_to_reg !== 1'b0) ||
+            (o_opcode_x86_CDQ !== 1'b0) ||
+            (o_opcode_x86_CWDE !== 1'b0) ||
+            (o_opcode_x86_Jcc_near !== 1'b0) ||
+            (o_opcode_x86_LFS !== 1'b0) ||
+            (o_opcode_x86_LGS !== 1'b0) ||
+            (o_opcode_x86_LSS !== 1'b0) ||
+            (o_opcode_x86_MOVSX_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVZX_reg_mem_to_reg !== 1'b0) ||
             (o_opcode_x86_MOV_CR_from_reg !== 1'b0) ||
             (o_opcode_x86_MOV_reg_from_CR !== 1'b0) ||
             (o_opcode_x86_MOV_DR_from_reg !== 1'b0) ||
@@ -1285,7 +1285,7 @@ module dec_x86_opcode_386_tb;
             (o_opcode_x86_MOV_reg_from_TR !== 1'b0) ||
             (o_opcode_x86_POP_sreg_3 !== 1'b0) ||
             (o_opcode_x86_PUSH_sreg_3 !== 1'b0) ||
-            (o_opcode_x86_SETcc_byte_set_on_condition !== 1'b0) ||
+            (o_opcode_x86_SETcc !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_imm !== 1'b0) ||
             (o_opcode_x86_SHLD_reg_mem_by_CL !== 1'b0) ||
             (o_opcode_x86_SHRD_reg_mem_by_imm !== 1'b0) ||

@@ -40,12 +40,12 @@
 module dec_x87_opcode_tb;
 
     logic [ 3: 0][ 7: 0] i_instruction;
-    logic o_opcode_x87_FLD_load_real;
-    logic o_opcode_x87_FST_store_real;
-    logic o_opcode_x87_FSTP_store_pop_real;
-    logic o_opcode_x87_FILD_load_int;
-    logic o_opcode_x87_FIST_store_int;
-    logic o_opcode_x87_FISTP_store_pop_int;
+    logic o_opcode_x87_FLD; // load_real
+    logic o_opcode_x87_FST; // store_real
+    logic o_opcode_x87_FSTP; // store_pop_real
+    logic o_opcode_x87_FILD; // load_int
+    logic o_opcode_x87_FIST; // store_int
+    logic o_opcode_x87_FISTP; // store_pop_int
     logic o_opcode_x87_FADD;
     logic o_opcode_x87_FMUL;
     logic o_opcode_x87_FCOM;
@@ -65,30 +65,30 @@ module dec_x87_opcode_tb;
     logic o_opcode_x87_FNSTSW;
 
     dec_x87_opcode u_dut (
-        .o_opcode_x87_FLD_load_real       (o_opcode_x87_FLD_load_real),
-        .o_opcode_x87_FST_store_real      (o_opcode_x87_FST_store_real),
-        .o_opcode_x87_FSTP_store_pop_real (o_opcode_x87_FSTP_store_pop_real),
-        .o_opcode_x87_FILD_load_int       (o_opcode_x87_FILD_load_int),
-        .o_opcode_x87_FIST_store_int      (o_opcode_x87_FIST_store_int),
-        .o_opcode_x87_FISTP_store_pop_int (o_opcode_x87_FISTP_store_pop_int),
-        .o_opcode_x87_FADD                (o_opcode_x87_FADD),
-        .o_opcode_x87_FMUL                (o_opcode_x87_FMUL),
-        .o_opcode_x87_FCOM                (o_opcode_x87_FCOM),
-        .o_opcode_x87_FCOMP               (o_opcode_x87_FCOMP),
-        .o_opcode_x87_FSUB                (o_opcode_x87_FSUB),
-        .o_opcode_x87_FSUBR               (o_opcode_x87_FSUBR),
-        .o_opcode_x87_FDIV                (o_opcode_x87_FDIV),
-        .o_opcode_x87_FDIVR               (o_opcode_x87_FDIVR),
-        .o_opcode_x87_FLD_STi             (o_opcode_x87_FLD_STi),
-        .o_opcode_x87_FXCH                (o_opcode_x87_FXCH),
-        .o_opcode_x87_FFREE               (o_opcode_x87_FFREE),
-        .o_opcode_x87_FST_STi             (o_opcode_x87_FST_STi),
-        .o_opcode_x87_FINCSTP             (o_opcode_x87_FINCSTP),
-        .o_opcode_x87_FDECSTP             (o_opcode_x87_FDECSTP),
-        .o_opcode_x87_FINIT               (o_opcode_x87_FINIT),
-        .o_opcode_x87_FCLEX               (o_opcode_x87_FCLEX),
-        .o_opcode_x87_FNSTSW              (o_opcode_x87_FNSTSW),
-        .i_instruction                    (i_instruction)
+        .o_opcode_x87_FLD     (o_opcode_x87_FLD),
+        .o_opcode_x87_FST     (o_opcode_x87_FST),
+        .o_opcode_x87_FSTP    (o_opcode_x87_FSTP),
+        .o_opcode_x87_FILD    (o_opcode_x87_FILD),
+        .o_opcode_x87_FIST    (o_opcode_x87_FIST),
+        .o_opcode_x87_FISTP   (o_opcode_x87_FISTP),
+        .o_opcode_x87_FADD    (o_opcode_x87_FADD),
+        .o_opcode_x87_FMUL    (o_opcode_x87_FMUL),
+        .o_opcode_x87_FCOM    (o_opcode_x87_FCOM),
+        .o_opcode_x87_FCOMP   (o_opcode_x87_FCOMP),
+        .o_opcode_x87_FSUB    (o_opcode_x87_FSUB),
+        .o_opcode_x87_FSUBR   (o_opcode_x87_FSUBR),
+        .o_opcode_x87_FDIV    (o_opcode_x87_FDIV),
+        .o_opcode_x87_FDIVR   (o_opcode_x87_FDIVR),
+        .o_opcode_x87_FLD_STi (o_opcode_x87_FLD_STi),
+        .o_opcode_x87_FXCH    (o_opcode_x87_FXCH),
+        .o_opcode_x87_FFREE   (o_opcode_x87_FFREE),
+        .o_opcode_x87_FST_STi (o_opcode_x87_FST_STi),
+        .o_opcode_x87_FINCSTP (o_opcode_x87_FINCSTP),
+        .o_opcode_x87_FDECSTP (o_opcode_x87_FDECSTP),
+        .o_opcode_x87_FINIT   (o_opcode_x87_FINIT),
+        .o_opcode_x87_FCLEX   (o_opcode_x87_FCLEX),
+        .o_opcode_x87_FNSTSW  (o_opcode_x87_FNSTSW),
+        .i_instruction        (i_instruction)
     );
 
     // Exhaustively apply x87 opcode encodings and verify one-hot decode output.
@@ -123,12 +123,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b1) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b1) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -157,12 +157,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b1) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b1) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -191,12 +191,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b1) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b1) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -225,12 +225,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b1) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b1) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -259,12 +259,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b1) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b1) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -293,12 +293,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b1) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b1) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -327,12 +327,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b1) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -361,12 +361,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b1) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -395,12 +395,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b1) ||
@@ -429,12 +429,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -463,12 +463,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -497,12 +497,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -531,12 +531,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -565,12 +565,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -599,12 +599,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -633,12 +633,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -667,12 +667,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -701,12 +701,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -735,12 +735,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -769,12 +769,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -803,12 +803,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||
@@ -837,12 +837,12 @@ module dec_x87_opcode_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x87_FLD_load_real !== 1'b0) ||
-            (o_opcode_x87_FST_store_real !== 1'b0) ||
-            (o_opcode_x87_FSTP_store_pop_real !== 1'b0) ||
-            (o_opcode_x87_FILD_load_int !== 1'b0) ||
-            (o_opcode_x87_FIST_store_int !== 1'b0) ||
-            (o_opcode_x87_FISTP_store_pop_int !== 1'b0) ||
+            (o_opcode_x87_FLD !== 1'b0) ||
+            (o_opcode_x87_FST !== 1'b0) ||
+            (o_opcode_x87_FSTP !== 1'b0) ||
+            (o_opcode_x87_FILD !== 1'b0) ||
+            (o_opcode_x87_FIST !== 1'b0) ||
+            (o_opcode_x87_FISTP !== 1'b0) ||
             (o_opcode_x87_FADD !== 1'b0) ||
             (o_opcode_x87_FMUL !== 1'b0) ||
             (o_opcode_x87_FCOM !== 1'b0) ||

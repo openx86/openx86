@@ -26,41 +26,41 @@ module dec_x87_opcode (
     // =========================
     // x87 basic data transfer
     // =========================
-    output logic                o_opcode_x87_FLD_load_real,
-    output logic                o_opcode_x87_FST_store_real,
-    output logic                o_opcode_x87_FSTP_store_pop_real,
-    output logic                o_opcode_x87_FILD_load_int,
-    output logic                o_opcode_x87_FIST_store_int,
-    output logic                o_opcode_x87_FISTP_store_pop_int,
+    output logic o_opcode_x87_FLD,   // load_real
+    output logic o_opcode_x87_FST,   // store_real
+    output logic o_opcode_x87_FSTP,  // store_pop_real
+    output logic o_opcode_x87_FILD,  // load_int
+    output logic o_opcode_x87_FIST,  // store_int
+    output logic o_opcode_x87_FISTP, // store_pop_int
 
     // =========================
     // x87 arithmetic
     // =========================
-    output logic                o_opcode_x87_FADD,
-    output logic                o_opcode_x87_FMUL,
-    output logic                o_opcode_x87_FCOM,
-    output logic                o_opcode_x87_FCOMP,
-    output logic                o_opcode_x87_FSUB,
-    output logic                o_opcode_x87_FSUBR,
-    output logic                o_opcode_x87_FDIV,
-    output logic                o_opcode_x87_FDIVR,
+    output logic o_opcode_x87_FADD,
+    output logic o_opcode_x87_FMUL,
+    output logic o_opcode_x87_FCOM,
+    output logic o_opcode_x87_FCOMP,
+    output logic o_opcode_x87_FSUB,
+    output logic o_opcode_x87_FSUBR,
+    output logic o_opcode_x87_FDIV,
+    output logic o_opcode_x87_FDIVR,
 
     // =========================
     // x87 register stack ops
     // =========================
-    output logic                o_opcode_x87_FLD_STi,
-    output logic                o_opcode_x87_FXCH,
-    output logic                o_opcode_x87_FFREE,
-    output logic                o_opcode_x87_FST_STi,
+    output logic o_opcode_x87_FLD_STi,
+    output logic o_opcode_x87_FXCH,
+    output logic o_opcode_x87_FFREE,
+    output logic o_opcode_x87_FST_STi,
 
     // =========================
     // control / status
     // =========================
-    output logic                o_opcode_x87_FINCSTP,
-    output logic                o_opcode_x87_FDECSTP,
-    output logic                o_opcode_x87_FINIT,
-    output logic                o_opcode_x87_FCLEX,
-    output logic                o_opcode_x87_FNSTSW,
+    output logic o_opcode_x87_FINCSTP,
+    output logic o_opcode_x87_FDECSTP,
+    output logic o_opcode_x87_FINIT,
+    output logic o_opcode_x87_FCLEX,
+    output logic o_opcode_x87_FNSTSW,
 
     // =========================
     // input
@@ -114,17 +114,17 @@ module dec_x87_opcode (
     assign o_opcode_x87_FDIV  = (opcode_is_d8 && modrm_reg_is_110);
     assign o_opcode_x87_FDIVR = (opcode_is_d8 && modrm_reg_is_111);
 
-    assign o_opcode_x87_FLD_load_real       = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_000);
-    assign o_opcode_x87_FST_store_real      = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_010);
-    assign o_opcode_x87_FSTP_store_pop_real = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_011);
-    assign o_opcode_x87_FLD_STi             = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_000);
-    assign o_opcode_x87_FXCH                = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_001);
-    assign o_opcode_x87_FINIT               = (opcode_is_db && i_instruction[1] == 8'hE3);
-    assign o_opcode_x87_FCLEX               = (opcode_is_db && i_instruction[1] == 8'hE2);
+    assign o_opcode_x87_FLD     = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_000); // load_real
+    assign o_opcode_x87_FST     = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_010); // store_real
+    assign o_opcode_x87_FSTP    = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_011); // store_pop_real
+    assign o_opcode_x87_FLD_STi = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_000);
+    assign o_opcode_x87_FXCH    = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_001);
+    assign o_opcode_x87_FINIT   = (opcode_is_db && i_instruction[1] == 8'hE3);
+    assign o_opcode_x87_FCLEX   = (opcode_is_db && i_instruction[1] == 8'hE2);
 
-    assign o_opcode_x87_FILD_load_int       = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_000);
-    assign o_opcode_x87_FIST_store_int      = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_010);
-    assign o_opcode_x87_FISTP_store_pop_int = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_011);
+    assign o_opcode_x87_FILD  = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_000); // load_int
+    assign o_opcode_x87_FIST  = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_010); // store_int
+    assign o_opcode_x87_FISTP = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_011); // store_pop_int
 
     assign o_opcode_x87_FST_STi = (opcode_is_dd && modrm_mod_is_11 && modrm_reg_is_010);
     assign o_opcode_x87_FFREE   = (opcode_is_dd && modrm_mod_is_11 && modrm_reg_is_000);

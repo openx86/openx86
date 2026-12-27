@@ -40,25 +40,25 @@
 module dec_x86_opcode_486_tb;
 
     logic [ 3: 0][ 7: 0] i_instruction;
-    logic o_opcode_x86_BSWAP_byte_swap;
-    logic o_opcode_x86_CMPXCHG_compare_and_exchange;
-    logic o_opcode_x86_CPUID_CPU_identification;
-    logic o_opcode_x86_INVD_invalidate_cache;
-    logic o_opcode_x86_INVLPG_invalidate_TLB_entry;
-    logic o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache;
-    logic o_opcode_x86_XADD_exchange_and_add;
-    logic o_opcode_x86_UD2_undefined_instruction;
+    logic o_opcode_x86_BSWAP; // byte_swap
+    logic o_opcode_x86_CMPXCHG; // compare_and_exchange
+    logic o_opcode_x86_CPUID; // CPU_identification
+    logic o_opcode_x86_INVD; // invalidate_cache
+    logic o_opcode_x86_INVLPG; // invalidate_TLB_entry
+    logic o_opcode_x86_WBINVD; // writeback_and_invalidate_data_cache
+    logic o_opcode_x86_XADD; // exchange_and_add
+    logic o_opcode_x86_UD2; // undefined_instruction
 
     dec_x86_opcode_486 u_dut (
-        .o_opcode_x86_BSWAP_byte_swap                            (o_opcode_x86_BSWAP_byte_swap),
-        .o_opcode_x86_CMPXCHG_compare_and_exchange               (o_opcode_x86_CMPXCHG_compare_and_exchange),
-        .o_opcode_x86_CPUID_CPU_identification                   (o_opcode_x86_CPUID_CPU_identification),
-        .o_opcode_x86_INVD_invalidate_cache                      (o_opcode_x86_INVD_invalidate_cache),
-        .o_opcode_x86_INVLPG_invalidate_TLB_entry                (o_opcode_x86_INVLPG_invalidate_TLB_entry),
-        .o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache),
-        .o_opcode_x86_XADD_exchange_and_add                      (o_opcode_x86_XADD_exchange_and_add),
-        .o_opcode_x86_UD2_undefined_instruction                  (o_opcode_x86_UD2_undefined_instruction),
-        .i_instruction                                           (i_instruction)
+        .o_opcode_x86_BSWAP   (o_opcode_x86_BSWAP),
+        .o_opcode_x86_CMPXCHG (o_opcode_x86_CMPXCHG),
+        .o_opcode_x86_CPUID   (o_opcode_x86_CPUID),
+        .o_opcode_x86_INVD    (o_opcode_x86_INVD),
+        .o_opcode_x86_INVLPG  (o_opcode_x86_INVLPG),
+        .o_opcode_x86_WBINVD  (o_opcode_x86_WBINVD),
+        .o_opcode_x86_XADD    (o_opcode_x86_XADD),
+        .o_opcode_x86_UD2     (o_opcode_x86_UD2),
+        .i_instruction        (i_instruction)
     );
 
     // Exhaustively apply 486-era x86 opcodes and assert exactly one opcodehit per encoding.
@@ -93,14 +93,14 @@ module dec_x86_opcode_486_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSWAP_byte_swap !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG_compare_and_exchange !== 1'b1) ||
-            (o_opcode_x86_CPUID_CPU_identification !== 1'b0) ||
-            (o_opcode_x86_INVD_invalidate_cache !== 1'b0) ||
-            (o_opcode_x86_INVLPG_invalidate_TLB_entry !== 1'b0) ||
-            (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache !== 1'b0) ||
-            (o_opcode_x86_XADD_exchange_and_add !== 1'b0) ||
-            (o_opcode_x86_UD2_undefined_instruction !== 1'b0)
+            (o_opcode_x86_BSWAP !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG !== 1'b1) ||
+            (o_opcode_x86_CPUID !== 1'b0) ||
+            (o_opcode_x86_INVD !== 1'b0) ||
+            (o_opcode_x86_INVLPG !== 1'b0) ||
+            (o_opcode_x86_WBINVD !== 1'b0) ||
+            (o_opcode_x86_XADD !== 1'b0) ||
+            (o_opcode_x86_UD2 !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_486 vector 1 (o_opcode_x86_CMPXCHG_compare_and_exchange)");
             $finish(1);
@@ -112,14 +112,14 @@ module dec_x86_opcode_486_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSWAP_byte_swap !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG_compare_and_exchange !== 1'b0) ||
-            (o_opcode_x86_CPUID_CPU_identification !== 1'b1) ||
-            (o_opcode_x86_INVD_invalidate_cache !== 1'b0) ||
-            (o_opcode_x86_INVLPG_invalidate_TLB_entry !== 1'b0) ||
-            (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache !== 1'b0) ||
-            (o_opcode_x86_XADD_exchange_and_add !== 1'b0) ||
-            (o_opcode_x86_UD2_undefined_instruction !== 1'b0)
+            (o_opcode_x86_BSWAP !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG !== 1'b0) ||
+            (o_opcode_x86_CPUID !== 1'b1) ||
+            (o_opcode_x86_INVD !== 1'b0) ||
+            (o_opcode_x86_INVLPG !== 1'b0) ||
+            (o_opcode_x86_WBINVD !== 1'b0) ||
+            (o_opcode_x86_XADD !== 1'b0) ||
+            (o_opcode_x86_UD2 !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_486 vector 2 (o_opcode_x86_CPUID_CPU_identification)");
             $finish(1);
@@ -131,14 +131,14 @@ module dec_x86_opcode_486_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSWAP_byte_swap !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG_compare_and_exchange !== 1'b0) ||
-            (o_opcode_x86_CPUID_CPU_identification !== 1'b0) ||
-            (o_opcode_x86_INVD_invalidate_cache !== 1'b1) ||
-            (o_opcode_x86_INVLPG_invalidate_TLB_entry !== 1'b0) ||
-            (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache !== 1'b0) ||
-            (o_opcode_x86_XADD_exchange_and_add !== 1'b0) ||
-            (o_opcode_x86_UD2_undefined_instruction !== 1'b0)
+            (o_opcode_x86_BSWAP !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG !== 1'b0) ||
+            (o_opcode_x86_CPUID !== 1'b0) ||
+            (o_opcode_x86_INVD !== 1'b1) ||
+            (o_opcode_x86_INVLPG !== 1'b0) ||
+            (o_opcode_x86_WBINVD !== 1'b0) ||
+            (o_opcode_x86_XADD !== 1'b0) ||
+            (o_opcode_x86_UD2 !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_486 vector 3 (o_opcode_x86_INVD_invalidate_cache)");
             $finish(1);
@@ -150,14 +150,14 @@ module dec_x86_opcode_486_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSWAP_byte_swap !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG_compare_and_exchange !== 1'b0) ||
-            (o_opcode_x86_CPUID_CPU_identification !== 1'b0) ||
-            (o_opcode_x86_INVD_invalidate_cache !== 1'b0) ||
-            (o_opcode_x86_INVLPG_invalidate_TLB_entry !== 1'b0) ||
-            (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache !== 1'b1) ||
-            (o_opcode_x86_XADD_exchange_and_add !== 1'b0) ||
-            (o_opcode_x86_UD2_undefined_instruction !== 1'b0)
+            (o_opcode_x86_BSWAP !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG !== 1'b0) ||
+            (o_opcode_x86_CPUID !== 1'b0) ||
+            (o_opcode_x86_INVD !== 1'b0) ||
+            (o_opcode_x86_INVLPG !== 1'b0) ||
+            (o_opcode_x86_WBINVD !== 1'b1) ||
+            (o_opcode_x86_XADD !== 1'b0) ||
+            (o_opcode_x86_UD2 !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_486 vector 4 (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache)");
             $finish(1);
@@ -169,14 +169,14 @@ module dec_x86_opcode_486_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSWAP_byte_swap !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG_compare_and_exchange !== 1'b0) ||
-            (o_opcode_x86_CPUID_CPU_identification !== 1'b0) ||
-            (o_opcode_x86_INVD_invalidate_cache !== 1'b0) ||
-            (o_opcode_x86_INVLPG_invalidate_TLB_entry !== 1'b0) ||
-            (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache !== 1'b0) ||
-            (o_opcode_x86_XADD_exchange_and_add !== 1'b1) ||
-            (o_opcode_x86_UD2_undefined_instruction !== 1'b0)
+            (o_opcode_x86_BSWAP !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG !== 1'b0) ||
+            (o_opcode_x86_CPUID !== 1'b0) ||
+            (o_opcode_x86_INVD !== 1'b0) ||
+            (o_opcode_x86_INVLPG !== 1'b0) ||
+            (o_opcode_x86_WBINVD !== 1'b0) ||
+            (o_opcode_x86_XADD !== 1'b1) ||
+            (o_opcode_x86_UD2 !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_486 vector 5 (o_opcode_x86_XADD_exchange_and_add)");
             $finish(1);
@@ -188,14 +188,14 @@ module dec_x86_opcode_486_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_BSWAP_byte_swap !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG_compare_and_exchange !== 1'b0) ||
-            (o_opcode_x86_CPUID_CPU_identification !== 1'b0) ||
-            (o_opcode_x86_INVD_invalidate_cache !== 1'b0) ||
-            (o_opcode_x86_INVLPG_invalidate_TLB_entry !== 1'b0) ||
-            (o_opcode_x86_WBINVD_writeback_and_invalidate_data_cache !== 1'b0) ||
-            (o_opcode_x86_XADD_exchange_and_add !== 1'b0) ||
-            (o_opcode_x86_UD2_undefined_instruction !== 1'b1)
+            (o_opcode_x86_BSWAP !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG !== 1'b0) ||
+            (o_opcode_x86_CPUID !== 1'b0) ||
+            (o_opcode_x86_INVD !== 1'b0) ||
+            (o_opcode_x86_INVLPG !== 1'b0) ||
+            (o_opcode_x86_WBINVD !== 1'b0) ||
+            (o_opcode_x86_XADD !== 1'b0) ||
+            (o_opcode_x86_UD2 !== 1'b1)
         ) begin
             $display("FAIL dec_x86_opcode_486 vector 6 (o_opcode_x86_UD2_undefined_instruction)");
             $finish(1);

@@ -29,26 +29,26 @@ module dec_x87_encode (
     output logic         o_x87_mem_access,
     output logic         o_x87_is_store,
 
-    input  logic         i_opcode_x87_FLD_load_real,
-    input  logic         i_opcode_x87_FST_store_real,
-    input  logic         i_opcode_x87_FSTP_store_pop_real,
-    input  logic         i_opcode_x87_FILD_load_int,
-    input  logic         i_opcode_x87_FIST_store_int,
-    input  logic         i_opcode_x87_FISTP_store_pop_int,
-    input  logic         i_opcode_x87_FADD,
-    input  logic         i_opcode_x87_FMUL,
-    input  logic         i_opcode_x87_FCOM,
-    input  logic         i_opcode_x87_FCOMP,
-    input  logic         i_opcode_x87_FSUB,
-    input  logic         i_opcode_x87_FSUBR,
-    input  logic         i_opcode_x87_FDIV,
-    input  logic         i_opcode_x87_FDIVR,
-    input  logic         i_opcode_x87_FLD_STi,
-    input  logic         i_opcode_x87_FXCH,
-    input  logic         i_opcode_x87_FST_STi,
-    input  logic         i_opcode_x87_FINIT,
-    input  logic         i_opcode_x87_FCLEX,
-    input  logic         i_op_x87_is_memory
+    input logic i_opcode_x87_FLD,     // load_real
+    input logic i_opcode_x87_FST,     // store_real
+    input logic i_opcode_x87_FSTP,    // store_pop_real
+    input logic i_opcode_x87_FILD,    // load_int
+    input logic i_opcode_x87_FIST,    // store_int
+    input logic i_opcode_x87_FISTP,   // store_pop_int
+    input logic i_opcode_x87_FADD,
+    input logic i_opcode_x87_FMUL,
+    input logic i_opcode_x87_FCOM,
+    input logic i_opcode_x87_FCOMP,
+    input logic i_opcode_x87_FSUB,
+    input logic i_opcode_x87_FSUBR,
+    input logic i_opcode_x87_FDIV,
+    input logic i_opcode_x87_FDIVR,
+    input logic i_opcode_x87_FLD_STi,
+    input logic i_opcode_x87_FXCH,
+    input logic i_opcode_x87_FST_STi,
+    input logic i_opcode_x87_FINIT,
+    input logic i_opcode_x87_FCLEX,
+    input logic i_op_x87_is_memory
 );
 
     logic arithmetic_opcode;
@@ -60,10 +60,10 @@ module dec_x87_encode (
     assign arithmetic_opcode       = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
                                i_opcode_x87_FMUL | i_opcode_x87_FDIV | i_opcode_x87_FDIVR |
                                i_opcode_x87_FCOM | i_opcode_x87_FCOMP;
-    assign load_memory_opcode      = i_opcode_x87_FLD_load_real | i_opcode_x87_FILD_load_int;
-    assign store_memory_opcode     = i_opcode_x87_FST_store_real | i_opcode_x87_FIST_store_int;
-    assign store_pop_memory_opcode = i_opcode_x87_FSTP_store_pop_real | i_opcode_x87_FISTP_store_pop_int;
-    assign arithmetic_before_load = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
+    assign load_memory_opcode      = i_opcode_x87_FLD | i_opcode_x87_FILD;
+    assign store_memory_opcode     = i_opcode_x87_FST | i_opcode_x87_FIST;
+    assign store_pop_memory_opcode = i_opcode_x87_FSTP | i_opcode_x87_FISTP;
+    assign arithmetic_before_load  = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
                                     i_opcode_x87_FMUL | i_opcode_x87_FDIV | i_opcode_x87_FDIVR;
     // Stores follow arithmetic and loads in the original opcode priority.
     assign memory_store_selected = !(arithmetic_before_load | load_memory_opcode | i_opcode_x87_FLD_STi) &&
@@ -82,10 +82,10 @@ module dec_x87_encode (
         i_opcode_x87_FMUL                         ? `EXE_X87_FMUL :
         i_opcode_x87_FDIV                         ? `EXE_X87_FDIV :
         i_opcode_x87_FDIVR                        ? `EXE_X87_FDIVR :
-        load_memory_opcode                        ? (i_opcode_x87_FILD_load_int ? `EXE_X87_FILD : `EXE_X87_FLD) :
+        load_memory_opcode                        ? (i_opcode_x87_FILD ? `EXE_X87_FILD : `EXE_X87_FLD) :
         i_opcode_x87_FLD_STi                      ? `EXE_X87_FLD_STI :
-        store_memory_opcode                       ? (i_opcode_x87_FIST_store_int ? `EXE_X87_FIST : `EXE_X87_FST) :
-        store_pop_memory_opcode                   ? (i_opcode_x87_FISTP_store_pop_int ?
+        store_memory_opcode                       ? (i_opcode_x87_FIST ? `EXE_X87_FIST : `EXE_X87_FST) :
+        store_pop_memory_opcode                   ? (i_opcode_x87_FISTP ?
                                                   `EXE_X87_FISTP : `EXE_X87_FSTP) :
         i_opcode_x87_FST_STi                      ? `EXE_X87_FST :
         i_opcode_x87_FXCH                         ? `EXE_X87_FXCH :

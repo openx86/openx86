@@ -23,22 +23,22 @@
 // ============================================================================
 
 module dec_x86_opcode_286 (
-    output logic                o_opcode_x86_ARPL_adjust_RPL_field_of_selector,
-    output logic                o_opcode_x86_CLTS_clear_task_switched_flag,
-    output logic                o_opcode_x86_LGDT_load_global_descriptor_table_reg,
-    output logic                o_opcode_x86_SGDT_store_global_descriptor_table_register,
-    output logic                o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg,
-    output logic                o_opcode_x86_SIDT_store_interrupt_descriptor_table_register,
-    output logic                o_opcode_x86_LLDT_load_local_descriptor_table_reg,
-    output logic                o_opcode_x86_SLDT_store_local_descriptor_table_register,
-    output logic                o_opcode_x86_LMSW_load_status_word,
-    output logic                o_opcode_x86_SMSW_store_machine_status_word,
-    output logic                o_opcode_x86_LTR_load_task_register,
-    output logic                o_opcode_x86_STR_store_task_register,
-    output logic                o_opcode_x86_LAR_load_access_rights_byte,
-    output logic                o_opcode_x86_LSL_load_segment_limit,
-    output logic                o_opcode_x86_VERR_verify_a_segment_for_reading,
-    output logic                o_opcode_x86_VERW_verify_a_segment_for_writing,
+    output logic                o_opcode_x86_ARPL, // adjust_RPL_field_of_selector
+    output logic                o_opcode_x86_CLTS, // clear_task_switched_flag
+    output logic                o_opcode_x86_LGDT, // load_global_descriptor_table_reg
+    output logic                o_opcode_x86_SGDT, // store_global_descriptor_table_register
+    output logic                o_opcode_x86_LIDT, // load_interrupt_descriptor_table_reg
+    output logic                o_opcode_x86_SIDT, // store_interrupt_descriptor_table_register
+    output logic                o_opcode_x86_LLDT, // load_local_descriptor_table_reg
+    output logic                o_opcode_x86_SLDT, // store_local_descriptor_table_register
+    output logic                o_opcode_x86_LMSW, // load_status_word
+    output logic                o_opcode_x86_SMSW, // store_machine_status_word
+    output logic                o_opcode_x86_LTR,  // load_task_register
+    output logic                o_opcode_x86_STR,  // store_task_register
+    output logic                o_opcode_x86_LAR,  // load_access_rights_byte
+    output logic                o_opcode_x86_LSL,  // load_segment_limit
+    output logic                o_opcode_x86_VERR, // verify_a_segment_for_reading
+    output logic                o_opcode_x86_VERW, // verify_a_segment_for_writing
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
 
@@ -52,30 +52,30 @@ module dec_x86_opcode_286 (
     assign is_0f00_opcode = is_0f_opcode & (i_instruction[1][ 7: 0] == 8'b0000_0000);
     assign is_0f01_opcode = is_0f_opcode & (i_instruction[1][ 7: 0] == 8'b0000_0001);
 
-    assign o_opcode_x86_ARPL_adjust_RPL_field_of_selector = (i_instruction[0][7: 0] == 8'b0110_0011);
+    assign o_opcode_x86_ARPL = (i_instruction[0][7: 0] == 8'b0110_0011); // adjust_RPL_field_of_selector
 
-    assign o_opcode_x86_CLTS_clear_task_switched_flag = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0110);
+    assign o_opcode_x86_CLTS = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0110); // clear_task_switched_flag
 
-    assign o_opcode_x86_LGDT_load_global_descriptor_table_reg       = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b010);
-    assign o_opcode_x86_SGDT_store_global_descriptor_table_register = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b000);
+    assign o_opcode_x86_LGDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b010); // load_global_descriptor_table_reg
+    assign o_opcode_x86_SGDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b000); // store_global_descriptor_table_register
 
-    assign o_opcode_x86_LIDT_load_interrupt_descriptor_table_reg       = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b011);
-    assign o_opcode_x86_SIDT_store_interrupt_descriptor_table_register = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b001);
+    assign o_opcode_x86_LIDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b011); // load_interrupt_descriptor_table_reg
+    assign o_opcode_x86_SIDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b001); // store_interrupt_descriptor_table_register
 
-    assign o_opcode_x86_LLDT_load_local_descriptor_table_reg       = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b010);
-    assign o_opcode_x86_SLDT_store_local_descriptor_table_register = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b000);
+    assign o_opcode_x86_LLDT = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b010); // load_local_descriptor_table_reg
+    assign o_opcode_x86_SLDT = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b000); // store_local_descriptor_table_register
 
-    assign o_opcode_x86_LMSW_load_status_word          = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b110);
-    assign o_opcode_x86_SMSW_store_machine_status_word = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b100);
+    assign o_opcode_x86_LMSW = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b110); // load_status_word
+    assign o_opcode_x86_SMSW = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b100); // store_machine_status_word
 
-    assign o_opcode_x86_LTR_load_task_register  = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b011);
-    assign o_opcode_x86_STR_store_task_register = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b001);
+    assign o_opcode_x86_LTR = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b011); // load_task_register
+    assign o_opcode_x86_STR = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b001); // store_task_register
 
-    assign o_opcode_x86_LAR_load_access_rights_byte = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0010);
+    assign o_opcode_x86_LAR = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0010); // load_access_rights_byte
 
-    assign o_opcode_x86_LSL_load_segment_limit = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0011);
+    assign o_opcode_x86_LSL = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0011); // load_segment_limit
 
-    assign o_opcode_x86_VERR_verify_a_segment_for_reading = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b100);
-    assign o_opcode_x86_VERW_verify_a_segment_for_writing = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b101);
+    assign o_opcode_x86_VERR = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b100); // verify_a_segment_for_reading
+    assign o_opcode_x86_VERW = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b101); // verify_a_segment_for_writing
 
 endmodule

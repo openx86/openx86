@@ -40,37 +40,37 @@
 module dec_x86_opcode_p6_tb;
 
     logic [ 3: 0][ 7: 0] i_instruction;
-    logic o_opcode_x86_CMOVcc_conditional_move;
-    logic o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes;
-    logic o_opcode_x86_SYSENTER_fast_system_call;
-    logic o_opcode_x86_SYSEXIT_fast_system_return;
-    logic o_opcode_x86_FXSAVE_save_FPU_MMX_state;
-    logic o_opcode_x86_FXRSTOR_restore_FPU_MMX_state;
-    logic o_opcode_x86_RDPMC_read_performance_monitoring_counters;
-    logic o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id;
-    logic o_opcode_x86_NOP_no_operation_multi_byte;
-    logic o_opcode_x86_UD0_undefined_instruction;
-    logic o_opcode_x86_UD1_undefined_instruction;
-    logic o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg;
-    logic o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem;
-    logic o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size;
+    logic o_opcode_x86_CMOVcc; // conditional_move
+    logic o_opcode_x86_CMPXCHG8B; // compare_and_exchange_8_bytes
+    logic o_opcode_x86_SYSENTER; // fast_system_call
+    logic o_opcode_x86_SYSEXIT; // fast_system_return
+    logic o_opcode_x86_FXSAVE; // save_FPU_MMX_state
+    logic o_opcode_x86_FXRSTOR; // restore_FPU_MMX_state
+    logic o_opcode_x86_RDPMC; // read_performance_monitoring_counters
+    logic o_opcode_x86_RDTSCP; // read_time_stamp_counter_and_processor_id
+    logic o_opcode_x86_NOP_multibyte; // no_operation
+    logic o_opcode_x86_UD0; // undefined_instruction
+    logic o_opcode_x86_UD1; // undefined_instruction
+    logic o_opcode_x86_MOVBE_reg_mem_to_reg; // move_data_after_swapping_bytes
+    logic o_opcode_x86_MOVBE_reg_to_reg_mem; // move_data_after_swapping_bytes
+    logic o_opcode_x86_INVPCID; // invalidate_process_ctx_id_without_pfx_operand_size
 
     dec_x86_opcode_p6 u_dut (
-        .o_opcode_x86_CMOVcc_conditional_move                                     (o_opcode_x86_CMOVcc_conditional_move),
-        .o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes                      (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes),
-        .o_opcode_x86_SYSENTER_fast_system_call                                   (o_opcode_x86_SYSENTER_fast_system_call),
-        .o_opcode_x86_SYSEXIT_fast_system_return                                  (o_opcode_x86_SYSEXIT_fast_system_return),
-        .o_opcode_x86_FXSAVE_save_FPU_MMX_state                                   (o_opcode_x86_FXSAVE_save_FPU_MMX_state),
-        .o_opcode_x86_FXRSTOR_restore_FPU_MMX_state                               (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state),
-        .o_opcode_x86_RDPMC_read_performance_monitoring_counters                  (o_opcode_x86_RDPMC_read_performance_monitoring_counters),
-        .o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id              (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id),
-        .o_opcode_x86_NOP_no_operation_multi_byte                                 (o_opcode_x86_NOP_no_operation_multi_byte),
-        .o_opcode_x86_UD0_undefined_instruction                                   (o_opcode_x86_UD0_undefined_instruction),
-        .o_opcode_x86_UD1_undefined_instruction                                   (o_opcode_x86_UD1_undefined_instruction),
-        .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg         (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg),
-        .o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem         (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem),
-        .o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size  (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size),
-        .i_instruction                                                            (i_instruction)
+        .o_opcode_x86_CMOVcc               (o_opcode_x86_CMOVcc),
+        .o_opcode_x86_CMPXCHG8B            (o_opcode_x86_CMPXCHG8B),
+        .o_opcode_x86_SYSENTER             (o_opcode_x86_SYSENTER),
+        .o_opcode_x86_SYSEXIT              (o_opcode_x86_SYSEXIT),
+        .o_opcode_x86_FXSAVE               (o_opcode_x86_FXSAVE),
+        .o_opcode_x86_FXRSTOR              (o_opcode_x86_FXRSTOR),
+        .o_opcode_x86_RDPMC                (o_opcode_x86_RDPMC),
+        .o_opcode_x86_RDTSCP               (o_opcode_x86_RDTSCP),
+        .o_opcode_x86_NOP_multibyte        (o_opcode_x86_NOP_multibyte),
+        .o_opcode_x86_UD0                  (o_opcode_x86_UD0),
+        .o_opcode_x86_UD1                  (o_opcode_x86_UD1),
+        .o_opcode_x86_MOVBE_reg_mem_to_reg (o_opcode_x86_MOVBE_reg_mem_to_reg),
+        .o_opcode_x86_MOVBE_reg_to_reg_mem (o_opcode_x86_MOVBE_reg_to_reg_mem),
+        .o_opcode_x86_INVPCID              (o_opcode_x86_INVPCID),
+        .i_instruction                     (i_instruction)
     );
 
     // Exhaustively apply P6-era x86 opcodes and assert exactly one opcodehit per encoding.
@@ -105,20 +105,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b1) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b1) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 1 (o_opcode_x86_CMOVcc_conditional_move)");
             $finish(1);
@@ -130,20 +130,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b1) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b1) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 2 (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes)");
             $finish(1);
@@ -155,20 +155,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b1) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b1) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 3 (o_opcode_x86_SYSENTER_fast_system_call)");
             $finish(1);
@@ -180,20 +180,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b1) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b1) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 4 (o_opcode_x86_SYSEXIT_fast_system_return)");
             $finish(1);
@@ -205,20 +205,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b1) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b1) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 5 (o_opcode_x86_FXSAVE_save_FPU_MMX_state)");
             $finish(1);
@@ -230,20 +230,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b1) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b1) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 6 (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state)");
             $finish(1);
@@ -255,20 +255,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b1) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b1) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 7 (o_opcode_x86_RDPMC_read_performance_monitoring_counters)");
             $finish(1);
@@ -280,20 +280,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b1) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b1) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 8 (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id)");
             $finish(1);
@@ -305,20 +305,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b1) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b1) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 9 (o_opcode_x86_NOP_no_operation_multi_byte)");
             $finish(1);
@@ -330,20 +330,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b1) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b1) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 10 (o_opcode_x86_UD0_undefined_instruction)");
             $finish(1);
@@ -355,20 +355,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b1) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b1) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 11 (o_opcode_x86_UD1_undefined_instruction)");
             $finish(1);
@@ -380,20 +380,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b1) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b1) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 12 (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg)");
             $finish(1);
@@ -405,20 +405,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b1) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b0)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b1) ||
+            (o_opcode_x86_INVPCID !== 1'b0)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 13 (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem)");
             $finish(1);
@@ -430,20 +430,20 @@ module dec_x86_opcode_p6_tb;
         i_instruction[3] = 8'h00;
         #1;
         if (
-            (o_opcode_x86_CMOVcc_conditional_move !== 1'b0) ||
-            (o_opcode_x86_CMPXCHG8B_compare_and_exchange_8_bytes !== 1'b0) ||
-            (o_opcode_x86_SYSENTER_fast_system_call !== 1'b0) ||
-            (o_opcode_x86_SYSEXIT_fast_system_return !== 1'b0) ||
-            (o_opcode_x86_FXSAVE_save_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_FXRSTOR_restore_FPU_MMX_state !== 1'b0) ||
-            (o_opcode_x86_RDPMC_read_performance_monitoring_counters !== 1'b0) ||
-            (o_opcode_x86_RDTSC_read_time_stamp_counter_and_processor_id !== 1'b0) ||
-            (o_opcode_x86_NOP_no_operation_multi_byte !== 1'b0) ||
-            (o_opcode_x86_UD0_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_UD1_undefined_instruction !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_mem_to_reg !== 1'b0) ||
-            (o_opcode_x86_MOVBE_move_data_after_swapping_bytes_reg_to_reg_mem !== 1'b0) ||
-            (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size !== 1'b1)
+            (o_opcode_x86_CMOVcc !== 1'b0) ||
+            (o_opcode_x86_CMPXCHG8B !== 1'b0) ||
+            (o_opcode_x86_SYSENTER !== 1'b0) ||
+            (o_opcode_x86_SYSEXIT !== 1'b0) ||
+            (o_opcode_x86_FXSAVE !== 1'b0) ||
+            (o_opcode_x86_FXRSTOR !== 1'b0) ||
+            (o_opcode_x86_RDPMC !== 1'b0) ||
+            (o_opcode_x86_RDTSCP !== 1'b0) ||
+            (o_opcode_x86_NOP_multibyte !== 1'b0) ||
+            (o_opcode_x86_UD0 !== 1'b0) ||
+            (o_opcode_x86_UD1 !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_mem_to_reg !== 1'b0) ||
+            (o_opcode_x86_MOVBE_reg_to_reg_mem !== 1'b0) ||
+            (o_opcode_x86_INVPCID !== 1'b1)
         ) begin
             $display("FAIL dec_x86_opcode_p6 vector 14 (o_opcode_x86_INVPCID_invalidate_process_ctx_id_without_pfx_operand_size)");
             $finish(1);
