@@ -103,7 +103,6 @@ module vga_graphics_adapter_tb;
     //   - Emit a diagnostic/progress message (=== VGA graphics adapter test start ===).
     //   - Drive io_addr from 16'h03C2.
     initial begin
-        $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.font_rom_inst.font_rom_inst.rom);
         $readmemh("rtl/device/vga/vga_font_8x16.hex", reference_font);
         clk            = 1'b0;
         rst_n          = 1'b0;

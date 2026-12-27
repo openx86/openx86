@@ -25,7 +25,7 @@
 // Supports 8x16 character glyphs for 256 characters (ASCII plus extended)
 // 16 bytes per character (16 rows x 1 byte per row)
 //
-// Font data: initialized in simulation via $readmemh on font_rom_inst.rom in the testbench.
+// Font data is loaded from the 8x16 glyph image.
 
 module vga_font_rom (
     // =========================
@@ -55,7 +55,8 @@ module vga_font_rom (
     single_port_rom #(
         .P_DATA_WIDTH ( 8      ),
         .P_ADDR_WIDTH ( 12     ),
-        .P_DEPTH      ( 4096   )
+        .P_DEPTH      ( 4096   ),
+        .P_INIT_FILE  ( "rtl/device/vga/vga_font_8x16.hex" )
     ) font_rom_inst (
         .i_addr  ( font_addr  ),
         .o_rdata ( font_data  ),

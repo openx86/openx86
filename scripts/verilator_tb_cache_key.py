@@ -17,7 +17,7 @@ INCLUDE_DIRS = (
     Path("rtl/cpu/include"),
     Path("rtl/cpu/pipeline/stage_5_exu"),
 )
-HDL_SUFFIXES = {".sv", ".svh", ".v", ".vh", ".inc"}
+HDL_SUFFIXES = {".sv", ".svh", ".v", ".vh", ".inc", ".hex", ".mem"}
 
 
 def add(digest, value):

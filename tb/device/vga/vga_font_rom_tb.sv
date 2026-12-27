@@ -77,7 +77,6 @@ module vga_font_rom_tb;
     //   - Emit a diagnostic/progress message (\nTest 2: Read char'0' (ASCII 0x30) all rows).
     //   - Drive char_code from 8'h30.
     initial begin
-        $readmemh("rtl/device/vga/vga_font_8x16.hex", dut.font_rom_inst.rom);
         clk       = 0;
         rst_n     = 1'b0;
         char_code = '0;

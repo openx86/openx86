@@ -22,9 +22,10 @@
 // ============================================================================
 
 module single_port_rom #(
-    parameter int P_DATA_WIDTH = 8,    // Data width in bits
-    parameter int P_ADDR_WIDTH = 10,   // Address width; default depth is 2^P_ADDR_WIDTH
-    parameter int P_DEPTH      = 1 << P_ADDR_WIDTH  // Override the default depth when needed
+    parameter int    P_DATA_WIDTH = 8,    // Data width in bits
+    parameter int    P_ADDR_WIDTH = 10,   // Address width; default depth is 2^P_ADDR_WIDTH
+    parameter int    P_DEPTH      = 1 << P_ADDR_WIDTH,  // Override the default depth when needed
+    parameter string P_INIT_FILE  = ""    // Optional hex init file (ROM initialization only)
 ) (
     // =========================
     // read port
@@ -43,13 +44,15 @@ module single_port_rom #(
     // read-only content array (initialized externally or by IP)
     // ============================================================
     /* verilator lint_off UNDRIVEN */
-    logic [P_DATA_WIDTH-1: 0] rom [0:P_DEPTH-1];
+    logic [P_DATA_WIDTH - 1: 0] rom [0: P_DEPTH - 1];
     /* verilator lint_on UNDRIVEN */
 
     integer rom_init_i;
-    initial begin
+    initial begin : init_rom_content
         for (rom_init_i = 0; rom_init_i < P_DEPTH; rom_init_i = rom_init_i + 1)
             rom[rom_init_i] = '0;
+        if (P_INIT_FILE != "")
+            $readmemh(P_INIT_FILE, rom);
     end
 
     // ============================================================

@@ -178,7 +178,6 @@ module vga_graphics_adapter (
     logic [ 7: 0] font_data;
     logic [ 3: 0] font_row_index;
     logic [11: 0] text_rgb;
-    logic [ 3: 0] text_color_index;
 
     assign text_fetch_y = (h_count >= 10'd792) ?
                           ((v_count == 10'd524) ? 10'd0 : v_count + 10'd1) : v_count;
@@ -188,8 +187,6 @@ module vga_graphics_adapter (
                             (VRAM_ADDR_WIDTH'(text_cell_index) << 1) +
                             VRAM_ADDR_WIDTH'(h_count[0]);
     assign font_row_index = text_fetch_y[3: 0];
-    assign text_color_index = text_glyph[7 - h_count[2: 0]] ? text_attr[3: 0] :
-                              {1'b0, text_attr[6: 4]};
 
     // Attribute and glyph are ready before the next cell begins; the RAM and
     // font ROM both have synchronous read latency.
@@ -212,49 +209,31 @@ module vga_graphics_adapter (
         end
     end
 
-    // CGA-compatible 16-color palette; color 6 is brown.
-    always_comb begin
-        case (text_color_index)
-            4'h0: text_rgb = 12'h000;
-            4'h1: text_rgb = 12'h00A;
-            4'h2: text_rgb = 12'h0A0;
-            4'h3: text_rgb = 12'h0AA;
-            4'h4: text_rgb = 12'hA00;
-            4'h5: text_rgb = 12'hA0A;
-            4'h6: text_rgb = 12'hA50;
-            4'h7: text_rgb = 12'hAAA;
-            4'h8: text_rgb = 12'h555;
-            4'h9: text_rgb = 12'h55F;
-            4'hA: text_rgb = 12'h5F5;
-            4'hB: text_rgb = 12'h5FF;
-            4'hC: text_rgb = 12'hF55;
-            4'hD: text_rgb = 12'hF5F;
-            4'hE: text_rgb = 12'hFF5;
-            4'hF: text_rgb = 12'hFFF;
-            default: text_rgb = 12'h000;
-        endcase
-        if ((vga_mode == MODE_TEXT_INTENSE) && text_glyph[7 - h_count[2: 0]]) begin
-            case (text_color_index)
-                4'h0: text_rgb = 12'h000;
-                4'h1: text_rgb = 12'h55A;
-                4'h2: text_rgb = 12'h5A5;
-                4'h3: text_rgb = 12'h5AA;
-                4'h4: text_rgb = 12'hA55;
-                4'h5: text_rgb = 12'hA5A;
-                4'h6: text_rgb = 12'hA85;
-                4'h7: text_rgb = 12'hCCC;
-                4'h8: text_rgb = 12'h888;
-                4'h9: text_rgb = 12'h88D;
-                4'hA: text_rgb = 12'h8D8;
-                4'hB: text_rgb = 12'h8DD;
-                4'hC: text_rgb = 12'hD88;
-                4'hD: text_rgb = 12'hD8D;
-                4'hE: text_rgb = 12'hDD8;
-                4'hF: text_rgb = 12'hFFF;
-                default: text_rgb = 12'h000;
-            endcase
-        end
-    end
+    // Prefetch the next pixel's palette entry for the synchronous ROM.
+    logic [ 4: 0] palette_addr;
+    logic         palette_pixel_on;
+    logic         palette_intense;
+    logic [ 3: 0] palette_color;
+    assign palette_pixel_on = h_count[2: 0] == 3'd7 ? font_data[7] :
+                              text_glyph[3'd6 - h_count[2: 0]];
+    assign palette_color = h_count[2: 0] == 3'd7 ?
+                           (palette_pixel_on ? text_attr_next[3: 0] : {1'b0, text_attr_next[6: 4]}) :
+                           (palette_pixel_on ? text_attr[3: 0] : {1'b0, text_attr[6: 4]});
+    assign palette_intense = (io_en_w && io_addr == PORT_MODE_REG) ?
+                             (io_data_w[1: 0] == MODE_TEXT_INTENSE) :
+                             (vga_mode == MODE_TEXT_INTENSE);
+    assign palette_addr = {palette_intense && palette_pixel_on, palette_color};
+
+    single_port_rom #(
+        .P_DATA_WIDTH (12),
+        .P_ADDR_WIDTH (5),
+        .P_INIT_FILE  ("rtl/device/vga/vga_cga_palette.hex")
+    ) u_text_palette (
+        .i_addr  (palette_addr),
+        .o_rdata (text_rgb),
+        .clk     (clk),
+        .rst_n   (rst_n)
+    );
 
     // VGA port (graphics mode)
     vga_port #(

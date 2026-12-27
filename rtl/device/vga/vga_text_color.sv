@@ -140,53 +140,29 @@ module vga_text_color (
         end
     end
 
-    // 16-color foreground + 8-color background lookup output
+    logic [ 4: 0] palette_addr;
+    logic [11: 0] palette_rgb;
+    logic         palette_valid;
+    assign palette_addr = !video_active ? 5'd0 :
+                          pixel_on ? {1'b0, fg_color} : {2'b00, bg_color[2: 0]};
+    assign {vga_r, vga_g, vga_b} = palette_valid ? palette_rgb : 12'd0;
+
+    single_port_rom #(
+        .P_DATA_WIDTH (12),
+        .P_ADDR_WIDTH (5),
+        .P_INIT_FILE  ("rtl/device/vga/vga_cga_palette.hex")
+    ) u_palette (
+        .i_addr  (palette_addr),
+        .o_rdata (palette_rgb),
+        .clk     (clk),
+        .rst_n   (rst_n)
+    );
+
     always_ff @(posedge clk or negedge rst_n) begin
-        if (~rst_n) begin
-            vga_r <= 4'h0;
-            vga_g <= 4'h0;
-            vga_b <= 4'h0;
-        end else begin
-            if (video_active) begin
-                if (pixel_on) begin
-                    // 16-color foreground
-                    unique case (fg_color)
-                        4'h0: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'h0; end  // black
-                        4'h1: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'hA; end  // blue
-                        4'h2: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'h0; end  // green
-                        4'h3: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'hA; end  // cyan
-                        4'h4: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'h0; end  // red
-                        4'h5: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'hA; end  // magenta
-                        4'h6: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'h0; end  // brown
-                        4'h7: begin vga_r <= 4'hA; vga_g <= 4'hA; vga_b <= 4'hA; end  // light gray
-                        4'h8: begin vga_r <= 4'h5; vga_g <= 4'h5; vga_b <= 4'h5; end  // dark gray
-                        4'h9: begin vga_r <= 4'h5; vga_g <= 4'h5; vga_b <= 4'hF; end  // light blue
-                        4'hA: begin vga_r <= 4'h5; vga_g <= 4'hF; vga_b <= 4'h5; end  // light green
-                        4'hB: begin vga_r <= 4'h5; vga_g <= 4'hF; vga_b <= 4'hF; end  // light cyan
-                        4'hC: begin vga_r <= 4'hF; vga_g <= 4'h5; vga_b <= 4'h5; end  // light red
-                        4'hD: begin vga_r <= 4'hF; vga_g <= 4'h5; vga_b <= 4'hF; end  // light magenta
-                        4'hE: begin vga_r <= 4'hF; vga_g <= 4'hF; vga_b <= 4'h5; end  // yellow
-                        4'hF: begin vga_r <= 4'hF; vga_g <= 4'hF; vga_b <= 4'hF; end  // white
-                    endcase
-                end else begin
-                    // 8-color background
-                    unique case (bg_color)
-                        3'h0: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'h0; end  // black
-                        3'h1: begin vga_r <= 4'h0; vga_g <= 4'h0; vga_b <= 4'hA; end  // blue
-                        3'h2: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'h0; end  // green
-                        3'h3: begin vga_r <= 4'h0; vga_g <= 4'hA; vga_b <= 4'hA; end  // cyan
-                        3'h4: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'h0; end  // red
-                        3'h5: begin vga_r <= 4'hA; vga_g <= 4'h0; vga_b <= 4'hA; end  // magenta
-                        3'h6: begin vga_r <= 4'hA; vga_g <= 4'h5; vga_b <= 4'h0; end  // brown
-                        3'h7: begin vga_r <= 4'hA; vga_g <= 4'hA; vga_b <= 4'hA; end  // light gray
-                    endcase
-                end
-            end else begin
-                vga_r <= 4'h0;
-                vga_g <= 4'h0;
-                vga_b <= 4'h0;
-            end
-        end
+        if (!rst_n)
+            palette_valid <= 1'b0;
+        else
+            palette_valid <= 1'b1;
     end
 
 endmodule
