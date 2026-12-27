@@ -389,6 +389,19 @@ function automatic logic compute_of_dec (input logic [31: 0] src1);
     return f_arith_overflow(src1[31], 1'b0, result[31], 1'b1);
 endfunction
 
+// Extract the selected byte, word, or dword from an operand.
+function automatic logic [31: 0] exu_lane_extract (
+    input  logic [31: 0] val,
+    input  logic [ 1: 0] size,
+    input  logic         high
+);
+    unique case (size)
+        2'b00:   exu_lane_extract = {24'h0, high ? val[15: 8] : val[ 7: 0]};
+        2'b01:   exu_lane_extract = {16'h0, val[15: 0]};
+        default: exu_lane_extract = val;
+    endcase
+endfunction
+
 // ============================================================
 // Register index to write enable mapping
 // ============================================================

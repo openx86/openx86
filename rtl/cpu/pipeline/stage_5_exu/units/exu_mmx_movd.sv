@@ -32,7 +32,7 @@ module exu_mmx_movd (
 );
 
     always_comb begin
-        o_rf_we    = !i_store || (1'b0);
+        o_rf_we    = !i_store;
         o_rf_data  = 64'd0;
         o_gpr_data = i_store_data[31: 0];
         if (!i_store) begin
@@ -40,8 +40,6 @@ module exu_mmx_movd (
                 o_rf_data = {32'd0, i_mem_data[31: 0]};
             else
                 o_rf_data = {32'd0, i_gpr_data};
-        end else if (1'b0) begin
-            o_rf_data = i_store_data;
         end
     end
 

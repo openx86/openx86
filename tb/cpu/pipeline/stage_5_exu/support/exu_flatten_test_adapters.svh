@@ -304,23 +304,23 @@ module exu_dispatcher_test_adapter (
     assign o_result_high = access.dut.muldiv_hi_r;
     assign o_divide_error = access.dut.divide_error;
     always @* begin
-        force access.dut.int_exec_i_valid = i_valid;
+        force access.dut.u_int_dispatch.int_exec_i_valid = i_valid;
         force access.dut.uop_opcode = i_uop_opcode;
         force access.dut.dispatch_src1_data = i_src1_data;
         force access.dut.dispatch_src2_data = i_src2_data;
-        force access.dut.int_exec_i_immediate = i_immediate;
+        force access.dut.u_int_dispatch.int_exec_i_immediate = i_immediate;
         force access.dut.displacement = i_displacement;
         force access.dut.has_imm = i_has_imm;
         force access.dut.has_disp = i_has_disp;
         force access.dut.mem_access = i_mem_access;
         force access.dut.is_store = i_is_store;
-        force access.dut.int_exec_i_mem_size = i_mem_size;
-        force access.dut.int_exec_i_agu_base = i_agu_base;
-        force access.dut.int_exec_i_agu_index = i_agu_index;
-        force access.dut.int_exec_i_sib_scale = i_sib_scale;
+        force access.dut.u_int_dispatch.int_exec_i_mem_size = i_mem_size;
+        force access.dut.u_int_dispatch.int_exec_i_agu_base = i_agu_base;
+        force access.dut.u_int_dispatch.int_exec_i_agu_index = i_agu_index;
+        force access.dut.u_int_dispatch.int_exec_i_sib_scale = i_sib_scale;
         force access.dut.tttn = i_tttn;
-        force access.dut.int_exec_i_rep = i_rep;
-        force access.dut.int_exec_i_repne = i_repne;
+        force access.dut.u_int_dispatch.int_exec_i_rep = i_rep;
+        force access.dut.u_int_dispatch.int_exec_i_repne = i_repne;
         force access.dut.muldiv_dividend = i_dividend;
         force access.dut.cpuid_eax = i_cpuid_eax;
     end
