@@ -101,19 +101,19 @@ cmp /tmp/scalar-native-reference.hex tb/cpu/isa/scalar_native_reference.hex
 python3 scripts/check_scalar_reference.py
 cc -O2 scripts/generate_x87_reference.c -o /tmp/x87-reference
 /tmp/x87-reference 1024 > /tmp/x87-reference.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/exu_x87_alu_tb.sv \
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
   -- +X87_REFERENCE=/tmp/x87-reference.hex +X87_COUNT=49152
 /tmp/x87-reference 324 edges > /tmp/x87-edges.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/exu_x87_alu_tb.sv \
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
   -- +X87_REFERENCE=/tmp/x87-edges.hex +X87_COUNT=15552
 /tmp/x87-reference 512 unmasked > /tmp/x87-unmasked.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/exu_x87_alu_tb.sv \
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
   -- +X87_REFERENCE=/tmp/x87-unmasked.hex +X87_COUNT=49152
 cc -O2 scripts/generate_x87_store_reference.c -o /tmp/x87-store-reference
 cc -O2 scripts/generate_x87_load_reference.c -o /tmp/x87-load-reference
 /tmp/x87-store-reference 1024 > /tmp/x87-store.hex
 /tmp/x87-load-reference 1024 > /tmp/x87-load.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/exu_x87_load_store_tb.sv \
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_load_store_tb.sv \
   -- +X87_STORE_REFERENCE=/tmp/x87-store.hex +X87_STORE_COUNT=20480 \
   +X87_LOAD_REFERENCE=/tmp/x87-load.hex +X87_LOAD_COUNT=2048
 ```
@@ -131,7 +131,7 @@ cc -O2 scripts/generate_x87_bcd_reference.c -o /tmp/x87-bcd-reference
 for mask in 3f 3e 3d 3b 37 2f 1f 00; do
   /tmp/x87-reference 192 scale_rem_mask "$mask"
 done > /tmp/x87-scale-masks.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/exu_x87_alu_tb.sv \
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
   -- +X87_SCALE_REFERENCE=/tmp/x87-scale-masks.hex +X87_SCALE_COUNT=55296
 ```
 
@@ -176,7 +176,7 @@ To regenerate and run the native x87 fixtures on an x86 host in WSL, use
 ```sh
 cc -O0 scripts/generate_x87_trans_reference.c -o /tmp/x87-trans-reference
 /tmp/x87-trans-reference > /tmp/x87-trans.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/exu_x87_trans_tb.sv \
+./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans_tb.sv \
   -- +X87_TRANS_REFERENCE=/tmp/x87-trans.hex
 ```
 
