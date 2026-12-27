@@ -28,7 +28,7 @@
 
 **Ports:** all `logic`; `i_`/`o_`/`b_`; PHY: `{dir}_{module}_phy_{name}`; last ports always `clk`, `rst_n` (exact names); bus widths `[31: 0]` style (spaces around `:`); align columns (dir, logic, width, name); one port/connection per line; port connections must use `.port_name (signal)` format with space before `(` and align `(` brackets vertically **within the same module instantiation**.
 
-**Internals:** `logic` only (no `wire`/`reg`); FSM `typedef enum logic [...]`; continuous drive → declare the signal, then a single `assign x = expr;` per driven signal (no split assigns). Declaration-assignment `logic x = expr;` is a **one-time initializer** under IEEE 1800 / Verilator, not a continuous driver — never use it for combinational logic.
+**Internals:** use `logic` by default (no `reg`); FSM `typedef enum logic [...]`; continuous drive → declare the signal, then a single `assign x = expr;` per driven signal (no split assigns). In `rtl/cpu/pipeline/stage_2_dec/`, a single continuously driven internal signal may use `wire logic x = expr;` as a net declaration assignment. Declaration-assignment `logic x = expr;` is a **one-time initializer** under IEEE 1800 / Verilator, not a continuous driver — never use it for combinational logic.
 
 **Alignment:**
 

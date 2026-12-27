@@ -278,12 +278,10 @@ module dec_x86_operand_field (
     // No independent field error is generated; a zero placeholder avoids UNDRIVEN and feeds upstream OR aggregation
     assign o_decode_error = 1'b0;
 
-    logic tttn_at_0_3_0;
-    assign tttn_at_0_3_0 =
+    wire logic tttn_at_0_3_0 =
         i_opcode_x86_Jcc_short |
         1'b0;
-    logic tttn_at_1_3_0;
-    assign tttn_at_1_3_0 =
+    wire logic tttn_at_1_3_0 =
         i_opcode_x86_SETcc |
         i_opcode_x86_SHLD_reg_mem_by_imm |
         i_opcode_x86_SHLD_reg_mem_by_CL |
@@ -295,15 +293,13 @@ module dec_x86_operand_field (
     assign o_tttn = tttn_at_1_3_0 ? i_instruction[1][ 3: 0] :
                     tttn_at_0_3_0 ? i_instruction[0][ 3: 0] : 4'b0000;
 
-    logic sreg3_at_1_5_3;
-    assign sreg3_at_1_5_3 =
+    wire logic sreg3_at_1_5_3    =
         i_opcode_x86_MOV_reg_mem_to_sreg |
         i_opcode_x86_MOV_sreg_to_reg_mem |
         i_opcode_x86_POP_sreg_3 |
         i_opcode_x86_PUSH_sreg_3 |
         1'b0;
-    logic sreg2_at_0_4_3;
-    assign sreg2_at_0_4_3        =
+    wire logic sreg2_at_0_4_3    =
         i_opcode_x86_POP_sreg_2 |
         i_opcode_x86_PUSH_sreg_2 |
         1'b0;
@@ -317,8 +313,7 @@ module dec_x86_operand_field (
         sreg2_at_0_4_3 ? {1'b0, i_instruction[0][ 4: 3]} :
         3'b0;
 
-    logic reg_1_at_0_2_0;
-    assign reg_1_at_0_2_0 =
+    wire logic reg_1_at_0_2_0    =
         i_opcode_x86_DEC_reg |
         i_opcode_x86_INC_reg |
         i_opcode_x86_MOV_imm_to_reg |
@@ -326,8 +321,7 @@ module dec_x86_operand_field (
         i_opcode_x86_PUSH_reg |
         i_opcode_x86_XCHG_reg_with_acc_short |
         1'b0;
-    logic reg_1_at_1_5_3;
-    assign reg_1_at_1_5_3 =
+    wire logic reg_1_at_1_5_3    =
         i_opcode_x86_ADC_reg_to_reg_mem |
         i_opcode_x86_ADC_reg_mem_to_reg |
         i_opcode_x86_ADD_reg_to_reg_mem |
@@ -336,12 +330,10 @@ module dec_x86_operand_field (
         i_opcode_x86_AND_reg_mem_to_reg |
         i_opcode_x86_TEST_reg_mem_and_reg |
         1'b0;
-    logic reg_1_at_1_2_0;
-    assign reg_1_at_1_2_0 =
+    wire logic reg_1_at_1_2_0    =
         i_opcode_x86_BSWAP |
         1'b0;
-    logic reg_1_at_2_2_0;
-    assign reg_1_at_2_2_0        =
+    wire logic reg_1_at_2_2_0    =
         i_opcode_x86_MOV_CR_from_reg |
         i_opcode_x86_MOV_reg_from_CR |
         i_opcode_x86_MOV_DR_from_reg |
@@ -363,8 +355,7 @@ module dec_x86_operand_field (
         reg_1_at_2_2_0 ? i_instruction[2][ 2: 0] :
         3'b000;
 
-    logic w_at_0_0;
-    assign w_at_0_0 =
+    wire logic w_at_0_0 =
         i_opcode_x86_ADC_reg_to_reg_mem |
         i_opcode_x86_ADC_reg_mem_to_reg |
         i_opcode_x86_ADC_imm_to_reg_mem |
@@ -446,18 +437,16 @@ module dec_x86_operand_field (
         i_opcode_x86_XOR_imm_to_reg_mem |
         i_opcode_x86_XOR_imm_to_acc |
         1'b0;
-    logic w_at_0_3;
-    assign w_at_0_3 =
+    wire logic w_at_0_3 =
         i_opcode_x86_MOV_imm_to_reg |
         1'b0;
-    logic w_at_1_0;
-    assign w_at_1_0  =
+    wire logic w_at_1_0 =
         i_opcode_x86_CMPXCHG |
         i_opcode_x86_MOVSX_reg_mem_to_reg |
         i_opcode_x86_MOVZX_reg_mem_to_reg |
         i_opcode_x86_XADD |
         1'b0;
-    assign o_w_valid =
+    assign o_w_valid    =
         w_at_0_0 |
         w_at_0_3 |
         w_at_1_0 |
@@ -469,8 +458,7 @@ module dec_x86_operand_field (
         w_at_1_0 ? i_instruction[1][0] :
         1'b0;
 
-    logic s_at_0_1;
-    assign s_at_0_1  =
+    wire logic s_at_0_1 =
         i_opcode_x86_ADC_imm_to_reg_mem |
         i_opcode_x86_ADD_imm_to_reg_mem |
         i_opcode_x86_AND_imm_to_reg_mem |
@@ -482,7 +470,7 @@ module dec_x86_operand_field (
         i_opcode_x86_SUB_imm_to_reg_mem |
         i_opcode_x86_XOR_imm_to_reg_mem |
         1'b0;
-    assign o_s_valid =
+    assign o_s_valid    =
         s_at_0_1 |
         1'b0;
     // S bit: immediate sign-extension control (taken from the opcode byte when present)
@@ -624,8 +612,7 @@ module dec_x86_operand_field (
         o_opcode_byte_3 ? i_instruction[3] :
         8'b0;
 
-    logic unsigned_full_offset_selector_is_present;
-    assign unsigned_full_offset_selector_is_present =
+    wire logic unsigned_full_offset_selector_is_present =
         i_opcode_x86_CALL_in_other_segment_direct |
         i_opcode_x86_JMP_to_other_segment_direct |
         1'b0;

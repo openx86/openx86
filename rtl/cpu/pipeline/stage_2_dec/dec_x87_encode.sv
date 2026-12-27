@@ -51,30 +51,24 @@ module dec_x87_encode (
     input logic i_op_x87_is_memory
 );
 
-    logic arithmetic_opcode;
-    logic load_memory_opcode;
-    logic store_memory_opcode;
-    logic store_pop_memory_opcode;
-    logic arithmetic_before_load;
-    logic memory_store_selected;
-    assign arithmetic_opcode       = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
+    wire logic arithmetic_opcode       = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
                                i_opcode_x87_FMUL | i_opcode_x87_FDIV | i_opcode_x87_FDIVR |
                                i_opcode_x87_FCOM | i_opcode_x87_FCOMP;
-    assign load_memory_opcode      = i_opcode_x87_FLD | i_opcode_x87_FILD;
-    assign store_memory_opcode     = i_opcode_x87_FST | i_opcode_x87_FIST;
-    assign store_pop_memory_opcode = i_opcode_x87_FSTP | i_opcode_x87_FISTP;
-    assign arithmetic_before_load  = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
+    wire logic load_memory_opcode      = i_opcode_x87_FLD | i_opcode_x87_FILD;
+    wire logic store_memory_opcode     = i_opcode_x87_FST | i_opcode_x87_FIST;
+    wire logic store_pop_memory_opcode = i_opcode_x87_FSTP | i_opcode_x87_FISTP;
+    wire logic arithmetic_before_load  = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |
                                     i_opcode_x87_FMUL | i_opcode_x87_FDIV | i_opcode_x87_FDIVR;
     // Stores follow arithmetic and loads in the original opcode priority.
-    assign memory_store_selected = !(arithmetic_before_load | load_memory_opcode | i_opcode_x87_FLD_STi) &&
+    wire logic memory_store_selected = !(arithmetic_before_load | load_memory_opcode | i_opcode_x87_FLD_STi) &&
                                    (store_memory_opcode | store_pop_memory_opcode);
-    assign o_x87_any        = arithmetic_opcode | load_memory_opcode | store_memory_opcode |
+    assign o_x87_any                 = arithmetic_opcode | load_memory_opcode | store_memory_opcode |
                               store_pop_memory_opcode | i_opcode_x87_FLD_STi | i_opcode_x87_FST_STi |
                               i_opcode_x87_FXCH | i_opcode_x87_FINIT | i_opcode_x87_FCLEX;
-    assign o_x87_mem_access = i_op_x87_is_memory &&
+    assign o_x87_mem_access          = i_op_x87_is_memory &&
                               (arithmetic_opcode | load_memory_opcode | memory_store_selected);
-    assign o_x87_is_store   = i_op_x87_is_memory && memory_store_selected;
-    assign o_x87_exe_subop =
+    assign o_x87_is_store            = i_op_x87_is_memory && memory_store_selected;
+    assign o_x87_exe_subop           =
         (i_opcode_x87_FINIT | i_opcode_x87_FCLEX) ? (i_opcode_x87_FINIT ? `EXE_X87_FINIT : `EXE_X87_FCLEX) :
         i_opcode_x87_FADD                         ? `EXE_X87_FADD :
         i_opcode_x87_FSUB                         ? `EXE_X87_FSUB :

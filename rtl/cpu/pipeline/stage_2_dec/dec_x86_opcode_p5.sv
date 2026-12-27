@@ -32,16 +32,29 @@ module dec_x86_opcode_p5 (
 
     // Pentium (P5) new instructions
 
+    // Instruction field comparisons.
+    wire logic instr_b1_eq_30 = (i_instruction[1][ 7: 0] == 8'b0011_0000);
+    wire logic instr_b1_eq_31 = (i_instruction[1][ 7: 0] == 8'b0011_0001);
+    wire logic instr_b1_eq_32 = (i_instruction[1][ 7: 0] == 8'b0011_0010);
+    wire logic instr_b1_eq_aa = (i_instruction[1][ 7: 0] == 8'b1010_1010);
+
     // Shared two-byte escape predicate.
-    logic is_0f_opcode;
-    assign is_0f_opcode = (i_instruction[0][ 7: 0] == 8'b0000_1111);
+    wire logic is_0f_opcode = (i_instruction[0][ 7: 0] == 8'b0000_1111);
 
-    assign o_opcode_x86_RDTSC = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0001); // read_time_stamp_counter
+    // ============================================================
+    // Processor identification and counters
+    // ============================================================
+    assign o_opcode_x86_RDTSC = is_0f_opcode & instr_b1_eq_31; // read_time_stamp_counter
 
-    assign o_opcode_x86_RDMSR = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0010); // read_from_model_specific_reg
+    // ============================================================
+    // Model specific registers
+    // ============================================================
+    assign o_opcode_x86_RDMSR = is_0f_opcode & instr_b1_eq_32; // read_from_model_specific_reg
+    assign o_opcode_x86_WRMSR = is_0f_opcode & instr_b1_eq_30; // write_to_model_specific_register
 
-    assign o_opcode_x86_WRMSR = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0011_0000); // write_to_model_specific_register
-
-    assign o_opcode_x86_RSM = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b1010_1010); // resume_from_system_management_mode
+    // ============================================================
+    // System entry and management
+    // ============================================================
+    assign o_opcode_x86_RSM = is_0f_opcode & instr_b1_eq_aa; // resume_from_system_management_mode
 
 endmodule

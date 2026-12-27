@@ -46,19 +46,14 @@ module dec_x86_operand_disp_imm (
 );
 
     logic [ 7: 0] instruction_for_immediate [ 0: 3]; // immediate bytes sliced relative to the displacement
-    logic [31: 0] disp8_sign_ext;
-    logic [15: 0] disp16_value;
-    logic [31: 0] disp32_value;
-    logic [15: 0] imm16_value;
-    logic [31: 0] imm32_value;
 
-    assign disp8_sign_ext = {{24{i_instruction_bytes[0][7]}}, i_instruction_bytes[0][7: 0]};
-    assign disp16_value   = {i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
-    assign disp32_value   = {i_instruction_bytes[3][7: 0], i_instruction_bytes[2][7: 0],
+    wire logic [31: 0] disp8_sign_ext = {{24{i_instruction_bytes[0][7]}}, i_instruction_bytes[0][7: 0]};
+    wire logic [15: 0] disp16_value   = {i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
+    wire logic [31: 0] disp32_value   = {i_instruction_bytes[3][7: 0], i_instruction_bytes[2][7: 0],
                              i_instruction_bytes[1][7: 0], i_instruction_bytes[0][7: 0]};
-    assign imm16_value    = {instruction_for_immediate[1][7: 0],
+    wire logic [15: 0] imm16_value    = {instruction_for_immediate[1][7: 0],
                              instruction_for_immediate[0][7: 0]};
-    assign imm32_value    = {instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0],
+    wire logic [31: 0] imm32_value    = {instruction_for_immediate[3][7: 0], instruction_for_immediate[2][7: 0],
                              instruction_for_immediate[1][7: 0], instruction_for_immediate[0][7: 0]};
 
     // Select the byte window after the displacement.
@@ -93,20 +88,18 @@ module dec_x86_operand_disp_imm (
         i_imm_size_4b   ? imm32_value :
         i_imm_size_full ? imm32_value :
         32'b0;
-    logic [ 3: 0] disp_byte_count;
-    assign disp_byte_count =
+    wire logic [ 3: 0] disp_byte_count  =
         i_disp_size_1b ? 4'd1 :
         i_disp_size_2b ? 4'd2 :
         i_disp_size_4b ? 4'd4 :
         4'd0;
-    logic [ 3: 0] imm_byte_count;
-    assign imm_byte_count       =
+    wire logic [ 3: 0] imm_byte_count   =
         i_imm_size_1b   ? 4'd1 :
         i_imm_size_2b   ? 4'd2 :
         i_imm_size_4b   ? 4'd4 :
         i_imm_size_full ? 4'd4 :
         4'd0;
-    assign o_consume_byte_count = disp_byte_count + imm_byte_count;
+    assign o_consume_byte_count         = disp_byte_count + imm_byte_count;
     // The current displacement/immediate slice path produces no independent error code; a zero placeholder is provided for upstream OR aggregation
     assign o_decode_error = 1'b0;
 

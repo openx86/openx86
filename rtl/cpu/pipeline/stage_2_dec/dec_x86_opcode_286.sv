@@ -44,38 +44,47 @@ module dec_x86_opcode_286 (
 
     // 80286 new instructions
 
+    // Instruction field comparisons.
+    wire logic instr_b1_eq_00         = (i_instruction[1][ 7: 0] == 8'b0000_0000);
+    wire logic instr_b1_eq_01         = (i_instruction[1][ 7: 0] == 8'b0000_0001);
+    wire logic instr_b1_eq_02         = (i_instruction[1][ 7: 0] == 8'b0000_0010);
+    wire logic instr_b1_eq_03         = (i_instruction[1][ 7: 0] == 8'b0000_0011);
+    wire logic instr_b1_eq_06         = (i_instruction[1][ 7: 0] == 8'b0000_0110);
+    wire logic instr_b2_bits_5_3_eq_0 = (i_instruction[2][ 5: 3] == 3'b000);
+    wire logic instr_b2_bits_5_3_eq_1 = (i_instruction[2][ 5: 3] == 3'b001);
+    wire logic instr_b2_bits_5_3_eq_2 = (i_instruction[2][ 5: 3] == 3'b010);
+    wire logic instr_b2_bits_5_3_eq_3 = (i_instruction[2][ 5: 3] == 3'b011);
+    wire logic instr_b2_bits_5_3_eq_4 = (i_instruction[2][ 5: 3] == 3'b100);
+    wire logic instr_b2_bits_5_3_eq_5 = (i_instruction[2][ 5: 3] == 3'b101);
+    wire logic instr_b2_bits_5_3_eq_6 = (i_instruction[2][ 5: 3] == 3'b110);
+
     // Shared two-byte escape / 0F 00, 0F 01 opcode-group predicates.
-    logic is_0f_opcode;
-    logic is_0f00_opcode;
-    logic is_0f01_opcode;
-    assign is_0f_opcode   = (i_instruction[0][ 7: 0] == 8'b0000_1111);
-    assign is_0f00_opcode = is_0f_opcode & (i_instruction[1][ 7: 0] == 8'b0000_0000);
-    assign is_0f01_opcode = is_0f_opcode & (i_instruction[1][ 7: 0] == 8'b0000_0001);
+    wire logic is_0f_opcode   = (i_instruction[0][ 7: 0] == 8'b0000_1111);
+    wire logic is_0f00_opcode = is_0f_opcode & instr_b1_eq_00;
+    wire logic is_0f01_opcode = is_0f_opcode & instr_b1_eq_01;
 
+    // ============================================================
+    // Descriptor tables
+    // ============================================================
+    assign o_opcode_x86_LGDT = is_0f01_opcode & instr_b2_bits_5_3_eq_2; // load_global_descriptor_table_reg
+    assign o_opcode_x86_SGDT = is_0f01_opcode & instr_b2_bits_5_3_eq_0; // store_global_descriptor_table_register
+    assign o_opcode_x86_LIDT = is_0f01_opcode & instr_b2_bits_5_3_eq_3; // load_interrupt_descriptor_table_reg
+    assign o_opcode_x86_SIDT = is_0f01_opcode & instr_b2_bits_5_3_eq_1; // store_interrupt_descriptor_table_register
+    assign o_opcode_x86_LLDT = is_0f00_opcode & instr_b2_bits_5_3_eq_2; // load_local_descriptor_table_reg
+    assign o_opcode_x86_SLDT = is_0f00_opcode & instr_b2_bits_5_3_eq_0; // store_local_descriptor_table_register
+
+    // ============================================================
+    // Protection and task registers
+    // ============================================================
     assign o_opcode_x86_ARPL = (i_instruction[0][7: 0] == 8'b0110_0011); // adjust_RPL_field_of_selector
-
-    assign o_opcode_x86_CLTS = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0110); // clear_task_switched_flag
-
-    assign o_opcode_x86_LGDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b010); // load_global_descriptor_table_reg
-    assign o_opcode_x86_SGDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b000); // store_global_descriptor_table_register
-
-    assign o_opcode_x86_LIDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b011); // load_interrupt_descriptor_table_reg
-    assign o_opcode_x86_SIDT = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b001); // store_interrupt_descriptor_table_register
-
-    assign o_opcode_x86_LLDT = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b010); // load_local_descriptor_table_reg
-    assign o_opcode_x86_SLDT = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b000); // store_local_descriptor_table_register
-
-    assign o_opcode_x86_LMSW = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b110); // load_status_word
-    assign o_opcode_x86_SMSW = is_0f01_opcode & (i_instruction[2][5: 3] == 3'b100); // store_machine_status_word
-
-    assign o_opcode_x86_LTR = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b011); // load_task_register
-    assign o_opcode_x86_STR = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b001); // store_task_register
-
-    assign o_opcode_x86_LAR = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0010); // load_access_rights_byte
-
-    assign o_opcode_x86_LSL = is_0f_opcode & (i_instruction[1][7: 0] == 8'b0000_0011); // load_segment_limit
-
-    assign o_opcode_x86_VERR = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b100); // verify_a_segment_for_reading
-    assign o_opcode_x86_VERW = is_0f00_opcode & (i_instruction[2][5: 3] == 3'b101); // verify_a_segment_for_writing
+    assign o_opcode_x86_CLTS = is_0f_opcode & instr_b1_eq_06; // clear_task_switched_flag
+    assign o_opcode_x86_LMSW = is_0f01_opcode & instr_b2_bits_5_3_eq_6; // load_status_word
+    assign o_opcode_x86_SMSW = is_0f01_opcode & instr_b2_bits_5_3_eq_4; // store_machine_status_word
+    assign o_opcode_x86_LTR  = is_0f00_opcode & instr_b2_bits_5_3_eq_3; // load_task_register
+    assign o_opcode_x86_STR  = is_0f00_opcode & instr_b2_bits_5_3_eq_1; // store_task_register
+    assign o_opcode_x86_LAR  = is_0f_opcode & instr_b1_eq_02; // load_access_rights_byte
+    assign o_opcode_x86_LSL  = is_0f_opcode & instr_b1_eq_03; // load_segment_limit
+    assign o_opcode_x86_VERR = is_0f00_opcode & instr_b2_bits_5_3_eq_4; // verify_a_segment_for_reading
+    assign o_opcode_x86_VERW = is_0f00_opcode & instr_b2_bits_5_3_eq_5; // verify_a_segment_for_writing
 
 endmodule

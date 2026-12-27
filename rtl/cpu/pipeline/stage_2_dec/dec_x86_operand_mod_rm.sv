@@ -99,10 +99,6 @@ module dec_x86_operand_mod_rm (
 );
 
     // When o_sib_present=1 (32-bit addressing with rm=100), a SIB byte follows, so the base/index/seg outputs here are only partially valid
-    logic mod_00;
-    logic mod_01;
-    logic mod_10;
-    logic mod_11;
 
     logic rm_000;
     logic rm_001;
@@ -113,83 +109,49 @@ module dec_x86_operand_mod_rm (
     logic rm_110;
     logic rm_111;
 
-    logic rm_bp_pair;
-    logic rm_bp_base_group;
-    logic rm_ds16_disp_group;
-    logic rm_ds16_all_group;
+    wire logic rm_bp_pair         = rm_010 | rm_011;
+    wire logic rm_bp_base_group   = rm_bp_pair | rm_110;
+    wire logic rm_ds16_disp_group = rm_000 | rm_001 | rm_100 | rm_101 | rm_111;
+    wire logic rm_ds16_all_group  = rm_ds16_disp_group | rm_110;
 
-    assign rm_bp_pair         = rm_010 | rm_011;
-    assign rm_bp_base_group   = rm_bp_pair | rm_110;
-    assign rm_ds16_disp_group = rm_000 | rm_001 | rm_100 | rm_101 | rm_111;
-    assign rm_ds16_all_group  = rm_ds16_disp_group | rm_110;
-
-    logic default_operation_size_16;
-    logic default_operation_size_32;
-    logic operand_size_16;
-    logic operand_size_32;
-
-    assign mod_00                    = (i_mod == 2'b00);
-    assign mod_01                    = (i_mod == 2'b01);
-    assign mod_10                    = (i_mod == 2'b10);
-    assign mod_11                    = (i_mod == 2'b11);
-    assign rm_000                    = (i_rm == 3'b000);
-    assign rm_001                    = (i_rm == 3'b001);
-    assign rm_010                    = (i_rm == 3'b010);
-    assign rm_011                    = (i_rm == 3'b011);
-    assign rm_100                    = (i_rm == 3'b100);
-    assign rm_101                    = (i_rm == 3'b101);
-    assign rm_110                    = (i_rm == 3'b110);
-    assign rm_111                    = (i_rm == 3'b111);
-    assign default_operation_size_16 = ~i_address_size_32;
-    assign default_operation_size_32 =  i_address_size_32;
-    assign operand_size_16           = ~i_operand_size_32;
-    assign operand_size_32           =  i_operand_size_32;
+    wire logic mod_00                    = (i_mod == 2'b00);
+    wire logic mod_01                    = (i_mod == 2'b01);
+    wire logic mod_10                    = (i_mod == 2'b10);
+    wire logic mod_11                    = (i_mod == 2'b11);
+    assign rm_000                        = (i_rm == 3'b000);
+    assign rm_001                        = (i_rm == 3'b001);
+    assign rm_010                        = (i_rm == 3'b010);
+    assign rm_011                        = (i_rm == 3'b011);
+    assign rm_100                        = (i_rm == 3'b100);
+    assign rm_101                        = (i_rm == 3'b101);
+    assign rm_110                        = (i_rm == 3'b110);
+    assign rm_111                        = (i_rm == 3'b111);
+    wire logic default_operation_size_16 = ~i_address_size_32;
+    wire logic default_operation_size_32 = i_address_size_32;
+    wire logic operand_size_16           = ~i_operand_size_32;
+    wire logic operand_size_32           = i_operand_size_32;
 
     // segment register
 
-    logic mod_00_DS_16_bit;
-    logic mod_01_DS_16_bit;
-    logic mod_10_DS_16_bit;
-
-    logic mod_00_SS_16_bit;
-    logic mod_01_SS_16_bit;
-    logic mod_10_SS_16_bit;
-
-    logic mod_00_DS_32_bit;
-    logic mod_01_DS_32_bit;
-    logic mod_10_DS_32_bit;
-
-    logic mod_00_SS_32_bit;
-    logic mod_01_SS_32_bit;
-    logic mod_10_SS_32_bit;
-
-    logic DS_16_bit;
-    logic SS_16_bit;
-    logic DS_32_bit;
-    logic SS_32_bit;
-
-    logic segment_reg_index_DS;
-    logic segment_reg_index_SS;
-
-    assign mod_00_DS_16_bit     = mod_00 & rm_ds16_all_group;
-    assign mod_01_DS_16_bit     = mod_01 & rm_ds16_disp_group;
-    assign mod_10_DS_16_bit     = mod_10 & rm_ds16_disp_group;
-    assign mod_00_SS_16_bit     = mod_00 & rm_bp_pair;
-    assign mod_01_SS_16_bit     = mod_01 & rm_bp_base_group;
-    assign mod_10_SS_16_bit     = mod_10 & rm_bp_base_group;
-    assign mod_00_DS_32_bit     = mod_00;
-    assign mod_01_DS_32_bit     = mod_01 & ~rm_101;
-    assign mod_10_DS_32_bit     = mod_10 & ~rm_101;
-    assign mod_00_SS_32_bit     = 1'b0;
-    assign mod_01_SS_32_bit     = mod_01 & rm_101;
-    assign mod_10_SS_32_bit     = mod_10 & rm_101;
-    assign DS_16_bit            = mod_00_DS_16_bit | mod_01_DS_16_bit | mod_10_DS_16_bit;
-    assign SS_16_bit            = mod_00_SS_16_bit | mod_01_SS_16_bit | mod_10_SS_16_bit;
-    assign DS_32_bit            = mod_00_DS_32_bit | mod_01_DS_32_bit | mod_10_DS_32_bit;
-    assign SS_32_bit            = mod_00_SS_32_bit | mod_01_SS_32_bit | mod_10_SS_32_bit;
-    assign segment_reg_index_DS = (default_operation_size_16 & DS_16_bit) |
+    wire logic mod_00_DS_16_bit     = mod_00 & rm_ds16_all_group;
+    wire logic mod_01_DS_16_bit     = mod_01 & rm_ds16_disp_group;
+    wire logic mod_10_DS_16_bit     = mod_10 & rm_ds16_disp_group;
+    wire logic mod_00_SS_16_bit     = mod_00 & rm_bp_pair;
+    wire logic mod_01_SS_16_bit     = mod_01 & rm_bp_base_group;
+    wire logic mod_10_SS_16_bit     = mod_10 & rm_bp_base_group;
+    wire logic mod_00_DS_32_bit     = mod_00;
+    wire logic mod_01_DS_32_bit     = mod_01 & ~rm_101;
+    wire logic mod_10_DS_32_bit     = mod_10 & ~rm_101;
+    wire logic mod_00_SS_32_bit     = 1'b0;
+    wire logic mod_01_SS_32_bit     = mod_01 & rm_101;
+    wire logic mod_10_SS_32_bit     = mod_10 & rm_101;
+    wire logic DS_16_bit            = mod_00_DS_16_bit | mod_01_DS_16_bit | mod_10_DS_16_bit;
+    wire logic SS_16_bit            = mod_00_SS_16_bit | mod_01_SS_16_bit | mod_10_SS_16_bit;
+    wire logic DS_32_bit            = mod_00_DS_32_bit | mod_01_DS_32_bit | mod_10_DS_32_bit;
+    wire logic SS_32_bit            = mod_00_SS_32_bit | mod_01_SS_32_bit | mod_10_SS_32_bit;
+    wire logic segment_reg_index_DS = (default_operation_size_16 & DS_16_bit) |
                                   (default_operation_size_32 & DS_32_bit);
-    assign segment_reg_index_SS = (default_operation_size_16 & SS_16_bit) |
+    wire logic segment_reg_index_SS = (default_operation_size_16 & SS_16_bit) |
                                   (default_operation_size_32 & SS_32_bit);
 
     // Default segment: DS for most addressing modes; SS for BP-based stack frames
@@ -202,40 +164,24 @@ module dec_x86_operand_mod_rm (
     assign o_sib_present = default_operation_size_32 & ~mod_11 & rm_100;
 
     // base register
-    logic base_mod_xx_BX;
-    logic base_mod_00_BP;
-    logic base_mod_01_BP;
-    logic base_mod_10_BP;
 
-    logic base_16_BX;
-    logic base_16_BP;
-
-    logic base_32_EAX;
-    logic base_32_ECX;
-    logic base_32_EDX;
-    logic base_32_EBX;
-    logic base_32_ESP;
-    logic base_32_EBP;
-    logic base_32_ESI;
-    logic base_32_EDI;
-
-    assign base_mod_xx_BX = ~mod_11 & (rm_000 | rm_001 | rm_111);
-    assign base_mod_00_BP = mod_00_SS_16_bit;
-    assign base_mod_01_BP = mod_01_SS_16_bit;
-    assign base_mod_10_BP = mod_10_SS_16_bit;
-    assign base_16_BX     = default_operation_size_16 & base_mod_xx_BX;
-    assign base_16_BP     = default_operation_size_16 &
+    wire logic base_mod_xx_BX = ~mod_11 & (rm_000 | rm_001 | rm_111);
+    wire logic base_mod_00_BP = mod_00_SS_16_bit;
+    wire logic base_mod_01_BP = mod_01_SS_16_bit;
+    wire logic base_mod_10_BP = mod_10_SS_16_bit;
+    wire logic base_16_BX     = default_operation_size_16 & base_mod_xx_BX;
+    wire logic base_16_BP     = default_operation_size_16 &
                         (base_mod_00_BP | base_mod_01_BP | base_mod_10_BP);
 
     // 32-bit non-SIB: r/m is the base (rm=100 → SIB; mod=00 rm=101 → disp32 only)
-    assign base_32_EAX = default_operation_size_32 & ~mod_11 & rm_000;
-    assign base_32_ECX = default_operation_size_32 & ~mod_11 & rm_001;
-    assign base_32_EDX = default_operation_size_32 & ~mod_11 & rm_010;
-    assign base_32_EBX = default_operation_size_32 & ~mod_11 & rm_011;
-    assign base_32_ESP = 1'b0; // ESP only via SIB
-    assign base_32_EBP = default_operation_size_32 & (mod_01 | mod_10) & rm_101;
-    assign base_32_ESI = default_operation_size_32 & ~mod_11 & rm_110;
-    assign base_32_EDI = default_operation_size_32 & ~mod_11 & rm_111;
+    wire logic base_32_EAX = default_operation_size_32 & ~mod_11 & rm_000;
+    wire logic base_32_ECX = default_operation_size_32 & ~mod_11 & rm_001;
+    wire logic base_32_EDX = default_operation_size_32 & ~mod_11 & rm_010;
+    wire logic base_32_EBX = default_operation_size_32 & ~mod_11 & rm_011;
+    wire logic base_32_ESP = 1'b0; // ESP only via SIB
+    wire logic base_32_EBP = default_operation_size_32 & (mod_01 | mod_10) & rm_101;
+    wire logic base_32_ESI = default_operation_size_32 & ~mod_11 & rm_110;
+    wire logic base_32_EDI = default_operation_size_32 & ~mod_11 & rm_111;
 
     // 16-bit: BX/BP; 32-bit: EAX..EDI (non-SIB)
     assign o_base_reg_index =
@@ -251,21 +197,16 @@ module dec_x86_operand_mod_rm (
         base_32_EDI ? `index_reg_gpr_EDI :
         3'b0;
 
-    logic base_reg_size_16;
-    logic base_reg_size_32;
-
-    assign base_reg_size_16 = default_operation_size_16 & (base_16_BX | base_16_BP);
-    assign base_reg_size_32 = default_operation_size_32 & (
+    wire logic base_reg_size_16 = default_operation_size_16 & (base_16_BX | base_16_BP);
+    wire logic base_reg_size_32 = default_operation_size_32 & (
         base_32_EAX | base_32_ECX | base_32_EDX | base_32_EBX |
         base_32_ESP | base_32_EBP | base_32_ESI | base_32_EDI);
-    assign o_base_reg_valid = base_reg_size_16 | base_reg_size_32;
+    assign o_base_reg_valid     = base_reg_size_16 | base_reg_size_32;
 
     // index register — 16-bit SI/DI only here; 32-bit scaled index comes from SIB
-    logic index_mod_xx__SI;
-    logic index_mod_xx__DI;
 
-    assign index_mod_xx__SI = default_operation_size_16 & ~mod_11 & (rm_000 | rm_010 | rm_100);
-    assign index_mod_xx__DI = default_operation_size_16 & ~mod_11 & (rm_001 | rm_011 | rm_101);
+    wire logic index_mod_xx__SI = default_operation_size_16 & ~mod_11 & (rm_000 | rm_010 | rm_100);
+    wire logic index_mod_xx__DI = default_operation_size_16 & ~mod_11 & (rm_001 | rm_011 | rm_101);
 
     // 16-bit addressing: index component SI/DI (32-bit non-SIB has no separate index)
     assign o_index_reg_index =
@@ -273,12 +214,9 @@ module dec_x86_operand_mod_rm (
         index_mod_xx__DI ? `index_reg_gpr__DI :
         3'b0;
 
-    logic index_reg_size_16;
-    logic index_reg_size_32;
-
-    assign index_reg_size_16 = default_operation_size_16 & (index_mod_xx__SI | index_mod_xx__DI);
-    assign index_reg_size_32 = 1'b0;
-    assign o_index_reg_valid = index_reg_size_16 | index_reg_size_32;
+    wire logic index_reg_size_16 = default_operation_size_16 & (index_mod_xx__SI | index_mod_xx__DI);
+    wire logic index_reg_size_32 = 1'b0;
+    assign o_index_reg_valid     = index_reg_size_16 | index_reg_size_32;
 
     // displacement_length
     assign o_disp_size_8b  = mod_01;
@@ -295,13 +233,10 @@ module dec_x86_operand_mod_rm (
     // which may appear in the primary opcode bytes, or as
     // the reg field of the ``mod r/m'' byte, or as the r/m
     // field of the ``mod r/m'' byte.
-    logic gpr_reg_bit_width__8;
-    logic gpr_reg_bit_width_16;
-    logic gpr_reg_bit_width_32;
 
-    assign gpr_reg_bit_width__8 = i_w_present ? (~i_w) : 1'b0;
-    assign gpr_reg_bit_width_16 = i_w_present ? (i_w & operand_size_16) : operand_size_16;
-    assign gpr_reg_bit_width_32 = i_w_present ? (i_w & operand_size_32) : operand_size_32;
+    wire logic gpr_reg_bit_width__8 = i_w_present ? (~i_w) : 1'b0;
+    wire logic gpr_reg_bit_width_16 = i_w_present ? (i_w & operand_size_16) : operand_size_16;
+    wire logic gpr_reg_bit_width_32 = i_w_present ? (i_w & operand_size_32) : operand_size_32;
     // mod=11: the r/m field directly encodes a general-purpose register and its width
     assign o_gpr_reg_bit_width =
         gpr_reg_bit_width__8 ? `bit_width_gpr__8 :

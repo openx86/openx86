@@ -35,24 +35,47 @@ module dec_x86_opcode_486 (
 
     // 80486 new instructions
 
+    // Instruction field comparisons.
+    wire logic instr_b1_eq_01          = (i_instruction[1][ 7: 0] == 8'b0000_0001);
+    wire logic instr_b1_eq_08          = (i_instruction[1][ 7: 0] == 8'b0000_1000);
+    wire logic instr_b1_eq_09          = (i_instruction[1][ 7: 0] == 8'b0000_1001);
+    wire logic instr_b1_eq_0b          = (i_instruction[1][ 7: 0] == 8'b0000_1011);
+    wire logic instr_b1_eq_a2          = (i_instruction[1][ 7: 0] == 8'b1010_0010);
+    wire logic instr_b1_bits_7_1_eq_58 = (i_instruction[1][ 7: 1] == 7'b1011_000);
+    wire logic instr_b1_bits_7_1_eq_60 = (i_instruction[1][ 7: 1] == 7'b1100_000);
+    wire logic instr_b1_bits_7_3_eq_19 = (i_instruction[1][ 7: 3] == 5'b1100_1);
+    wire logic instr_b2_bits_5_3_eq_7  = (i_instruction[2][ 5: 3] == 3'b111);
+    wire logic instr_b2_bits_7_6_ne_3  = (i_instruction[2][ 7: 6] != 2'b11);
+
     // Shared two-byte escape predicate.
-    logic is_0f_opcode;
-    assign is_0f_opcode = (i_instruction[0][ 7: 0] == 8'b0000_1111);
+    wire logic is_0f_opcode = (i_instruction[0][ 7: 0] == 8'b0000_1111);
 
-    assign o_opcode_x86_BSWAP = (is_0f_opcode) & (i_instruction[1][7: 3] == 5'b1100_1); // byte_swap
+    // ============================================================
+    // Data transfer and conversion
+    // ============================================================
+    assign o_opcode_x86_BSWAP = is_0f_opcode & instr_b1_bits_7_3_eq_19; // byte_swap
 
-    assign o_opcode_x86_CMPXCHG = (is_0f_opcode) & (i_instruction[1][7: 1] == 7'b1011_000); // compare_and_exchange
+    // ============================================================
+    // Bounds and processor control
+    // ============================================================
+    assign o_opcode_x86_UD2 = is_0f_opcode & instr_b1_eq_0b; // undefined_instruction
 
-    assign o_opcode_x86_CPUID = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b1010_0010); // CPU_identification
+    // ============================================================
+    // Atomic instructions
+    // ============================================================
+    assign o_opcode_x86_CMPXCHG = is_0f_opcode & instr_b1_bits_7_1_eq_58; // compare_and_exchange
+    assign o_opcode_x86_XADD    = is_0f_opcode & instr_b1_bits_7_1_eq_60; // exchange_and_add
 
-    assign o_opcode_x86_INVD = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0000_1000); // invalidate_cache
+    // ============================================================
+    // Cache and translation control
+    // ============================================================
+    assign o_opcode_x86_INVD   = is_0f_opcode & instr_b1_eq_08; // invalidate_cache
+    assign o_opcode_x86_INVLPG = is_0f_opcode & instr_b1_eq_01 & instr_b2_bits_7_6_ne_3 & instr_b2_bits_5_3_eq_7; // invalidate_TLB_entry
+    assign o_opcode_x86_WBINVD = is_0f_opcode & instr_b1_eq_09; // writeback_and_invalidate_data_cache
 
-    assign o_opcode_x86_INVLPG = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0000_0001) & (i_instruction[2][7: 6] != 2'b11) & (i_instruction[2][5: 3] == 3'b111); // invalidate_TLB_entry
-
-    assign o_opcode_x86_WBINVD = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0000_1001); // writeback_and_invalidate_data_cache
-
-    assign o_opcode_x86_XADD = (is_0f_opcode) & (i_instruction[1][7: 1] == 7'b1100_000); // exchange_and_add
-
-    assign o_opcode_x86_UD2 = (is_0f_opcode) & (i_instruction[1][7: 0] == 8'b0000_1011); // undefined_instruction
+    // ============================================================
+    // Processor identification and counters
+    // ============================================================
+    assign o_opcode_x86_CPUID = is_0f_opcode & instr_b1_eq_a2; // CPU_identification
 
 endmodule

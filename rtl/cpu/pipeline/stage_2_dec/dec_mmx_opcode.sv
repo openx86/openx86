@@ -85,21 +85,13 @@ module dec_mmx_opcode (
     input  logic [ 3: 0][ 7: 0] i_instruction
 );
 
-    logic         valid_0f;
-    logic [ 7: 0] op;
-    logic [ 2: 0] modrm_reg;
-    logic         modrm_is_register;
-
-    assign valid_0f             = (i_instruction[0][7: 0] == 8'h0F);
-    assign op                   = i_instruction[1][7: 0];
-    assign modrm_reg            = i_instruction[2][5: 3];
-    assign modrm_is_register    = i_instruction[2][7: 6] == 2'b11;
-    logic         modrm_reg_is_010;
-    logic         modrm_reg_is_100;
-    logic         modrm_reg_is_110;
-    assign modrm_reg_is_010     = (modrm_reg == 3'b010);
-    assign modrm_reg_is_100     = (modrm_reg == 3'b100);
-    assign modrm_reg_is_110     = (modrm_reg == 3'b110);
+    wire logic         valid_0f          = (i_instruction[0][7: 0] == 8'h0F);
+    wire logic [ 7: 0] op                = i_instruction[1][7: 0];
+    wire logic [ 2: 0] modrm_reg         = i_instruction[2][5: 3];
+    wire logic         modrm_is_register = i_instruction[2][7: 6] == 2'b11;
+    wire logic         modrm_reg_is_010  = (modrm_reg == 3'b010);
+    wire logic         modrm_reg_is_100  = (modrm_reg == 3'b100);
+    wire logic         modrm_reg_is_110  = (modrm_reg == 3'b110);
 
     // ============================================================
     // Data transfer

@@ -694,7 +694,6 @@ module dec (
     logic [ 2: 0] x87_sti;
     logic         x87_mem_access;
     logic         x87_is_store;
-    logic         opcode_mmx_any;
     logic         opcode_mmx_any_raw;
     logic         opcode_mmx_emms;
     logic         opcode_ext_2byte;
@@ -792,18 +791,11 @@ module dec (
     // ============================================================
     // Internal control signals
     // ============================================================
-    logic [ 3: 0] prefix_byte_count;
-    logic [ 3: 0] opcode_byte_count;
-    logic [ 3: 0] total_byte_count;
-    logic         can_start_decode;
-    logic         decode_stages_idle;
-    logic         pipeline_stall;
-    logic         can_fire_to_uop;
 
     // ============================================================
     // Prefix byte count calculation
     // ============================================================
-    assign prefix_byte_count =
+    wire logic [ 3: 0] prefix_byte_count =
         prefix_consume_bytes_prefix_1 ? 4'd1 :
         prefix_consume_bytes_prefix_2 ? 4'd2 :
         prefix_consume_bytes_prefix_3 ? 4'd3 :
@@ -813,24 +805,24 @@ module dec (
     // ============================================================
     // Opcode byte count (1/2/3 from operand field classification)
     // ============================================================
-    assign opcode_byte_count = operand_opcode_byte_3 ? 4'd3 :
+    wire logic [ 3: 0] opcode_byte_count = operand_opcode_byte_3 ? 4'd3 :
                                operand_opcode_byte_2 ? 4'd2 :
                                4'd1;
 
     // ============================================================
     // Total byte count calculation
     // ============================================================
-    assign total_byte_count = stage1_prefix_bytes_r + opcode_byte_count + operand_consume_byte_count;
+    wire logic [ 3: 0] total_byte_count = stage1_prefix_bytes_r + opcode_byte_count + operand_consume_byte_count;
 
     // ============================================================
     // Control signals
     // ============================================================
-    assign decode_stages_idle = ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
-    assign can_start_decode   = i_ifu_instruction_valid & decode_stages_idle;
-    assign pipeline_stall     = ~i_uop_stage2_ready;
+    wire logic decode_stages_idle = ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
+    wire logic can_start_decode   = i_ifu_instruction_valid & decode_stages_idle;
+    wire logic pipeline_stall     = ~i_uop_stage2_ready;
     // Fire only in READY so o_uop_stage2_valid is high in the same cycle (avoids
     // IFU consume while dec_to_uop still sees stage2_valid=0 → NOP uop).
-    assign can_fire_to_uop = (state_r == LP_STATE_READY) & stage3_valid_r &
+    wire logic can_fire_to_uop = (state_r == LP_STATE_READY) & stage3_valid_r &
                                  i_uop_stage2_ready & ~i_uop_flush & ~i_dec_stall;
 
     // ============================================================
@@ -1201,26 +1193,26 @@ module dec (
     );
     assign o_x87_sti = x87_sti;
     // 66/F2/F3 select later SIMD encodings for overlapping MMX opcodes.
-    assign opcode_mmx_any    = opcode_mmx_any_raw && !prefix_group_3_operand_size &&
+    wire logic opcode_mmx_any = opcode_mmx_any_raw && !prefix_group_3_operand_size &&
                             !prefix_group_1_repeat_equal && !prefix_group_1_repeat_not_equal &&
                             !prefix_group_1_lock_bus;
-    assign o_opcode_mmx_any  = opcode_mmx_any;
-    assign o_opcode_mmx_emms = opcode_mmx_emms;
+    assign o_opcode_mmx_any   = opcode_mmx_any;
+    assign o_opcode_mmx_emms  = opcode_mmx_emms;
 
     // Extension opcode geometry: all MMX/P6 encodings are 0F two-byte forms.
-    assign opcode_ext_2byte                                                = opcode_sgdt | opcode_mmx_any |
+    assign opcode_ext_2byte       = opcode_sgdt | opcode_mmx_any |
                               opcode_x86_CMOVcc |
                               opcode_x86_CMPXCHG8B |
                               opcode_x86_SYSENTER |
                               opcode_x86_SYSEXIT |
                               opcode_x86_FXSAVE |
                               opcode_x86_FXRSTOR;
-    assign opcode_ext_modrm                                                = opcode_x87_esc | opcode_sgdt | (opcode_mmx_any & ~opcode_mmx_emms) |
+    assign opcode_ext_modrm       = opcode_x87_esc | opcode_sgdt | (opcode_mmx_any & ~opcode_mmx_emms) |
                               opcode_x86_CMOVcc |
                               opcode_x86_CMPXCHG8B |
                               opcode_x86_FXSAVE |
                               opcode_x86_FXRSTOR;
-    assign opcode_ext_imm8                                                 = opcode_mmx_PSLLW_imm |
+    assign opcode_ext_imm8        = opcode_mmx_PSLLW_imm |
                               opcode_mmx_PSLLD_imm |
                               opcode_mmx_PSLLQ_imm |
                               opcode_mmx_PSRLW_imm |
@@ -1749,8 +1741,7 @@ module dec (
     // Field expects opcode at [0]; disp/imm are sliced after opcode+modrm+sib.
     // ============================================================
     logic [15: 0][ 7: 0] operand_instruction_bytes;
-    logic [ 3: 0]        operand_byte_offset;
-    assign operand_byte_offset = stage2_prefix_bytes_r;
+    wire logic [ 3: 0] operand_byte_offset = stage2_prefix_bytes_r;
 
     for (genvar i = 0; i < 16; i++) begin : gen_operand_bytes
         assign operand_instruction_bytes[i] = (int'(operand_byte_offset) + i < 16) ?
@@ -2038,10 +2029,8 @@ module dec (
     // ============================================================
     // MMX sub-opcode encoders and store-direction detection
     // ============================================================
-    logic [ 7: 0] opcode_byte1;
-    logic         opcode_modrm_reg3;
-    assign opcode_byte1      = opcode_instruction_bytes[1];
-    assign opcode_modrm_reg3 = (opcode_instruction_bytes[2][5: 3] == 3'b011);
+    wire logic [ 7: 0] opcode_byte1      = opcode_instruction_bytes[1];
+    wire logic         opcode_modrm_reg3 = (opcode_instruction_bytes[2][5: 3] == 3'b011);
 
     assign o_mmx_mem_store = (opcode_byte1 == 8'h7F) | (opcode_byte1 == 8'h7E);
 

@@ -43,43 +43,26 @@ module dec_x86_operand_sib (
     output logic         o_ea_undefined
 );
 
-    logic [ 1: 0] sib_7_6;
-    logic [ 2: 0] sib_5_3;
-    logic [ 2: 0] sib_2_0;
-
-    logic mod_00;
-    logic mod_01;
-    logic mod_10;
-    logic base_100;
-    logic base_101;
     logic sib_base_stack_group;
 
-    logic seg_SS_mod_00;
-    logic seg_SS_mod_01;
-    logic seg_SS_mod_10;
-    logic seg_SS_mod_xx;
-
-    assign sib_7_6       = i_sib_byte[7: 6];
-    assign sib_5_3       = i_sib_byte[5: 3];
-    assign sib_2_0       = i_sib_byte[2: 0];
-    assign mod_00        = (i_mod_from_modrm == 2'b00);
-    assign mod_01        = (i_mod_from_modrm == 2'b01);
-    assign mod_10        = (i_mod_from_modrm == 2'b10);
-    assign base_100      = (sib_2_0 == 3'b100);
-    assign base_101      = (sib_2_0 == 3'b101);
-    assign seg_SS_mod_00 = mod_00 & base_100;
-    assign seg_SS_mod_01 = mod_01 & sib_base_stack_group;
-    assign seg_SS_mod_10 = mod_10 & sib_base_stack_group;
-    assign seg_SS_mod_xx = seg_SS_mod_00 | seg_SS_mod_01 | seg_SS_mod_10;
+    wire logic [ 1: 0] sib_7_6       = i_sib_byte[7: 6];
+    wire logic [ 2: 0] sib_5_3       = i_sib_byte[5: 3];
+    wire logic [ 2: 0] sib_2_0       = i_sib_byte[2: 0];
+    wire logic         mod_00        = (i_mod_from_modrm == 2'b00);
+    wire logic         mod_01        = (i_mod_from_modrm == 2'b01);
+    wire logic         mod_10        = (i_mod_from_modrm == 2'b10);
+    wire logic         base_100      = (sib_2_0 == 3'b100);
+    wire logic         base_101      = (sib_2_0 == 3'b101);
+    wire logic         seg_SS_mod_00 = mod_00 & base_100;
+    wire logic         seg_SS_mod_01 = mod_01 & sib_base_stack_group;
+    wire logic         seg_SS_mod_10 = mod_10 & sib_base_stack_group;
+    wire logic         seg_SS_mod_xx = seg_SS_mod_00 | seg_SS_mod_01 | seg_SS_mod_10;
 
     assign o_seg_reg_index = seg_SS_mod_xx ? `index_reg_seg__SS : `index_reg_seg__DS;
 
-    logic sib_no_base_disp32;
-    logic index_reg_none;
-
-    assign sib_base_stack_group = base_100 | base_101;
-    assign sib_no_base_disp32   = mod_00 & base_101;
-    assign index_reg_none       = (o_index_reg_index == 3'b100);
+    assign sib_base_stack_group   = base_100 | base_101;
+    wire logic sib_no_base_disp32 = mod_00 & base_101;
+    wire logic index_reg_none     = (o_index_reg_index == 3'b100);
 
     assign o_scale           = sib_7_6;
     assign o_index_reg_index = sib_5_3;

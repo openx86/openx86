@@ -71,40 +71,34 @@ module dec_x87_opcode (
     // ============================================================
     // intermediate signals
     // ============================================================
-    logic [ 2: 0] modrm_reg;
-    logic [ 1: 0] mod;
 
-    assign modrm_reg = i_instruction[1][ 5: 3];
-    assign mod       = i_instruction[1][ 7: 6];
-    logic         opcode_is_d8;
-    logic         opcode_is_d9;
-    logic         opcode_is_db;
-    logic         opcode_is_dd;
-    logic         opcode_is_df;
-    logic         modrm_mod_is_11;
-    logic         modrm_reg_is_000;
-    logic         modrm_reg_is_001;
-    logic         modrm_reg_is_010;
-    logic         modrm_reg_is_011;
-    logic         modrm_reg_is_100;
-    logic         modrm_reg_is_101;
-    logic         modrm_reg_is_110;
-    logic         modrm_reg_is_111;
-    assign opcode_is_d8     = (i_instruction[0] == 8'hD8);
-    assign opcode_is_d9     = (i_instruction[0] == 8'hD9);
-    assign opcode_is_db     = (i_instruction[0] == 8'hDB);
-    assign opcode_is_dd     = (i_instruction[0] == 8'hDD);
-    assign opcode_is_df     = (i_instruction[0] == 8'hDF);
-    assign modrm_mod_is_11  = (mod == 2'b11);
-    assign modrm_reg_is_000 = (modrm_reg == 3'b000);
-    assign modrm_reg_is_001 = (modrm_reg == 3'b001);
-    assign modrm_reg_is_010 = (modrm_reg == 3'b010);
-    assign modrm_reg_is_011 = (modrm_reg == 3'b011);
-    assign modrm_reg_is_100 = (modrm_reg == 3'b100);
-    assign modrm_reg_is_101 = (modrm_reg == 3'b101);
-    assign modrm_reg_is_110 = (modrm_reg == 3'b110);
-    assign modrm_reg_is_111 = (modrm_reg == 3'b111);
+    // Instruction field comparisons.
+    wire logic instr_b1_eq_e0 = (i_instruction[1] == 8'hE0);
+    wire logic instr_b1_eq_e2 = (i_instruction[1] == 8'hE2);
+    wire logic instr_b1_eq_e3 = (i_instruction[1] == 8'hE3);
+    wire logic instr_b1_eq_f6 = (i_instruction[1] == 8'hF6);
+    wire logic instr_b1_eq_f7 = (i_instruction[1] == 8'hF7);
 
+    wire logic [ 2: 0] modrm_reg        = i_instruction[1][ 5: 3];
+    wire logic [ 1: 0] mod              = i_instruction[1][ 7: 6];
+    wire logic         opcode_is_d8     = (i_instruction[0] == 8'hD8);
+    wire logic         opcode_is_d9     = (i_instruction[0] == 8'hD9);
+    wire logic         opcode_is_db     = (i_instruction[0] == 8'hDB);
+    wire logic         opcode_is_dd     = (i_instruction[0] == 8'hDD);
+    wire logic         opcode_is_df     = (i_instruction[0] == 8'hDF);
+    wire logic         modrm_mod_is_11  = (mod == 2'b11);
+    wire logic         modrm_reg_is_000 = (modrm_reg == 3'b000);
+    wire logic         modrm_reg_is_001 = (modrm_reg == 3'b001);
+    wire logic         modrm_reg_is_010 = (modrm_reg == 3'b010);
+    wire logic         modrm_reg_is_011 = (modrm_reg == 3'b011);
+    wire logic         modrm_reg_is_100 = (modrm_reg == 3'b100);
+    wire logic         modrm_reg_is_101 = (modrm_reg == 3'b101);
+    wire logic         modrm_reg_is_110 = (modrm_reg == 3'b110);
+    wire logic         modrm_reg_is_111 = (modrm_reg == 3'b111);
+
+    // ============================================================
+    // Arithmetic and comparison
+    // ============================================================
     assign o_opcode_x87_FADD  = (opcode_is_d8 && modrm_reg_is_000);
     assign o_opcode_x87_FMUL  = (opcode_is_d8 && modrm_reg_is_001);
     assign o_opcode_x87_FCOM  = (opcode_is_d8 && modrm_reg_is_010);
@@ -114,22 +108,31 @@ module dec_x87_opcode (
     assign o_opcode_x87_FDIV  = (opcode_is_d8 && modrm_reg_is_110);
     assign o_opcode_x87_FDIVR = (opcode_is_d8 && modrm_reg_is_111);
 
-    assign o_opcode_x87_FLD     = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_000); // load_real
-    assign o_opcode_x87_FST     = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_010); // store_real
-    assign o_opcode_x87_FSTP    = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_011); // store_pop_real
-    assign o_opcode_x87_FLD_STi = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_000);
-    assign o_opcode_x87_FXCH    = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_001);
-    assign o_opcode_x87_FINIT   = (opcode_is_db && i_instruction[1] == 8'hE3);
-    assign o_opcode_x87_FCLEX   = (opcode_is_db && i_instruction[1] == 8'hE2);
-
+    // ============================================================
+    // Floating point data transfer
+    // ============================================================
+    assign o_opcode_x87_FLD   = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_000); // load_real
+    assign o_opcode_x87_FST   = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_010); // store_real
+    assign o_opcode_x87_FSTP  = (opcode_is_d9 && !modrm_mod_is_11 && modrm_reg_is_011); // store_pop_real
     assign o_opcode_x87_FILD  = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_000); // load_int
     assign o_opcode_x87_FIST  = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_010); // store_int
     assign o_opcode_x87_FISTP = ((opcode_is_db || opcode_is_df) && !modrm_mod_is_11 && modrm_reg_is_011); // store_pop_int
 
+    // ============================================================
+    // Register stack operations
+    // ============================================================
+    assign o_opcode_x87_FLD_STi = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_000);
+    assign o_opcode_x87_FXCH    = (opcode_is_d9 && modrm_mod_is_11 && modrm_reg_is_001);
     assign o_opcode_x87_FST_STi = (opcode_is_dd && modrm_mod_is_11 && modrm_reg_is_010);
     assign o_opcode_x87_FFREE   = (opcode_is_dd && modrm_mod_is_11 && modrm_reg_is_000);
-    assign o_opcode_x87_FINCSTP = (opcode_is_d9 && i_instruction[1] == 8'hF7);
-    assign o_opcode_x87_FDECSTP = (opcode_is_d9 && i_instruction[1] == 8'hF6);
-    assign o_opcode_x87_FNSTSW  = (opcode_is_df && i_instruction[1] == 8'hE0);
+    assign o_opcode_x87_FINCSTP = (opcode_is_d9 && instr_b1_eq_f7);
+    assign o_opcode_x87_FDECSTP = (opcode_is_d9 && instr_b1_eq_f6);
+
+    // ============================================================
+    // Control and status
+    // ============================================================
+    assign o_opcode_x87_FINIT  = (opcode_is_db && instr_b1_eq_e3);
+    assign o_opcode_x87_FCLEX  = (opcode_is_db && instr_b1_eq_e2);
+    assign o_opcode_x87_FNSTSW = (opcode_is_df && instr_b1_eq_e0);
 
 endmodule

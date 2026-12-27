@@ -622,10 +622,13 @@ module dec_x86_operand (
     // ModRM module instantiation
     // Address size (CS.D XOR 0x67) selects 16-bit vs 32-bit ModRM/SIB forms.
     // Operand size (CS.D XOR 0x66) selects GPR width for mod=11 / W-bit forms.
-    logic default_opsz_is_32;
     logic effective_adsz32;
     logic effective_opsz32_modrm;
-    assign default_opsz_is_32     = (i_default_op_size[0] == `default_operation_size_32);
+    // Instruction field comparisons.
+    wire logic instr_bytes_b0_eq_83         = (i_instruction_bytes[0]        == 8'h83);
+    wire logic instr_bytes_b0_bits_1_0_ne_1 = (i_instruction_bytes[0][ 1: 0] != 2'b01);
+
+    wire logic default_opsz_is_32 = (i_default_op_size[0] == `default_operation_size_32);
     assign effective_adsz32       = default_opsz_is_32 ^ i_adsz_override;
     assign effective_opsz32_modrm = default_opsz_is_32 ^ i_opsz_override;
     dec_x86_operand_mod_rm u_modrm (
@@ -653,8 +656,7 @@ module dec_x86_operand (
     // SIB is only meaningful when the opcode actually has a ModR/M byte.
     // Otherwise rel8/imm8 (e.g. Jcc 75 04) can look like mod=00 rm=100 and
     // falsely add a SIB byte to the instruction length (75 04 84 → LEAVE).
-    logic sib_present_eff;
-    assign sib_present_eff = field_modrm_present & modrm_sib_present;
+    wire logic sib_present_eff = field_modrm_present & modrm_sib_present;
 
     // SIB module instantiation (only when SIB is present)
     logic [ 7: 0] sib_byte;
@@ -688,25 +690,18 @@ module dec_x86_operand (
     // Far JMP/CALL direct: ptr16:16 (opsz16) or ptr16:32 (opsz32 / 0x66 in real mode).
     // Near Jcc/JMP/CALL full displacement follows operand size (rel16 vs rel32).
     // Note: 0x66 must NOT change ModRM address size (that is 0x67) — only opsz here.
-    logic far_direct_ptr;
-    logic far_direct_ptr16;
-    logic far_direct_ptr32;
-    logic near_rel_full_16;
-    logic acc_moffs_form;
-    logic enter_form;
-    logic effective_opsz32;
-    assign effective_opsz32 = effective_opsz32_modrm;
+    wire logic effective_opsz32 = effective_opsz32_modrm;
     // A0-A3: moffs width follows the address/operand size (2 bytes in 16-bit mode, not 4)
-    assign acc_moffs_form =
+    wire logic acc_moffs_form =
         i_opcode_x86_MOV_mem_to_acc | i_opcode_x86_MOV_acc_to_mem;
     // C8: imm16/id (alloc) plus imm8 (level); alloc selects the displacement lane by operand width
-    assign enter_form     = i_opcode_x86_ENTER;
-    assign far_direct_ptr =
+    wire logic enter_form       = i_opcode_x86_ENTER;
+    wire logic far_direct_ptr   =
         i_opcode_x86_JMP_to_other_segment_direct |
         i_opcode_x86_CALL_in_other_segment_direct;
-    assign far_direct_ptr16 = far_direct_ptr & ~effective_opsz32;
-    assign far_direct_ptr32 = far_direct_ptr &  effective_opsz32;
-    assign near_rel_full_16 =
+    wire logic far_direct_ptr16 = far_direct_ptr & ~effective_opsz32;
+    wire logic far_direct_ptr32 = far_direct_ptr &  effective_opsz32;
+    wire logic near_rel_full_16 =
         (i_opcode_x86_Jcc_near |
          i_opcode_x86_JMP_to_same_segment_direct |
          i_opcode_x86_CALL_in_same_segment_direct) &
@@ -731,8 +726,7 @@ module dec_x86_operand (
                        (sib_present_eff & sib_disp_size_4b);
 
     // 80/82/83 : imm8; 81 : full imm (iw/id). Field marks the whole group as full.
-    logic alu_grp1_imm_ib;
-    assign alu_grp1_imm_ib =
+    wire logic alu_grp1_imm_ib =
         (i_opcode_x86_ADC_imm_to_reg_mem |
          i_opcode_x86_ADD_imm_to_reg_mem |
          i_opcode_x86_AND_imm_to_reg_mem |
@@ -741,11 +735,10 @@ module dec_x86_operand (
          i_opcode_x86_SBB_imm_to_reg_mem |
          i_opcode_x86_SUB_imm_to_reg_mem |
          i_opcode_x86_XOR_imm_to_reg_mem) &
-        (i_instruction_bytes[0][ 1: 0] != 2'b01);
+        instr_bytes_b0_bits_1_0_ne_1;
 
     // Acc imm (04/0C/.../A8) and F6 TEST: W=0 → imm8; W=1 → full (iw/id).
-    logic alu_wbit_imm_ib;
-    assign alu_wbit_imm_ib =
+    wire logic alu_wbit_imm_ib =
         (i_opcode_x86_ADC_imm_to_acc |
          i_opcode_x86_ADD_imm_to_acc |
          i_opcode_x86_AND_imm_to_acc |
@@ -760,46 +753,38 @@ module dec_x86_operand (
 
     // B0–B7 MOV r8,imm8: opcode[3]=0 → imm8 (opsz must NOT promote to imm32).
     // B8–BF MOV r16/r32,imm: opcode[3]=1 → iw/id. C6 vs C7 uses opcode[0] as W.
-    logic mov_imm_ib;
-    assign mov_imm_ib =
+    wire logic mov_imm_ib =
         (i_opcode_x86_MOV_imm_to_reg & ~i_instruction_bytes[0][3]) |
         (i_opcode_x86_MOV_imm_to_reg_mem & ~i_instruction_bytes[0][0]);
 
     // 6A PUSH Ib (sign-extended); 68 PUSH Iz (iw/id). Field marks both as full.
     // Without this, 6A consumed 4 imm bytes and skipped real pushes before e820_add,
     // corrupting the stack return address after insert_e820.
-    logic push_imm_ib;
-    assign push_imm_ib = i_opcode_x86_PUSH_imm & i_instruction_bytes[0][1];
+    wire logic push_imm_ib = i_opcode_x86_PUSH_imm & i_instruction_bytes[0][1];
 
     // 6B IMUL r,r/m,Ib; 69 IMUL r,r/m,Iz. Same grouping as PUSH 6A/68.
-    logic imul_imm_ib;
-    assign imul_imm_ib = i_opcode_x86_IMUL_reg_mem_with_imm_to_reg & i_instruction_bytes[0][1];
+    wire logic imul_imm_ib = i_opcode_x86_IMUL_reg_mem_with_imm_to_reg & i_instruction_bytes[0][1];
 
     // Operand-size–dependent immediates (B8–BF, C7, 81, 3D, 68, 69, ...): 66 → iw, else id.
     // Without this, 66 C7 (movw imm16,mem) consumed 4 imm bytes and desynced
     // ivt_init (ADD/CMP/JNE), so EAX never reset to 0x20 for the IRQ loop.
-    logic imm_opsz;
-    assign imm_opsz = field_imm_size_full & ~alu_grp1_imm_ib & ~alu_wbit_imm_ib &
+    wire logic imm_opsz = field_imm_size_full & ~alu_grp1_imm_ib & ~alu_wbit_imm_ib &
                       ~mov_imm_ib & ~push_imm_ib & ~imul_imm_ib;
 
-    assign imm_size_1b = field_imm_size_8b | alu_grp1_imm_ib | alu_wbit_imm_ib |
+    assign imm_size_1b         = field_imm_size_8b | alu_grp1_imm_ib | alu_wbit_imm_ib |
                            mov_imm_ib | push_imm_ib | imul_imm_ib;
-    assign imm_size_2b = field_imm_size_16b | (imm_opsz & ~effective_opsz32);
-    logic imm_size_opsz32;
-    assign imm_size_opsz32 = imm_opsz & effective_opsz32;
-    assign imm_size_4b     = imm_size_opsz32;
-    assign imm_size_full   = imm_size_opsz32;
+    assign imm_size_2b         = field_imm_size_16b | (imm_opsz & ~effective_opsz32);
+    wire logic imm_size_opsz32 = imm_opsz & effective_opsz32;
+    assign imm_size_4b         = imm_size_opsz32;
+    assign imm_size_full       = imm_size_opsz32;
 
     // Disp/imm window starts after opcode (+ ModRM + SIB when present)
-    logic [ 3: 0]        opcode_byte_count;
-    logic                immediate_sign_extend;
-    logic [ 3: 0]        disp_imm_byte_offset;
     logic [ 7: 0][ 7: 0] disp_imm_instruction_bytes;
-    assign opcode_byte_count =
+    wire logic [ 3: 0] opcode_byte_count    =
         field_opcode_byte_1 ? 4'd1 :
         field_opcode_byte_2 ? 4'd2 :
         field_opcode_byte_3 ? 4'd3 : 4'd1;
-    assign disp_imm_byte_offset =
+    wire logic [ 3: 0] disp_imm_byte_offset =
         opcode_byte_count +
         (field_modrm_present ? 4'd1 : 4'd0) +
         (sib_present_eff ? 4'd1 : 4'd0);
@@ -875,8 +860,8 @@ module dec_x86_operand (
     // Displacement and immediate values
     assign o_disp_value = disp_imm_disp_value;
     // 83, 6A and 6B encode a signed byte for a word or dword operand.
-    assign immediate_sign_extend = i_instruction_bytes[0] == 8'h83 || push_imm_ib || imul_imm_ib;
-    assign o_imm_value = immediate_sign_extend ?
+    wire logic immediate_sign_extend = instr_bytes_b0_eq_83 || push_imm_ib || imul_imm_ib;
+    assign o_imm_value               = immediate_sign_extend ?
                                     {{24{disp_imm_imm_value[7]}}, disp_imm_imm_value[ 7: 0]} :
                                     disp_imm_imm_value;
     // Count ModRM/SIB as well as displacement/immediate bytes
