@@ -328,7 +328,6 @@ module uop (
     micro_op_t           uop_from_queue;
     micro_op_t           uop_push_uop;
     logic                queue_valid;
-    logic                pipe_stage3_ready;
     logic [15: 0]        push_tag_r;
     logic                push_tag_inc;
 
@@ -644,7 +643,7 @@ module uop (
         .i_push_data   (uop_push_data),
         .i_push_bytes  (4'd1),
         .o_push_ready  (queue_push_ready),
-        .i_pop_valid   (~queue_empty & pipe_stage3_ready & ~i_flush),
+        .i_pop_valid   (~queue_empty & i_stage4_ready & ~i_flush),
         .i_pop_bytes   (4'd1),
         .o_pop_ready   (queue_pop_ready),
         .o_window_data (uop_window_data),
@@ -663,20 +662,8 @@ module uop (
     assign uop_from_queue = uop_queue_out;
     assign queue_valid    = ~queue_empty;
 
-    // ============================================================
-    // Pipeline register: uop_to_exu (stage 3 → stage 4_reg_read)
-    // ============================================================
-    uop_to_exu u_pipe_reg (
-        .i_uop_valid    (queue_valid),
-        .i_uop          (uop_from_queue),
-        .i_exu_ready    (i_stage4_ready),
-        .o_stage3_ready (pipe_stage3_ready),
-        .o_uop_valid    (o_stage_valid),
-        .o_uop          (o_uop),
-        .i_flush        (i_flush),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
+    assign o_stage_valid = queue_valid;
+    assign o_uop         = uop_from_queue;
 
     // ============================================================
     // Output assignments

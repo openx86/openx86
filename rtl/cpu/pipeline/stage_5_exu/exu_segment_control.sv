@@ -1,0 +1,141 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_segment_control.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Coordinate segment loads and far return state
+// ============================================================================
+
+`include "openx86_defs.h.sv"
+
+module exu_segment_control (
+    input  logic        [15: 0]                i_eiu_cs_selector,
+    input  logic                               i_eiu_cs_valid,
+    input  logic        [31: 0]                i_eiu_new_eip,
+    input  logic        [31: 0]                i_exu_far_ret_new_esp,
+    input  logic        [31: 0]                i_exu_seg_load_far_offset,
+    input  logic        [15: 0]                i_exu_seg_load_far_selector,
+    input  logic        [ 1: 0]                i_exu_seg_load_op_type,
+    input  logic        [15: 0]                i_exu_seg_load_selector,
+    input  logic        [ 2: 0]                i_exu_seg_load_target_index,
+    input  logic                               i_exu_seg_load_valid,
+    input  logic        [ 1: 0]                i_cpl,
+    input  logic        [31: 0]                i_data_data_read,
+    input  logic                               i_data_ready,
+    input  logic        [31: 0]                i_gdtr_base,
+    input  logic        [15: 0]                i_gdtr_limit,
+    input  logic                               i_protected_mode,
+    output logic        [31: 0]                o_slu_bus_addr,
+    output logic                               o_slu_bus_valid,
+    output logic        [31: 0]                o_slu_bus_wdata,
+    output logic                               o_slu_bus_we,
+    output logic                               o_slu_busy,
+    output logic                               o_slu_far_ret_esp_we,
+    output logic        [31: 0]                o_slu_far_ret_new_esp_r,
+    output logic        [31: 0]                o_slu_ip_write_data,
+    output logic                               o_slu_ip_write_enable,
+    output logic                               o_slu_ready,
+    output logic                               o_slu_seg_gp_fault,
+    output logic                               o_slu_seg_np_fault,
+    output logic                               o_slu_seg_ss_fault,
+    output logic        [63: 0]                o_slu_seg_write_descriptor,
+    output logic                               o_slu_seg_write_enable,
+    output logic        [ 2: 0]                o_slu_seg_write_index,
+    output logic        [15: 0]                o_slu_seg_write_selector,
+    input  logic                               clk,
+    input  logic                               rst_n
+);
+
+    logic                     idu_slu_req;
+    logic                     slu_active_r;
+    logic [ 1: 0]             slu_op_type_r;
+    logic [31: 0]             slu_req_far_offset;
+    logic [15: 0]             slu_req_far_selector;
+    logic [ 1: 0]             slu_req_op_type;
+    logic [15: 0]             slu_req_selector;
+    logic [ 2: 0]             slu_req_target_index;
+    logic                     slu_start_pulse;
+
+    assign idu_slu_req = i_eiu_cs_valid & i_protected_mode;
+    // Present live EXU/EIU request on the start pulse — SLU latches on rise;
+    // delayed slu_*_r would feed stale op/selector/offset (often 0 → #GP/null).
+    assign slu_req_op_type      = idu_slu_req ? 2'b01 : i_exu_seg_load_op_type;
+    assign slu_req_far_offset   = idu_slu_req ? i_eiu_new_eip : i_exu_seg_load_far_offset;
+    assign slu_req_far_selector = idu_slu_req ? i_eiu_cs_selector : i_exu_seg_load_far_selector;
+    assign slu_req_target_index = idu_slu_req ? `sreg_index_CS : i_exu_seg_load_target_index;
+    assign slu_req_selector     = idu_slu_req ? i_eiu_cs_selector : i_exu_seg_load_selector;
+    assign slu_start_pulse      = ((i_exu_seg_load_valid & i_protected_mode) |
+                              idu_slu_req) & ~slu_active_r;
+    // Include start pulse so bus mux/ready see SLU on the latch cycle.
+    assign o_slu_busy = slu_active_r | slu_start_pulse;
+
+    // Functional block: Latch segment-load requests and far-return state for the segment-load unit handshake.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (~rst_n) begin
+            slu_active_r            <= 1'b0;
+            slu_op_type_r           <= 2'b00;
+            o_slu_far_ret_new_esp_r <= 32'h0;
+            o_slu_far_ret_esp_we    <= 1'b0;
+        end else begin
+            o_slu_far_ret_esp_we <= 1'b0;
+            if (slu_start_pulse) begin
+                slu_active_r  <= 1'b1;
+                slu_op_type_r <= slu_req_op_type;
+                if (slu_req_op_type == 2'b11) begin
+                    o_slu_far_ret_new_esp_r <= i_exu_far_ret_new_esp;
+                end
+            end else if (slu_active_r & o_slu_ready) begin
+                slu_active_r <= 1'b0;
+                if (slu_op_type_r == 2'b11) begin
+                    o_slu_far_ret_esp_we <= 1'b1;
+                end
+            end
+        end
+    end
+
+    segment_load_unit u_seg_load (
+        .i_valid                (slu_start_pulse),
+        .o_ready                (o_slu_ready),
+        .i_op_type              (slu_req_op_type),
+        .i_protected_mode       (i_protected_mode),
+        .i_cpl                  (i_cpl),
+        .i_selector             (slu_req_selector),
+        .i_target_seg_index     (slu_req_target_index),
+        .i_gdtr_base            (i_gdtr_base),
+        .i_gdtr_limit           (i_gdtr_limit),
+        .i_ldtr_selector        (16'h0),
+        .i_ldtr_descriptor      (64'h0),
+        .i_far_offset           (slu_req_far_offset),
+        .i_far_selector         (slu_req_far_selector),
+        .o_seg_write_enable     (o_slu_seg_write_enable),
+        .o_seg_write_index      (o_slu_seg_write_index),
+        .o_seg_write_selector   (o_slu_seg_write_selector),
+        .o_seg_write_descriptor (o_slu_seg_write_descriptor),
+        .o_ip_write_enable      (o_slu_ip_write_enable),
+        .o_ip_write_data        (o_slu_ip_write_data),
+        .o_segment_not_present  (o_slu_seg_np_fault),
+        .o_stack_segment_fault  (o_slu_seg_ss_fault),
+        .o_segment_fault        (o_slu_seg_gp_fault),
+        .o_bus_valid            (o_slu_bus_valid),
+        .i_bus_ready            (i_data_ready & o_slu_busy),
+        .o_bus_write_enable     (o_slu_bus_we),
+        .o_bus_address          (o_slu_bus_addr),
+        .i_bus_data_read        (i_data_data_read),
+        .o_bus_data_write       (o_slu_bus_wdata),
+        .clk                    (clk),
+        .rst_n                  (rst_n)
+    );
+
+endmodule

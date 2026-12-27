@@ -98,40 +98,55 @@ module reg_read_tb;
     // ============================================================
     // DUT instantiation
     // ============================================================
+    logic [31: 0] read_src1;
+    logic [31: 0] read_src2;
+    logic [31: 0] read_src3;
+
+    assign o_stage3_ready = i_exu_ready;
+    assign o_stage_ready  = i_exu_ready;
+
     reg_read dut (
-        .i_uop_valid   ( i_uop_valid   ),
-        .i_uop         ( i_uop         ),
-        .o_stage3_ready( o_stage3_ready),
-        .o_stage_ready ( o_stage_ready ),
-        .o_stage_valid ( o_stage_valid ),
-        .i_exu_ready   ( i_exu_ready   ),
-        .i_flush       ( i_flush       ),
-        .i_gpr_eax     ( i_gpr_eax     ),
-        .i_gpr_ebx     ( i_gpr_ebx     ),
-        .i_gpr_ecx     ( i_gpr_ecx     ),
-        .i_gpr_edx     ( i_gpr_edx     ),
-        .i_gpr_esp     ( i_gpr_esp     ),
-        .i_gpr_ebp     ( i_gpr_ebp     ),
-        .i_gpr_esi     ( i_gpr_esi     ),
-        .i_gpr_edi     ( i_gpr_edi     ),
-        .i_flag_cf     ( i_flag_cf     ),
-        .i_flag_pf     ( i_flag_pf     ),
-        .i_flag_af     ( i_flag_af     ),
-        .i_flag_zf     ( i_flag_zf     ),
-        .i_flag_sf     ( i_flag_sf     ),
-        .i_flag_of     ( i_flag_of     ),
-        .o_uop         ( o_uop         ),
-        .o_src1_data   ( o_src1_data   ),
-        .o_src2_data   ( o_src2_data   ),
-        .o_src3_data   ( o_src3_data   ),
-        .o_flag_cf     ( o_flag_cf     ),
-        .o_flag_pf     ( o_flag_pf     ),
-        .o_flag_af     ( o_flag_af     ),
-        .o_flag_zf     ( o_flag_zf     ),
-        .o_flag_sf     ( o_flag_sf     ),
-        .o_flag_of     ( o_flag_of     ),
-        .clk           ( clk           ),
-        .rst_n         ( rst_n         )
+        .i_uop       (i_uop),
+        .i_gpr_eax  (i_gpr_eax),
+        .i_gpr_ebx  (i_gpr_ebx),
+        .i_gpr_ecx  (i_gpr_ecx),
+        .i_gpr_edx  (i_gpr_edx),
+        .i_gpr_esp  (i_gpr_esp),
+        .i_gpr_ebp  (i_gpr_ebp),
+        .i_gpr_esi  (i_gpr_esi),
+        .i_gpr_edi  (i_gpr_edi),
+        .o_src1_data (read_src1),
+        .o_src2_data (read_src2),
+        .o_src3_data (read_src3)
+    );
+
+    reg_exu_pipeline_reg pipe_reg (
+        .i_uop_valid   (i_uop_valid),
+        .i_uop         (i_uop),
+        .i_src1_data   (read_src1),
+        .i_src2_data   (read_src2),
+        .i_src3_data   (read_src3),
+        .i_flag_cf    (i_flag_cf),
+        .i_flag_pf    (i_flag_pf),
+        .i_flag_af    (i_flag_af),
+        .i_flag_zf    (i_flag_zf),
+        .i_flag_sf    (i_flag_sf),
+        .i_flag_of    (i_flag_of),
+        .i_enable      (i_exu_ready),
+        .i_flush       (i_flush),
+        .o_stage_valid (o_stage_valid),
+        .o_uop         (o_uop),
+        .o_src1_data   (o_src1_data),
+        .o_src2_data   (o_src2_data),
+        .o_src3_data   (o_src3_data),
+        .o_flag_cf    (o_flag_cf),
+        .o_flag_pf    (o_flag_pf),
+        .o_flag_af    (o_flag_af),
+        .o_flag_zf    (o_flag_zf),
+        .o_flag_sf    (o_flag_sf),
+        .o_flag_of    (o_flag_of),
+        .clk           (clk),
+        .rst_n         (rst_n)
     );
 
     // ============================================================
@@ -189,6 +204,14 @@ module reg_read_tb;
         #20;
         rst_n = 1;
         #20;
+
+        // Register reads remain combinational while the pipeline is stalled.
+        i_uop.uop_src1_reg = 3'd7;
+        i_uop.uop_src2_reg = 3'd0;
+        i_uop.uop_src3_reg = 3'd5;
+        #1;
+        if (read_src1 != i_gpr_edi || read_src2 != i_gpr_eax || read_src3 != i_gpr_ebp)
+            $fatal(1, "FAIL combinational register selection");
 
         // Test 1: Read from EAX (index 0) and ECX (index 1)
         $display("Test 1: Read from EAX and ECX");

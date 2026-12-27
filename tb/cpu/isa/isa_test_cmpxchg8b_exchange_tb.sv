@@ -451,7 +451,7 @@ module isa_test_cmpxchg8b_exchange_tb;
         if (!rst_n)
             cmpxchg_write_seen <= 2'b00;
         else if (data_valid && data_write_enable &&
-                 dut.u_pipeline.u_exu.cmpxchg8b_store_r) begin
+                 dut.u_pipeline.u_exu_pipeline.u_exu.cmpxchg8b_store_r) begin
             if (data_address[31: 2] == 30'h0000_0080)
                 cmpxchg_write_seen[0] <= 1'b1;
             if (data_address[31: 2] == 30'h0000_0081)

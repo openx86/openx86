@@ -20,6 +20,15 @@ tb/cpu/pipeline/stage_1_ifu/ifu_tb.sv
 tb/cpu/pipeline/common/eiu_exception_interrupt_unit_tb.sv
 tb/cpu/pipeline/common/eiu_interrupt_delivery_unit_tb.sv
 tb/cpu/pipeline/common/pipeline_controller_tb.sv
+tb/cpu/pipeline/stage_3_uop/uop_to_exu_tb.sv
+tb/cpu/pipeline/stage_4_reg/reg_exu_pipeline_reg_tb.sv
+tb/cpu/pipeline/common/pipeline_bus_arbiter_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_memory_control_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_issue_control_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_segment_control_tb.sv
+tb/cpu/pipeline/stage_6_wbu/wbu_pipeline_tb.sv
+tb/cpu/pipeline/common/eiu_pipeline_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_pipeline_tb.sv
 tb/cpu/cpu_core_tb.sv
 tb/cpu/mmu/paging_unit_tb.sv
 tb/cpu/mmu/tlb_simple_tb.sv
@@ -56,7 +65,7 @@ tb/cpu/isa/instruction_footprint_tb.sv
 tb/cpu/isa/isa_alu_stack_tb.sv
 tb/cpu/isa/isa_string_io_tb.sv
 tb/cpu/isa/isa_raw_hazard_tb.sv
-tb/cpu/pipeline/stage_4_reg_read/reg_read_tb.sv
+tb/cpu/pipeline/stage_4_reg/reg_read_tb.sv
 tb/cpu/pipeline/stage_6_wbu/wbu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_alu_core_tb.sv
