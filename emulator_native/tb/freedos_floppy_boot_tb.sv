@@ -126,13 +126,13 @@ module freedos_floppy_boot_tb;
                        dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip, dut.g_floppy.u_media.media_state,
                        dut.u_bus_controller.u_chip_fdc.fdc_state, console);
             if ($test$plusargs("FLOPPY_IRQ_TRACE") && cycles < 200_000) begin
-                if (dut.pic_inta || dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_cs_valid)
+                if (dut.pic_inta || dut.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_cs_valid)
                     $display("INT cycle=%0d ack=%b vec=%h CS:IP=%h:%h -> %h:%h SP=%h IVT 08=%h 0E=%h 13=%h",
                              cycles, dut.pic_inta, dut.pic_inta_vector,
                              dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
                              dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
-                             dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_cs_selector,
-                             dut.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_eip,
+                             dut.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_cs_selector,
+                             dut.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_eip,
                              dut.u_cpu.cpu_core_0.u_rf_gpr_esp.o_ESP,
                              dut.u_sdram.behav_mem[8], dut.u_sdram.behav_mem[14], dut.u_sdram.behav_mem[19]);
                 if (dut.u_bus_controller.chip_io_vld && !dut.u_bus_controller.cs_fdc_n)
@@ -164,7 +164,7 @@ module freedos_floppy_boot_tb;
                          dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
                          dut.u_bus_controller.u_chip_fdc.fdc_state, dut.g_floppy.u_media.media_state,
                          flash_boot_dma, dut.u_bus_controller.floppy_irq,
-                         dut.pic_inta_vector, dut.u_cpu.cpu_core_0.u_pipeline.eiu_inta_req);
+                         dut.pic_inta_vector, dut.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.eiu_inta_req);
         end
     end
 

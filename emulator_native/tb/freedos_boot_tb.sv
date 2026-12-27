@@ -344,13 +344,13 @@ module freedos_boot_tb;
                          cs_selector, fetch_eip);
             end
             // EIU interrupt-delivery commit: vector and target CS:IP for each delivery
-            if (dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_cs_valid &&
-                dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_eip_valid)
+            if (dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_cs_valid &&
+                dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_eip_valid)
                 $display("[DLV %0d] vec=%02h -> %04h:%08h",
                          cycle_count,
-                         dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_vector,
-                         dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_cs_selector,
-                         dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu.o_new_eip);
+                         dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_vector,
+                         dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_cs_selector,
+                         dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_eiu_pipeline.u_eiu.o_new_eip);
         end
     end
 
