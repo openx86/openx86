@@ -48,7 +48,6 @@ tb/cpu/pipeline/stage_2_dec/dec_x87_opcode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_operand_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_encode_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_x87_subop_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_x87_core_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_alu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_trans_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_load_store_tb.sv
@@ -59,13 +58,10 @@ tb/cpu/isa/isa_string_io_tb.sv
 tb/cpu/isa/isa_raw_hazard_tb.sv
 tb/cpu/pipeline/stage_4_reg_read/reg_read_tb.sv
 tb/cpu/pipeline/stage_6_wbu/wbu_tb.sv
-tb/cpu/pipeline/stage_3_uop/pipeline_reg_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_dispatcher_alu_tb.sv
-tb/cpu/pipeline/stage_5_exu/instruction_matrix_tb.sv
+tb/cpu/pipeline/stage_5_exu/exu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_alu_core_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_shift_sar_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_cmov_movbe_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_mmx_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_rdtsc_msr_tb.sv
 tb/chipset/chip_8254_pit_tb.sv
 tb/chipset/chip_mc146818_rtc_tb.sv
@@ -704,7 +700,6 @@ tb/cpu/pipeline/stage_5_exu/exu_x87_frndint_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fprem_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fprem1_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fscale_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_x87_arith_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_sys_invd_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_sys_wbinvd_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_sys_invlpg_tb.sv
@@ -783,7 +778,6 @@ tb/cpu/pipeline/stage_5_exu/exu_x87_fcomip_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fucomi_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fucomip_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_ftst_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_x87_compare_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_compare_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_f2xm1_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fyl2x_tb.sv
@@ -793,7 +787,6 @@ tb/cpu/pipeline/stage_5_exu/exu_x87_fyl2xp1_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fsincos_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fsin_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fcos_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_x87_trans_special_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fld_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fld80_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fild_tb.sv
@@ -817,7 +810,6 @@ tb/cpu/pipeline/stage_5_exu/exu_x87_fdecstp_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fld_sti_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fwait_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_x87_fnop_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_x87_mem_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_movs_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_stos_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_lods_tb.sv
@@ -825,12 +817,10 @@ tb/cpu/pipeline/stage_5_exu/exu_string_cmps_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_scas_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_ins_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_outs_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_string_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_branch_cxz_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_branch_loop_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_branch_loope_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_branch_loopne_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_branch_count_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_flag_lahf_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_flag_sahf_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_mmx_movd_tb.sv
@@ -842,8 +832,6 @@ tb/cpu/pipeline/stage_5_exu/exu_data_cmpxchg_lane_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_cmpxchg8b_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_bound_check_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_string_compare_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_bit_mem_dispatch_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_lsu_load_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_lsu_store_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_misc_nop_tb.sv
-tb/cpu/pipeline/stage_5_exu/exu_misc_system_dispatch_tb.sv

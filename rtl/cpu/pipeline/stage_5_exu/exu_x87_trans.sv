@@ -22,23 +22,30 @@
 `include "exu_x87_trans_special.h.sv"
 
 module exu_x87_trans (
-    input  logic         i_start,
-    input  logic         i_accept,
-    input  logic         i_cancel,
-    input  logic [ 3: 0] i_op,
-    input  logic [79: 0] i_st0,
-    input  logic [79: 0] i_st1,
-    input  logic [ 1: 0] i_round,
-    input  logic [ 5: 0] i_exception_mask,
-    output logic         o_busy,
-    output logic         o_done,
-    output logic         o_range,
-    output logic [79: 0] o_result,
-    output logic [79: 0] o_aux,
-    output logic [ 5: 0] o_exceptions,
-    output logic         o_rounded_up,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic                           i_start,
+    input  logic                           i_accept,
+    input  logic                           i_cancel,
+    input  logic                   [ 3: 0] i_op,
+    input  logic                   [79: 0] i_st0,
+    input  logic                   [79: 0] i_st1,
+    input  logic                   [ 1: 0] i_round,
+    input  logic                   [ 5: 0] i_exception_mask,
+    input  exu_x87_trans_special_t         i_special,
+    output logic                   [ 3: 0] o_special_op,
+    output logic                   [79: 0] o_special_a,
+    output logic                   [79: 0] o_special_b,
+    output logic signed            [31: 0] o_special_exp,
+    output logic                   [63: 0] o_special_sig,
+    output logic                   [ 1: 0] o_special_round,
+    output logic                           o_busy,
+    output logic                           o_done,
+    output logic                           o_range,
+    output logic                   [79: 0] o_result,
+    output logic                   [79: 0] o_aux,
+    output logic                   [ 5: 0] o_exceptions,
+    output logic                           o_rounded_up,
+    input  logic                           clk,
+    input  logic                           rst_n
 );
 
     localparam logic [179: 0] LP_ONE  = 180'd1 << 160;
@@ -600,30 +607,30 @@ module exu_x87_trans (
     logic direction;
     logic [180: 0] div_trial;
 
-    assign norm_a = f_norm(a_r);
-    assign norm_b = f_norm(b_r);
-    assign exp_a = int'($signed(norm_a[95: 64]));
-    assign exp_b = int'($signed(norm_b[95: 64]));
-    assign sig_a = norm_a[63: 0];
-    assign sig_b = norm_b[63: 0];
-    assign uses_b = op_r == 4'h1 || op_r == 4'h3 || op_r == 4'h9;
-    assign trig_op = op_r == 4'h2 || op_r == 4'hb || op_r == 4'he || op_r == 4'hf;
+    assign norm_a   = f_norm(a_r);
+    assign norm_b   = f_norm(b_r);
+    assign exp_a    = int'($signed(norm_a[95: 64]));
+    assign exp_b    = int'($signed(norm_b[95: 64]));
+    assign sig_a    = norm_a[63: 0];
+    assign sig_b    = norm_b[63: 0];
+    assign uses_b   = op_r == 4'h1 || op_r == 4'h3 || op_r == 4'h9;
+    assign trig_op  = op_r == 4'h2 || op_r == 4'hb || op_r == 4'he || op_r == 4'hf;
     assign base_exp = exp_a > 0 ? exp_a : 0;
-    assign sum_q = a_r[79] ? f_qsig(64'h8000_0000_0000_0000, -base_exp) -
+    assign sum_q    = a_r[79] ? f_qsig(64'h8000_0000_0000_0000, -base_exp) -
                            f_qsig(sig_a, exp_a - base_exp) :
                            f_qsig(64'h8000_0000_0000_0000, -base_exp) +
                            f_qsig(sig_a, exp_a - base_exp);
-    assign sum_msb = f_msb180(sum_q);
-    assign sum_exp = base_exp + sum_msb - 160;
-    assign mant_q = sum_msb > 160 ? sum_q >> (sum_msb - 160) : sum_q << (160 - sum_msb);
-    assign abs_x = x_r[179] ? $unsigned(-x_r) : $unsigned(x_r);
-    assign abs_y = y_r[179] ? $unsigned(-y_r) : $unsigned(y_r);
-    assign abs_log = log_q_r[179] ? $unsigned(-log_q_r) : $unsigned(log_q_r);
-    assign abs_sin = sin_q[179] ? $unsigned(-sin_q) : $unsigned(sin_q);
-    assign abs_cos = cos_q[179] ? $unsigned(-cos_q) : $unsigned(cos_q);
+    assign sum_msb      = f_msb180(sum_q);
+    assign sum_exp      = base_exp + sum_msb - 160;
+    assign mant_q       = sum_msb > 160 ? sum_q >> (sum_msb - 160) : sum_q << (160 - sum_msb);
+    assign abs_x        = x_r[179] ? $unsigned(-x_r) : $unsigned(x_r);
+    assign abs_y        = y_r[179] ? $unsigned(-y_r) : $unsigned(y_r);
+    assign abs_log      = log_q_r[179] ? $unsigned(-log_q_r) : $unsigned(log_q_r);
+    assign abs_sin      = sin_q[179] ? $unsigned(-sin_q) : $unsigned(sin_q);
+    assign abs_cos      = cos_q[179] ? $unsigned(-cos_q) : $unsigned(cos_q);
     assign reduce_trial = 224'(LP_REDUCE_PIO2) << reduce_idx_r;
-    assign angle_step = f_angle(hyper_r, iter_r);
-    assign direction = state_r == VECTOR ? !y_r[179] : !z_r[179];
+    assign angle_step   = f_angle(hyper_r, iter_r);
+    assign direction    = state_r == VECTOR ? !y_r[179] : !z_r[179];
     always_comb begin
         x_step = x_r;
         y_step = y_r;
@@ -657,27 +664,23 @@ module exu_x87_trans (
         if (a_r[79])
             sin_q = -sin_q;
     end
-    assign angle_q = a_r[79] ? $signed(LP_PI) - z_r : z_r;
-    assign exp_q = x_r + y_r - $signed(LP_ONE);
-    assign num_msb = f_msb180(div_num_r);
-    assign den_msb = f_msb180(div_den_r);
-    assign div_trial = div_rem_r - div_den_norm_r;
-    assign packed_value = f_pack(pack_mag_r, pack_scale_r, pack_sign_r, rc_r, mask_r);
+    assign angle_q          = a_r[79] ? $signed(LP_PI) - z_r : z_r;
+    assign exp_q            = x_r + y_r - $signed(LP_ONE);
+    assign num_msb          = f_msb180(div_num_r);
+    assign den_msb          = f_msb180(div_den_r);
+    assign div_trial        = div_rem_r - div_den_norm_r;
+    assign packed_value     = f_pack(pack_mag_r, pack_scale_r, pack_sign_r, rc_r, mask_r);
     assign operand_denormal = ((a_r[78: 64] == 15'd0) && (|a_r[62: 0])) ||
                               (uses_b && (b_r[78: 64] == 15'd0) && (|b_r[62: 0]));
 
     // Resolve invalid and NaN operands before the operation-specific cases.
-    exu_x87_trans_special_t operation_special;
-
-    exu_x87_trans_special_dispatch u_special_dispatch (
-        .i_op      (op_r),
-        .i_a       (a_r),
-        .i_b       (b_r),
-        .i_exp     (exp_a),
-        .i_sig     (sig_a),
-        .i_round   (rc_r),
-        .o_special (operation_special)
-    );
+    // Export the registered operands for the external special-case units.
+    assign o_special_op    = op_r;
+    assign o_special_a     = a_r;
+    assign o_special_b     = b_r;
+    assign o_special_exp   = exp_a;
+    assign o_special_sig   = sig_a;
+    assign o_special_round = rc_r;
 
     always_comb begin
         special = 1'b1;
@@ -695,12 +698,12 @@ module exu_x87_trans (
             special_aux = special_result;
             special_flags[0] = (f_nan(a_r) && !a_r[62]) || (uses_b && f_nan(b_r) && !b_r[62]);
         end else begin
-            special = operation_special.special;
-            special_result = operation_special.result;
-            special_aux = operation_special.aux;
-            special_flags = operation_special.flags;
-            special_range = operation_special.range_error;
-            special_angle = operation_special.angle;
+            special = i_special.special;
+            special_result = i_special.result;
+            special_aux = i_special.aux;
+            special_flags = i_special.flags;
+            special_range = i_special.range_error;
+            special_angle = i_special.angle;
         end
     end
 
@@ -740,11 +743,11 @@ module exu_x87_trans (
     end
     assign mul_sum = mul_acc_r + (mul_b_r[0] ? mul_a_r : 342'd0);
 
-    assign o_busy = state_r != IDLE && state_r != DONE;
-    assign o_done = state_r == DONE;
-    assign o_range = range_r;
-    assign o_result = result_r;
-    assign o_aux = aux_r;
+    assign o_busy       = state_r != IDLE && state_r != DONE;
+    assign o_done       = state_r == DONE;
+    assign o_range      = range_r;
+    assign o_result     = result_r;
+    assign o_aux        = aux_r;
     assign o_exceptions = exceptions_r;
     assign o_rounded_up = rounded_r;
 

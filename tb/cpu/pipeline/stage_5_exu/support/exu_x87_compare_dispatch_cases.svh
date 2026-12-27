@@ -14,45 +14,41 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_string_dispatch_tb.sv
+//  File        : exu_x87_compare_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Self-checking string dispatch test
+//  Description : Self-checking exu_x87_compare_dispatch test
 // ============================================================================
 
 `include "openx86_defs.h.sv"
-`include "exu_string_req.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
+`include "exu_x87_compare_req.h.sv"
 
-module exu_string_dispatch_tb;
+module exu_x87_compare_dispatch_cases (output logic done);
+    initial done = 1'b0;
 
-    logic [ 2: 0] kind;
-    exu_string_req_t req;
+    logic [ 5: 0] i_subop;
+    logic [79: 0] i_sti;
+    logic [79: 0] i_mem;
+    logic i_mem_access;
+    exu_x87_compare_req_t o_req;
 
-    exu_string_dispatch u_dut (
-        .i_kind     (kind),
-        .i_hold     (1'b0),
-        .i_phase    (1'b0),
-        .i_suppress (1'b0),
-        .i_done     (1'b0),
-        .i_src_addr ('0),
-        .i_si       ('0),
-        .i_di       ('0),
-        .i_port     ('0),
-        .i_data     ('0),
-        .i_src1     ('0),
-        .i_src2     ('0),
-        .i_size     ('0),
-        .o_req      (req)
+    exu_x87_compare_dispatch_test_adapter u_dut (
+        .i_subop      (i_subop),
+        .i_sti        (i_sti),
+        .i_mem        (i_mem),
+        .i_mem_access (i_mem_access),
+        .o_req        (o_req)
     );
 
     initial begin
-        kind = `STRING_KIND_INS;
+        i_sti = 80'd1;
+        i_mem = 80'd2;
+        i_mem_access = 1'b1;
+        i_subop = `EXE_X87_FUCOMIP;
         #1;
-        if (!req.valid || !req.io_access) $fatal(1, "Input dispatch mismatch");
-        kind = `STRING_KIND_STOS;
-        #1;
-        if (!req.valid || !req.write_enable) $fatal(1, "Store dispatch mismatch");
-        $display("PASS exu_string_dispatch_tb");
-        $finish;
+        if (!o_req.active || !o_req.quiet || !o_req.eflags || o_req.operand != i_mem) $fatal(1, "Dispatch mismatch");
+        $display("PASS exu_x87_compare_dispatch_tb");
+        done = 1'b1;
     end
 
 endmodule

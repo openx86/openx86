@@ -20,7 +20,6 @@ rtl/cpu/biu/biu_burst_controller.sv
 rtl/cpu/pipeline/common/eiu_exception_interrupt_unit.sv
 rtl/cpu/pipeline/common/eiu_interrupt_delivery_unit.sv
 rtl/cpu/pipeline/stage_5_exu/exu_x87_alu.sv
-rtl/cpu/pipeline/stage_5_exu/exu_x87_core.sv
 rtl/cpu/pipeline/stage_5_exu/exu_x87_load_store.sv
 rtl/cpu/cpu_top.sv
 rtl/cpu/cpu_core.sv
@@ -28,7 +27,6 @@ rtl/cpu/pipeline/cpu_pipeline.sv
 rtl/cpu/soc_bus_bridge.sv
 rtl/cpu/pipeline/stage_5_exu/exu_lsu_access_memory.sv
 rtl/cpu/mmu/lsu_mmu_translate.sv
-rtl/cpu/pipeline/stage_5_exu/exu_lsu_memory.sv
 rtl/cpu/mmu/mmu_core.sv
 rtl/cpu/mmu/mmu_bus_arbiter.sv
 rtl/cpu/mmu/paging/tlb_simple.sv
@@ -66,8 +64,6 @@ rtl/cpu/pipeline/stage_2_dec/dec_x87_encode.sv
 rtl/cpu/pipeline/stage_3_uop/dec_to_uop.sv
 rtl/cpu/pipeline/stage_3_uop/uop.sv
 rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
-rtl/cpu/pipeline/stage_5_exu/exu_dispatcher.sv
-rtl/cpu/pipeline/stage_5_exu/exu_result_mux.sv
 rtl/cpu/pipeline/stage_5_exu/exu_cpuid.sv
 rtl/cpu/pipeline/stage_5_exu/exu_common.h.sv
 rtl/cpu/pipeline/stage_5_exu/exu.sv
@@ -86,12 +82,10 @@ rtl/cpu/pipeline/stage_5_exu/exu_alu_cmp.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_cmpxchg.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_dec.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_div.sv
-rtl/cpu/pipeline/stage_5_exu/exu_flag_ctrl.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_idiv.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_imul.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_inc.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_lea.sv
-rtl/cpu/pipeline/stage_5_exu/exu_misc.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_mov.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_movsx.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_movzx.sv
@@ -116,7 +110,6 @@ rtl/cpu/pipeline/stage_5_exu/exu_shift_shrd.sv
 rtl/cpu/pipeline/stage_5_exu/exu_string.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_sub.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_test.sv
-rtl/cpu/pipeline/stage_5_exu/exu_x87.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_xadd.sv
 rtl/cpu/pipeline/stage_5_exu/exu_data_xchg.sv
 rtl/cpu/pipeline/stage_5_exu/exu_alu_xor.sv

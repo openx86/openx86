@@ -14,20 +14,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_bit_mem_dispatch_tb.sv
+//  File        : exu_bit_mem_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Self-checking exu_bit_mem_dispatch test
 // ============================================================================
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 
-module exu_bit_mem_dispatch_tb;
+module exu_bit_mem_dispatch_cases (output logic done);
+    initial done = 1'b0;
     logic [ 5: 0] opcode;
     logic [31: 0] operand, result;
     logic [ 4: 0] index;
     logic cf;
 
-    exu_bit_mem_dispatch u_dut (
+    exu_bit_mem_dispatch_test_adapter u_dut (
         .i_opcode  (opcode),
         .i_operand (operand),
         .i_index   (index),
@@ -55,6 +57,6 @@ module exu_bit_mem_dispatch_tb;
             if (result !== (operand ^ mask)) $fatal(1, "BTC mismatch");
         end
         $display("PASS exu_bit_mem_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 endmodule

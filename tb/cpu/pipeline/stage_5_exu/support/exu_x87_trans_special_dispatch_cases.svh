@@ -14,21 +14,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_trans_special_dispatch_tb.sv
+//  File        : exu_x87_trans_special_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Self-checking transcendental special-case dispatch test
 // ============================================================================
 
 `include "exu_x87_trans_special.h.sv"
 
-module exu_x87_trans_special_dispatch_tb;
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
+
+module exu_x87_trans_special_dispatch_cases (output logic done);
+    initial done = 1'b0;
 
     logic [ 3: 0] op;
     logic [79: 0] a;
     logic [79: 0] b;
     exu_x87_trans_special_t result;
 
-    exu_x87_trans_special_dispatch u_dut (
+    exu_x87_trans_special_dispatch_test_adapter u_dut (
         .i_op      (op),
         .i_a       (a),
         .i_b       (b),
@@ -51,7 +54,7 @@ module exu_x87_trans_special_dispatch_tb;
         #1;
         if (!result.flags[0]) $fatal(1, "Invalid dispatch mismatch");
         $display("PASS exu_x87_trans_special_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

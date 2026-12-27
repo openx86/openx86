@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_core_tb.sv
+//  File        : exu_x87_core_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : exu_x87_core reg-stack FADD/FXCH smoke test
 // ----------------------------------------------------------------------------
@@ -35,8 +35,10 @@
 `timescale 1ns/1ns
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 
-module exu_x87_core_tb;
+module exu_x87_core_cases (output logic done);
+    initial done = 1'b0;
 
     logic         clk;
     logic         rst_n;
@@ -82,7 +84,7 @@ module exu_x87_core_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    exu_x87_core dut (
+    exu_x87_core_test_adapter dut (
         .i_valid                (valid),
         .i_x87_subop            (subop),
         .i_x87_opcode           (x87_opcode),
@@ -381,7 +383,7 @@ module exu_x87_core_tb;
             $fatal(1, "FAIL FXTRACT unmasked zero fsw=%h", fsw_out);
         fcw = 16'h037f;
         $display("PASS exu_x87_core_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

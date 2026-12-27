@@ -153,12 +153,12 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
 | `stage_5_exu/exu_bit_*` | 位操作族（bt/bts/btr/btc/bsf/bsr）。 |
 | `stage_5_exu/exu_stack_*` | 栈族（push/pop/call/ret/enter-leave 协同）。 |
 | `stage_5_exu/exu_string` | 串指令（MOVS/STOS/LODS/SCAS/CMPS/INS/OUTS，含 REP/REPNE 计数与方向）。 |
-| `stage_5_exu/exu_misc` | 系统指令（LGDT/LIDT/FAR 跳转调用返回、INVD/WBINVD/INVLPG、SMSW/LMSW、HLT 等）。 |
+| `stage_5_exu/exu` 中的系统路径 | 系统指令（LGDT/LIDT/FAR 跳转调用返回、INVD/WBINVD/INVLPG、SMSW/LMSW、HLT 等）。 |
 | `stage_5_exu/exu_msr` / `exu_rdtsc` / `exu_cpuid` | 模型专属寄存器、时间戳、处理器标识。 |
-| `stage_5_exu/exu_x87(_alu/_core/_load_store)` | x87 FPU：寄存器栈、FCW/FSW、数据传送与算术（原 `rtl/cpu/fpu/` 已并入流水线目录）。 |
-| `stage_5_exu/exu_mmx` | MMX 执行单元。 |
-| `stage_5_exu/exu_dispatcher` / `exu_result_mux` / `exu_flag_ctrl` | 执行单元分发、结果选择、FLAGS 生成。 |
-| `stage_5_exu/exu_lsu_memory` / `exu_lsu_access_memory` | 访存请求封装与单事务 FSM（含冷却拍防误领）。 |
+| `stage_5_exu/exu_x87_*` | x87 算术、数据传送和状态单元，由执行级直接连接。 |
+| `stage_5_exu/exu_mmx_*` | MMX 指令执行单元，由执行级直接连接。 |
+| `stage_5_exu/exu` | 执行单元连接、结果选择和 FLAGS 控制。 |
+| `stage_5_exu/exu_lsu_access_memory` | 访存请求与单事务 FSM（含冷却拍防误领），由流水线直接连接。 |
 | `stage_6_wbu/wbu` | 回写级：GPR/FLAGS/段/EIP/CR/DR 写回，访存请求转发。 |
 | `stage_3_uop/../common/*` | 见「架构总览」。 |
 

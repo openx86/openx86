@@ -14,16 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_system_dispatch_tb.sv
+//  File        : exu_misc_system_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : System dispatch differential test
 // ============================================================================
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 `include "exu_misc_system_effect.h.sv"
 `include "tb/cpu/pipeline/stage_5_exu/support/exu_misc_system_reference.svh"
 
-module exu_misc_system_dispatch_tb;
+module exu_misc_system_dispatch_cases (output logic done);
+    initial done = 1'b0;
     logic [31: 0]   i_agu_addr;
     logic [ 31: 0]  i_desc_lar_result;
     logic [ 31: 0]  i_desc_lsl_result;
@@ -80,7 +82,7 @@ module exu_misc_system_dispatch_tb;
     exu_misc_system_effect_t actual;
     exu_misc_system_effect_t expected;
 
-    exu_misc_system_dispatch u_dut (
+    exu_misc_system_dispatch_test_adapter u_dut (
         .o_effect (actual),
         .*
     );
@@ -148,6 +150,6 @@ module exu_misc_system_dispatch_tb;
             if (actual !== expected) $fatal(1, "System dispatch mismatch at %0d", n);
         end
         $display("PASS exu_misc_system_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 endmodule

@@ -19,6 +19,8 @@
 //  Description : Reference checks for iterative x87 transcendental arithmetic
 // ============================================================================
 
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
+
 module exu_x87_trans_tb;
     logic clk;
     logic rst_n;
@@ -37,6 +39,13 @@ module exu_x87_trans_tb;
     logic [79: 0] aux;
     logic [5: 0] exceptions;
     logic rounded_up;
+    logic [ 3: 0] special_op;
+    logic [79: 0] special_a;
+    logic [79: 0] special_b;
+    logic signed [31: 0] special_exp;
+    logic [63: 0] special_sig;
+    logic [ 1: 0] special_round;
+    exu_x87_trans_special_t special_result;
     logic [79: 0] expected;
     logic [79: 0] expected_aux;
     logic [5: 0] expected_flags;
@@ -59,6 +68,13 @@ module exu_x87_trans_tb;
         .i_st1            (st1),
         .i_round          (rc),
         .i_exception_mask (mask),
+        .i_special        (special_result),
+        .o_special_op     (special_op),
+        .o_special_a      (special_a),
+        .o_special_b      (special_b),
+        .o_special_exp    (special_exp),
+        .o_special_sig    (special_sig),
+        .o_special_round  (special_round),
         .o_busy           (busy),
         .o_done           (done),
         .o_range          (range_flag),
@@ -68,6 +84,16 @@ module exu_x87_trans_tb;
         .o_rounded_up     (rounded_up),
         .clk              (clk),
         .rst_n            (rst_n)
+    );
+
+    exu_x87_trans_special_dispatch_test_adapter u_special (
+        .i_op      (special_op),
+        .i_a       (special_a),
+        .i_b       (special_b),
+        .i_exp     (special_exp),
+        .i_sig     (special_sig),
+        .i_round   (special_round),
+        .o_special (special_result)
     );
 
     function automatic logic f_close(input logic [79: 0] actual, input logic [79: 0] reference_value);

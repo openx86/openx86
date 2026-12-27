@@ -1190,10 +1190,7 @@ module cpu_pipeline (
                               (idu_busy ? eiu_mem_size : exu_mem_size);
     assign o_fpu_exception  = fpu_exception_r;
 
-    exu_lsu_memory u_mem (
-        .i_stage3_valid (mem_start),
-        .o_stage_valid  (),
-        .o_stage_ready  (),
+    exu_lsu_access_memory u_mem (
         .i_start        (mem_start),
         .i_is_store     (exu_mem_we),
         .i_addr         (mem_phys_addr),

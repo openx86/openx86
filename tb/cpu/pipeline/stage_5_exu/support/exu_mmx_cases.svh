@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_mmx_tb.sv
+//  File        : exu_mmx_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : MMX execution unit coverage testbench
 // ----------------------------------------------------------------------------
@@ -37,9 +37,11 @@
 `timescale 1ns/1ns
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 `include "exu_common.h.sv"
 
-module exu_mmx_tb;
+module exu_mmx_cases (output logic done);
+    initial done = 1'b0;
 
     logic [ 7: 0] subop;
     logic [63: 0] src1;
@@ -47,7 +49,7 @@ module exu_mmx_tb;
     logic [ 7: 0] imm8;
     logic [63: 0] result;
 
-    exu_mmx u_dut (
+    exu_mmx_test_adapter u_dut (
         .i_subop  (subop),
         .i_src1   (src1),
         .i_src2   (src2),
@@ -64,7 +66,7 @@ module exu_mmx_tb;
         #1;
         if (result !== exp) begin
             $display("FAIL %s: got=%016h exp=%016h", name, result, exp);
-            $finish(1);
+            $fatal(1, "Test failed");
         end
     endtask
 
@@ -192,7 +194,7 @@ module exu_mmx_tb;
         check("PUNPCKHDQ", 64'hAABB_CCDD_1122_3344);
 
         $display("PASS exu_mmx_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

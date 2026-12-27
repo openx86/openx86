@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_dispatcher_alu_tb.sv
+//  File        : exu_dispatcher_alu_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Smoke test for exu_dispatcher ALU/MOV datapath
 // ----------------------------------------------------------------------------
@@ -33,9 +33,11 @@
 // ============================================================================
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 `include "exu_common.h.sv"
 
-module exu_dispatcher_alu_tb;
+module exu_dispatcher_alu_cases (output logic done);
+    initial done = 1'b0;
 
     logic         clk;
     logic         rst_n;
@@ -61,7 +63,7 @@ module exu_dispatcher_alu_tb;
     logic         handled;
     exu_dispatch_out_t dispatch;
 
-    exu_dispatcher u_dut (
+    exu_dispatcher_test_adapter u_dut (
         .i_valid        (valid),
         .i_uop_opcode   (opcode),
         .i_src1_data    (src1),
@@ -130,15 +132,15 @@ module exu_dispatcher_alu_tb;
         #1;
         if (~handled) begin
             $display("FAIL: ADD not handled");
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         if (dispatch.data.result !== 32'd42) begin
             $display("FAIL: ADD result %0d", dispatch.data.result);
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         if (~dispatch.write_gpr || ~dispatch.write_flags) begin
             $display("FAIL: ADD write enables");
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         valid = 1'b0;
     endtask
@@ -166,11 +168,11 @@ module exu_dispatcher_alu_tb;
         #1;
         if (~handled) begin
             $display("FAIL: MOV imm not handled");
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         if (dispatch.data.result !== 32'h12345678) begin
             $display("FAIL: MOV imm result %h", dispatch.data.result);
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         valid = 1'b0;
     endtask
@@ -195,15 +197,15 @@ module exu_dispatcher_alu_tb;
         #1;
         if (~handled) begin
             $display("FAIL: CMP not handled");
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         if (~dispatch.write_flags || dispatch.write_gpr) begin
             $display("FAIL: CMP should only write flags");
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         if (~dispatch.data.zf) begin
             $display("FAIL: CMP ZF not set");
-            $finish(1);
+            $fatal(1, "Test failed");
         end
         valid = 1'b0;
     endtask
@@ -252,7 +254,7 @@ module exu_dispatcher_alu_tb;
         check_mov_imm();
         check_cmp();
         $display("PASS exu_dispatcher_alu");
-        $finish(0);
+        done = 1'b1;
     end
 
 endmodule

@@ -14,15 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_arith_dispatch_tb.sv
+//  File        : exu_x87_arith_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Self-checking x87 arithmetic dispatch test
 // ============================================================================
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 `include "exu_x87_arith_req.h.sv"
 
-module exu_x87_arith_dispatch_tb;
+module exu_x87_arith_dispatch_cases (output logic done);
+    initial done = 1'b0;
     logic [ 5: 0] subop;
     logic [10: 0] opcode;
     logic [79: 0] st0;
@@ -32,7 +34,7 @@ module exu_x87_arith_dispatch_tb;
     logic mem_access;
     exu_x87_arith_req_t req;
 
-    exu_x87_arith_dispatch u_dut (
+    exu_x87_arith_dispatch_test_adapter u_dut (
         .i_subop      (subop),
         .i_opcode     (opcode),
         .i_st0        (st0),
@@ -65,7 +67,7 @@ module exu_x87_arith_dispatch_tb;
         #1;
         if (req != '0) $fatal(1, "Unexpected alias");
         $display("PASS exu_x87_arith_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

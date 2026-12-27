@@ -14,14 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_branch_count_dispatch_tb.sv
+//  File        : exu_branch_count_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : Self-checking exu_branch_count_dispatch test
 // ============================================================================
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 
-module exu_branch_count_dispatch_tb;
+module exu_branch_count_dispatch_cases (output logic done);
+    initial done = 1'b0;
 
     logic [ 2: 0] i_kind;
     logic i_count_zero;
@@ -33,7 +35,7 @@ module exu_branch_count_dispatch_tb;
     logic [31: 0] o_count;
     logic o_valid;
 
-    exu_branch_count_dispatch u_dut (
+    exu_branch_count_dispatch_test_adapter u_dut (
         .i_kind       (i_kind),
         .i_count_zero (i_count_zero),
         .i_dec_zero   (i_dec_zero),
@@ -84,7 +86,7 @@ module exu_branch_count_dispatch_tb;
             end
         end
         $display("PASS exu_branch_count_dispatch_tb");
-        $finish;
+        done = 1'b1;
     end
 
 endmodule

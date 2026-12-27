@@ -14,43 +14,47 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_mem_dispatch_tb.sv
+//  File        : exu_string_dispatch_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Self-checking x87 memory request dispatch test
+//  Description : Self-checking string dispatch test
 // ============================================================================
 
 `include "openx86_defs.h.sv"
-`include "exu_x87_mem_req.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
+`include "exu_string_req.h.sv"
 
-module exu_x87_mem_dispatch_tb;
+module exu_string_dispatch_cases (output logic done);
+    initial done = 1'b0;
 
-    logic [ 5: 0] subop;
-    logic [10: 0] opcode;
-    logic [79: 0] sti;
-    exu_x87_mem_req_t req;
+    logic [ 2: 0] kind;
+    exu_string_req_t req;
 
-    exu_x87_mem_dispatch u_dut (
-        .i_subop  (subop),
-        .i_opcode (opcode),
-        .i_sti    (sti),
-        .o_req    (req)
+    exu_string_dispatch_test_adapter u_dut (
+        .i_kind     (kind),
+        .i_hold     (1'b0),
+        .i_phase    (1'b0),
+        .i_suppress (1'b0),
+        .i_done     (1'b0),
+        .i_src_addr ('0),
+        .i_si       ('0),
+        .i_di       ('0),
+        .i_port     ('0),
+        .i_data     ('0),
+        .i_src1     ('0),
+        .i_src2     ('0),
+        .i_size     ('0),
+        .o_req      (req)
     );
 
     initial begin
-        subop = `EXE_X87_FISTP16;
-        opcode = 11'd0;
-        sti = 80'd9;
+        kind = `STRING_KIND_INS;
         #1;
-        if (!req.store || !req.pop || !req.int_mode || !req.int16) $fatal(1, "Store mismatch");
-        subop = `EXE_X87_FNOP;
-        opcode = 11'h720;
+        if (!req.valid || !req.io_access) $fatal(1, "Input dispatch mismatch");
+        kind = `STRING_KIND_STOS;
         #1;
-        if (!req.load || !req.bcd) $fatal(1, "BCD mismatch");
-        subop = `EXE_X87_FLD_STI;
-        #1;
-        if (!req.fld_sti || req.stack_value != sti) $fatal(1, "Stack load mismatch");
-        $display("PASS exu_x87_mem_dispatch_tb");
-        $finish;
+        if (!req.valid || !req.write_enable) $fatal(1, "Store dispatch mismatch");
+        $display("PASS exu_string_dispatch_tb");
+        done = 1'b1;
     end
 
 endmodule

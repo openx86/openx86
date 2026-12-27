@@ -13,7 +13,7 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : instruction_matrix_tb.sv
+//  File        : instruction_matrix_cases.svh
 //  Author      : Chang Wei <changwei1006@gmail.com>
 //  Description : ROM-driven instruction matrix smoke test for exu_dispatcher
 // ----------------------------------------------------------------------------
@@ -33,9 +33,11 @@
 // ============================================================================
 
 `include "openx86_defs.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_flatten_test_adapters.svh"
 `include "exu_common.h.sv"
 
-module instruction_matrix_tb;
+module instruction_matrix_cases (output logic done);
+    initial done = 1'b0;
 
     typedef struct packed {
         logic [ 5: 0] opcode;
@@ -88,7 +90,7 @@ module instruction_matrix_tb;
     logic         handled;
     exu_dispatch_out_t dispatch;
 
-    exu_dispatcher u_dut (
+    exu_dispatcher_test_adapter u_dut (
         .i_valid        (valid),
         .i_uop_opcode   (opcode),
         .i_src1_data    (src1),
@@ -278,35 +280,35 @@ module instruction_matrix_tb;
             #1;
             if (handled !== entry.exp_handled) begin
                 $display("FAIL case %0d: handled=%b exp=%b opcode=%0d", idx, handled, entry.exp_handled, entry.opcode);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (entry.exp_handled && (dispatch.data.result !== entry.exp_result)) begin
                 $display("FAIL case %0d: result=%h exp=%h opcode=%0d", idx, dispatch.data.result, entry.exp_result, entry.opcode);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (entry.check_flags && (dispatch.data.cf !== entry.exp_cf)) begin
                 $display("FAIL case %0d: cf=%b exp=%b", idx, dispatch.data.cf, entry.exp_cf);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (entry.check_flags && (dispatch.data.zf !== entry.exp_zf)) begin
                 $display("FAIL case %0d: zf=%b exp=%b", idx, dispatch.data.zf, entry.exp_zf);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (dispatch.write_ip !== entry.exp_write_ip) begin
                 $display("FAIL case %0d: write_ip=%b exp=%b", idx, dispatch.write_ip, entry.exp_write_ip);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (entry.exp_write_ip && (dispatch.ip_data !== entry.exp_ip)) begin
                 $display("FAIL case %0d: ip=%h exp=%h", idx, dispatch.ip_data, entry.exp_ip);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (dispatch.data.mem_valid !== entry.exp_mem_valid) begin
                 $display("FAIL case %0d: mem_valid=%b exp=%b", idx, dispatch.data.mem_valid, entry.exp_mem_valid);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             if (dispatch.data.mem_write_enable !== entry.exp_mem_we) begin
                 $display("FAIL case %0d: mem_we=%b exp=%b", idx, dispatch.data.mem_write_enable, entry.exp_mem_we);
-                $finish(1);
+                $fatal(1, "Test failed");
             end
             valid = 1'b0;
         end
@@ -355,7 +357,7 @@ module instruction_matrix_tb;
             run_case(i);
         end
         $display("PASS instruction_matrix_tb (%0d cases)", LP_NUM_TESTS);
-        $finish(0);
+        done = 1'b1;
     end
 
 endmodule
