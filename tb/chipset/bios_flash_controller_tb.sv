@@ -84,7 +84,8 @@ module bios_flash_controller_tb;
             @(negedge clk);
             if (ext ? ext_ready : sys_ready) begin
                 if ((ext ? ext_rdata : sys_rdata) !== expected)
-                    $fatal(1, "BIOS read mismatch at %h", addr);
+                    $fatal(1, "BIOS read mismatch at %h: got %h expected %h",
+                           addr, ext ? ext_rdata : sys_rdata, expected);
                 sys_req = 1'b0;
                 ext_req = 1'b0;
                 @(negedge clk);
@@ -131,7 +132,7 @@ module bios_flash_controller_tb;
         grant = 1'b0;
         idle = 1'b0;
         fork
-            read_word(1'b1, 17'h00020, 32'h86878485);
+            read_word(1'b1, 17'h00024, 32'h82838081);
             begin
                 wait (flash_req);
                 repeat (3) @(negedge clk);
