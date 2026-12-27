@@ -1,0 +1,80 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : exu_stack_pop_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Description : Self-checking exu_stack_pop test
+// ============================================================================
+
+`timescale 1ns/1ns
+
+`include "openx86_defs.h.sv"
+`include "exu_common.h.sv"
+`include "tb/cpu/pipeline/stage_5_exu/support/exu_unit_vectors.svh"
+
+module exu_stack_pop_tb;
+    logic [31: 0] i_src1_data;
+    logic [31: 0] i_src2_data;
+    logic [31: 0] i_immediate;
+    logic i_has_imm;
+    logic [ 1: 0] i_mem_size;
+    exu_result_t o_result;
+    logic [31: 0] a;
+    logic [31: 0] b;
+    logic [31: 0] imm;
+    logic [31: 0] calc;
+    logic [31: 0] rhs;
+    logic [32: 0] wide;
+    logic [4: 0] flags;
+    logic [4: 0] count;
+    logic [1: 0] size;
+    logic sel;
+
+    exu_stack_pop u_dut (
+        .i_src1_data (i_src1_data),
+        .i_src2_data (i_src2_data),
+        .i_immediate (i_immediate),
+        .i_has_imm   (i_has_imm),
+        .i_mem_size  (i_mem_size),
+        .o_result    (o_result)
+    );
+
+    initial begin
+        for (int i = 0; i < 128; i++) begin
+            a = exu_tb_word(i, 0);
+            b = exu_tb_word(i, 1);
+            imm = exu_tb_word(i, 2);
+            sel = 1'(i);
+            size = 2'(i % 3);
+            flags = 5'(i >> 4);
+            rhs = sel ? imm : b;
+            i_src1_data = a;
+            i_src2_data = b;
+            i_immediate = imm;
+            i_has_imm = sel;
+            i_mem_size = size;
+            #1;
+            calc = size == 2'd1 ? {16'd0, 16'(a + 32'd2)} : a + 32'd4;
+            if (o_result.result !== (calc)) $fatal(1, "result mismatch at %0d", i);
+            if (o_result.mem_address !== (a)) $fatal(1, "mem_address mismatch at %0d", i);
+            if (o_result.mem_valid !== (1'b1)) $fatal(1, "mem_valid mismatch at %0d", i);
+            if (o_result.mem_write_enable !== (1'b0)) $fatal(1, "mem_write_enable mismatch at %0d", i);
+        end
+        $display("PASS exu_stack_pop_tb");
+        $finish;
+    end
+
+endmodule
