@@ -56,29 +56,29 @@ typedef struct packed {
 
 typedef struct packed {
     logic [79: 0] stack_value;
-    logic          load;
-    logic          store;
-    logic          pop;
-    logic          real80;
-    logic          int16;
-    logic          int_mode;
-    logic          bcd;
-    logic          fldcw;
-    logic          fstcw;
-    logic          fstsw;
-    logic          finit;
-    logic          fclex;
-    logic          inc_top;
-    logic          dec_top;
-    logic          fld_sti;
+    logic         load;
+    logic         store;
+    logic         pop;
+    logic         real80;
+    logic         int16;
+    logic         int_mode;
+    logic         bcd;
+    logic         fldcw;
+    logic         fstcw;
+    logic         fstsw;
+    logic         finit;
+    logic         fclex;
+    logic         inc_top;
+    logic         dec_top;
+    logic         fld_sti;
 } exu_x87_mem_req_t;
 
 typedef struct packed {
-    logic         special;
-    logic [79: 0] result;
-    logic [79: 0] aux;
-    logic [ 5: 0] flags;
-    logic         range_error;
+    logic          special;
+    logic [79: 0]  result;
+    logic [79: 0]  aux;
+    logic [5: 0]   flags;
+    logic          range_error;
     logic [179: 0] angle;
 } exu_x87_trans_special_t;
 

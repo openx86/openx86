@@ -25,8 +25,8 @@
 typedef struct packed {
     logic [31: 0] address;
     logic [31: 0] data;
-    logic          valid;
-    logic          write_enable;
-    logic          io_access;
+    logic         valid;
+    logic         write_enable;
+    logic         io_access;
 } exu_string_req_t;
 `endif

@@ -40,14 +40,14 @@ module instruction_matrix_cases (output logic done);
     initial done = 1'b0;
 
     typedef struct packed {
-        logic [ 5: 0] opcode;
+        logic [5: 0]  opcode;
         logic [31: 0] src1;
         logic [31: 0] src2;
         logic [31: 0] imm;
         logic [31: 0] disp;
         logic         has_imm;
         logic         has_disp;
-        logic [ 3: 0] tttn;
+        logic [3: 0]  tttn;
         logic         cf_in;
         logic         pf_in;
         logic         zf_in;
@@ -62,7 +62,7 @@ module instruction_matrix_cases (output logic done);
         logic [31: 0] exp_ip;
         logic         exp_mem_valid;
         logic         exp_mem_we;
-    } matrix_entry_t;
+} matrix_entry_t;
 
     localparam int LP_NUM_TESTS = 16;
 

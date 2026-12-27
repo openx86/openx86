@@ -484,33 +484,33 @@
 // Micro-op structure definition for uop
 // Micro-op format: simplified internal instruction representation
 typedef struct packed {
-    logic [ 5: 0] uop_opcode;        // Micro-op operation code
-    logic [ 2: 0] uop_dest_reg;      // Destination register index
-    logic [ 2: 0] uop_src1_reg;      // Source register 1 index
-    logic [ 2: 0] uop_src2_reg;      // Source register 2 index
-    logic [ 2: 0] uop_src3_reg;      // Source register 3 (RMW value operand)
-    logic        uop_rm_high;        // Byte op: r/m operand (src1/dest) is *H lane
-    logic        uop_reg_high;       // Byte op: reg-field operand (src2/src3) is *H lane
+    logic [5: 0]  uop_opcode;        // Micro-op operation code
+    logic [2: 0]  uop_dest_reg;      // Destination register index
+    logic [2: 0]  uop_src1_reg;      // Source register 1 index
+    logic [2: 0]  uop_src2_reg;      // Source register 2 index
+    logic [2: 0]  uop_src3_reg;      // Source register 3 (RMW value operand)
+    logic         uop_rm_high;       // Byte op: r/m operand (src1/dest) is *H lane
+    logic         uop_reg_high;      // Byte op: reg-field operand (src2/src3) is *H lane
     logic [31: 0] uop_immediate;     // Immediate value
     logic [31: 0] uop_displacement;  // Displacement value
-    logic [ 3: 0] uop_tttn;          // Condition code for Jcc/SETcc
-    logic [ 5: 0] uop_eee;           // X87 sub-opcode index (EXE_X87_*)
-    logic [ 2: 0] uop_seg_index;     // Segment register index for mem ops
-    logic [ 1: 0] uop_sib_scale;     // SIB scale factor (index <<= scale)
-    logic        uop_has_imm;        // Has immediate operand
-    logic        uop_has_disp;       // Has displacement operand
-    logic        uop_agu_base;       // src1 is AGU base (else no base term)
-    logic        uop_agu_index;      // src2 is AGU index (scaled by uop_sib_scale)
-    logic        uop_addr_32;        // Effective address size, independent of operand size
-    logic        uop_mem_access;     // Memory access operation
-    logic        uop_is_store;       // Store operation (1) vs load (0)
-    logic [ 1: 0] uop_mem_size;      // 0=byte, 1=halfword, 2=dword
-    logic        uop_rep;            // REP/REPE prefix present
-    logic        uop_repne;          // REPNE prefix present
+    logic [3: 0]  uop_tttn;          // Condition code for Jcc/SETcc
+    logic [5: 0]  uop_eee;           // X87 sub-opcode index (EXE_X87_*)
+    logic [2: 0]  uop_seg_index;     // Segment register index for mem ops
+    logic [1: 0]  uop_sib_scale;     // SIB scale factor (index <<= scale)
+    logic         uop_has_imm;       // Has immediate operand
+    logic         uop_has_disp;      // Has displacement operand
+    logic         uop_agu_base;      // src1 is AGU base (else no base term)
+    logic         uop_agu_index;     // src2 is AGU index (scaled by uop_sib_scale)
+    logic         uop_addr_32;       // Effective address size, independent of operand size
+    logic         uop_mem_access;    // Memory access operation
+    logic         uop_is_store;      // Store operation (1) vs load (0)
+    logic [1: 0]  uop_mem_size;      // 0=byte, 1=halfword, 2=dword
+    logic         uop_rep;           // REP/REPE prefix present
+    logic         uop_repne;         // REPNE prefix present
     logic [15: 0] uop_seq;           // Instruction EIP low 16 (sticky fp tag, fix2 form)
     logic [31: 0] uop_insn_eip;      // Instruction address for fault delivery
     logic [31: 0] uop_next_eip;      // Return address for control transfers
-    logic        uop_valid;          // Micro-op valid flag
+    logic         uop_valid;         // Micro-op valid flag
 } micro_op_t;
 
 // Micro-op opcodes (extended for full instruction set)
