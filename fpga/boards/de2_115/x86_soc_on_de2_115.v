@@ -222,6 +222,7 @@ wire        bios_flash_rst_n;
 wire        bios_flash_wp_n;
 wire [16:0] bios_addr;
 wire        bios_we;
+wire [ 3:0] bios_wstrb;
 wire [31:0] bios_wdata;
 wire [31:0] bios_rdata;
 wire        bios_ready;
@@ -272,6 +273,7 @@ openx86_soc_top #(
     .o_openx86_soc_top_bios_addr       (bios_addr),
     .o_openx86_soc_top_bios_req        (bios_req),
     .o_openx86_soc_top_bios_we         (bios_we),
+    .o_openx86_soc_top_bios_wstrb      (bios_wstrb),
     .o_openx86_soc_top_bios_wdata      (bios_wdata),
     .i_openx86_soc_top_bios_rdata      (bios_rdata),
     .i_openx86_soc_top_bios_ready      (bios_ready),
@@ -328,6 +330,7 @@ bios_flash_controller #(
     .o_sys_bios_rdata                      (bios_rdata),
     .o_sys_bios_ready                      (bios_ready),
     .i_sys_bios_we                         (bios_we),
+    .i_sys_bios_wstrb                      (bios_wstrb),
     .i_sys_bios_wdata                      (bios_wdata),
     .i_ext_bios_byte_off                   (ext_bios_addr),
     .i_ext_bios_req                        (ext_bios_req),

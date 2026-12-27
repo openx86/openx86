@@ -54,6 +54,7 @@ module openx86_soc_top_tb;
     int          c;
     logic [16: 0] bios_addr;
     logic         bios_we;
+    logic [3: 0]  bios_wstrb;
     logic [31: 0] bios_wdata;
     logic [31: 0] bios_rdata;
     logic         bios_ready;
@@ -99,6 +100,7 @@ module openx86_soc_top_tb;
         .o_openx86_soc_top_bios_addr       ( bios_addr ),
         .o_openx86_soc_top_bios_req        (),
         .o_openx86_soc_top_bios_we         ( bios_we ),
+        .o_openx86_soc_top_bios_wstrb      ( bios_wstrb ),
         .o_openx86_soc_top_bios_wdata      ( bios_wdata ),
         .i_openx86_soc_top_bios_rdata      ( bios_rdata ),
         .i_openx86_soc_top_bios_ready      ( bios_ready ),
@@ -125,6 +127,7 @@ module openx86_soc_top_tb;
         .o_sys_bios_rdata    ( bios_rdata ),
         .o_sys_bios_ready    ( bios_ready ),
         .i_sys_bios_we       ( bios_we ),
+        .i_sys_bios_wstrb    ( bios_wstrb ),
         .i_sys_bios_wdata    ( bios_wdata ),
         .i_ext_bios_byte_off ( ext_bios_addr ),
         .o_ext_bios_rdata    ( ext_bios_rdata ),

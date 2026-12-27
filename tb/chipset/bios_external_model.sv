@@ -31,6 +31,7 @@ module bios_external_model #(
     output logic [31: 0] o_sys_bios_rdata,
     output logic         o_sys_bios_ready,
     input  logic         i_sys_bios_we,
+    input  logic [3: 0]  i_sys_bios_wstrb,
     input  logic [31: 0] i_sys_bios_wdata,
     input  logic [16: 0] i_ext_bios_byte_off,
     output logic [31: 0] o_ext_bios_rdata,
@@ -83,14 +84,22 @@ module bios_external_model #(
             shadow_valid <= '0;
             /* verilator lint_on WIDTHCONCAT */
         end else if (i_sys_bios_we) begin
-            shadow_mem[sys_a0]   <= i_sys_bios_wdata[ 7: 0];
-            shadow_mem[sys_a1]   <= i_sys_bios_wdata[15: 8];
-            shadow_mem[sys_a2]   <= i_sys_bios_wdata[23: 16];
-            shadow_mem[sys_a3]   <= i_sys_bios_wdata[31: 24];
-            shadow_valid[sys_a0] <= 1'b1;
-            shadow_valid[sys_a1] <= 1'b1;
-            shadow_valid[sys_a2] <= 1'b1;
-            shadow_valid[sys_a3] <= 1'b1;
+            if (i_sys_bios_wstrb[0]) begin
+                shadow_mem[sys_a0] <= i_sys_bios_wdata[7: 0];
+                shadow_valid[sys_a0] <= 1'b1;
+            end
+            if (i_sys_bios_wstrb[1]) begin
+                shadow_mem[sys_a1] <= i_sys_bios_wdata[15: 8];
+                shadow_valid[sys_a1] <= 1'b1;
+            end
+            if (i_sys_bios_wstrb[2]) begin
+                shadow_mem[sys_a2] <= i_sys_bios_wdata[23: 16];
+                shadow_valid[sys_a2] <= 1'b1;
+            end
+            if (i_sys_bios_wstrb[3]) begin
+                shadow_mem[sys_a3] <= i_sys_bios_wdata[31: 24];
+                shadow_valid[sys_a3] <= 1'b1;
+            end
         end
     end
 

@@ -34,6 +34,7 @@ module bios_flash_controller #(
     output logic [31: 0] o_sys_bios_rdata,
     output logic         o_sys_bios_ready,
     input  logic         i_sys_bios_we,
+    input  logic [ 3: 0] i_sys_bios_wstrb,
     input  logic [31: 0] i_sys_bios_wdata,
     input  logic [16: 0] i_ext_bios_byte_off,
     input  logic         i_ext_bios_req,
@@ -66,8 +67,9 @@ module bios_flash_controller #(
     } bios_state_t;
 
     (* ramstyle = "M9K" *)
-    logic [32: 0] shadow_mem [0: LP_WORDS - 1];
-    logic [32: 0] shadow_read_r;
+    logic [35: 0] shadow_mem [0: LP_WORDS - 1];
+    logic [35: 0] shadow_read_r;
+    logic [31: 0] shadow_word;
     logic [14: 0] clear_addr_r;
     bios_state_t  state_r;
     logic [16: 0] req_addr_r;
@@ -86,9 +88,14 @@ module bios_flash_controller #(
     assign bios_read_req = i_sys_bios_req || i_ext_bios_req;
     assign req_word_addr = i_sys_bios_req ? {i_sys_bios_byte_off[16: 2], 2'b00} :
                                            {i_ext_bios_byte_off[16: 2], 2'b00};
+    assign shadow_word = {shadow_read_r[34: 27], shadow_read_r[25: 18],
+                          shadow_read_r[16: 9], shadow_read_r[7: 0]};
     always_comb begin
         flash_word_next = flash_word_r;
-        flash_word_next[8 * byte_idx_r +: 8] = i_bios_flash_controller_phy_d;
+        if (shadow_read_r[9 * byte_idx_r + 8])
+            flash_word_next[8 * byte_idx_r +: 8] = shadow_read_r[9 * byte_idx_r +: 8];
+        else
+            flash_word_next[8 * byte_idx_r +: 8] = i_bios_flash_controller_phy_d;
     end
 
     assign o_flash_req = state_r == B_WAIT_GRANT || state_r == B_READ_BYTE;
@@ -108,13 +115,17 @@ module bios_flash_controller #(
     assign o_bios_flash_controller_phy_rst_n = rst_n;
     assign o_bios_flash_controller_phy_wp_n = 1'b1;
 
-    // Clear the valid bit with a sequential sweep to allow block RAM inference.
+    // Each byte has a valid bit. Clear the RAM sequentially for block RAM inference.
     always_ff @(posedge clk) begin : ff_shadow_ram
         if (state_r == B_CLEAR)
-            shadow_mem[clear_addr_r] <= 33'd0;
-        else if (state_r == B_IDLE && i_sys_bios_we)
-            shadow_mem[i_sys_bios_byte_off[16: 2]] <= {1'b1, i_sys_bios_wdata};
-        else if (state_r == B_IDLE && bios_read_req)
+            shadow_mem[clear_addr_r] <= 36'd0;
+        else if (state_r == B_IDLE && i_sys_bios_we) begin
+            for (int lane = 0; lane < 4; lane++) begin
+                if (i_sys_bios_wstrb[lane])
+                    shadow_mem[i_sys_bios_byte_off[16: 2]][9 * lane +: 9] <=
+                        {1'b1, i_sys_bios_wdata[8 * lane +: 8]};
+            end
+        end else if (state_r == B_IDLE && bios_read_req)
             shadow_read_r <= shadow_mem[req_word_addr[16: 2]];
     end
 
@@ -154,8 +165,9 @@ module bios_flash_controller #(
                     end
                 end
                 B_LOOKUP: begin
-                    if (shadow_read_r[32]) begin
-                        result_word_r <= shadow_read_r[31: 0];
+                    if (shadow_read_r[35] && shadow_read_r[26] &&
+                        shadow_read_r[17] && shadow_read_r[8]) begin
+                        result_word_r <= shadow_word;
                         state_r       <= B_DONE;
                     end else
                         state_r <= B_WAIT_GRANT;

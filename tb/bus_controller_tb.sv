@@ -56,6 +56,7 @@ module bus_controller_tb;
         .o_bios_addr        (),
         .o_bios_req         (),
         .o_bios_we          (),
+        .o_bios_wstrb       (),
         .o_bios_wdata       (),
         .i_ext_bios_rdata   (32'h0),
         .i_ext_bios_ready   (1'b1),

@@ -54,6 +54,7 @@ module bus_controller #(
     output logic [16: 0] o_bios_addr,
     output logic         o_bios_req,
     output logic         o_bios_we,
+    output logic [ 3: 0] o_bios_wstrb,
     output logic [31: 0] o_bios_wdata,
 
     // =========================
@@ -1011,14 +1012,13 @@ assign o_vga_mem_data_w = vram_wr_busy_r ? vram_wr_lane_data :
                           mux_wdata[ 7: 0];
 
 // BIOS window: low E0000-FFFFF and high FFFE0000-FFFFFFFF share the same 128 KiB image
-assign o_bios_addr = decode_bios_hi_hit ?
-                     decode_addr[16: 0] :
-                     (decode_addr[16: 0] - MEM_BASE_SYS_BIOS[16: 0]);
-assign o_ext_bios_addr = decode_addr[16: 0] - MEM_BASE_EXT_BIOS[16: 0];
+assign o_bios_addr     = {decode_addr[16: 2], 2'b00};
+assign o_ext_bios_addr = {decode_addr[16: 2], 2'b00};
 assign o_bios_req      = is_sys_bios_access && mux_valid && !mux_we;
 assign o_ext_bios_req  = is_ext_bios_access && mux_valid && !mux_we;
 assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
+assign o_bios_wstrb    = mux_be_act;
 
 // SDRAM (32-bit word accesses; conventional RAM and the high window map to the same physical address space, see soc_top)
 assign o_sdram_en       = dma_selected ? dma_master_valid : (is_main_mem_access && mux_valid);

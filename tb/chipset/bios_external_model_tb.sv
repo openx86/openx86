@@ -68,6 +68,7 @@ module bios_external_model_tb;
         .i_sys_bios_byte_off (sys_off),
         .o_sys_bios_rdata    (sys_rdata),
         .i_sys_bios_we       (sys_we),
+        .i_sys_bios_wstrb    (4'b1111),
         .i_sys_bios_wdata    (sys_wdata),
         .i_ext_bios_byte_off (ext_off),
         .o_ext_bios_rdata    (ext_rdata),

@@ -29,6 +29,7 @@ module bios_flash_controller_tb;
     logic clk, rst_n;
     logic [16: 0] sys_addr, ext_addr;
     logic sys_req, ext_req, sys_we, sys_ready, ext_ready;
+    logic [3: 0] sys_wstrb;
     logic [31: 0] sys_rdata, ext_rdata, sys_wdata;
     logic flash_req, grant, idle;
     logic [22: 0] flash_addr;
@@ -46,6 +47,7 @@ module bios_flash_controller_tb;
         .o_sys_bios_rdata                      (sys_rdata),
         .o_sys_bios_ready                      (sys_ready),
         .i_sys_bios_we                         (sys_we),
+        .i_sys_bios_wstrb                      (sys_wstrb),
         .i_sys_bios_wdata                      (sys_wdata),
         .i_ext_bios_byte_off                   (ext_addr),
         .i_ext_bios_req                        (ext_req),
@@ -100,6 +102,7 @@ module bios_flash_controller_tb;
         sys_req = 1'b0;
         ext_req = 1'b0;
         sys_we = 1'b0;
+        sys_wstrb = 4'b1111;
         sys_wdata = 32'd0;
         grant = 1'b0;
         idle = 1'b0;
@@ -115,6 +118,18 @@ module bios_flash_controller_tb;
         sys_we = 1'b0;
         read_word(1'b0, 17'h01234, 32'h12345678);
         read_word(1'b1, 17'h01234, 32'h12345678);
+        @(negedge clk);
+        sys_addr = 17'h00020;
+        sys_wdata = 32'h00001200;
+        sys_wstrb = 4'b0010;
+        sys_we = 1'b1;
+        @(negedge clk);
+        sys_we = 1'b0;
+        grant = 1'b1;
+        idle = 1'b1;
+        read_word(1'b0, 17'h00020, 32'h86871285);
+        grant = 1'b0;
+        idle = 1'b0;
         fork
             read_word(1'b1, 17'h00020, 32'h86878485);
             begin
