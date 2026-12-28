@@ -1,6 +1,6 @@
 # SeaBIOS and SeaVGABIOS
 
-The OpenX86 firmware configuration is stored in `bios/openx86-seabios.config`.
+The OpenX86 firmware configuration is stored in `../bios/seabios/openx86-seabios.config`.
 The build script copies it to `bios/seabios/.config` and builds both images
 from the pinned SeaBIOS checkout. The checkout is local and is ignored by Git.
 The generated VGA ROM retains only VBE modes 101h and 111h in its mode table.
