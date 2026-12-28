@@ -21,9 +21,10 @@
 //  MMX PANDN execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation works on the complete 64-bit MMX value. The first operand is
+//  inverted before its bits are combined with the second using AND.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_andnot_si64 (PANDN).
 // ============================================================================
 
 module exu_mmx_pandn (

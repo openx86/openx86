@@ -21,14 +21,12 @@
 //  overflow flag updates.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data, i_src2_data, i_immediate,
-//  i_has_imm and i_mem_size.
+//  The selected operand is rotated toward the most significant bit, with
+//  displaced bits returning at the least significant end. The count is reduced
+//  for the operand width; the result supplies carry and the one-bit overflow
+//  indication.
 //
-//  The output interface includes o_result.
-//
-//  Continuous assignments include o_result.result = result; o_result.cf =
-//  (shift_count != 5'd0) ? result_lsb : 1'b0; o_result.pf = 1'b0; o_result.af
-//  = 1'b0; o_result.zf = 1'b0.
+//  Intel Intrinsics Guide reference: _rotl (ROL).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

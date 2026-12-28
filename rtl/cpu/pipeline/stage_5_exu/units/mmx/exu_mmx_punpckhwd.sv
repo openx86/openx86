@@ -21,9 +21,12 @@
 //  MMX PUNPCKHWD execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The upper two 16-bit elements of each 64-bit operand are interleaved. The
+//  result alternates an element from the first operand with one from the
+//  second.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_unpackhi_epi16 (PUNPCKHWD, 128-bit
+//  form; equivalent lane operation).
 // ============================================================================
 
 module exu_mmx_punpckhwd (

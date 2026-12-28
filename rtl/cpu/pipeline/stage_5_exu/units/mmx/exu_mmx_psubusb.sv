@@ -21,9 +21,11 @@
 //  MMX PSUBUSB execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The 64-bit operands are divided into 8 lanes of 8 bits. Independent
+//  subtraction of the second lane from the first is performed in each lane.
+//  Each lane is clamped to the unsigned range.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_subs_pu8 (PSUBUSB).
 // ============================================================================
 
 module exu_mmx_psubusb (

@@ -22,16 +22,11 @@
 //  EAX/EDX values for RDTSC retirement.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_enable, i_write and i_write_data.
+//  The 64-bit counter supplies the value read by RDTSC. In this
+//  implementation, an enabled clock edge increments the counter, a write takes
+//  priority over incrementing, and active-low reset clears it.
 //
-//  The output interface includes o_tsc.
-//
-//  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates tsc_r.
-//
-//  Continuous assignments include o_tsc = tsc_r.
-//
-//  Clocked updates include tsc_r <= i_write_data; tsc_r <= tsc_r + 64'd1.
+//  Intel Intrinsics Guide reference: _rdtsc (RDTSC).
 // ============================================================================
 
 module exu_rdtsc (

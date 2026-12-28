@@ -21,9 +21,10 @@
 //  MMX POR execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation works on the complete 64-bit MMX value. The result sets each
+//  bit present in either operand.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_or_si64 (POR).
 // ============================================================================
 
 module exu_mmx_por (

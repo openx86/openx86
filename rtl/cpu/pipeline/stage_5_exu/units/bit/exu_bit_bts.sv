@@ -21,14 +21,10 @@
 //  destination.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data, i_src2_data, i_immediate and
-//  i_has_imm.
+//  The carry flag receives the selected bit before the operation. The result
+//  sets that bit and preserves the other bits.
 //
-//  The output interface includes o_result.
-//
-//  Continuous assignments include o_result.result = i_src1_data | (32'b1 <<
-//  bit_index); o_result.cf = i_src1_data[bit_index]; o_result.pf = 1'b0;
-//  o_result.af = 1'b0; o_result.zf = 1'b0.
+//  Intel Intrinsics Guide reference: _bittestandset (BTS).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

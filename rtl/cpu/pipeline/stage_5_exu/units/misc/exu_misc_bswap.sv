@@ -21,9 +21,9 @@
 //  BSWAP miscellaneous execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data.
+//  The four bytes of the 32-bit operand appear in reverse order in the result.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _bswap (BSWAP).
 // ============================================================================
 
 `include "exu_common.h.sv"

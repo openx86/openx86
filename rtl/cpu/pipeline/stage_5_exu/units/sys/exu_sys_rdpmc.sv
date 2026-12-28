@@ -21,9 +21,11 @@
 //  RDPMC system execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_pmc_data, i_rdpmc_access_fault and i_zf.
+//  RDPMC reads a selected performance counter. This unit forwards the low 32
+//  bits of the supplied counter value and reports a general protection
+//  exception on an access fault.
 //
-//  The output interface includes o_effect.
+//  Intel Intrinsics Guide reference: _rdpmc (RDPMC).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

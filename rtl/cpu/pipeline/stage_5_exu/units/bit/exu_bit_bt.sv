@@ -20,14 +20,10 @@
 //  BT execution unit testing a selected bit and returning it in CF.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data, i_src2_data, i_immediate and
-//  i_has_imm.
+//  The selected bit of the first operand is exposed through the carry flag.
+//  The bit test leaves the source value unchanged.
 //
-//  The output interface includes o_result.
-//
-//  Continuous assignments include o_result.result = 32'd0; o_result.cf =
-//  operand[bit_index]; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf =
-//  1'b0.
+//  Intel Intrinsics Guide reference: _bittest (BT).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

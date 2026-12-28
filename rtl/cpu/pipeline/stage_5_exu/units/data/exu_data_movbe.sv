@@ -21,14 +21,11 @@
 //  MOVBE loads and stores without modifying EFLAGS.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data and i_mem_size.
+//  The result reverses the byte order of the selected 16-bit or 32-bit value.
+//  This datapath operates on the supplied value; memory transfer control is
+//  handled outside the unit.
 //
-//  The output interface includes o_result.
-//
-//  Selection logic uses case decoding on i_mem_size.
-//
-//  Continuous assignments include o_result.result = result; o_result.cf =
-//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
+//  Intel Intrinsics Guide reference: _loadbe_i32 (MOVBE).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

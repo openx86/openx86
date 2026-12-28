@@ -21,9 +21,11 @@
 //  MMX PUNPCKLBW execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation takes 8-bit elements from the lower halves of both operands
+//  and alternates elements from the first and second operands in the 64-bit
+//  result.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_unpacklo_pi8 (PUNPCKLBW).
 // ============================================================================
 
 module exu_mmx_punpcklbw (

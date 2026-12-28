@@ -21,11 +21,11 @@
 //  MMX PADDUSB execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The 64-bit operands are divided into 8 lanes of 8 bits. Independent
+//  addition is performed in each lane. Each lane is clamped to the unsigned
+//  range.
 //
-//  The output interface includes o_result.
-//
-//  Helper functions used by the module include f_sat_us8.
+//  Intel Intrinsics Guide reference: _mm_adds_pu8 (PADDUSB).
 // ============================================================================
 
 module exu_mmx_paddusb (

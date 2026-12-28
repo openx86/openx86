@@ -21,9 +21,10 @@
 //  WBINVD system execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_zf.
+//  The instruction requests writeback and invalidation of cached data. This
+//  unit represents the operation through the system effect interface.
 //
-//  The output interface includes o_effect.
+//  Intel Intrinsics Guide reference: _wbinvd (WBINVD).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

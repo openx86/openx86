@@ -21,9 +21,11 @@
 //  MMX PSRAD execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation shifts each 32-bit lane right by the count supplied by the
+//  second operand, using sign extension. Counts at or above the lane width
+//  produce the corresponding fully filled lane.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_sra_pi32 (PSRAD).
 // ============================================================================
 
 module exu_mmx_psrad (

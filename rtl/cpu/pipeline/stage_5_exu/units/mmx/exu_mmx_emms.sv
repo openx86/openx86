@@ -21,9 +21,11 @@
 //  Clear the shared x87 tag mask.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The output interface includes o_tag_mask.
+//  The operation ends use of the MMX register state by marking the shared x87
+//  register tags empty. This unit supplies the tag mask used by the
+//  surrounding execution logic.
 //
-//  Continuous assignments include o_tag_mask = 8'd0.
+//  Intel Intrinsics Guide reference: _mm_empty (EMMS).
 // ============================================================================
 
 module exu_mmx_emms (

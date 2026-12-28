@@ -21,9 +21,10 @@
 //  MMX PAND execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation works on the complete 64-bit MMX value. The result retains
+//  bits set in both operands.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_and_si64 (PAND).
 // ============================================================================
 
 module exu_mmx_pand (

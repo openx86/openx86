@@ -21,9 +21,11 @@
 //  MMX PSLLQ execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation shifts each 64-bit lane left by the count supplied by the
+//  second operand, using zero fill. Counts at or above the lane width produce
+//  the corresponding fully filled lane.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_sll_si64 (PSLLQ).
 // ============================================================================
 
 module exu_mmx_psllq (

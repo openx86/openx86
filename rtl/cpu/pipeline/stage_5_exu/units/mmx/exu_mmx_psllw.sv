@@ -21,9 +21,11 @@
 //  MMX PSLLW execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation shifts each 16-bit lane left by the count supplied by the
+//  second operand, using zero fill. Counts at or above the lane width produce
+//  the corresponding fully filled lane.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_sll_pi16 (PSLLW).
 // ============================================================================
 
 module exu_mmx_psllw (

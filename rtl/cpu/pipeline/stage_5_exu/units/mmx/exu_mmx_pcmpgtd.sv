@@ -21,9 +21,11 @@
 //  MMX PCMPGTD execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation compares corresponding 32-bit lanes for signed greater-than,
+//  with the first lane compared against the second. Each matching lane becomes
+//  all ones; each other lane becomes zero.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_cmpgt_pi32 (PCMPGTD).
 // ============================================================================
 
 module exu_mmx_pcmpgtd (

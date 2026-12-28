@@ -21,9 +21,10 @@
 //  MMX PCMPEQD execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation compares corresponding 32-bit lanes for equality. Each
+//  matching lane becomes all ones; each other lane becomes zero.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_cmpeq_pi32 (PCMPEQD).
 // ============================================================================
 
 module exu_mmx_pcmpeqd (

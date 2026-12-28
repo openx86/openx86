@@ -21,11 +21,11 @@
 //  MMX PSUBSW execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The 64-bit operands are divided into 4 lanes of 16 bits. Independent
+//  subtraction of the second lane from the first is performed in each lane.
+//  Each lane is clamped to the signed range.
 //
-//  The output interface includes o_result.
-//
-//  Helper functions used by the module include f_sat_s16.
+//  Intel Intrinsics Guide reference: _mm_subs_pi16 (PSUBSW).
 // ============================================================================
 
 module exu_mmx_psubsw (

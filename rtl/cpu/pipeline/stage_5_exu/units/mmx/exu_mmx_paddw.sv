@@ -21,9 +21,10 @@
 //  MMX PADDW execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The 64-bit operands are divided into 4 lanes of 16 bits. Independent
+//  addition is performed in each lane. Each lane wraps to its own width.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_add_pi16 (PADDW).
 // ============================================================================
 
 module exu_mmx_paddw (

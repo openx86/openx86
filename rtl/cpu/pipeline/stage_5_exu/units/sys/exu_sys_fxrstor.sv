@@ -21,10 +21,12 @@
 //  FXRSTOR system execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_agu_addr, i_fx_restore, i_load_pending_r,
-//  i_mem_op_complete_eff, i_fx_save_word and i_zf.
+//  The instruction restores floating-point and related register state from a
+//  memory image. This unit checks the required address alignment and
+//  coordinates the memory request; misalignment reports a general protection
+//  exception.
 //
-//  The output interface includes o_effect.
+//  Intel Intrinsics Guide reference: _fxrstor (FXRSTOR).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

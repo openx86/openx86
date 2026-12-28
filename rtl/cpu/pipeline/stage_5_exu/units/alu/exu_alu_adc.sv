@@ -21,14 +21,11 @@
 //  generating the architected status flags.
 // ----------------------------------------------------------------------------
 //  Description:
-//  Adds the selected second operand and the incoming carry to the first
-//  operand.
+//  The operation combines two 32-bit operands with the incoming carry. The low
+//  32 bits form the data result and the extra sum bit supplies carry. The unit
+//  also computes the arithmetic status flags.
 //
-//  The 33-bit sum supplies the result and carry. Auxiliary carry uses bit 4 of
-//  the operands and result, and overflow uses the ADC helper.
-//
-//  The unit has no clocked state. Its result structure carries the computed
-//  data and flags. Memory request fields are driven to zero.
+//  Intel Intrinsics Guide reference: _addcarry_u32 (ADC).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

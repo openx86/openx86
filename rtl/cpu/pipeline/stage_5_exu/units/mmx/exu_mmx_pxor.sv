@@ -21,9 +21,10 @@
 //  MMX PXOR execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The operation works on the complete 64-bit MMX value. The result sets bits
+//  that differ between the two operands.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_xor_si64 (PXOR).
 // ============================================================================
 
 module exu_mmx_pxor (

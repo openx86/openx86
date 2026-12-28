@@ -21,9 +21,11 @@
 //  RDTSC system execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_rdtsc_access_fault, i_tsc_value and i_zf.
+//  RDTSC reads the processor time-stamp counter. This unit forwards the low 32
+//  bits of the supplied value and requests a general protection exception when
+//  the access check fails.
 //
-//  The output interface includes o_effect.
+//  Intel Intrinsics Guide reference: _rdtsc (RDTSC).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

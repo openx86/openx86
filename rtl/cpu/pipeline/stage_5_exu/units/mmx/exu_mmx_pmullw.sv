@@ -21,9 +21,10 @@
 //  MMX PMULLW execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  Corresponding 16-bit lanes are multiplied. The low 16 bits of each product
+//  are retained in the result.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_mullo_pi16 (PMULLW).
 // ============================================================================
 
 module exu_mmx_pmullw (

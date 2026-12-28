@@ -21,14 +21,11 @@
 //  and generating status flags.
 // ----------------------------------------------------------------------------
 //  Description:
-//  Subtracts the selected second operand and incoming carry from the first
-//  operand.
+//  The operation subtracts the second operand and the incoming borrow from the
+//  first. The extended difference supplies the result and borrow information
+//  used for the status flags.
 //
-//  The extended subtraction supplies the result and borrow information. The
-//  result structure carries the arithmetic status flags.
-//
-//  The unit has no clocked state. Its result structure carries the computed
-//  data and flags. Memory request fields are driven to zero.
+//  Intel Intrinsics Guide reference: _subborrow_u32 (SBB).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

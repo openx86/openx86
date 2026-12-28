@@ -21,14 +21,11 @@
 //  the bit index and zero flag.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data, i_src2_data, i_immediate and
-//  i_has_imm.
+//  The result identifies the most significant set bit of the 32-bit source. A
+//  zero source sets ZF; the index must not be treated as an architectural
+//  destination value in that case.
 //
-//  The output interface includes o_result.
-//
-//  Continuous assignments include o_result.result = result; o_result.cf =
-//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf =
-//  operand_is_zero.
+//  Intel Intrinsics Guide reference: _bit_scan_reverse (BSR).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

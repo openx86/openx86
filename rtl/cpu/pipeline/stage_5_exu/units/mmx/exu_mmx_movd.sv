@@ -21,10 +21,12 @@
 //  MOVD MMX move.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_store, i_mem_access, i_mem_data, i_reg_data,
-//  i_gpr_data and i_store_data.
+//  A 32-bit value moved into an MMX register occupies the low half and clears
+//  the upper half. In the reverse direction only the low 32 bits are
+//  transferred. The store and memory controls select the appropriate data
+//  path.
 //
-//  The output interface includes o_rf_we, o_rf_data and o_gpr_data.
+//  Intel Intrinsics Guide reference: _mm_cvtsi32_si64 (MOVD).
 // ============================================================================
 
 module exu_mmx_movd (

@@ -21,9 +21,11 @@
 //  MMX PACKUSWB execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The signed 16-bit elements from both operands are narrowed to 8 bits and
+//  packed into the result. Values outside the unsigned destination range are
+//  clamped to its limits.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_packs_pu16 (PACKUSWB).
 // ============================================================================
 
 module exu_mmx_packuswb (

@@ -20,13 +20,9 @@
 //  BSWAP execution unit reversing the byte order of a 32-bit operand.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1_data, i_src2_data, i_immediate and
-//  i_has_imm.
+//  The four bytes of the 32-bit operand appear in reverse order in the result.
 //
-//  The output interface includes o_result.
-//
-//  Continuous assignments include o_result.result = result; o_result.cf =
-//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
+//  Intel Intrinsics Guide reference: _bswap (BSWAP).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

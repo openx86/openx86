@@ -21,9 +21,11 @@
 //  MMX PSUBD execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  The 64-bit operands are divided into 2 lanes of 32 bits. Independent
+//  subtraction of the second lane from the first is performed in each lane.
+//  Each lane wraps to its own width.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_sub_pi32 (PSUBD).
 // ============================================================================
 
 module exu_mmx_psubd (

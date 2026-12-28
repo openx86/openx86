@@ -21,9 +21,10 @@
 //  MMX PMADDWD execution unit.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_src1 and i_src2.
+//  Signed 16-bit lane pairs are multiplied to obtain 32-bit products. Adjacent
+//  products are added to form each 32-bit result lane.
 //
-//  The output interface includes o_result.
+//  Intel Intrinsics Guide reference: _mm_madd_pi16 (PMADDWD).
 // ============================================================================
 
 module exu_mmx_pmaddwd (
