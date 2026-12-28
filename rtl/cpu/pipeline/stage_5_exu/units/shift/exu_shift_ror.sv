@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_shift_ror.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ROR execution unit - width-correct rotate right
+//  File   : exu_shift_ror.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  ROR execution unit performing width-correct rotate-right with carry and
 //  overflow flag updates.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate,
+//  i_has_imm and i_mem_size.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = result; o_result.cf =
+//  (shift_count != 5'd0) ? result_msb : 1'b0; o_result.pf = 1'b0; o_result.af
+//  = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

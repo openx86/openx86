@@ -14,9 +14,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_lsu_store.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : STORE memory request
+//  File   : exu_lsu_store.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  STORE memory request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_base, i_displacement and i_data.
+//
+//  The output interface includes o_address, o_valid, o_write and o_data.
+//
+//  Continuous assignments include o_address = i_base + i_displacement; o_valid
+//  = 1'b1; o_write = 1'b1; o_data = i_data.
+//
+//  Interface control equations include o_valid = 1'b1.
 // ============================================================================
 
 module exu_lsu_store (

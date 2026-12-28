@@ -14,9 +14,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_string_req.h.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Shared string memory request
+//  File   : exu_string_req.h.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Shared string memory request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The packed request bundles a 32-bit address and data word with valid,
+//  write_enable and io_access qualifiers. It carries the information needed to
+//  distinguish memory and I/O accesses and reads from writes in string
+//  operations.
+//
+//  The type has no storage or timing behavior of its own. The producer and
+//  consumer determine the transfer timing through their surrounding control
+//  logic.
 // ============================================================================
 
 `ifndef EXU_STRING_REQ_H

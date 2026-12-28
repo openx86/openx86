@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : uop_to_exu.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Pipeline register from uop to stage_4_exu
+//  File   : uop_to_exu.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Pipeline register transferring micro-ops from the uop stage to the execute
 //  stage.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_uop_valid, i_uop, i_exu_ready and i_flush.
+//
+//  The output interface includes o_stage3_ready, o_uop_valid and o_uop.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates o_uop_valid and o_uop.
+//
+//  Continuous assignments include o_stage3_ready = i_exu_ready.
+//
+//  Clocked updates include o_uop_valid <= i_uop_valid; o_uop <= i_uop.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

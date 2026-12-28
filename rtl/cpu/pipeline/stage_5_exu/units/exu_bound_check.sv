@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_bound_check.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Signed BOUND range check
+//  File   : exu_bound_check.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Signed BOUND range check.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_word, i_value, i_lower and i_upper.
+//
+//  The output interface includes o_outside.
 // ============================================================================
 
 module exu_bound_check (

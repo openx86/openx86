@@ -13,10 +13,26 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : reg_exu_pipeline_reg.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Register operands and control between REG and EXU
+//  File   : reg_exu_pipeline_reg.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
+//  Overview:
+//  Register operands and control between REG and EXU.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_uop_valid, i_uop, i_src1_data, i_src2_data,
+//  i_src3_data, i_flag_cf, i_flag_pf, among others.
+//
+//  The output interface includes o_stage_valid, o_uop, o_src1_data,
+//  o_src2_data, o_src3_data, o_flag_cf, o_flag_pf, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates o_stage_valid, o_uop, o_src1_data, o_src2_data, o_src3_data,
+//  o_flag_cf, o_flag_pf, o_flag_af, o_flag_zf, o_flag_sf, among others.
+//
+//  Clocked updates include o_stage_valid <= i_uop_valid; o_uop <= i_uop;
+//  o_src1_data <= i_src1_data; o_src2_data <= i_src2_data; o_src3_data <=
+//  i_src3_data; o_flag_cf <= i_flag_cf.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

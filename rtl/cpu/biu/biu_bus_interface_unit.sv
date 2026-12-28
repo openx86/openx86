@@ -13,13 +13,35 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : biu_bus_interface_unit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : biu_bus_interface_unit module
+//  File   : biu_bus_interface_unit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Bus interface unit that arbitrates MMU, instruction-fetch and data-access
 //  requests onto the external CPU bus with per-client ready handshakes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_mmu_valid, i_mmu_address, i_code_valid,
+//  i_code_address, i_data_valid, i_data_write_enable, i_data_io_access, among
+//  others.
+//
+//  The output interface includes o_mmu_ready, o_mmu_data_read, o_code_ready,
+//  o_code_data_read, o_data_ready, o_data_data_read, o_bus_valid, among
+//  others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, biu_hold_r, o_bus_valid, o_bus_write_enable,
+//  o_bus_io_access, o_bus_size, o_bus_address, o_bus_data_write, o_mmu_ready,
+//  o_code_ready, among others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_mmu_data_read = mmu_rdata_lat_r;
+//  o_code_data_read = code_rdata_lat_r; o_data_data_read = data_rdata_lat_r.
+//
+//  Clocked updates include state <= S_IDLE; state <= S_MMU; o_bus_address <=
+//  i_mmu_address; state <= S_CODE; o_bus_address <= i_code_address; state <=
+//  S_DATA.
 // ============================================================================
 
 module biu_bus_interface_unit (

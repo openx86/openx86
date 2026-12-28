@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_uop.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Combined decode + micro-op stage (dec + uop)
+//  File   : dec_uop.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Combined decode and micro-op stage wrapping dec and uop with
-//  shared pipeline handshakes.
+//  Overview:
+//  Combined decode and micro-op stage wrapping dec and uop with shared
+//  pipeline handshakes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_ifu_instruction, i_ifu_instruction_valid,
+//  i_ifu_segment_fault, i_ifu_fifo_count, i_ifu_eip, i_uop_flush, i_reg_ready,
+//  among others.
+//
+//  The output interface includes o_ifu_dec_ready, o_ifu_dec_fire,
+//  o_ifu_dec_consume_bytes, o_ifu_dec_error, o_uop_valid and o_uop.
+//
+//  Continuous assignments include o_ifu_dec_ready = ifu_dec_ready_raw;
+//  o_ifu_dec_fire = ifu_dec_fire_raw.
+//
+//  The module instantiates dec (u_dec) and uop (u_uop).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fcos.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FCOS special-case execution
+//  File   : exu_x87_fcos.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FCOS special-case execution.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_a, i_b, i_exp, i_sig and i_round.
+//
+//  The output interface includes o_special.
+//
+//  Helper functions used by the module include f_inf, f_zero and
+//  f_step_magnitude.
 // ============================================================================
 
 `include "exu_common.h.sv"

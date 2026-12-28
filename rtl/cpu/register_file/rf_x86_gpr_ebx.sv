@@ -13,13 +13,26 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_ebx.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : EBX register module with named read ports (ebx/bx/bh/bl) and separate write enables
+//  File   : rf_x86_gpr_ebx.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register EBX (32-bit EBX with 16-bit BX and 8-bit BH/BL
 //  views) with independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_EBX, i_write_enable_BX,
+//  i_write_enable_BL, i_write_enable_BH, i_write_data_EBX, i_write_data_BX,
+//  i_write_data_BL, among others.
+//
+//  The output interface includes o_EBX, o_BX, o_BH and o_BL.
+//
+//  Continuous assignments include o_EBX = register_data; o_BX =
+//  register_data[15: 0]; o_BH = register_data[15: 8]; o_BL = register_data[ 7:
+//  0]; write_enable = i_write_enable_EBX | i_write_enable_BX |
+//  i_write_enable_BL | i_write_enable_BH.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_ebx (

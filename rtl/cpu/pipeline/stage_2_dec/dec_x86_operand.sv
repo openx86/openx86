@@ -13,13 +13,42 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_operand.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_operand module
+//  File   : dec_x86_operand.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Operand decode aggregator that combines ModRM, SIB, displacement and
 //  immediate fields into operand descriptors.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction_bytes, i_default_op_size,
+//  i_opsz_override, i_adsz_override, i_opcode_x86_CMOVcc, i_opcode_ext_2byte,
+//  i_opcode_ext_modrm, among others.
+//
+//  The output interface includes o_tttn, o_gpr_reg_index_valid,
+//  o_gpr_reg_index, o_seg_reg_index_valid, o_seg_reg_index, o_w_valid, o_w,
+//  among others.
+//
+//  Continuous assignments include o_tttn = field_tttn; o_gpr_reg_index_valid =
+//  field_gpr_reg_index_valid; o_gpr_reg_index = field_gpr_reg_index;
+//  o_seg_reg_index_valid = field_seg_reg_index_valid; o_seg_reg_index =
+//  field_seg_reg_index.
+//
+//  Classify displacement sizes from ModRM/SIB and opcode form for the operand
+//  field decoder.
+//
+//  The module instantiates dec_x86_operand_field (u_field),
+//  dec_x86_operand_mod_rm (u_modrm), dec_x86_operand_sib (u_sib) and
+//  dec_x86_operand_disp_imm (u_disp_imm).
+//
+//  Classify displacement sizes from ModRM/SIB and opcode form for the operand
+//  field decoder.
+//
+//  Interface control equations include o_w_valid = field_w_valid; o_s_valid =
+//  field_s_valid; o_base_reg_valid = sib_present_eff ? sib_base_reg_valid :
+//  modrm_base_reg_valid; o_index_reg_valid = sib_present_eff ?
+//  sib_index_reg_valid : modrm_index_reg_valid; o_gpr_reg_valid =
+//  modrm_gpr_reg_valid.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : v86_sensitive_check.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : V86 sensitive opcode vs IOPL #GP trap check (combinational)
+//  File   : v86_sensitive_check.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational check for virtual-8086 sensitive instructions against IOPL
 //  and interrupt-flag state to raise #GP.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_vm, i_iopl, i_op_cli, i_op_sti, i_op_pushf,
+//  i_op_popf, i_op_int, among others.
+//
+//  The output interface includes o_trap_gp.
+//
+//  Continuous assignments include o_trap_gp = i_vm & sensitive & iopl_lt_3;
+//  sensitive = i_op_cli | i_op_sti | i_op_pushf | i_op_popf | i_op_int |
+//  i_op_iret | i_op_in | i_op_out; iopl_lt_3 = (i_iopl < 2'd3).
 // ============================================================================
 
 module v86_sensitive_check (

@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_mov_from_cr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MOV_FROM_CR system execution unit
+//  File   : exu_sys_mov_from_cr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  MOV_FROM_CR system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cr0_data, i_cr2_data, i_cr3_data,
+//  i_cr4_data, i_eee and i_zf.
+//
+//  The output interface includes o_effect.
+//
+//  Selection logic uses case decoding on i_eee[2: 0].
 // ============================================================================
 
 `include "openx86_defs.h.sv"

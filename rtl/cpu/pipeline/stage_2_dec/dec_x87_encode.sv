@@ -13,12 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x87_encode.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Map x87 opcode/operand decode flags to EXE_X87 sub-opcodes
+//  File   : dec_x87_encode.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Maps decoded x87 opcode and operand flags to EXE_X87 sub-opcodes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_opcode_x87_FLD, i_opcode_x87_FST,
+//  i_opcode_x87_FSTP, i_opcode_x87_FILD, i_opcode_x87_FIST,
+//  i_opcode_x87_FISTP, i_opcode_x87_FADD, among others.
+//
+//  The output interface includes o_x87_any, o_x87_exe_subop, o_x87_mem_access
+//  and o_x87_is_store.
+//
+//  Continuous assignments include o_x87_mem_access = i_op_x87_is_memory &&
+//  (arithmetic_opcode | load_memory_opcode | memory_store_selected);
+//  o_x87_is_store = i_op_x87_is_memory && memory_store_selected.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

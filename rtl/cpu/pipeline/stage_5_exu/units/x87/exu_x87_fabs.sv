@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fabs.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FABS sign operation
+//  File   : exu_x87_fabs.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FABS sign operation.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_st0.
+//
+//  The output interface includes o_value.
+//
+//  Continuous assignments include o_value = {1'b0, i_st0[78: 0]}.
 // ============================================================================
 
 module exu_x87_fabs (

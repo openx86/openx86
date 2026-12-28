@@ -13,13 +13,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_8259_pic.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_8259_pic module
+//  File   : chip_8259_pic.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Intel 8259-compatible programmable interrupt controller with command/data
 //  port decoding, IRR/ISR/IMR registers and cascade support.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The host interface uses active-low chip select, read and write strobes. A0
+//  selects the command or data port. Initialization commands load ICW1 through
+//  ICW4 as required by the configuration. Operational commands update the
+//  interrupt mask, issue end-of-interrupt commands and select IRR or ISR
+//  reads.
+//
+//  The priority logic selects the highest eligible interrupt request, with IR0
+//  highest. LTIM selects edge or level triggering. An interrupt acknowledge
+//  supplies the vector and updates the request and in-service state. Active-
+//  low reset returns the controller to its initialization state.
+//
+//  State transitions include ST_ICW2 to ST_ICW3, ST_ICW4, ST_READY; ST_ICW3 to
+//  ST_ICW4, ST_READY; ST_ICW4 to ST_READY.
 // ============================================================================
 
 // ============================================================================

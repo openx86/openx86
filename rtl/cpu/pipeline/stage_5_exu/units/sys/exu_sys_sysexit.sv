@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_sysexit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SYSEXIT system execution unit
+//  File   : exu_sys_sysexit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  SYSEXIT system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_fast_seg_allowed, i_src1_data, i_src2_data
+//  and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

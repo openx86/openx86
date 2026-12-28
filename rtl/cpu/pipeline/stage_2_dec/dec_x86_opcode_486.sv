@@ -13,12 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_486.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode_486 module
+//  File   : dec_x86_opcode_486.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Instruction-class decode table for the 80486 instruction extensions.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_BSWAP, o_opcode_x86_CMPXCHG,
+//  o_opcode_x86_CPUID, o_opcode_x86_INVD, o_opcode_x86_INVLPG,
+//  o_opcode_x86_WBINVD, o_opcode_x86_XADD, among others.
+//
+//  Continuous assignments include o_opcode_x86_BSWAP = is_0f_opcode &
+//  instr_b1_bits_7_3_eq_19; o_opcode_x86_UD2 = is_0f_opcode & instr_b1_eq_0b;
+//  o_opcode_x86_CMPXCHG = is_0f_opcode & instr_b1_bits_7_1_eq_58;
+//  o_opcode_x86_XADD = is_0f_opcode & instr_b1_bits_7_1_eq_60;
+//  o_opcode_x86_INVD = is_0f_opcode & instr_b1_eq_08.
 // ============================================================================
 
 module dec_x86_opcode_486 (

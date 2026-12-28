@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_mmx_movq.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MOVQ MMX move
+//  File   : exu_mmx_movq.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  MOVQ MMX move.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_store, i_mem_access, i_mem_data, i_reg_data,
+//  i_gpr_data and i_store_data.
+//
+//  The output interface includes o_rf_we, o_rf_data and o_gpr_data.
 // ============================================================================
 
 module exu_mmx_movq (

@@ -13,13 +13,68 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_mc146818_rtc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_mc146818_rtc module
+//  File   : chip_mc146818_rtc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  MC146818-compatible real-time clock and CMOS RAM with indexed access at
 //  0x70/0x71, calendar registers, periodic/update interrupts and NMI masking.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_a0 and i_d.
+//
+//  The output interface includes o_d, o_rtc_irq and o_nmi_mask.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates index_reg, cmos_ram, sec_bin, min_bin, hour_bin, dow_bin,
+//  dom_bin, month_bin, year_bin, sub_sec, among others.
+//
+//  Selection logic uses case decoding on cmos_ram[10][ 3: 0], rd_idx, m and
+//  index_reg[ 6: 0].
+//
+//  Continuous assignments include o_rtc_irq = reg_c_irqf; o_nmi_mask =
+//  index_reg[7]; io_write_strobe = !i_cs_n && !i_wr_n; io_read_strobe =
+//  !i_cs_n && !i_rd_n; dm_bin = cmos_ram[11][2].
+//
+//  Helper functions used by the module include u8_to_bcd, u6_to_bcd,
+//  u5_to_bcd_hour, bcd_to_u8, bcd_to_u6, bcd_to_u5_hour, among others.
+//
+//  Encode a 6-bit binary value (0-59) as two packed BCD digits, saturating at
+//  59.
+//
+//  Decode a packed BCD byte into an 8-bit binary value, returning zero for
+//  invalid digits.
+//
+//  Decode a packed BCD byte into a 6-bit binary value, returning zero for
+//  invalid digits.
+//
+//  Decode a BCD hour byte into a 5-bit 24-hour value, clamping out-of-range
+//  values to 23.
+//
+//  Return the number of days in a month, accounting for leap years.
+//
+//  Encode a seconds or minutes value in binary or BCD format according to
+//  register B.
+//
+//  Clocked updates include cmos_ram[16] <= P_FLOPPY_TYPES; index_reg <= i_d;
+//  sec_bin <= dm_bin ? i_d[ 5: 0] : bcd_to_u6(i_d); min_bin <= dm_bin ? i_d[
+//  5: 0] : bcd_to_u6(i_d); hour_bin <= dec_hour(i_d, dm_bin, mode_24h);
+//  dow_bin <= i_d[ 2: 0].
+//
+//  Encode a 6-bit binary value (0-59) as two packed BCD digits, saturating at
+//  59.
+//
+//  Decode a packed BCD byte into an 8-bit binary value, returning zero for
+//  invalid digits.
+//
+//  Decode a packed BCD byte into a 6-bit binary value, returning zero for
+//  invalid digits.
+//
+//  Decode a BCD hour byte into a 5-bit 24-hour value, clamping out-of-range
+//  values to 23.
+//
+//  Encode a seconds or minutes value in binary or BCD format according to
+//  register B.
 // ============================================================================
 
 // ============================================================================

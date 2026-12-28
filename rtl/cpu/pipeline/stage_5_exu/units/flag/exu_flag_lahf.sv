@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_flag_lahf.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Load status flags into AH
+//  File   : exu_flag_lahf.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Load status flags into AH.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cf, i_pf, i_af, i_zf and i_sf.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result = {16'd0, i_sf, i_zf, 1'b0, i_af,
+//  1'b0, i_pf, 1'b1, i_cf, 8'd0}.
 // ============================================================================
 
 module exu_flag_lahf (

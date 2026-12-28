@@ -13,9 +13,35 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : eiu_pipeline.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Coordinate exception delivery and architectural instruction boundaries
+//  File   : eiu_pipeline.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Coordinate exception delivery and architectural instruction boundaries.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_exu_exc_br_valid, i_exu_exc_de_valid,
+//  i_exu_exc_gp_valid, i_exu_exc_ud_valid, i_exu_flags_enable,
+//  i_exu_gpr_esp_we, i_exu_ip_data, among others.
+//
+//  The output interface includes o_eflags_if_cleared, o_eiu_clear_if,
+//  o_eiu_cs_selector, o_eiu_cs_valid, o_eiu_eflags_data, o_eiu_eflags_we,
+//  o_eiu_esp_data, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates retired_next_eip.
+//
+//  Continuous assignments include o_page_fault_event = i_ifu_page_fault |
+//  i_lsu_mmu_page_fault; o_pf_cr2_addr = pf_from_ifu ? i_ifu_fault_linear :
+//  i_lsu_mmu_fault_linear_address; o_eflags_if_cleared = current_eflags &
+//  ~32'h0000_0200; o_inta = eiu_inta_req; seg_np_event =
+//  i_ifu_mmu_segment_not_present | i_lsu_mmu_segment_not_present |
+//  i_slu_seg_np_fault.
+//
+//  Clocked updates include retired_next_eip <= i_wbu_ip_data; retired_next_eip
+//  <= sequential_next_eip.
+//
+//  The module instantiates eiu_exception_interrupt_unit (u_eiu).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

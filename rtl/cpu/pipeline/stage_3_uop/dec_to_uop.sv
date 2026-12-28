@@ -13,13 +13,37 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_to_uop.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Convert decoded macro-instruction to micro-op
+//  File   : dec_to_uop.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Translates a decoded macro-instruction into micro-ops, including opcode,
 //  operands, immediates and memory access attributes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_opcode_aaa, i_opcode_aad, i_opcode_aam,
+//  i_opcode_aas, i_opcode_adc_reg_to_reg_mem, i_opcode_adc_reg_mem_to_reg,
+//  i_opcode_adc_imm_to_reg_mem, among others.
+//
+//  The output interface includes o_uop.
+//
+//  Selection logic uses case decoding on bw and u.uop_opcode.
+//
+//  Continuous assignments include o_uop = uop_next; branch_rel8 =
+//  {{24{i_dec_displacement[7]}}, i_dec_displacement[ 7: 0]}; branch_rel16 =
+//  i_dec_opsz_32 ? i_dec_displacement : {{16{i_dec_displacement[15]}},
+//  i_dec_displacement[15: 0]}; dec_base_reg_sel = i_dec_base_reg_is_present ?
+//  i_dec_base_reg_index : 3'b0; dec_index_reg_sel = i_dec_index_reg_is_present
+//  ? i_dec_index_reg_index : 3'b0.
+//
+//  Helper functions used by the module include f_mem_size_enc, f_gpr_parent,
+//  f_lock_allowed and f_alu_mem_form.
+//
+//  Encode the decoded bit width into the 2-bit memory size field used by the
+//  uop.
+//
+//  Encode the decoded bit width into the 2-bit memory size field used by the
+//  uop.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

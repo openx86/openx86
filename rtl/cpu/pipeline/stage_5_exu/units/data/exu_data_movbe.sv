@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_movbe.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MOVBE execution unit - move with byte swap
+//  File   : exu_data_movbe.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational MOVBE execution unit. Byte-swaps 16-bit or 32-bit data for
 //  MOVBE loads and stores without modifying EFLAGS.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data and i_mem_size.
+//
+//  The output interface includes o_result.
+//
+//  Selection logic uses case decoding on i_mem_size.
+//
+//  Continuous assignments include o_result.result = result; o_result.cf =
+//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

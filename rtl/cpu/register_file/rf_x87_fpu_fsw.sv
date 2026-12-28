@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x87_fpu_fsw.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x87 floating-point status word (FSW)
+//  File   : rf_x87_fpu_fsw.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  x87 floating-point status word (FSW) register holding condition codes,
 //  stack top and exception flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data.
+//
+//  Continuous assignments include o_data = register_data.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x87_fpu_fsw (

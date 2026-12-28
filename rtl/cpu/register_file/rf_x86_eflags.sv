@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_eflags.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : EFLAGS register module
+//  File   : rf_x86_eflags.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  EFLAGS register exposing arithmetic, control and system flag bits to the
 //  pipeline.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_CF, o_PF, o_AF, o_ZF, o_SF, o_TF, o_IF,
+//  among others.
+//
+//  Continuous assignments include o_EFLAGS = register_data[31: 0]; o_FLAGS =
+//  register_data[15: 0]; o_CF = register_data[ 0]; o_PF = register_data[ 2];
+//  o_AF = register_data[ 4].
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_eflags (

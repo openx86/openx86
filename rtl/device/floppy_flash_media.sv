@@ -13,14 +13,39 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : floppy_flash_media.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Persistent 1.44 MiB floppy sectors over parallel NOR
+//  File   : floppy_flash_media.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Persistent 1.44 MiB floppy media backend that stores sectors in parallel
 //  NOR flash using a journaled sector map with snapshot and interrupted-write
 //  recovery.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_req, i_we, i_lba, i_byte_addr, i_byte_we,
+//  i_wdata, i_nor_ready, among others.
+//
+//  The output interface includes o_ready, o_present, o_writable, o_done,
+//  o_error, o_rdata, o_nor_req, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates pending, media_state, o_present, clear_index, host_lba,
+//  load_lba, load_addr, load_logged, group_index, copy_index, among others.
+//
+//  Selection logic uses case decoding on media_state.
+//
+//  Continuous assignments include o_ready = media_state == MEDIA_IDLE; o_rdata
+//  = host_buffer[i_byte_addr]; o_done = media_state == MEDIA_COMPLETE ||
+//  media_state == MEDIA_FAILED; o_error = media_state == MEDIA_FAILED;
+//  o_nor_req = start_cycle && !pending && !skip_program && i_nor_ready.
+//
+//  Helper functions used by the module include f_bank, f_record and
+//  f_crc_byte.
+//
+//  Clocked updates include media_state <= MEDIA_CLEAR;
+//  host_buffer[i_byte_addr] <= i_wdata; media_state <= MEDIA_STORE_MARK)
+//  group_next[group_index] <= target_slot + 7'd1; media_state <= MEDIA_FAILED;
+//  slot_map[clear_index] <= LP_NO_SLOT; media_state <= MEDIA_MAGIC.
 // ============================================================================
 
 module floppy_flash_media #(

@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_p5.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode_p5 module
+//  File   : dec_x86_opcode_p5.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Instruction-class decode table for the Pentium (P5) instruction
-//  extensions.
+//  Overview:
+//  Instruction-class decode table for the Pentium (P5) instruction extensions.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_RDTSC, o_opcode_x86_RDMSR,
+//  o_opcode_x86_WRMSR and o_opcode_x86_RSM.
+//
+//  Continuous assignments include o_opcode_x86_RDTSC = is_0f_opcode &
+//  instr_b1_eq_31; o_opcode_x86_RDMSR = is_0f_opcode & instr_b1_eq_32;
+//  o_opcode_x86_WRMSR = is_0f_opcode & instr_b1_eq_30; o_opcode_x86_RSM =
+//  is_0f_opcode & instr_b1_eq_aa.
 // ============================================================================
 
 module dec_x86_opcode_p5 (

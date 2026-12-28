@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_enter.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ENTER system execution unit
+//  File   : exu_sys_enter.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  ENTER system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_enter_active_r, i_gpr_ebp, i_gpr_esp,
+//  i_load_pending_r, i_mem_op_complete_eff, i_mem_size_is_word and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

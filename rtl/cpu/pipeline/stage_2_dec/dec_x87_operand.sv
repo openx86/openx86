@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x87_operand.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x87_operand module
+//  File   : dec_x87_operand.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  x87 operand decoder classifying memory/stack forms, ST(i) index and memory
 //  operand widths.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_opcode_x87_FLD, i_opcode_x87_FST,
+//  i_opcode_x87_FSTP, i_opcode_x87_FILD, i_opcode_x87_FIST,
+//  i_opcode_x87_FISTP, i_opcode_x87_FADD, among others.
+//
+//  The output interface includes o_op_x87_is_memory, o_op_x87_is_reg_stack,
+//  o_op_x87_sti, o_op_x87_use_st0, o_op_x87_use_sti, o_op_x87_mem_real32,
+//  o_op_x87_mem_real64, among others.
+//
+//  Continuous assignments include o_op_x87_is_memory = is_mem;
+//  o_op_x87_is_reg_stack = is_reg; o_op_x87_sti = rm; o_op_x87_use_st0 =
+//  is_reg; o_op_x87_use_sti = is_reg && (rm != 3'b000).
 // ============================================================================
 
 module dec_x87_operand (

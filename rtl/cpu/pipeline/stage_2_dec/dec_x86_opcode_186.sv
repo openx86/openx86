@@ -13,12 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_186.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode_186 module
+//  File   : dec_x86_opcode_186.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Instruction-class decode table for the 80186 instruction extensions.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_AAA, o_opcode_x86_AAD,
+//  o_opcode_x86_AAM, o_opcode_x86_AAS, o_opcode_x86_ADC_reg_to_reg_mem,
+//  o_opcode_x86_ADC_reg_mem_to_reg, o_opcode_x86_ADC_imm_to_reg_mem, among
+//  others.
+//
+//  Continuous assignments include o_opcode_x86_AAA = (i_instruction[0][ 7: 0]
+//  == 8'b0011_0111); o_opcode_x86_AAD = instr_b0_eq_d5 & instr_b1_eq_0a;
+//  o_opcode_x86_AAM = instr_b0_eq_d4 & instr_b1_eq_0a; o_opcode_x86_AAS =
+//  (i_instruction[0][ 7: 0] == 8'b0011_1111); o_opcode_x86_ADC_reg_to_reg_mem
+//  = (i_instruction[0][ 7: 1] == 7'b0001_000).
 // ============================================================================
 
 module dec_x86_opcode_186 (

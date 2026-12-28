@@ -13,9 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_pipeline.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Connect execution, translation and segment control
+//  File   : exu_pipeline.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Connect execution, translation and segment control.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_eiu_cs_selector, i_eiu_cs_valid,
+//  i_eiu_new_eip, i_cpl, i_cr0_data, i_cr2_data, i_cr3_data, among others.
+//
+//  The output interface includes o_exu_cr_data, o_exu_cr_index, o_exu_cr_we,
+//  o_exu_data_io, o_exu_exc_br_valid, o_exu_exc_de_valid, o_exu_exc_gp_valid,
+//  among others.
+//
+//  The module instantiates exu (u_exu), exu_memory_control
+//  (u_exu_memory_control), exu_segment_control (u_exu_segment_control) and
+//  exu_issue_control (u_exu_issue_control).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

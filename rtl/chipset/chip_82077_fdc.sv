@@ -13,14 +13,37 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_82077_fdc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : PC/AT floppy command engine with DMA and a sector backend
+//  File   : chip_82077_fdc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  PC/AT 82077-compatible floppy controller implementing the command/result
 //  FIFO, drive geometry model, DMA channel handshakes and a sector-oriented
 //  media backend interface.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_a, i_d, i_dack,
+//  i_tc, among others.
+//
+//  The output interface includes o_d, o_irq, o_drq, o_dma_data, o_media_req,
+//  o_media_we, o_media_lba, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates fdc_state, dor, tape, command, position, sensed_status,
+//  reset_sense_count, sense_pending, disk_changed, cylinder, among others.
+//
+//  Selection logic uses case decoding on i_a, fdc_state, opcode and
+//  command[4:0].
+//
+//  Continuous assignments include o_drq = (fdc_state == FDC_DMA) && dor[3] &&
+//  dma_mode; o_dma_data = i_media_rdata; o_media_we = fdc_state ==
+//  FDC_WRITE_REQ; o_media_byte_addr = byte_index; o_media_byte_we = o_drq &&
+//  i_dack && write_data.
+//
+//  Helper functions used by the module include f_parameter_count.
+//
+//  Clocked updates include fdc_state <= FDC_IDLE; end_sector <= LP_SECTORS;
+//  tape <= i_d; dor <= i_d; o_irq <= dor[3]; o_irq <= i_d[3].
 // ============================================================================
 
 module chip_82077_fdc #(

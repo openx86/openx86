@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_frndint.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FRNDINT operand selection and arithmetic request
+//  File   : exu_x87_frndint.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FRNDINT operand selection and arithmetic request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_st0.
+//
+//  The output interface includes o_req.
+//
+//  Continuous assignments include o_req.lhs = i_st0; o_req.rhs = 80'd0;
+//  o_req.add = 1'b0; o_req.sub = 1'b0; o_req.mul = 1'b0.
 // ============================================================================
 
 `include "exu_common.h.sv"

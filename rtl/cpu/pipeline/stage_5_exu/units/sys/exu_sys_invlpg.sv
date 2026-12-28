@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_invlpg.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : INVLPG system execution unit
+//  File   : exu_sys_invlpg.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  INVLPG system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_agu_addr and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

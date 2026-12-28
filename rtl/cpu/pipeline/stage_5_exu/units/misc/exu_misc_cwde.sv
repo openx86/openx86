@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_cwde.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CWDE miscellaneous execution unit
+//  File   : exu_misc_cwde.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CWDE miscellaneous execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include ax_in = i_src1_data[15: 0].
 // ============================================================================
 
 `include "exu_common.h.sv"

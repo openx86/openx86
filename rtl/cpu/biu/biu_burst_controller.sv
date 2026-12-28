@@ -13,13 +13,45 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : biu_burst_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : 80486 external burst bus protocol (address/data phases)
+//  File   : biu_burst_controller.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  80486 external burst bus protocol controller sequencing address and data
 //  phases for single and burst transfers.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_req_valid, i_req_write, i_req_io,
+//  i_req_code, i_req_size, i_req_address, i_req_wdata, among others.
+//
+//  The output interface includes o_req_ready, o_req_rdata, o_req_beat_addr,
+//  o_ads_n, o_address, o_data_out, o_data_oe, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, o_ads_n, o_address, o_data_out, o_data_oe, o_be_n,
+//  o_wr_n, o_dc_n, o_mio_n, o_blast_n, among others.
+//
+//  Selection logic uses case decoding on i_req_size, i_req_address[ 1: 0],
+//  state, latched_size and latched_addr[ 1: 0].
+//
+//  Continuous assignments include o_hlda = i_hold; o_req_beat_addr =
+//  latched_addr.
+//
+//  Align write data to byte lanes for I/O and memory requests based on
+//  transfer size and address offset.
+//
+//  Burst FSM: drive ADS and beat sequencing, byte enables, and completion
+//  handshake for code/data requests.
+//
+//  Clocked updates include state <= S_IDLE; latched_addr <= i_req_address;
+//  latched_write <= i_req_write; latched_io <= i_req_io; latched_code <=
+//  i_req_code; latched_size <= i_req_size.
+//
+//  Align write data to byte lanes for I/O and memory requests based on
+//  transfer size and address offset.
+//
+//  Burst FSM: drive ADS and beat sequencing, byte enables, and completion
+//  handshake for code/data requests.
 // ============================================================================
 
 module biu_burst_controller (

@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fxam.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Classify the x87 stack top
+//  File   : exu_x87_fxam.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Classify the x87 stack top.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_tag and i_st0.
+//
+//  The output interface includes o_class.
 // ============================================================================
 
 module exu_x87_fxam (

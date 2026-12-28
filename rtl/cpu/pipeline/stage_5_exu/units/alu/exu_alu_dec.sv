@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_dec.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : DEC execution unit - decrement by 1 (does not affect CF)
+//  File   : exu_alu_dec.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  DEC execution unit decrementing a 8/16/32-bit operand by one while
 //  preserving CF.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Decrements the first operand by one.
+//
+//  The result and arithmetic flags are produced combinationally. The incoming
+//  carry flag is preserved.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

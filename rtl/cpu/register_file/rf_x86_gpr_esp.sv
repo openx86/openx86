@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_esp.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ESP register module with named read port (esp) and separate write enables for 32/16-bit writes
+//  File   : rf_x86_gpr_esp.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register ESP (32-bit ESP with 16-bit SP view) with
 //  independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_ESP, i_write_enable_SP,
+//  i_write_data_ESP and i_write_data_SP.
+//
+//  The output interface includes o_ESP.
+//
+//  Continuous assignments include o_ESP = register_data; write_enable =
+//  i_write_enable_ESP | i_write_enable_SP.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_esp (

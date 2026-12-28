@@ -13,9 +13,35 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_issue_control.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Check execution permissions and track x87 exception state
+//  File   : exu_issue_control.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Check execution permissions and track x87 exception state.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_fpu_exception_r, i_cr0_data, i_fpu_fsw,
+//  i_iopl, i_protected_mode, i_segment_descriptor, i_vm, among others.
+//
+//  The output interface includes o_issue_valid, o_mmx_nm, o_mmx_ud,
+//  o_pipe_hlt, o_reg_uop_is_misc, o_stack_addr_32, o_v86_trap_gp, among
+//  others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates x87_exception_source_valid_r and x87_exception_source_eip_r.
+//
+//  Continuous assignments include o_issue_valid = i_reg_stage_valid &
+//  ~(o_x87_nm | o_x87_pending | o_mmx_ud | o_mmx_nm); o_reg_uop_is_misc =
+//  (i_reg_uop.uop_opcode == `UOP_MISC); o_stack_addr_32 = i_protected_mode &&
+//  !i_vm && i_segment_descriptor[`index_reg_seg__SS][22]; o_pipe_hlt =
+//  (o_reg_uop_is_misc) & (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_HLT) &
+//  i_reg_stage_valid; o_mmx_ud = i_reg_stage_valid & mmx_op & i_cr0_data[2].
+//
+//  Clocked updates include x87_exception_source_eip_r <=
+//  i_reg_uop.uop_insn_eip.
+//
+//  The module instantiates v86_sensitive_check (u_v86_sensitive) and
+//  x87_cr0_gate (u_x87_cr0_gate).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

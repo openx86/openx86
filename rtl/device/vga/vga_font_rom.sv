@@ -13,12 +13,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : vga_font_rom.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : vga_font_rom module
+//  File   : vga_font_rom.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  VGA character generator ROM providing 8x16 glyph rows for 256 characters.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes char_code and row_index.
+//
+//  The output interface includes font_data.
+//
+//  Continuous assignments include font_addr = {char_code, row_index}.
+//
+//  The module instantiates single_port_rom (font_rom_inst).
 // ============================================================================
 
 // VGA character generator (font ROM)

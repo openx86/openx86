@@ -13,13 +13,36 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : openx86_soc_top.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : openx86_soc_top module
+//  File   : openx86_soc_top.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  OpenX86 SoC top integrating the CPU, memory, bus controller, chipset, VGA,
 //  PS/2, IDE and SD peripherals.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_ps2_kbd_clk_in, i_ps2_kbd_dat_in,
+//  i_ps2_aux_clk_in, i_ps2_aux_dat_in, i_openx86_soc_top_phy_flash_d,
+//  i_openx86_soc_top_phy_flash_ready, i_openx86_soc_top_flash_bios_grant,
+//  among others.
+//
+//  The output interface includes o_vga_hsync, o_vga_vsync, o_vga_r, o_vga_g,
+//  o_vga_b, o_ps2_kbd_clk_out, o_ps2_kbd_clk_oe, among others.
+//
+//  The bidirectional interface includes io_sdio_cmd, io_sdio_dat and
+//  io_sdram_dq.
+//
+//  Continuous assignments include o_sdram_clk = sdram_phy_clk; o_sdram_cke =
+//  sdram_phy_cke; o_sdram_cs_n = sdram_phy_cs_n; o_sdram_ras_n =
+//  sdram_phy_ras_n; o_sdram_cas_n = sdram_phy_cas_n.
+//
+//  The module instantiates cpu_top (u_cpu), soc_bus_bridge (u_cpu_bridge),
+//  bus_controller (u_bus_controller), floppy_flash_media (u_media),
+//  parallel_nor_flash (u_flash), sdcard_4bit_phy (u_sdio_phy),
+//  sdram_controller (u_sdram) and vga_graphics_adapter (u_vga).
+//
+//  Interface control equations include o_openx86_soc_top_flash_ready =
+//  nor_ready; o_openx86_soc_top_flash_ready = 1'b1.
 // ============================================================================
 
 // ============================================================================

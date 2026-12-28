@@ -13,13 +13,26 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_edx.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : EDX register module with named read ports (edx/dx/dh/dl) and separate write enables
+//  File   : rf_x86_gpr_edx.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register EDX (32-bit EDX with 16-bit DX and 8-bit DH/DL
 //  views) with independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_EDX, i_write_enable_DX,
+//  i_write_enable_DL, i_write_enable_DH, i_write_data_EDX, i_write_data_DX,
+//  i_write_data_DL, among others.
+//
+//  The output interface includes o_EDX, o_DX, o_DH and o_DL.
+//
+//  Continuous assignments include o_EDX = register_data; o_DX =
+//  register_data[15: 0]; o_DH = register_data[15: 8]; o_DL = register_data[ 7:
+//  0]; write_enable = i_write_enable_EDX | i_write_enable_DX |
+//  i_write_enable_DL | i_write_enable_DH.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_edx (

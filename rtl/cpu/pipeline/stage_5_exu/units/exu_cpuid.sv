@@ -13,13 +13,28 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_cpuid.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CPUID leaf 0/1 feature reporting (custom P6-class identity)
+//  File   : exu_cpuid.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  CPUID execution unit reporting leaf 0 and leaf 1 feature information for
 //  the custom P6-class identity.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_eax_in and i_ecx_in.
+//
+//  The output interface includes o_eax, o_ebx, o_ecx and o_edx.
+//
+//  Selection logic uses case decoding on i_eax_in.
+//
+//  Continuous assignments include unused_ecx = |i_ecx_in; vendor_ebx =
+//  32'h6E65704F; vendor_edx = 32'h2D363858; vendor_ecx = 32'h65657246.
+//
+//  Return CPUID vendor, version, and feature leaves for the requested EAX
+//  input value.
+//
+//  Return CPUID vendor, version, and feature leaves for the requested EAX
+//  input value.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

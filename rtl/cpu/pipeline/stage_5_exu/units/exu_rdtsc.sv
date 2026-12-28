@@ -13,14 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_rdtsc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Time-stamp counter with RDTSC readout
+//  File   : exu_rdtsc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Time-stamp counter and RDTSC helper. Maintains a free-running 64-bit cycle
 //  counter (incrementing while enabled) and exposes its low/high halves as
 //  EAX/EDX values for RDTSC retirement.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_enable, i_write and i_write_data.
+//
+//  The output interface includes o_tsc.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates tsc_r.
+//
+//  Continuous assignments include o_tsc = tsc_r.
+//
+//  Clocked updates include tsc_r <= i_write_data; tsc_r <= tsc_r + 64'd1.
 // ============================================================================
 
 module exu_rdtsc (

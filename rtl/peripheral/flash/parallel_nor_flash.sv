@@ -13,14 +13,44 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : parallel_nor_flash.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Byte-mode parallel NOR PHY and AMD-compatible CFI command engine
+//  File   : parallel_nor_flash.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Byte-mode parallel NOR flash controller with AMD-compatible unlock, CFI
 //  query, program, sector erase and status polling sequences driving the NOR
 //  PHY pins.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_req, i_op, i_addr, i_wdata,
+//  i_parallel_nor_flash_phy_d and i_parallel_nor_flash_phy_ready.
+//
+//  The output interface includes o_ready, o_writable, o_done, o_error,
+//  o_rdata, o_parallel_nor_flash_phy_addr, o_parallel_nor_flash_phy_d, among
+//  others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates ready_meta, ready_sync, pins_state, pins_addr, pins_wdata,
+//  pins_rdata, pins_we and pins_count.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates nor_state, wait_count, query_index, command_step, erase_byte,
+//  request_addr, request_data, request_erase, o_done, o_error, among others.
+//
+//  Selection logic uses case decoding on nor_state, command_step, index and
+//  pins_state.
+//
+//  Continuous assignments include o_ready = nor_state == NOR_IDLE;
+//  o_parallel_nor_flash_phy_addr = pins_addr; o_parallel_nor_flash_phy_d =
+//  pins_wdata; o_parallel_nor_flash_phy_d_oe = pins_we && (pins_state ==
+//  PINS_SETUP || pins_state == PINS_ACCESS || pins_state == PINS_HOLD);
+//  o_parallel_nor_flash_phy_ce_n = !(pins_state == PINS_ACCESS).
+//
+//  Helper functions used by the module include f_cfi_address.
+//
+//  Clocked updates include pins_state <= PINS_IDLE; ready_meta <=
+//  i_parallel_nor_flash_phy_ready; ready_sync <= ready_meta; pins_addr <=
+//  cycle_addr; pins_wdata <= cycle_wdata; pins_we <= cycle_we.
 // ============================================================================
 
 module parallel_nor_flash #(

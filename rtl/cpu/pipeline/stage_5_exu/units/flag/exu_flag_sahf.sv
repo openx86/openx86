@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_flag_sahf.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Store AH into status flags
+//  File   : exu_flag_sahf.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Store AH into status flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src and i_of.
+//
+//  The output interface includes o_result.
 // ============================================================================
 
 `include "exu_common.h.sv"

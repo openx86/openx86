@@ -14,9 +14,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_alu.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Extended-precision x87 arithmetic and exception flags
+//  File   : exu_x87_alu.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Extended-precision x87 arithmetic and exception flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_op_add, i_op_sub, i_op_mul, i_op_div,
+//  i_op_sqrt, i_op_round, i_op_rem, among others.
+//
+//  The output interface includes o_result, o_exceptions, o_rounded_up,
+//  o_divide_by_zero, o_invalid_op and o_remainder_cc.
+//
+//  Selection logic uses case decoding on i_round_mode, precision and rc.
+//
+//  Continuous assignments include o_divide_by_zero = o_exceptions[2];
+//  o_invalid_op = o_exceptions[0]; o_exceptions = flags; o_rounded_up =
+//  rounded_up; o_remainder_cc = remainder_cc.
+//
+//  Helper functions used by the module include f_normalize, f_shift_jam and
+//  f_pack.
 // ============================================================================
 
 module exu_x87_alu (

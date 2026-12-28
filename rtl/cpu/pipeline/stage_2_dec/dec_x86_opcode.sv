@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode module
+//  File   : dec_x86_opcode.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Baseline x86 opcode decoder producing the one-hot instruction-class
-//  signals for the legacy instruction set.
+//  Overview:
+//  Baseline x86 opcode decoder producing the one-hot instruction-class signals
+//  for the legacy instruction set.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_AAA, o_opcode_x86_AAD,
+//  o_opcode_x86_AAM, o_opcode_x86_AAS, o_opcode_x86_ADC_reg_to_reg_mem,
+//  o_opcode_x86_ADC_reg_mem_to_reg, o_opcode_x86_ADC_imm_to_reg_mem, among
+//  others.
+//
+//  The module instantiates dec_x86_opcode_186 (u_186), dec_x86_opcode_286
+//  (u_286), dec_x86_opcode_386 (u_386), dec_x86_opcode_486 (u_486),
+//  dec_x86_opcode_p5 (u_p5) and dec_x86_opcode_p6 (u_p6).
 // ============================================================================
 
 module dec_x86_opcode (

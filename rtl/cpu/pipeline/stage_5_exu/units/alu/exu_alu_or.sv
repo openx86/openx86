@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_or.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : OR execution unit - bitwise OR with flag computation
+//  File   : exu_alu_or.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  OR execution unit performing bitwise OR with status flag computation and
 //  optional immediate operand selection.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Computes the bitwise OR of the first operand and the selected register or
+//  immediate operand.
+//
+//  The result feeds the parity, zero and sign flags. The logical operation
+//  drives the carry and overflow flags low.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

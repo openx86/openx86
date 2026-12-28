@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_cmpxchg.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CMPXCHG execution unit - compare and exchange
+//  File   : exu_data_cmpxchg.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  CMPXCHG execution unit comparing the accumulator with the destination and
 //  exchanging on equality.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate and
+//  i_has_imm.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = result; o_result.cf =
+//  compute_cf_sub(dest, accumulator); o_result.pf = compute_pf(diff);
+//  o_result.af = 1'b0; o_result.zf = compute_zf(diff).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

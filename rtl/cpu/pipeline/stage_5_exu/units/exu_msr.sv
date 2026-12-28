@@ -13,15 +13,48 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_msr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MSR file for RDMSR/WRMSR and SYSENTER/SYSEXIT state
+//  File   : exu_msr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Minimal model-specific register (MSR) file for RDMSR/WRMSR and the
 //  SYSENTER/SYSEXIT fast system call path. Stores the time-stamp counter,
 //  SYSENTER CS/ESP/EIP, PAT, MTRR capability/def-type and the variable MTRR
 //  base/mask pairs, returning the selected 64-bit value on EDX:EAX.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_valid, i_write, i_address, i_eax, i_edx,
+//  i_tsc and i_pmc_user.
+//
+//  The output interface includes o_pmc_valid, o_pmc_data, o_address_valid,
+//  o_eax, o_edx, o_sysenter_cs, o_sysenter_esp, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates pmc_r and event_select_r.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates msr_sysenter_cs_r, msr_sysenter_esp_r, msr_sysenter_eip_r,
+//  msr_mtrrdef_r, msr_pat_r, msr_mtrr_base, msr_mtrr_mask and i_address.
+//
+//  Selection logic uses case decoding on i_address.
+//
+//  Continuous assignments include o_pmc_valid = (i_address == 32'd0) ||
+//  (i_address == 32'd1); o_pmc_data = (i_address == 32'd0) ? {24'd0, pmc_r[0]}
+//  : (i_address == 32'd1) ? {24'd0, pmc_r[1]} : 64'd0; o_eax = read_data[31:
+//  0]; o_edx = read_data[63: 32]; o_sysenter_cs = msr_sysenter_cs_r[31: 0].
+//
+//  Handle MSR writes to the TSC, SYSENTER, PAT, and MTRR register set.
+//
+//  Return the value of the addressed MSR, including indexed MTRR base and mask
+//  registers.
+//
+//  Clocked updates include pmc_r[i] <= {{8{i_eax[31]}}, i_eax}; pmc_r[i] <=
+//  pmc_r[i] + 40'd1; event_select_r[i] <= i_eax; msr_sysenter_cs_r <=
+//  write_data; msr_sysenter_esp_r <= write_data; msr_sysenter_eip_r <=
+//  write_data.
+//
+//  Return the value of the addressed MSR, including indexed MTRR base and mask
+//  registers.
 // ============================================================================
 
 module exu_msr (

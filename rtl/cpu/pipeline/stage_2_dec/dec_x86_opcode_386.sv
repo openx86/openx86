@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_386.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode_386 module
+//  File   : dec_x86_opcode_386.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Instruction-class decode table for the 80386 32-bit instruction
-//  extensions.
+//  Overview:
+//  Instruction-class decode table for the 80386 32-bit instruction extensions.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_BSF, o_opcode_x86_BSR,
+//  o_opcode_x86_BT_reg_mem_with_imm, o_opcode_x86_BT_reg_mem_with_reg,
+//  o_opcode_x86_BTC_reg_mem_with_imm, o_opcode_x86_BTC_reg_mem_with_reg,
+//  o_opcode_x86_BTR_reg_mem_with_imm, among others.
+//
+//  Continuous assignments include o_opcode_x86_CDQ = (i_instruction[0][7: 0]
+//  == 8'b1001_1001); o_opcode_x86_CWDE = (i_instruction[0][7: 0] ==
+//  8'b1001_1000); o_opcode_x86_IMUL_reg_with_reg_mem = is_0f_opcode &
+//  instr_b1_eq_af; o_opcode_x86_BSF = is_0f_opcode & instr_b1_eq_bc;
+//  o_opcode_x86_BSR = is_0f_opcode & instr_b1_eq_bd.
 // ============================================================================
 
 module dec_x86_opcode_386 (

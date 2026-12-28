@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : register.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : register module
+//  File   : register.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Parameterized synchronous register with write enable and asynchronous
 //  active-low reset to a configurable reset value.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates register_data.
+//
+//  Continuous assignments include o_data = register_data.
+//
+//  Clocked updates include register_data <= P_RESET_VALUE; register_data <=
+//  i_write_data.
 // ============================================================================
 
 module register #(

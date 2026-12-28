@@ -13,9 +13,28 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : wbu_pipeline.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Merge execution, interrupt and segment writeback
+//  File   : wbu_pipeline.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Merge execution, interrupt and segment writeback.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_eflags_if_cleared, i_eiu_clear_if,
+//  i_eiu_cs_selector, i_eiu_cs_valid, i_eiu_eflags_data, i_eiu_eflags_we,
+//  i_eiu_esp_data, among others.
+//
+//  The output interface includes o_fpu_exception, o_wrb_FLAGS_write_data,
+//  o_wrb_FLAGS_write_enable, o_wrb_IP_write_data, o_wrb_IP_write_enable,
+//  o_wrb_cr0_write_enable, o_wrb_cr2_write_enable, among others.
+//
+//  Continuous assignments include o_wrb_IP_write_enable = o_wbu_ip_enable;
+//  o_wrb_IP_write_data = o_wbu_ip_data; o_wrb_cr0_write_enable = i_exu_cr_we &
+//  (i_exu_cr_index == 3'd0); o_wrb_cr2_write_enable = i_page_fault_event |
+//  (i_exu_cr_we & (i_exu_cr_index == 3'd2)); o_wrb_cr3_write_enable =
+//  i_exu_cr_we & (i_exu_cr_index == 3'd3).
+//
+//  The module instantiates wbu (u_wbu).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

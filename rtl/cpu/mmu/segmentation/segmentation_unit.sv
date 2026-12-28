@@ -13,13 +13,29 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : segmentation_unit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Segmentation checks with differentiated fault outputs
+//  File   : segmentation_unit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Segmentation check unit that validates segment limits and access rights
-//  and reports differentiated segment faults.
+//  Overview:
+//  Segmentation check unit that validates segment limits and access rights and
+//  reports differentiated segment faults.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_protected_mode, i_virtual_8086_mode,
+//  i_segment_selector, i_segment_descriptor, i_segment_index,
+//  i_current_privilege_level, i_effective_address, among others.
+//
+//  The output interface includes o_linear_address, o_segment_not_present,
+//  o_stack_segment_fault and o_segment_fault.
+//
+//  Continuous assignments include o_segment_not_present =
+//  exception_not_present; o_stack_segment_fault = fault_limit_ss |
+//  fault_access_ss; o_segment_fault = fault_limit_gp | fault_access_gp;
+//  o_linear_address = effective_base + i_effective_address; segment_descriptor
+//  = i_segment_descriptor[i_segment_index].
+//
+//  The module instantiates segment_descriptor_decode
+//  (u_segment_descriptor_decode).
 // ============================================================================
 
 module segmentation_unit #(

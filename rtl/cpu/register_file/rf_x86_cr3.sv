@@ -13,12 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_cr3.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CR3 control register module
+//  File   : rf_x86_cr3.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Control register CR3 storage exposing the page-directory base address.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data and o_page_directory_base.
+//
+//  Continuous assignments include o_data = register_data;
+//  o_page_directory_base = register_data[31: 12].
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_cr3 (

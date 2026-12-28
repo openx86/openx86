@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_branch_cxz.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CXZ count branch
+//  File   : exu_branch_cxz.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CXZ count branch.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_count_zero, i_dec_zero, i_zf and i_dec.
+//
+//  The output interface includes o_taken, o_count_we and o_count.
+//
+//  Continuous assignments include o_taken = i_count_zero; o_count_we = 1'b0;
+//  o_count = 32'd0.
 // ============================================================================
 
 module exu_branch_cxz (

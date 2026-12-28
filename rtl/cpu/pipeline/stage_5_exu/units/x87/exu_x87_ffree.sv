@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_ffree.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Clear the selected x87 register tag
+//  File   : exu_x87_ffree.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Clear the selected x87 register tag.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_top and i_index.
+//
+//  The output interface includes o_tag_mask.
+//
+//  Continuous assignments include o_tag_mask = ~(8'b0000_0001 <<
+//  physical_index); physical_index = i_top + i_index.
 // ============================================================================
 
 module exu_x87_ffree (

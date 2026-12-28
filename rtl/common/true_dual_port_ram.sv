@@ -13,13 +13,29 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : true_dual_port_ram.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : true_dual_port_ram module
+//  File   : true_dual_port_ram.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  True dual-port synchronous RAM supporting independent read/write access on
 //  both ports.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_wea, i_addra, i_wdataa, i_web, i_addrb and
+//  i_wdatab.
+//
+//  The output interface includes o_rdataa and o_rdatab.
+//
+//  On the rising edge of clk, the sequential logic updates mem.
+//
+//  On the rising edge of clk, the sequential logic updates o_rdataa.
+//
+//  On the rising edge of clk, the sequential logic updates mem.
+//
+//  On the rising edge of clk, the sequential logic updates o_rdatab.
+//
+//  Clocked updates include mem[i_addra] <= i_wdataa; o_rdataa <= mem[i_addra];
+//  mem[i_addrb] <= i_wdatab; o_rdatab <= mem[i_addrb].
 // ============================================================================
 
 module true_dual_port_ram #(

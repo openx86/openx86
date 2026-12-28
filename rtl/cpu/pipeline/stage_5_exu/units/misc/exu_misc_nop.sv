@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_nop.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : NOP execution
+//  File   : exu_misc_nop.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  NOP execution.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result = 32'd0.
 // ============================================================================
 
 module exu_misc_nop (

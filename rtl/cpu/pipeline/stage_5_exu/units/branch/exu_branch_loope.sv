@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_branch_loope.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LOOPE count branch
+//  File   : exu_branch_loope.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  LOOPE count branch.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_count_zero, i_dec_zero, i_zf and i_dec.
+//
+//  The output interface includes o_taken, o_count_we and o_count.
+//
+//  Continuous assignments include o_taken = !i_dec_zero && i_zf; o_count_we =
+//  1'b1; o_count = i_dec.
 // ============================================================================
 
 module exu_branch_loope (

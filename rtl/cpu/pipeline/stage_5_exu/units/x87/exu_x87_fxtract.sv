@@ -14,9 +14,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fxtract.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Extract x87 significand and exponent
+//  File   : exu_x87_fxtract.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Extract x87 significand and exponent.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_st0.
+//
+//  The output interface includes o_significand, o_exponent and o_exceptions.
+//
+//  Continuous assignments include extract_normalized =
+//  f_extract_normalize(i_st0).
+//
+//  Helper functions used by the module include f_extract_normalize and
+//  f_integer_ext.
 // ============================================================================
 
 module exu_x87_fxtract (

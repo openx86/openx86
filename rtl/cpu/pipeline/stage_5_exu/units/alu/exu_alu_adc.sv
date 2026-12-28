@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_adc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ADC execution unit - add with carry
+//  File   : exu_alu_adc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  ADC execution unit computing add-with-carry on 8/16/32-bit operands and
 //  generating the architected status flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Adds the selected second operand and the incoming carry to the first
+//  operand.
+//
+//  The 33-bit sum supplies the result and carry. Auxiliary carry uses bit 4 of
+//  the operands and result, and overflow uses the ADC helper.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

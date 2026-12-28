@@ -13,14 +13,57 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : eiu_exception_interrupt_unit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x86 exception/interrupt arbitration, optional TSS stack
-//                switch fetch, and IDU delegation
+//  File   : eiu_exception_interrupt_unit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Exception and interrupt arbitration unit sequencing fault/trap entry,
 //  optional TSS stack switch and handler dispatch.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_exception_valid, i_exception_vector,
+//  i_has_error_code, i_error_code, i_external_intr, i_reload_in_flight, i_nmi,
+//  among others.
+//
+//  The output interface includes o_flush_pipeline, o_clear_if,
+//  o_new_eip_valid, o_new_eip, o_new_cs_valid, o_new_cs_selector,
+//  o_esp_write_enable, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, request_latched_r, latched_is_iret,
+//  latched_is_external, latched_vector, latched_has_ec, latched_error_code,
+//  latched_need_switch, latched_new_ss, latched_new_esp, among others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_idu_busy = state_active | idu_busy |
+//  tss_busy; o_mem_valid = state_is_tss ? tss_bus_valid : idu_mem_valid;
+//  o_mem_write_enable = state_is_tss ? tss_bus_we : idu_mem_we; o_mem_size =
+//  state_is_tss ? 2'b10 : idu_mem_size; o_mem_address = state_is_tss ?
+//  tss_bus_addr : idu_mem_addr.
+//
+//  Arbitrate pending exception, external interrupt, and software interrupt
+//  sources into one delivery request.
+//
+//  Exception/interrupt FSM: latch the winning vector, gate delivery, and save
+//  state for the handler.
+//
+//  Clocked updates include state <= EIU_IDLE; latched_is_iret <= pending_iret;
+//  latched_is_external <= pending_external; latched_vector <= pending_vector;
+//  latched_has_ec <= pending_has_ec; latched_error_code <= pending_error_code.
+//
+//  The module instantiates tss_privilege_stack (u_tss_stack) and
+//  eiu_interrupt_delivery_unit (u_idu).
+//
+//  Arbitrate pending exception, external interrupt, and software interrupt
+//  sources into one delivery request.
+//
+//  Exception/interrupt FSM: latch the winning vector, gate delivery, and save
+//  state for the handler.
+//
+//  Interface control equations include o_new_eip_valid = idu_new_eip_valid;
+//  o_new_cs_valid = idu_new_cs_valid; o_inta_req = idu_inta_req;
+//  o_error_code_valid = pending_has_ec & pending_intr.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

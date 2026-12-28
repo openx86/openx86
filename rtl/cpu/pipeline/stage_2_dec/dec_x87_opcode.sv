@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x87_opcode.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x87_opcode module
+//  File   : dec_x87_opcode.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  x87 opcode decoder producing one-hot selects for the supported
 //  floating-point instruction set.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x87_FLD, o_opcode_x87_FST,
+//  o_opcode_x87_FSTP, o_opcode_x87_FILD, o_opcode_x87_FIST,
+//  o_opcode_x87_FISTP, o_opcode_x87_FADD, among others.
+//
+//  Continuous assignments include o_opcode_x87_FADD = (opcode_is_d8 &&
+//  modrm_reg_is_000); o_opcode_x87_FMUL = (opcode_is_d8 && modrm_reg_is_001);
+//  o_opcode_x87_FCOM = (opcode_is_d8 && modrm_reg_is_010); o_opcode_x87_FCOMP
+//  = (opcode_is_d8 && modrm_reg_is_011); o_opcode_x87_FSUB = (opcode_is_d8 &&
+//  modrm_reg_is_100).
 // ============================================================================
 
 module dec_x87_opcode (

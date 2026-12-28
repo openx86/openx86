@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_lidt.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LIDT system execution unit
+//  File   : exu_sys_lidt.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  LIDT system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_agu_addr, i_mem_op_complete_eff,
+//  i_misc_load_pending_r and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

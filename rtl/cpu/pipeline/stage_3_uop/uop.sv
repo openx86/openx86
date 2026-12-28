@@ -13,13 +13,30 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : uop.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : uop module
+//  File   : uop.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Micro-op generation stage that packs decoded instruction fields into the
 //  micro_op_t pipeline payload.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_opcode_aaa, i_opcode_aad, i_opcode_aam,
+//  i_opcode_aas, i_opcode_adc_reg_to_reg_mem, i_opcode_adc_reg_mem_to_reg,
+//  i_opcode_adc_imm_to_reg_mem, among others.
+//
+//  The output interface includes o_stage2_ready, o_stage_valid and o_uop.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates push_tag_r.
+//
+//  Continuous assignments include o_stage_valid = queue_valid; o_uop =
+//  uop_from_queue; o_stage2_ready = ~queue_full; uop_data_vector =
+//  uop_from_dec; push_tag_inc = i_stage2_fire & queue_push_ready.
+//
+//  Clocked updates include push_tag_r <= push_tag_r + 16'd1.
+//
+//  The module instantiates dec_to_uop (u_dec_to_uop) and fifo (u_uop_queue).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

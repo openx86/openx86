@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_lar.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LAR system execution unit
+//  File   : exu_sys_lar.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  LAR system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_desc_lar_result, i_desc_match and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,13 +13,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_operand_sib.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_operand_sib module
+//  File   : dec_x86_operand_sib.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Decodes the SIB byte into scale, index, base and displacement-size
 //  information.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_sib_byte and i_mod_from_modrm.
+//
+//  The output interface includes o_scale, o_seg_reg_index, o_index_reg_valid,
+//  o_index_reg_index, o_base_reg_valid, o_base_reg_index, o_disp_size_1b,
+//  among others.
+//
+//  Continuous assignments include o_seg_reg_index = seg_SS_mod_xx ?
+//  `index_reg_seg__SS : `index_reg_seg__DS; o_scale = sib_7_6;
+//  o_index_reg_index = sib_5_3; o_base_reg_index = sib_2_0; o_index_reg_valid
+//  = (o_index_reg_index != 3'b100).
+//
+//  Interface control equations include o_index_reg_valid = (o_index_reg_index
+//  != 3'b100); o_base_reg_valid = ~sib_no_base_disp32.
 // ============================================================================
 
 /* ref:

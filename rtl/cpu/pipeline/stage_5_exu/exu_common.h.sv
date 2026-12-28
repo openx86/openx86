@@ -13,14 +13,29 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_common.h.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Common definitions for execution units
+//  File   : exu_common.h.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Shared execution-unit definitions and helper functions: result/operand
 //  structs, flag computation, condition-code evaluation and IEEE-754
 //  single-precision arithmetic helpers.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The shared declarations define execution request and result structures,
+//  including x87 arithmetic, comparison and memory operations. The included
+//  definitions provide the common opcode and result types used by execution
+//  logic.
+//
+//  Opcode classification helpers identify arithmetic, shift, data transfer,
+//  control and bit manipulation operations. Other helpers select operands and
+//  counts, generate width masks, and extract lanes or scan for set bits.
+//
+//  Flag helpers compute parity, zero, sign, auxiliary carry, carry and signed
+//  overflow. Condition evaluation and flag packing support conditional
+//  operations and architectural status formatting. Rotate helpers implement
+//  the selected rotation and carry behavior. These functions are combinational
+//  definitions.
 // ============================================================================
 
 `ifndef EXU_COMMON_SVH

@@ -13,14 +13,31 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : bus_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Module
+//  File   : bus_controller.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  System bus controller that decodes CPU bus cycles and routes them to BIOS
 //  ROM, chipset, memory and peripheral targets, returning read data and
 //  ready/busy handshakes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The controller decodes CPU bus addresses and the I/O access qualifier to
+//  select memory, BIOS, chipset and peripheral targets. It forwards addresses,
+//  write data and byte enables to the selected device and multiplexes read
+//  data back to the CPU. The ready and busy outputs reflect the selected
+//  transaction and any pending access.
+//
+//  Clocked logic tracks operations that cannot complete immediately, including
+//  VRAM reads and writes and DMA activity. The VRAM write path retains the
+//  address and data while a write is busy. Read completion is tracked
+//  separately so that returned data is available to the CPU handshake.
+//
+//  The integration connects interrupt controller, timer, serial, keyboard and
+//  other device interfaces. Cascaded interrupt acknowledge selects the
+//  appropriate vector, and the RTC mask controls the external NMI path. Debug
+//  control port writes produce a captured data byte and write pulse. Active-
+//  low reset clears the transaction tracking state.
 // ============================================================================
 
 module bus_controller #(

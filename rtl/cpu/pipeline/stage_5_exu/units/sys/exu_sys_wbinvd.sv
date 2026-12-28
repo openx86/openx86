@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_wbinvd.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : WBINVD system execution unit
+//  File   : exu_sys_wbinvd.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  WBINVD system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

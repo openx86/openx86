@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : sdcard_4bit_phy.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : sdcard_4bit_phy module
+//  File   : sdcard_4bit_phy.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  SD card 4-bit physical-layer pad interface providing clock/command/data
 //  tri-state drivers and input sampling.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_sd_clk, i_host_cmd_out, i_host_cmd_oe,
+//  i_host_dat_out, i_host_dat_oe, i_sd_cmd_in and i_sd_dat_in.
+//
+//  The output interface includes o_host_cmd_in, o_host_dat_in, o_sd_clk_pin,
+//  o_sd_cmd_out, o_sd_cmd_oe, o_sd_dat_out and o_sd_dat_oe.
+//
+//  Continuous assignments include o_sd_clk_pin = i_sd_clk; o_sd_cmd_out =
+//  i_host_cmd_out; o_sd_cmd_oe = i_host_cmd_oe; o_host_cmd_in = i_sd_cmd_in;
+//  o_sd_dat_out = i_host_dat_out.
 // ============================================================================
 
 module sdcard_4bit_phy (

@@ -13,16 +13,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : wbu.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Combinational write-back aggregation of EXU/MEM/EIU write ports.
-//                This is not a sequential pipeline stage: it has no pipeline
-//                register and only forwards write-back buses. GPR write-back
-//                is driven directly from EXU outputs at the top level.
+//  File   : wbu.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational write-back aggregator that forwards EXU/MEM/EIU write ports
 //  without adding a pipeline register.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_stage4_valid, i_stage5_ready,
+//  i_gpr_write_enable, i_gpr_write_index, i_gpr_write_data,
+//  i_sreg_write_enable, i_sreg_write_index, among others.
+//
+//  The output interface includes o_stage_valid, o_stage4_ready,
+//  o_gpr_write_enable, o_gpr_write_index, o_gpr_write_data,
+//  o_sreg_write_enable, o_sreg_write_index, among others.
+//
+//  Continuous assignments include o_stage_valid = i_stage4_valid;
+//  o_stage4_ready = i_stage5_ready; o_gpr_write_enable = i_gpr_write_enable;
+//  o_gpr_write_index = i_gpr_write_index; o_gpr_write_data = i_gpr_write_data.
+//
+//  Interface control equations include o_mem_valid = i_mem_valid.
 // ============================================================================
 
 module wbu (

@@ -14,9 +14,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_lsu_load.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LOAD memory request
+//  File   : exu_lsu_load.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  LOAD memory request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_base, i_displacement, i_pending and
+//  i_complete.
+//
+//  The output interface includes o_address, o_valid and o_write.
+//
+//  Continuous assignments include o_address = i_base + i_displacement; o_valid
+//  = !i_pending && !i_complete; o_write = 1'b0.
+//
+//  Interface control equations include o_valid = !i_pending && !i_complete.
 // ============================================================================
 
 module exu_lsu_load (

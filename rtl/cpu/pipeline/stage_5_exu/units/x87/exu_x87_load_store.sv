@@ -13,13 +13,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_load_store.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x87 memory load/store helpers (80-bit extended)
+//  File   : exu_x87_load_store.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  x87 memory access helper converting between IEEE-754 real formats and
 //  internal 80-bit extended-precision register values.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_load, i_store, i_real64, i_real80,
+//  i_integer, i_int16, i_bcd, among others.
+//
+//  The output interface includes o_st_val, o_mem_data, o_mem_write_enable,
+//  o_store_exceptions, o_load_exceptions and o_store_rounded_up.
+//
+//  Selection logic uses case decoding on rc.
+//
+//  Continuous assignments include o_mem_write_enable = i_store.
+//
+//  Helper functions used by the module include f_float_to_ext,
+//  f_double_to_ext, f_int64_to_ext, f_bcd_to_ext, f_ext_to_bcd, f_int_to_ext,
+//  among others.
 // ============================================================================
 
 module exu_x87_load_store (

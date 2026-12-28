@@ -13,14 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_imul.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : IMUL execution unit - signed multiplication
-//                Result in EDX:EAX, CF/OF set if sign extension needed
+//  File   : exu_alu_imul.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  IMUL execution unit performing signed multiplication in one-operand and
 //  multi-operand forms.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Multiplies signed operands after selecting the register or immediate
+//  source.
+//
+//  Byte and word operands are sign extended before multiplication. Overflow
+//  checks whether the upper product bits match the sign extension of the
+//  selected result width. The carry and overflow fields report that condition.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

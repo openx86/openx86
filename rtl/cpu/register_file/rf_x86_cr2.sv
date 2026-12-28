@@ -13,12 +13,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_cr2.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CR2 control register module
+//  File   : rf_x86_cr2.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Control register CR2 storage holding the page-fault linear address.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data.
+//
+//  Continuous assignments include o_data = register_data.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_cr2 (

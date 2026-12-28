@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_lea.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LEA execution unit - load effective address
+//  File   : exu_data_lea.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  LEA execution unit computing the effective address of a memory operand
 //  without accessing memory.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_displacement,
+//  i_agu_base, i_agu_index and i_sib_scale.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = effective_addr;
+//  o_result.cf = 1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf =
+//  1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

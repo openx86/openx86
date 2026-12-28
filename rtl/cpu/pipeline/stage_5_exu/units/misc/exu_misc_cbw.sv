@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_cbw.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CBW miscellaneous execution unit
+//  File   : exu_misc_cbw.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CBW miscellaneous execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include al_in = i_src1_data[ 7: 0].
 // ============================================================================
 
 `include "exu_common.h.sv"

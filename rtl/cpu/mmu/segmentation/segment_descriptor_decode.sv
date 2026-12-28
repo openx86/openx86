@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : segment_descriptor_decode.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : segment_descriptor_decode module
+//  File   : segment_descriptor_decode.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational decoder unpacking a 64-bit segment descriptor into base,
 //  limit, type and privilege fields.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_descriptor.
+//
+//  The output interface includes o_base, o_limit, o_data_or_code_present,
+//  o_data_or_code_privilege_level, o_available_field, o_segment_type,
+//  o_data_or_code_granularity, among others.
+//
+//  Continuous assignments include o_base_15__0 = i_descriptor[63: 48];
+//  o_base_23_16 = i_descriptor[ 7: 0]; o_base_31_24 = i_descriptor[31: 24];
+//  o_limit_15__0 = i_descriptor[47: 32]; o_limit_19_16 = i_descriptor[19: 16].
 // ============================================================================
 
 /* ref:

@@ -13,13 +13,33 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_ns16550_com.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_ns16550_com module
+//  File   : chip_ns16550_com.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  NS16550-compatible UART (COM1) implementing THR/RBR, line status, divisor
 //  latch access and internal loopback with simple RX/TX handshakes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_a, i_d, i_rx_push
+//  and i_rx_data.
+//
+//  The output interface includes o_d.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates rx_wptr, rx_rptr, rx_count, rx_overrun, rd_r, ier, fcr, lcr,
+//  mcr, scr, among others.
+//
+//  Selection logic uses case decoding on fcr[7:6], off and {rx_push &&
+//  rx_space, rx_pop}.
+//
+//  Continuous assignments include off = i_a; dlab = lcr[7]; io_write_strobe =
+//  !i_cs_n && !i_wr_n; io_read_strobe = !i_cs_n && !i_rd_n; wr_posedge =
+//  io_write_strobe & ~wr_r.
+//
+//  Clocked updates include wr_r <= io_write_strobe; msr_status_prev <=
+//  msr_status; rd_r <= io_read_strobe; rx_fifo[rx_wptr] <= rx_data; rx_wptr <=
+//  rx_wptr + 4'd1; rx_rptr <= rx_rptr + 4'd1.
 // ============================================================================
 
 // ============================================================================

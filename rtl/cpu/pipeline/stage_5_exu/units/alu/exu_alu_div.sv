@@ -13,15 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_div.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : DIV execution unit - unsigned division
-//                Dividend in EDX:EAX, divisor in operand
-//                Quotient in EAX, remainder in EDX
+//  File   : exu_alu_div.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  DIV execution unit performing unsigned 8/16/32-bit division with quotient
 //  and remainder generation.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Divides the supplied unsigned dividend by the selected divisor.
+//
+//  The quotient and remainder are computed only for a nonzero divisor. The
+//  quotient must fit the selected byte, word or doubleword width. A zero
+//  divisor or an oversized quotient asserts o_divide_error. The byte result
+//  packs the remainder and quotient into the low 16 bits.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

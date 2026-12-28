@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fldlg2.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FLDLG2 constant load
+//  File   : exu_x87_fldlg2.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FLDLG2 constant load.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_round.
+//
+//  The output interface includes o_value.
 // ============================================================================
 
 module exu_x87_fldlg2 (

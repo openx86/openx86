@@ -13,13 +13,30 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : pipeline_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : 80486-style pipeline stall and flush control
+//  File   : pipeline_controller.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Pipeline stall and flush controller coordinating stage ready/valid
 //  handshakes and branch/interrupt redirection.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_branch_taken, i_mem_stall,
+//  i_multicycle_stall, i_exception_valid and i_hlt.
+//
+//  The output interface includes o_stall_ifu, o_stall_dec, o_stall_reg,
+//  o_stall_exu, o_flush_ifu, o_flush_dec, o_flush_reg, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates halted_r.
+//
+//  Continuous assignments include o_stall_ifu = i_mem_stall |
+//  i_multicycle_stall | halted_r; o_stall_dec = i_mem_stall |
+//  i_multicycle_stall | halted_r; o_stall_reg = i_mem_stall |
+//  i_multicycle_stall; o_stall_exu = i_mem_stall; o_flush_ifu = i_branch_taken
+//  | i_exception_valid.
+//
+//  Latch the HLT state and clear it on reset or a waking event.
 // ============================================================================
 
 module pipeline_controller (

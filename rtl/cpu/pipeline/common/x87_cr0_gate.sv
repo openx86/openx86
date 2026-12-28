@@ -13,13 +13,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : x87_cr0_gate.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Raise #NM when CR0.EM|TS and an x87 operation is attempted
+//  File   : x87_cr0_gate.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Raises #NM when an x87 operation is attempted while CR0.EM or CR0.TS is
 //  set.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_x87_op, i_cr0_em and i_cr0_ts.
+//
+//  The output interface includes o_nm_exception.
+//
+//  Continuous assignments include o_nm_exception = i_x87_op & (i_cr0_em |
+//  i_cr0_ts).
 // ============================================================================
 
 module x87_cr0_gate (

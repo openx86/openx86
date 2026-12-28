@@ -13,15 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_nor.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : NOR execution unit - bitwise NOR with flag computation
+//  File   : exu_alu_nor.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational bitwise NOR execution unit. Computes the one's-complement OR
 //  of the selected source operands and produces the architected status flags
 //  (CF/OF/AF cleared, PF/ZF/SF derived from the result) using the shared
 //  exu_result_t result interface.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Computes the bitwise complement of the OR of the first operand and the
+//  selected second operand.
+//
+//  The result and flag fields are driven combinationally.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

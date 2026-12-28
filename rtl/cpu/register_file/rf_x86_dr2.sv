@@ -13,12 +13,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_dr2.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : DR2 debug register module
+//  File   : rf_x86_dr2.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Debug register DR2 storage register with write-enable control.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data.
+//
+//  Continuous assignments include o_data = register_data.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_dr2 (

@@ -13,13 +13,30 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_prefix.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_prefix module
+//  File   : dec_x86_prefix.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Decodes legacy instruction prefixes across all prefix groups and reports
 //  presence and override bits.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_group_1_lock_bus,
+//  o_group_1_repeat_not_equal, o_group_1_repeat_equal, o_group_1_bound,
+//  o_group_2_segment_override, o_group_2_hint_branch_not_taken,
+//  o_group_2_hint_branch_taken, among others.
+//
+//  Continuous assignments include o_consume_bytes_prefix_1 = prefix_present_1
+//  & ~is_present[1]; o_consume_bytes_prefix_2 = prefix_present_2 &
+//  ~is_present[2]; o_consume_bytes_prefix_3 = prefix_present_3 &
+//  ~is_present[3]; o_consume_bytes_prefix_4 = prefix_present_4; o_error =
+//  error_repeat.
+//
+//  The module instantiates dec_x86_prefix_one (u_dec_prefix_0),
+//  dec_x86_prefix_one (u_dec_prefix_1), dec_x86_prefix_one (u_dec_prefix_2)
+//  and dec_x86_prefix_one (u_dec_prefix_3).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

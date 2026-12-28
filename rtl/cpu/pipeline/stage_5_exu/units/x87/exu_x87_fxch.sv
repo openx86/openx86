@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fxch.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Exchange x87 stack operands
+//  File   : exu_x87_fxch.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Exchange x87 stack operands.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_st0 and i_sti.
+//
+//  The output interface includes o_st0 and o_sti.
+//
+//  Continuous assignments include o_st0 = i_sti; o_sti = i_st0.
 // ============================================================================
 
 module exu_x87_fxch (

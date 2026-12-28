@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : segment_descriptor_cache.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : segment_descriptor_cache module
+//  File   : segment_descriptor_cache.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Per-segment descriptor cache holding the selector, cached descriptor
 //  attributes and protection check results.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_protect_enable, i_segment_selector,
+//  i_segment_descriptor, i_is_code_segment, i_write_data and i_write_enable.
+//
+//  The output interface includes o_read_data, o_base, o_limit, o_present,
+//  o_privilege_level, o_accessed, o_granularity, among others.
+//
+//  Continuous assignments include o_read_data = 1'b0.
+//
+//  The module instantiates segment_descriptor_decode
+//  (u_segment_descriptor_decode).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

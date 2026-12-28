@@ -13,13 +13,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : segment_descriptor_encode.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : segment_descriptor_encode module
+//  File   : segment_descriptor_encode.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational encoder packing base, limit, type, privilege and flag fields
 //  into a 64-bit segment descriptor.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_base, i_limit, i_present, i_privilege_level,
+//  i_available_field, i_descriptor_type, i_data_or_code_granularity, among
+//  others.
+//
+//  The output interface includes o_descriptor.
 // ============================================================================
 
 /* ref:

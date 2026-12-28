@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fcmov.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Evaluate the x87 conditional move predicate
+//  File   : exu_x87_fcmov.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Evaluate the x87 conditional move predicate.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_opcode, i_cf, i_pf and i_zf.
+//
+//  The output interface includes o_move.
+//
+//  Selection logic uses case decoding on i_opcode[4: 3].
 // ============================================================================
 
 module exu_x87_fcmov (

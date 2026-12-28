@@ -13,13 +13,55 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : mmu_core.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Segmentation + paging MMU with segment and page fault outputs
+//  File   : mmu_core.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Segmentation and paging MMU combining descriptor checks with two-level
-//  page translation and segment/page fault reporting.
+//  Overview:
+//  Segmentation and paging MMU combining descriptor checks with two-level page
+//  translation and segment/page fault reporting.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_valid, i_protected_mode,
+//  i_virtual_8086_mode, i_segment_selector, i_segment_descriptor,
+//  i_current_privilege_level, i_segment_index, among others.
+//
+//  The output interface includes o_ready, o_physical_address, o_segment_fault,
+//  o_segment_not_present, o_stack_segment_fault, o_page_fault,
+//  o_fault_present, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, o_ready, paging_valid, o_physical_address,
+//  page_fault_r, seg_gp_fault_r, seg_np_fault_r, seg_ss_fault_r,
+//  fault_present_r and fault_linear_r.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_segment_fault = seg_gp_fault_r;
+//  o_segment_not_present = seg_np_fault_r; o_stack_segment_fault =
+//  seg_ss_fault_r; o_page_fault = page_fault_r; o_fault_present =
+//  fault_present_r.
+//
+//  MMU FSM: sequence segmentation and paging translation, latch fault details,
+//  and present the physical address.
+//
+//  The state encoding declares STATE_IDLE, STATE_WAIT_PAGING and STATE_DONE.
+//
+//  Explicit state assignments include state = STATE_IDLE; state = STATE_DONE;
+//  state = STATE_WAIT_PAGING.
+//
+//  Clocked updates include state <= STATE_IDLE; fault_linear_r <=
+//  linear_address; state <= STATE_DONE; seg_np_fault_r <= seg_np_fault;
+//  seg_ss_fault_r <= ~seg_np_fault & seg_ss_fault; seg_gp_fault_r <=
+//  ~seg_np_fault & ~seg_ss_fault & seg_gp_fault.
+//
+//  The module instantiates segmentation_unit (segmentation_unit) and
+//  paging_unit (paging_unit).
+//
+//  MMU FSM: sequence segmentation and paging translation, latch fault details,
+//  and present the physical address.
+//
+//  State transitions include STATE_IDLE to STATE_DONE, STATE_WAIT_PAGING;
+//  STATE_WAIT_PAGING to STATE_DONE; STATE_DONE to STATE_IDLE.
 // ============================================================================
 
 module mmu_core #(

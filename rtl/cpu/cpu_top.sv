@@ -14,13 +14,28 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : cpu_top.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : 80486 pin-level CPU top with direct uncached BIU wrapper
+//  File   : cpu_top.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  80486 pin-level CPU top integrating the core, uncached request adapter,
-//  BIU arbitration and burst bus protocol wrapper.
+//  Overview:
+//  80486 pin-level CPU top integrating the core, uncached request adapter, BIU
+//  arbitration and burst bus protocol wrapper.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_data_in, i_bready_n, i_hold, i_intr, i_nmi
+//  and i_inta_vector.
+//
+//  The output interface includes o_ads_n, o_address, o_data_out, o_data_oe,
+//  o_be_n, o_wr_n, o_dc_n, among others.
+//
+//  Continuous assignments include biu_code_valid = adapter_mem_valid &
+//  adapter_mem_code; biu_code_address = adapter_mem_address; biu_data_valid =
+//  adapter_mem_valid & ~adapter_mem_code; biu_data_write_enable =
+//  adapter_mem_write; biu_data_io_access = adapter_mem_io.
+//
+//  The module instantiates cpu_core (cpu_core_0), biu_uncached_adapter
+//  (u_adapter), biu_bus_interface_unit (biu_0) and biu_burst_controller
+//  (u_burst).
 // ============================================================================
 
 module cpu_top (

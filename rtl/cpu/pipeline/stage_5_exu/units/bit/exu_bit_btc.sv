@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_bit_btc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : BTC execution unit - bit test and complement
+//  File   : exu_bit_btc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  BTC execution unit testing a selected bit and complementing it in the
 //  destination.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate and
+//  i_has_imm.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = i_src1_data ^ (32'b1 <<
+//  bit_index); o_result.cf = i_src1_data[bit_index]; o_result.pf = 1'b0;
+//  o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

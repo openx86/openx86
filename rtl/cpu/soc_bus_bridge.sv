@@ -13,13 +13,39 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : soc_bus_bridge.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Bridge 80486 burst bus to openx86 SoC valid/ready bus
+//  File   : soc_bus_bridge.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Bridge converting the 80486 burst bus protocol to the openx86 SoC
 //  valid/ready single-beat bus.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_ads_n, i_address, i_data_out, i_data_oe,
+//  i_be_n, i_wr_n, i_mio_n, among others.
+//
+//  The output interface includes o_data_in, o_bready_n, o_bus_valid,
+//  o_bus_write_enable, o_bus_io_access, o_bus_address, o_bus_write_data, among
+//  others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, o_bready_n, o_bus_valid, o_bus_write_enable,
+//  o_bus_io_access, o_bus_address, o_bus_write_data, o_bus_be_n,
+//  latched_write, latched_io, among others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_data_in = latched_rdata.
+//
+//  Bridge handshake FSM: latch a CPU bus request, drive the downstream bus,
+//  and register read data with bready.
+//
+//  Clocked updates include state <= S_IDLE; latched_write <= ~i_wr_n;
+//  latched_io <= i_mio_n; latched_addr <= i_address; latched_wdata <=
+//  i_data_out; o_bus_write_enable <= ~i_wr_n.
+//
+//  Bridge handshake FSM: latch a CPU bus request, drive the downstream bus,
+//  and register read data with bready.
 // ============================================================================
 
 module soc_bus_bridge (

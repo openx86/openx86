@@ -13,14 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_mul.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MUL execution unit - unsigned multiplication
-//                Result in EDX:EAX, CF/OF set if high part is non-zero
+//  File   : exu_alu_mul.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  MUL execution unit performing unsigned multiplication in one-operand and
 //  multi-operand forms.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Multiplies the two unsigned input operands to form a double width product.
+//
+//  The low and high halves are exposed separately. The upper half determines
+//  whether the product fits in the lower half.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

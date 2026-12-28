@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_edi.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : EDI register module with named read port (edi) and separate write enables for 32/16-bit writes
+//  File   : rf_x86_gpr_edi.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register EDI (32-bit EDI with 16-bit DI view) with
 //  independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_EDI, i_write_enable_DI,
+//  i_write_data_EDI and i_write_data_DI.
+//
+//  The output interface includes o_EDI.
+//
+//  Continuous assignments include o_EDI = register_data; write_enable =
+//  i_write_enable_EDI | i_write_enable_DI.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_edi (

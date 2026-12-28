@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x87_fpu_st7.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ST7 x87 FPU register module
+//  File   : rf_x87_fpu_st7.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  x87 FPU stack register ST7 holding an 80-bit extended-precision value with
 //  write-enable control.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data.
+//
+//  Continuous assignments include o_data = register_data.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x87_fpu_st7 (

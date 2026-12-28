@@ -13,13 +13,36 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_operand_mod_rm.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_operand_mod_rm module
+//  File   : dec_x86_operand_mod_rm.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Decodes the ModRM byte into segment, base, index and register-field
 //  selections.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_mod, i_rm, i_w_present, i_w,
+//  i_address_size_32 and i_operand_size_32.
+//
+//  The output interface includes o_seg_reg_index, o_base_reg_valid,
+//  o_base_reg_index, o_index_reg_valid, o_index_reg_index, o_gpr_reg_valid,
+//  o_gpr_reg_index, among others.
+//
+//  Continuous assignments include o_seg_reg_index = segment_reg_index_DS ?
+//  `index_reg_seg__DS : segment_reg_index_SS ? `index_reg_seg__SS : 3'b0;
+//  o_sib_present = default_operation_size_32 & ~mod_11 & rm_100;
+//  o_base_reg_valid = base_reg_size_16 | base_reg_size_32; o_index_reg_index =
+//  index_mod_xx__SI ? `index_reg_gpr__SI : index_mod_xx__DI ?
+//  `index_reg_gpr__DI : 3'b0; o_index_reg_valid = index_reg_size_16 |
+//  index_reg_size_32.
+//
+//  Decode the ModR/M byte (with optional SIB) into 16-bit or 32-bit
+//  effective-address fields.
+//
+//  Decode the ModR/M byte (with optional SIB) into 16-bit or 32-bit
+//  effective-address fields.
+//
+//  Interface control equations include o_gpr_reg_valid = mod_11.
 // ============================================================================
 
 /* ref:

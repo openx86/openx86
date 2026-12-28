@@ -13,13 +13,26 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_eax.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : EAX register module with named read ports (eax/ax/ah/al) and separate write enables
+//  File   : rf_x86_gpr_eax.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register EAX (32-bit EAX with 16-bit AX and 8-bit AH/AL
 //  views) with independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_EAX, i_write_enable_AX,
+//  i_write_enable_AL, i_write_enable_AH, i_write_data_EAX, i_write_data_AX,
+//  i_write_data_AL, among others.
+//
+//  The output interface includes o_EAX, o_AX, o_AH and o_AL.
+//
+//  Continuous assignments include o_EAX = register_data; o_AX =
+//  register_data[15: 0]; o_AH = register_data[15: 8]; o_AL = register_data[ 7:
+//  0]; write_enable = i_write_enable_EAX | i_write_enable_AX |
+//  i_write_enable_AL | i_write_enable_AH.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_eax (

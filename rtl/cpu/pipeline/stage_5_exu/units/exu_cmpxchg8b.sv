@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_cmpxchg8b.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CMPXCHG8B comparison and store selection
+//  File   : exu_cmpxchg8b.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CMPXCHG8B comparison and store selection.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_accumulator, i_source and i_memory.
+//
+//  The output interface includes o_equal and o_store_data.
+//
+//  Continuous assignments include o_equal = i_accumulator == i_memory;
+//  o_store_data = o_equal ? i_source : i_memory.
 // ============================================================================
 
 module exu_cmpxchg8b (

@@ -13,12 +13,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : single_port_rom.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : single_port_rom module
+//  File   : single_port_rom.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Single-port synchronous ROM with registered read data.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_addr.
+//
+//  The output interface includes o_rdata.
+//
+//  On the rising edge of clk, the sequential logic updates o_rdata.
+//
+//  Clocked updates include o_rdata <= rom[i_addr].
 // ============================================================================
 
 module single_port_rom #(

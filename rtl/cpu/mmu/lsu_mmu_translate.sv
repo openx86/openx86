@@ -13,13 +13,40 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : lsu_mmu_translate.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LSU MMU translate front-end (instantiated by cpu_core)
+//  File   : lsu_mmu_translate.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Load/store-unit MMU translation front-end that resolves segment and paging
 //  translation for data accesses.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_start, i_is_write, i_effective_address,
+//  i_segment_index, i_protected_mode, i_virtual_8086_mode, i_segment_selector,
+//  among others.
+//
+//  The output interface includes o_done, o_busy, o_physical_address,
+//  o_segment_fault, o_segment_not_present, o_stack_segment_fault,
+//  o_page_fault, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates active_r, latched_is_write, latched_eff_addr and
+//  latched_seg_index.
+//
+//  Continuous assignments include o_busy = active_r & ~o_done; o_done =
+//  active_r & mmu_ready; mmu_valid = active_r; unused_lsu_mmu = mmu_bus_we ^
+//  mmu_bus_wdata[0].
+//
+//  Latch an MMU translation request and its attributes, clearing the active
+//  flag on completion.
+//
+//  Clocked updates include latched_is_write <= i_is_write; latched_eff_addr <=
+//  i_effective_address; latched_seg_index <= i_segment_index.
+//
+//  The module instantiates mmu_core (u_lsu_mmu).
+//
+//  Latch an MMU translation request and its attributes, clearing the active
+//  flag on completion.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

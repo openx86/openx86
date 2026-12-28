@@ -14,9 +14,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_compare.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Shared x87 comparison datapath
+//  File   : exu_x87_compare.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Shared x87 comparison datapath.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_st0, i_operand, i_active and i_quiet.
+//
+//  The output interface includes o_unordered, o_equal, o_less and
+//  o_exceptions.
+//
+//  Continuous assignments include local_compare_nan_lhs = i_st0[78: 64] ==
+//  15'h7fff && i_st0[63] && (|i_st0[62: 0]); local_compare_nan_rhs =
+//  i_operand[78: 64] == 15'h7fff && i_operand[63] && (|i_operand[62: 0]);
+//  local_compare_bad_lhs = i_st0[78: 64] != 15'd0 && !i_st0[63];
+//  local_compare_bad_rhs = i_operand[78: 64] != 15'd0 && !i_operand[63];
+//  local_compare_lhs = (i_st0[78: 64] == 15'd0 && i_st0[63]) ? {i_st0[79],
+//  15'd1, i_st0[63: 0]} : i_st0.
 // ============================================================================
 
 module exu_x87_compare (

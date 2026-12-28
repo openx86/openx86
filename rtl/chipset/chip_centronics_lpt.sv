@@ -13,13 +13,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_centronics_lpt.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_centronics_lpt module
+//  File   : chip_centronics_lpt.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  IBM PC parallel port (LPT1) register model providing Centronics data,
 //  status and control registers at the legacy ISA port decode.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_a and i_d.
+//
+//  The output interface includes o_d.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates data_reg and ctrl_reg.
+//
+//  Selection logic uses case decoding on off.
+//
+//  Continuous assignments include off = i_a; io_write_strobe = !i_cs_n &&
+//  !i_wr_n; io_read_strobe = !i_cs_n && !i_rd_n.
+//
+//  Clocked updates include data_reg <= i_d; ctrl_reg <= i_d.
 // ============================================================================
 
 // ============================================================================

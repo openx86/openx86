@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_f2xm1.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : F2XM1 special-case execution
+//  File   : exu_x87_f2xm1.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  F2XM1 special-case execution.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_a, i_b, i_exp, i_sig and i_round.
+//
+//  The output interface includes o_special.
+//
+//  Helper functions used by the module include f_inf and f_zero.
 // ============================================================================
 
 `include "exu_common.h.sv"

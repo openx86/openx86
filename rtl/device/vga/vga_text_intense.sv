@@ -13,13 +13,37 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : vga_text_intense.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : vga_text_intense module
+//  File   : vga_text_intense.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  VGA intense (CGA-compatible) text-mode renderer supporting 80x25
-//  characters with a brightened foreground palette.
+//  Overview:
+//  VGA intense (CGA-compatible) text-mode renderer supporting 80x25 characters
+//  with a brightened foreground palette.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes vram_char_data, vram_attr_data, font_data,
+//  h_count, v_count and video_active.
+//
+//  The output interface includes vram_rd_addr, font_char_code, font_row_index,
+//  vga_r, vga_g and vga_b.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates char_code_reg and attr_reg.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates font_data_reg.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates palette_valid.
+//
+//  Continuous assignments include char_col = h_count[ 9: 3]; char_row =
+//  v_count[ 8: 4]; char_pixel_x = {1'b0, h_count[ 2: 0]}; char_pixel_y =
+//  v_count[ 3: 0]; bg_color = attr_reg[ 6: 4].
+//
+//  Clocked updates include char_code_reg <= vram_char_data; attr_reg <=
+//  vram_attr_data; font_data_reg <= font_data.
+//
+//  The module instantiates single_port_rom (u_palette).
 // ============================================================================
 
 // VGA intense/dim text mode (CGA-compatible mode)

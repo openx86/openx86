@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_bit_btr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : BTR execution unit - bit test and reset
+//  File   : exu_bit_btr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  BTR execution unit testing a selected bit and resetting it in the
 //  destination.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate and
+//  i_has_imm.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = i_src1_data & ~(32'b1 <<
+//  bit_index); o_result.cf = i_src1_data[bit_index]; o_result.pf = 1'b0;
+//  o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

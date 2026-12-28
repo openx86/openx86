@@ -13,9 +13,42 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_segment_control.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Coordinate segment loads and far return state
+//  File   : exu_segment_control.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Coordinate segment loads and far return state.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_eiu_cs_selector, i_eiu_cs_valid,
+//  i_eiu_new_eip, i_exu_far_ret_new_esp, i_exu_seg_load_far_offset,
+//  i_exu_seg_load_far_selector, i_exu_seg_load_op_type, among others.
+//
+//  The output interface includes o_slu_bus_addr, o_slu_bus_valid,
+//  o_slu_bus_wdata, o_slu_bus_we, o_slu_busy, o_slu_far_ret_esp_we,
+//  o_slu_far_ret_new_esp_r, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates slu_active_r, slu_op_type_r, o_slu_far_ret_new_esp_r and
+//  o_slu_far_ret_esp_we.
+//
+//  Continuous assignments include o_slu_busy = slu_active_r | slu_start_pulse;
+//  idu_slu_req = i_eiu_cs_valid & i_protected_mode; slu_req_op_type =
+//  idu_slu_req ? 2'b01 : i_exu_seg_load_op_type; slu_req_far_offset =
+//  idu_slu_req ? i_eiu_new_eip : i_exu_seg_load_far_offset;
+//  slu_req_far_selector = idu_slu_req ? i_eiu_cs_selector :
+//  i_exu_seg_load_far_selector.
+//
+//  Latch segment-load requests and far-return state for the segment-load unit
+//  handshake.
+//
+//  Clocked updates include slu_op_type_r <= slu_req_op_type;
+//  o_slu_far_ret_new_esp_r <= i_exu_far_ret_new_esp.
+//
+//  The module instantiates segment_load_unit (u_seg_load).
+//
+//  Latch segment-load requests and far-return state for the segment-load unit
+//  handshake.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

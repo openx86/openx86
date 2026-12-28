@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_lsl.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : LSL system execution unit
+//  File   : exu_sys_lsl.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  LSL system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_desc_lsl_result, i_desc_match and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

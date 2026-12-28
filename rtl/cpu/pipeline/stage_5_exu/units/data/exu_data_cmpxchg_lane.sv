@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_cmpxchg_lane.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CMPXCHG width-aware execution
+//  File   : exu_data_cmpxchg_lane.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CMPXCHG width-aware execution.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_a, i_b, i_byte, i_word and i_sign_index.
+//
+//  The output interface includes o_result and o_equal.
+//
+//  Continuous assignments include o_equal = i_a == i_b; arithmetic = {1'b0,
+//  i_a} - {1'b0, i_b}.
 // ============================================================================
 
 `include "exu_common.h.sv"

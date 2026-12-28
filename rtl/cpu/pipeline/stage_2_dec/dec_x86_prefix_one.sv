@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_prefix_one.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_prefix_one module
+//  File   : dec_x86_prefix_one.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Recognizes a single legacy prefix byte and classifies it into its prefix
 //  group.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_group_1_lock_bus,
+//  o_group_1_repeat_not_equal, o_group_1_repeat_equal, o_group_1_bound,
+//  o_group_2_segment_override, o_group_2_hint_branch_not_taken,
+//  o_group_2_hint_branch_taken, among others.
+//
+//  Continuous assignments include o_group_1_lock_bus = is_prefix_f0;
+//  o_group_1_repeat_not_equal = is_prefix_f2; o_group_1_repeat_equal =
+//  is_prefix_f3; o_group_1_bound = is_prefix_f2;
+//  o_group_2_hint_branch_not_taken = is_prefix_2e.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

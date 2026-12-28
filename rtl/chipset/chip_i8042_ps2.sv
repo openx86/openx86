@@ -13,13 +13,37 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_i8042_ps2.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_i8042_ps2 module
+//  File   : chip_i8042_ps2.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Intel 8042 keyboard controller model supporting keyboard and PS/2 AUX
 //  ports, status/command register protocol and IRQ generation.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_a0, i_d, i_kbd_push,
+//  i_kbd_data, among others.
+//
+//  The output interface includes o_d, o_kbd_irq, o_aux_irq, o_ps2_kbd_clk_out,
+//  o_ps2_kbd_clk_oe, o_ps2_kbd_dat_out, o_ps2_kbd_dat_oe, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates kbd_wptr, kbd_rptr, kbd_count, aux_wptr, aux_rptr, aux_count,
+//  use_aux_out, kbd_if_en, aux_if_en, kbd_irq_en, among others.
+//
+//  Selection logic uses case decoding on i_d, {kbd_push_event, kbd_pop_event}
+//  and {aux_push_event, aux_pop_event}.
+//
+//  Continuous assignments include o_kbd_irq = kbd_if_en && kbd_irq_en &&
+//  kbd_obf; o_aux_irq = aux_if_en && aux_irq_en && aux_obf; o_ps2_kbd_clk_out
+//  = 1'b1; o_ps2_kbd_clk_oe = 1'b0; o_ps2_kbd_dat_out = 1'b1.
+//
+//  Clocked updates include kbd_irq_en <= kbd_irq_en; aux_irq_en <= aux_irq_en;
+//  kbd_parity_err <= kbd_parity_err; aux_parity_err <= aux_parity_err;
+//  kbd_tx_byte <= kbd_tx_byte; aux_tx_byte <= aux_tx_byte.
+//
+//  The module instantiates ps2_host_phy (u_kbd_phy) and ps2_host_phy
+//  (u_aux_phy).
 // ============================================================================
 
 // ============================================================================

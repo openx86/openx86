@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_shift_shld.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SHLD execution unit - double precision shift left
+//  File   : exu_shift_shld.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  SHLD execution unit performing double-precision shift left across a
 //  destination and source register.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_ecx, i_immediate,
+//  i_has_imm and i_mem_size.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = result; o_result.cf =
+//  result_flags_valid ? carry_out_bit : 1'b0; o_result.pf = result_flags_valid
+//  ? compute_pf(result) : 1'b0; o_result.af = 1'b0; o_result.zf =
+//  result_flags_valid ? compute_zf(result) : 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

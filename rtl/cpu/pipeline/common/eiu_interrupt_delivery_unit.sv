@@ -13,14 +13,44 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : eiu_interrupt_delivery_unit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x86 interrupt/exception delivery FSM with IDT/IVT gate fetch
-//                and stack frame push/pop (32-bit PM / 16-bit real mode)
+//  File   : eiu_interrupt_delivery_unit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Interrupt and exception delivery state machine that fetches gate
 //  descriptors from the IDT/IVT and updates CS:EIP and flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_start, i_is_iret, i_is_external, i_vector,
+//  i_has_error_code, i_error_code, i_saved_eip, among others.
+//
+//  The output interface includes o_busy, o_inta_req, o_done, o_flush_pipeline,
+//  o_clear_if, o_new_eip_valid, o_new_eip, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, vector_r, has_error_r, error_code_r, saved_eip_r,
+//  saved_cs_r, saved_eflags_r, esp_r, ss_base_r, pm_r, among others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_mem_valid = mem_issue_r; o_busy =
+//  state_active; o_flush_pipeline = state_active; o_inta_req = (state ==
+//  S_INTA); gate_addr_c = pm_r ? (i_idtr_base + {21'd0, vector_r, 3'b000}) :
+//  ({22'd0, vector_r, 2'b00}).
+//
+//  Helper functions used by the module include f_idt_limit_fault.
+//
+//  Check whether a vector's IDT gate lies beyond the programmed IDT limit.
+//
+//  Interrupt delivery FSM: read the IDT gate, push the saved frame, and
+//  redirect to the handler or unwind on IRET.
+//
+//  Clocked updates include state <= S_IDLE; vector_r <= i_vector; has_error_r
+//  <= i_has_error_code; error_code_r <= i_error_code; saved_eip_r <=
+//  i_saved_eip; saved_cs_r <= i_saved_cs_selector.
+//
+//  Interrupt delivery FSM: read the IDT gate, push the saved frame, and
+//  redirect to the handler or unwind on IRET.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gdtr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : rf_x86_gdtr module
+//  File   : rf_x86_gdtr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Global descriptor table register (GDTR) storing the table limit and linear
 //  base address.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes gdtr_write_enable, gdtr_write_data_limit and
+//  gdtr_write_data_base.
+//
+//  The output interface includes gdtr_limit and gdtr_base.
+//
+//  Continuous assignments include write_data = {gdtr_write_data_base,
+//  gdtr_write_data_limit}; gdtr_limit = register_data[15: 0]; gdtr_base =
+//  register_data[47: 16].
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gdtr (

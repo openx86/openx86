@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_cmp.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CMP execution — sized subtract for flags only (no GPR write)
+//  File   : exu_alu_cmp.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  CMP execution unit performing a sized subtraction solely to generate
-//  status flags without writing a destination.
+//  Overview:
+//  CMP execution unit performing a sized subtraction solely to generate status
+//  flags without writing a destination.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Compares the operands by subtracting the selected second operand from the
+//  first.
+//
+//  The byte and word forms zero extend the operands before subtraction. The
+//  sign flag selects the bit corresponding to the operand width. The result
+//  field is zero because the comparison only supplies flags.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

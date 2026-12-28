@@ -14,9 +14,18 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_mmx_paddsw.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MMX PADDSW execution unit
+//  File   : exu_mmx_paddsw.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  MMX PADDSW execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1 and i_src2.
+//
+//  The output interface includes o_result.
+//
+//  Helper functions used by the module include f_sat_s16.
 // ============================================================================
 
 module exu_mmx_paddsw (

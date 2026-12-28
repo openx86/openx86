@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_add.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ADD execution unit - addition operation
+//  File   : exu_alu_add.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  ADD execution unit computing two-operand addition and generating carry,
 //  overflow, parity and sign/zero flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Adds the first operand to the selected register or immediate operand.
+//
+//  The 32-bit sum feeds the result and the parity, zero and sign helpers.
+//  Carry, auxiliary carry and overflow are computed from the operands.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

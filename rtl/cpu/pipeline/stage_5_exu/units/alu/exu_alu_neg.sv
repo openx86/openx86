@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_neg.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : NEG execution unit - two's complement negation
+//  File   : exu_alu_neg.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  NEG execution unit computing the two's complement negation of an operand
 //  and its status flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Computes the two's complement of the first operand.
+//
+//  The carry output is set when the input is nonzero. The result and the
+//  remaining arithmetic flags are generated from the negation.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

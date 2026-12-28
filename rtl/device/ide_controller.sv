@@ -13,13 +13,43 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : ide_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ide_controller module
+//  File   : ide_controller.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  IDE/ATA controller with PIO task-file register interface bridged to the SD
 //  card host for disk storage.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_addr, i_wdata,
+//  i_sdio_cmd_in and i_sdio_dat_in.
+//
+//  The output interface includes o_rdata, o_sdio_clk, o_sdio_cmd_out,
+//  o_sdio_cmd_oe, o_sdio_dat_out and o_sdio_dat_oe.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, sector_cnt, lba_lo, lba_mid, lba_hi, drv_head,
+//  status_r, error_r, buf_ptr, mem_off, among others.
+//
+//  Selection logic uses case decoding on i_addr and idx.
+//
+//  Continuous assignments include async_on = P_USE_SDIO_DISK; mem_bytes =
+//  P_SECTOR_BYTES * P_SECTOR_COUNT; byte_addr = mem_off * 32'(P_SECTOR_BYTES)
+//  + { 23'h0, buf_ptr }; disk_raddr = byte_addr; disk_waddr = byte_addr.
+//
+//  Helper functions used by the module include f_identify_word.
+//
+//  The state encoding declares ST_IDLE, ST_WAIT_SECTOR, ST_DRQ, ST_WRITE_DRQ
+//  and ST_COMMIT_SECTOR.
+//
+//  Explicit state assignments include state = ST_IDLE; state = ST_DRQ; state =
+//  ST_WRITE_DRQ; state = ST_WAIT_SECTOR; state = ST_COMMIT_SECTOR.
+//
+//  Clocked updates include state <= ST_IDLE; status_r <= LP_ST_RDY; status_r
+//  <= LP_ST_RDY | LP_ST_ERR; error_r <= LP_ERR_ABRT; state <= ST_DRQ; status_r
+//  <= LP_ST_DRQ | LP_ST_RDY.
+//
+//  The module instantiates sdcard_controller (u_disk).
 // ============================================================================
 
 module ide_controller #(

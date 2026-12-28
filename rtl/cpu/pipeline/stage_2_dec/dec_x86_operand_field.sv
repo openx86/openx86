@@ -13,13 +13,30 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_operand_field.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_operand_field module
+//  File   : dec_x86_operand_field.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Determines per-instruction operand field presence and formats from the
 //  one-hot opcode decode signals.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction, i_opcode_x86_CMOVcc,
+//  i_opcode_ext_2byte, i_opcode_ext_modrm, i_opcode_ext_imm8,
+//  i_opcode_x86_AAA, i_opcode_x86_AAD, among others.
+//
+//  The output interface includes o_tttn, o_gpr_reg_index_valid,
+//  o_gpr_reg_index, o_seg_reg_index_valid, o_seg_reg_index, o_w_valid, o_w,
+//  among others.
+//
+//  Continuous assignments include o_decode_error = 1'b0; o_tttn =
+//  tttn_at_1_3_0 ? i_instruction[1][ 3: 0] : tttn_at_0_3_0 ? i_instruction[0][
+//  3: 0] : 4'b0000; o_seg_reg_index_valid = sreg3_at_1_5_3 | sreg2_at_0_4_3 |
+//  1'b0; o_gpr_reg_index_valid = reg_1_at_0_2_0 | reg_1_at_1_5_3 |
+//  reg_1_at_1_2_0 | reg_1_at_2_2_0 | 1'b0; o_w_valid = w_at_0_0 | w_at_0_3 |
+//  w_at_1_0 | 1'b0.
+//
+//  Interface control equations include o_s_valid = s_at_0_1 | 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

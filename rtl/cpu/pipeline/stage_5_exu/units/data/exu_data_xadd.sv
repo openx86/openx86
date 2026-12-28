@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_xadd.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : XADD execution unit - exchange and add
+//  File   : exu_data_xadd.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  XADD execution unit exchanging the destination and source and storing
-//  their sum in the destination.
+//  Overview:
+//  XADD execution unit exchanging the destination and source and storing their
+//  sum in the destination.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate and
+//  i_has_imm.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = sum; o_result.cf =
+//  compute_cf_add(dest, src); o_result.pf = compute_pf(sum); o_result.af =
+//  1'b0; o_result.zf = compute_zf(sum).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

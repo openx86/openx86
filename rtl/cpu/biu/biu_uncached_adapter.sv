@@ -14,16 +14,48 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : biu_uncached_adapter.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Direct (uncached) CPU-to-BIU request adapter with unaligned split
+//  File   : biu_uncached_adapter.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Adapter between the CPU code/data request ports and the single-beat BIU
 //  port without any cache. Memory reads are issued as aligned dword beats
 //  (splitting crossing operands and assembling them low-aligned), memory
 //  writes crossing a dword boundary are split into byte beats, and I/O
 //  accesses pass through as single unshifted beats.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_code_valid, i_code_address, i_data_valid,
+//  i_data_write_enable, i_data_io_access, i_data_size, i_data_address, among
+//  others.
+//
+//  The output interface includes o_code_ready, o_code_data, o_data_ready,
+//  o_data_rdata, o_mem_valid, o_mem_write, o_mem_io, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates busy_r, req_code_r, req_write_r, req_io_r, req_size_r,
+//  req_addr_r, req_wdata_r, beat_idx_r, first_dword_r, code_data_r, among
+//  others.
+//
+//  Selection logic uses case decoding on index.
+//
+//  Continuous assignments include o_code_ready = code_ready_r; o_code_data =
+//  code_data_r; o_data_ready = data_ready_r; o_data_rdata = data_rdata_r;
+//  req_off = req_addr_r[1: 0].
+//
+//  Helper functions used by the module include f_byte_lane.
+//
+//  Extract one byte lane from a 32-bit word by index.
+//
+//  Uncached adapter FSM: sequence code/data beats, buffer wide accesses, and
+//  discard orphan completions.
+//
+//  Clocked updates include req_addr_r <= i_code_address; req_write_r <=
+//  i_data_write_enable; req_io_r <= i_data_io_access; req_size_r <=
+//  i_data_size; req_addr_r <= i_data_address; req_wdata_r <= i_data_wdata.
+//
+//  Uncached adapter FSM: sequence code/data beats, buffer wide accesses, and
+//  discard orphan completions.
 // ============================================================================
 
 module biu_uncached_adapter (

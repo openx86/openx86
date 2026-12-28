@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_int.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : INT system execution unit
+//  File   : exu_sys_int.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  INT system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_displacement, i_has_disp, i_eip, i_of,
+//  i_immediate and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

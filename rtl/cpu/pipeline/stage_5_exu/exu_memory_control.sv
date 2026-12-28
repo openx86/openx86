@@ -13,9 +13,40 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_memory_control.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Control data translation and memory transactions
+//  File   : exu_memory_control.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Control data translation and memory transactions.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_exu_data_io, i_exu_lsu_seg_force,
+//  i_exu_lsu_seg_index, i_exu_mem_addr, i_exu_mem_valid, i_exu_mem_wdata,
+//  i_exu_mem_we, among others.
+//
+//  The output interface includes o_mem_busy, o_mem_done, o_mem_rdata,
+//  o_lsu_mmu_effective_address, o_lsu_mmu_is_write, o_lsu_mmu_segment_index,
+//  o_lsu_mmu_start, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates lsu_result_hold_r, lsu_hold_eff_addr_r and lsu_seg_hold_r.
+//
+//  Continuous assignments include o_lsu_mmu_start = lsu_mmu_start;
+//  o_lsu_mmu_is_write = i_exu_mem_we; o_lsu_mmu_effective_address =
+//  i_exu_mem_addr; o_lsu_mmu_segment_index = lsu_seg_index;
+//  lsu_hold_addr_match = lsu_result_hold_r & (i_exu_mem_addr ==
+//  lsu_hold_eff_addr_r) & (lsu_seg_req == lsu_seg_hold_r).
+//
+//  Hold the LSU/MMU result while the writeback path is stalled, then release
+//  it once consumed.
+//
+//  Clocked updates include lsu_seg_hold_r <= lsu_seg_req; lsu_hold_eff_addr_r
+//  <= i_exu_mem_addr.
+//
+//  The module instantiates exu_lsu_access_memory (u_mem).
+//
+//  Hold the LSU/MMU result while the writeback path is stalled, then release
+//  it once consumed.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

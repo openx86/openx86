@@ -13,13 +13,37 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : ps2_host_phy.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ps2_host_phy module
+//  File   : ps2_host_phy.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  PS/2 host physical-layer transceiver handling open-collector clock/data
 //  lines, byte framing, parity and acknowledge timing.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_ps2_clk_in, i_ps2_dat_in, i_tx_req and
+//  i_tx_byte.
+//
+//  The output interface includes o_ps2_clk_out, o_ps2_clk_oe, o_ps2_dat_out,
+//  o_ps2_dat_oe, o_tx_busy, o_tx_done, o_tx_err, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates clk_s1, clk_s2, dat_s1 and dat_s2.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates clk_prev.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, cnt_inhibit, bit_index, shift_tx, shift_rx,
+//  cnt_ack_timeout, o_ps2_clk_oe, o_ps2_clk_out, o_ps2_dat_oe, o_ps2_dat_out,
+//  among others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_tx_busy = (state != S_IDLE).
+//
+//  Clocked updates include clk_s1 <= i_ps2_clk_in; clk_s2 <= clk_s1; dat_s1 <=
+//  i_ps2_dat_in; dat_s2 <= dat_s1; clk_prev <= clk_s2; state <= S_IDLE.
 // ============================================================================
 
 // ============================================================================

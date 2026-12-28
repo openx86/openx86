@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_stack_call.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CALL execution unit - call subroutine
+//  File   : exu_stack_call.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  CALL execution unit computing the return address push and target branch
 //  displacement for near and far calls.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate,
+//  i_displacement, i_has_imm, i_has_disp and i_mem_size.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = new_esp; o_result.cf =
+//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

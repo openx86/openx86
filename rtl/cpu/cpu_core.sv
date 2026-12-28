@@ -13,13 +13,40 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : cpu_core.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : cpu_core module
+//  File   : cpu_core.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  CPU core integrating the pipeline, MMU, cache and bus interface unit
-//  behind a unified MMU/code/data request interface.
+//  Overview:
+//  CPU core integrating the pipeline, MMU, cache and bus interface unit behind
+//  a unified MMU/code/data request interface.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_mmu_ready, i_mmu_data_read, i_code_ready,
+//  i_code_data_read, i_data_ready, i_data_data_read, i_intr, among others.
+//
+//  The output interface includes o_mmu_valid, o_mmu_address, o_code_valid,
+//  o_code_address, o_data_valid, o_data_write_enable, o_data_io_access, among
+//  others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates cr3_flush_pulse.
+//
+//  Continuous assignments include fast_seg_cs_selector = fast_seg_exit ?
+//  ((fast_seg_base + 16'd16) | 16'h0003) : fast_seg_base; fast_seg_ss_selector
+//  = fast_seg_exit ? ((fast_seg_base + 16'd24) | 16'h0003) : (fast_seg_base +
+//  16'd8); fast_seg_cs_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_FB00 :
+//  64'h0000_FFFF_00CF_9B00; fast_seg_ss_descriptor = fast_seg_exit ?
+//  64'h0000_FFFF_00CF_F300 : 64'h0000_FFFF_00CF_9300; cpl =
+//  descriptor_cache[`sreg_index_CS][14:13].
+//
+//  Clocked updates include cr3_flush_pulse <= wrb_cr3_write_enable.
+//
+//  The module instantiates rf_x86_gpr_eax (u_rf_gpr_eax), rf_x86_gpr_ecx
+//  (u_rf_gpr_ecx), rf_x86_gpr_edx (u_rf_gpr_edx), rf_x86_gpr_ebx
+//  (u_rf_gpr_ebx), rf_x86_gpr_esp (u_rf_gpr_esp), rf_x86_gpr_ebp
+//  (u_rf_gpr_ebp), rf_x86_gpr_esi (u_rf_gpr_esi), rf_x86_gpr_edi
+//  (u_rf_gpr_edi), rf_x86_seg_es (u_rf_seg_es), rf_x86_seg_cs (u_rf_seg_cs),
+//  rf_x86_seg_ss (u_rf_seg_ss) and rf_x86_seg_ds (u_rf_seg_ds).
 // ============================================================================
 
 // ============================================================================

@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_sidt.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SIDT system execution unit
+//  File   : exu_sys_sidt.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  SIDT system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_agu_addr, i_idtr_base, i_idtr_limit and
+//  i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

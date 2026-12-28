@@ -13,14 +13,38 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_8237_dma.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : PC/AT DMA registers and channel 2 floppy transfers
+//  File   : chip_8237_dma.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  PC/AT 8237-compatible DMA controller with legacy and page register decode,
-//  four-channel address/count state and channel 2 driven floppy transfers
-//  over the master bus interface.
+//  four-channel address/count state and channel 2 driven floppy transfers over
+//  the master bus interface.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_addr, i_d, i_drq,
+//  i_device_data, among others.
+//
+//  The output interface includes o_d, o_dack, o_tc, o_device_data,
+//  o_master_valid, o_master_we, o_master_addr, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates current_addr, current_count, base_addr, base_count, mode,
+//  page, dma16_reg, command, last_mode, request, among others.
+//
+//  Selection logic uses case decoding on i_addr[3:0].
+//
+//  Continuous assignments include o_master_we = floppy_mode[3:2] == 2'b01;
+//  o_master_addr = {8'h00, page[LP_FLOPPY_PAGE], current_addr[LP_FLOPPY_CH]};
+//  o_master_wdata = i_device_data; o_device_data = i_master_rdata; o_dack =
+//  transfer.
+//
+//  Clocked updates include i_addr[3:0] <= 4'h7) high_byte <= !high_byte;
+//  current_count[LP_FLOPPY_CH] <= base_count[LP_FLOPPY_CH];
+//  current_addr[LP_FLOPPY_CH] <= base_addr[LP_FLOPPY_CH];
+//  current_count[LP_FLOPPY_CH] <= current_count[LP_FLOPPY_CH] - 16'd1;
+//  current_addr[LP_FLOPPY_CH] <= current_addr[LP_FLOPPY_CH] + (floppy_mode[5]
+//  ? 16'hFFFF : 16'd1); floppy_done <= !floppy_mode[4].
 // ============================================================================
 
 module chip_8237_dma (

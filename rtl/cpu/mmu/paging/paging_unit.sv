@@ -14,13 +14,66 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : paging_unit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Two-level paging with PDE/PTE attribute checks and #PF
+//  File   : paging_unit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Two-level 32-bit paging unit with combined PDE/PTE R/W and U/S checks,
-//  TLB fill with cached access rights and page-fault generation.
+//  Overview:
+//  Two-level 32-bit paging unit with combined PDE/PTE R/W and U/S checks, TLB
+//  fill with cached access rights and page-fault generation.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_valid, i_linear_address,
+//  i_page_directory_base, i_cpl, i_is_write, i_tlb_invall, i_tlb_invlpg, among
+//  others.
+//
+//  The output interface includes o_ready, o_physical_address, o_page_fault,
+//  o_fault_present, o_fault_linear_address, o_bus_valid, o_bus_write_enable,
+//  among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates i_valid_r.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, o_ready, pte_entry_r, pte_read_addr_r,
+//  pte_addr_armed_r, pde_rw_r, pde_us_r, latched_linear_address, latched_cpl,
+//  latched_is_write, among others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include page_directory_index =
+//  latched_linear_address[31: 22]; page_table_index =
+//  latched_linear_address[21: 12]; page_frame_offset =
+//  latched_linear_address[11: 0]; page_directory_offset =
+//  i_page_directory_base + (32'(page_directory_index) << 2); i_valid_rise =
+//  i_valid & ~i_valid_r.
+//
+//  Helper functions used by the module include frame_base.
+//
+//  Drive page-table walk bus requests and the translated physical address for
+//  the current walk state.
+//
+//  Page-table walk FSM: read PDE/PTE entries, check protection, and fill the
+//  TLB with the resolved mapping.
+//
+//  The state encoding declares STATE_IDLE, STATE_READ_PDE and STATE_READ_PTE.
+//
+//  Explicit state assignments include state = STATE_IDLE; state =
+//  STATE_READ_PDE; state = STATE_READ_PTE.
+//
+//  Clocked updates include i_valid_r <= i_valid; state <= STATE_IDLE;
+//  latched_linear_address <= i_linear_address; latched_cpl <= i_cpl;
+//  latched_is_write <= i_is_write; tlb_phys_latched_r <= tlb_phys_page.
+//
+//  The module instantiates tlb_simple (u_tlb).
+//
+//  Drive page-table walk bus requests and the translated physical address for
+//  the current walk state.
+//
+//  Page-table walk FSM: read PDE/PTE entries, check protection, and fill the
+//  TLB with the resolved mapping.
+//
+//  State transitions include STATE_IDLE to STATE_IDLE, STATE_READ_PDE;
+//  STATE_READ_PDE to STATE_IDLE, STATE_READ_PTE; STATE_READ_PTE to STATE_IDLE.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

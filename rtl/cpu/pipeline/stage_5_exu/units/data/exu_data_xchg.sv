@@ -13,13 +13,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_xchg.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : XCHG execution unit - exchange registers
+//  File   : exu_data_xchg.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  XCHG execution unit exchanging the contents of two registers or a register
 //  and memory operand.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = i_src1_data; o_result.cf =
+//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

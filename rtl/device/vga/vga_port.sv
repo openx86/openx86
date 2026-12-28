@@ -13,13 +13,39 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : vga_port.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : vga_port module
+//  File   : vga_port.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  VGA timing generator producing horizontal/vertical sync, active video and
 //  pixel coordinates from the character clock.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes vram_rd_data.
+//
+//  The output interface includes vram_rd_addr, vga_hsync, vga_vsync, vga_r,
+//  vga_g, vga_b, h_count, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates h_count and v_count.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates vga_hsync and vga_vsync.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates vram_rd_addr.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates vga_r, vga_g and vga_b.
+//
+//  Continuous assignments include h_visible = (h_count < W_H_CNT'(H_VISIBLE));
+//  v_visible = (v_count < W_V_CNT'(V_VISIBLE)); video_active = (rst_n) &&
+//  h_visible && v_visible.
+//
+//  Clocked updates include v_count <= v_count + W_V_CNT'(1); h_count <=
+//  h_count + W_H_CNT'(1); vram_rd_addr <= vram_rd_addr + 1'b1; vga_r <=
+//  {vram_rd_data[ 7: 5], 1'b0}; vga_g <= {vram_rd_data[ 4: 2], 1'b0}; vga_b <=
+//  {vram_rd_data[ 1: 0], vram_rd_data[ 1: 0]}.
 // ============================================================================
 
 module vga_port #(

@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_setcc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SETCC execution unit - set byte on condition
+//  File   : exu_data_setcc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  SETcc execution unit evaluating the condition code and producing a 0/1
-//  byte result without changing flags.
+//  Overview:
+//  SETcc execution unit evaluating the condition code and producing a 0/1 byte
+//  result without changing flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate,
+//  i_has_imm, i_tttn, i_cf, i_pf, among others.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = result_full; o_result.cf =
+//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

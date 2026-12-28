@@ -13,14 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : reg_read.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Register read stage — reads GPR and flag values based on uop
-//                register indices, passes uop and operand data to execution
+//  File   : reg_read.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Register read stage that fetches GPR and flag operands according to the
 //  micro-op and forwards them to the execute stage.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_uop, i_gpr_eax, i_gpr_ebx, i_gpr_ecx,
+//  i_gpr_edx, i_gpr_esp, i_gpr_ebp, among others.
+//
+//  The output interface includes o_src1_data, o_src2_data and o_src3_data.
+//
+//  Continuous assignments include o_src1_data =
+//  gpr_by_idx[i_uop.uop_src1_reg]; o_src2_data =
+//  gpr_by_idx[i_uop.uop_src2_reg]; o_src3_data =
+//  gpr_by_idx[i_uop.uop_src3_reg]; gpr_by_idx[0] = i_gpr_eax; gpr_by_idx[1] =
+//  i_gpr_ecx.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

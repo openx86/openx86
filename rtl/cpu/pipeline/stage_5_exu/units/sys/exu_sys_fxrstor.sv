@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_fxrstor.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FXRSTOR system execution unit
+//  File   : exu_sys_fxrstor.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FXRSTOR system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_agu_addr, i_fx_restore, i_load_pending_r,
+//  i_mem_op_complete_eff, i_fx_save_word and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,13 +13,30 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : 3-stage pipelined x86 instruction decoder (prefix -> opcode -> operand)
+//  File   : dec.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Three-stage pipelined x86 instruction decoder covering prefix, opcode and
 //  operand decode with length/consumed-byte tracking.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The decoder accepts an instruction byte window, the fetch validity and
+//  fault indications, and the current instruction address from the fetch
+//  stage. It interprets prefixes, opcode bytes and operand encoding using the
+//  default code segment size and any size overrides.
+//
+//  The clocked state machine progresses through IDLE, DECODE_PREFIX,
+//  DECODE_OPCODE, DECODE_OPERAND and READY. Stage registers retain decoded
+//  fields, byte counts, validity and error information while the instruction
+//  advances. A pipeline flush discards the pending decode.
+//
+//  READY presents the decoded instruction to the micro-op stage. The
+//  consumption event requires a valid decoded instruction, downstream
+//  readiness and the absence of flush or decode stall. The same event controls
+//  the fetch byte consumption handshake, preventing a stalled instruction from
+//  being consumed twice. The outputs identify the opcode and carry operand and
+//  length information for subsequent translation.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

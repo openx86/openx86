@@ -13,13 +13,86 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : segment_load_unit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FSM to load segment descriptors from GDT/LDT via memory bus
+//  File   : segment_load_unit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  State machine that loads segment descriptors from the GDT or LDT through
 //  the memory bus.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_valid, i_op_type, i_protected_mode, i_cpl,
+//  i_selector, i_target_seg_index, i_gdtr_base, among others.
+//
+//  The output interface includes o_ready, o_seg_write_enable,
+//  o_seg_write_index, o_seg_write_selector, o_seg_write_descriptor,
+//  o_ip_write_enable, o_ip_write_data, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates i_valid_r.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, o_ready, latched_op_type, latched_cpl,
+//  latched_selector, latched_target_seg_index, latched_gdtr_base,
+//  latched_gdtr_limit, latched_ldtr_descriptor, latched_far_offset, among
+//  others.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_seg_write_enable = seg_write_enable_r;
+//  o_seg_write_index = seg_write_index_r; o_seg_write_selector =
+//  seg_write_selector_r; o_seg_write_descriptor = seg_write_descriptor_r;
+//  o_ip_write_enable = ip_write_enable_r.
+//
+//  Helper functions used by the module include check_selector_faults and
+//  real_mode_descriptor.
+//
+//  Check selector bounds and privilege for a segment load, reporting SS or GP
+//  faults.
+//
+//  Validate the decoded descriptor against the requested segment operation and
+//  report NP/SS/GP faults.
+//
+//  Drive bus requests to read descriptor halves and far-return offsets
+//  according to the FSM state.
+//
+//  Segment-load FSM: fetch descriptors and far pointers, validate access
+//  rights, and latch faults.
+//
+//  The state encoding declares STATE_IDLE, STATE_READ_DESC_LO,
+//  STATE_READ_DESC_HI, STATE_READ_RET_LO, STATE_READ_RET_HI and STATE_DONE.
+//
+//  Explicit state assignments include state = STATE_IDLE; state =
+//  STATE_READ_RET_LO; state = STATE_DONE; state = STATE_READ_DESC_LO; state =
+//  STATE_READ_DESC_HI; state = STATE_READ_RET_HI.
+//
+//  Clocked updates include i_valid_r <= i_valid; state <= STATE_IDLE;
+//  latched_op_type <= LP_OP_MOV_SEG; latched_op_type <= i_op_type; latched_cpl
+//  <= i_cpl; latched_target_seg_index <= i_target_seg_index.
+//
+//  The module instantiates segment_descriptor_decode
+//  (u_ldtr_descriptor_decode), segment_descriptor_decode
+//  (u_segment_descriptor_decode), segment_descriptor_cache
+//  (u_segment_descriptor_cache) and segment_descriptor_decode
+//  (u_entry_ldtr_decode).
+//
+//  Check selector bounds and privilege for a segment load, reporting SS or GP
+//  faults.
+//
+//  Validate the decoded descriptor against the requested segment operation and
+//  report NP/SS/GP faults.
+//
+//  Drive bus requests to read descriptor halves and far-return offsets
+//  according to the FSM state.
+//
+//  Segment-load FSM: fetch descriptors and far pointers, validate access
+//  rights, and latch faults.
+//
+//  State transitions include STATE_IDLE to STATE_READ_RET_LO, STATE_DONE,
+//  STATE_READ_DESC_LO; STATE_READ_DESC_LO to STATE_READ_DESC_HI;
+//  STATE_READ_DESC_HI to STATE_DONE; STATE_READ_RET_LO to STATE_READ_RET_HI;
+//  STATE_READ_RET_HI to STATE_DONE, STATE_READ_DESC_LO; STATE_DONE to
+//  STATE_IDLE.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

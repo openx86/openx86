@@ -13,13 +13,38 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : fifo.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : fifo module
+//  File   : fifo.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Parameterized synchronous FIFO with byte-granular push/pop windows,
-//  occupancy count, full/empty flags and synchronous clear.
+//  Overview:
+//  The FIFO exposes a configurable data window and accepts variable sized
+//  pushes and pops.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The push and pop interfaces use valid and ready signals. Push readiness
+//  checks the requested byte count against available space and P_PUSH_MAX. Pop
+//  readiness requires a nonzero count no greater than the current occupancy.
+//  Accepted transfers advance the corresponding ring pointers with explicit
+//  wraparound.
+//
+//  The combinational window reads entries from the head in order and returns
+//  zero beyond the current count. Full, empty and count reflect occupancy. On
+//  a rising clock edge, asynchronous active-low reset or synchronous clear
+//  empties the queue by resetting the pointers and count. Concurrent push and
+//  pop update the count by their net byte change. Clear leaves the storage
+//  array unchanged.
+//
+//  Clocked updates include tail_ptr <= f_wrap_index(tail_ptr, i_push_bytes);
+//  head_ptr <= f_wrap_index(head_ptr, i_pop_bytes); count <= count +
+//  i_push_bytes; count <= count - i_pop_bytes; count <= count + i_push_bytes -
+//  i_pop_bytes.
+//
+//  Wrap a base index plus offset around the FIFO depth to yield a valid ring
+//  address.
+//
+//  Interface control equations include o_push_ready = (i_push_bytes <=
+//  free_count) & (i_push_bytes <= LP_COUNT_WIDTH'(P_PUSH_MAX)); o_pop_ready =
+//  (i_pop_bytes != LP_COUNT_WIDTH'(0)) & (i_pop_bytes <= count).
 // ============================================================================
 
 module fifo #(

@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_mmx_opcode.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Pentium II MMX opcode decode, grouped by instruction class
+//  File   : dec_mmx_opcode.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Pentium II MMX opcode decoder grouped by instruction class, producing
 //  one-hot opcode selects.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_mmx_MOVQ, o_opcode_mmx_MOVD,
+//  o_opcode_mmx_PADDB, o_opcode_mmx_PADDW, o_opcode_mmx_PADDD,
+//  o_opcode_mmx_PADDQ, o_opcode_mmx_PSUBB, among others.
+//
+//  Continuous assignments include o_opcode_mmx_MOVQ = valid_0f & ((op ==
+//  8'h6F) | (op == 8'h7F)); o_opcode_mmx_MOVD = valid_0f & ((op == 8'h6E) |
+//  (op == 8'h7E)); o_opcode_mmx_PADDB = valid_0f & (op == 8'hFC);
+//  o_opcode_mmx_PADDW = valid_0f & (op == 8'hFD); o_opcode_mmx_PADDD =
+//  valid_0f & (op == 8'hFE).
 // ============================================================================
 
 module dec_mmx_opcode (

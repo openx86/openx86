@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_sub.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SUB execution unit - performs subtraction with flag computation
+//  File   : exu_alu_sub.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  SUB execution unit computing two-operand subtraction and generating the
 //  architected status flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Subtracts the selected register or immediate operand from the first
+//  operand.
+//
+//  The difference feeds the result and status flags. The subtraction helpers
+//  compute carry and signed overflow.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

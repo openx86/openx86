@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_not.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : NOT execution unit - bitwise NOT (one's complement)
+//  File   : exu_alu_not.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  NOT execution unit computing the bitwise one's complement of an operand
 //  without changing flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Inverts every bit of the first operand.
+//
+//  The result is produced combinationally. The result structure drives the
+//  carry field low.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

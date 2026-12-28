@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_mmx_psraw.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : MMX PSRAW execution unit
+//  File   : exu_mmx_psraw.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  MMX PSRAW execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1 and i_src2.
+//
+//  The output interface includes o_result.
 // ============================================================================
 
 module exu_mmx_psraw (

@@ -14,15 +14,47 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : bios_flash_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : External BIOS chip backed by parallel NOR flash and PAM shadow RAM
+//  File   : bios_flash_controller.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Implements the external BIOS chip interface of openx86_soc_top using a
 //  shared 8-bit parallel NOR flash plus on-chip PAM shadow RAM. BIOS reads
 //  fetch 4 consecutive bytes from the top of the flash when the shadow bytes
 //  are invalid; writes from the CPU update only the shadow bytes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_sys_bios_byte_off, i_sys_bios_req,
+//  i_sys_bios_we, i_sys_bios_wstrb, i_sys_bios_wdata, i_ext_bios_byte_off,
+//  i_ext_bios_req, among others.
+//
+//  The output interface includes o_sys_bios_rdata, o_sys_bios_ready,
+//  o_ext_bios_rdata, o_ext_bios_ready, o_flash_req,
+//  o_bios_flash_controller_phy_addr, o_bios_flash_controller_phy_d, among
+//  others.
+//
+//  On the rising edge of clk, the sequential logic updates shadow_mem and
+//  shadow_read_r.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates ready_meta and ready_sync.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state_r, clear_addr_r, req_addr_r, byte_idx_r, wait_count,
+//  flash_word_r, result_word_r and req_is_sys_r.
+//
+//  Selection logic uses case decoding on state_r.
+//
+//  Continuous assignments include o_flash_req = state_r == B_WAIT_GRANT ||
+//  state_r == B_READ_BYTE; o_sys_bios_ready = (state_r == B_IDLE &&
+//  i_sys_bios_we) || (state_r == B_DONE && req_is_sys_r); o_ext_bios_ready =
+//  state_r == B_DONE && !req_is_sys_r; o_sys_bios_rdata = result_word_r;
+//  o_ext_bios_rdata = result_word_r.
+//
+//  Clocked updates include shadow_read_r <= shadow_mem[req_word_addr[16: 2]];
+//  ready_meta <= i_bios_flash_controller_phy_ready; ready_sync <= ready_meta;
+//  state_r <= B_CLEAR; state_r <= B_IDLE; clear_addr_r <= clear_addr_r +
+//  15'd1.
 // ============================================================================
 
 module bios_flash_controller #(

@@ -14,13 +14,31 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : tlb_simple.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Fully-associative TLB with cached access rights
+//  File   : tlb_simple.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Fully-associative TLB caching linear-to-physical page translations together
-//  with effective R/W and U/S permission bits, with INVLPG and flush-all.
+//  Overview:
+//  The fully associative lookup compares the linear page tag against all valid
+//  entries. A matching entry supplies the physical page base and cached
+//  read/write and user/supervisor permissions. The hit indication is qualified
+//  by i_lookup_valid.
+// ----------------------------------------------------------------------------
+//  Description:
+//  On each rising clock edge, the active-low asynchronous reset clears entries
+//  and the replacement pointer. Invalidation has priority over fill, with
+//  i_invall clearing all valid bits and i_invlpg clearing matching tags. A
+//  fill updates an existing matching slot or uses the round-robin victim. The
+//  victim pointer advances only for a new tag.
+//
+//  Clocked updates include tag_r[fill_slot] <= fill_tag; phys_r[fill_slot] <=
+//  i_fill_phys_page[31: 12]; rw_r[fill_slot] <= i_fill_rw; us_r[fill_slot] <=
+//  i_fill_us.
+//
+//  Search the TLB for the lookup and fill tags, returning hit data,
+//  permissions, and the victim slot.
+//
+//  Update TLB entries on fill/invalidate and advance the round-robin
+//  replacement pointer.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

@@ -13,17 +13,33 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Execute unit — receives micro_op_t and operand data from
-//                reg, decodes uop to sub-unit control signals,
-//                dispatches to ALU/branch/muldiv/FPU/AGU/LSU
+//  File   : exu.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Top-level execute stage that receives micro-ops and operands, dispatches
 //  them to parallel EXU units, sequences multi-cycle
-//  memory/string/stack/MMX/x87 operations and produces write-back and
-//  flag results.
+//  memory/string/stack/MMX/x87 operations and produces write-back and flag
+//  results.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The execute stage receives a micro-op and register operands from the
+//  pipeline and dispatches them to arithmetic, logic, branch, memory, system,
+//  MMX and x87 execution paths. It selects the resulting data and status flags
+//  for the writeback interface and generates register write enables for the
+//  affected architectural destinations.
+//
+//  Combinational dispatch selects the operation and operand sources from the
+//  micro-op fields. Memory operations retain pending destination and address
+//  information across clock cycles. Returned memory data is aligned and
+//  interpreted according to the access size before writeback. Stack, string
+//  and far control transfers can require multiple steps and retain their
+//  progress in clocked state.
+//
+//  The stage reports multicycle stalls while required memory or translation
+//  work is outstanding. Memory completion and downstream writeback readiness
+//  participate in the stage completion handshake. Active-low asynchronous
+//  reset initializes the control state and pending operations.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

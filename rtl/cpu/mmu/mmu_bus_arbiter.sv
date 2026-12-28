@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : mmu_bus_arbiter.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Arbitrate IFU and LSU MMU page-walk bus requests (IFU priority)
+//  File   : mmu_bus_arbiter.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Arbiter for IFU and LSU page-walk bus requests granting priority to
 //  instruction fetches.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_ifu_valid, i_ifu_address, i_lsu_valid,
+//  i_lsu_address and i_mmu_ready.
+//
+//  The output interface includes o_ifu_ready, o_lsu_ready, o_mmu_valid and
+//  o_mmu_address.
+//
+//  Continuous assignments include o_mmu_valid = i_ifu_valid | i_lsu_valid;
+//  o_mmu_address = i_ifu_valid ? i_ifu_address : i_lsu_address; o_ifu_ready =
+//  i_ifu_valid & i_mmu_ready; o_lsu_ready = i_lsu_valid & ~i_ifu_valid &
+//  i_mmu_ready.
 // ============================================================================
 
 module mmu_bus_arbiter (

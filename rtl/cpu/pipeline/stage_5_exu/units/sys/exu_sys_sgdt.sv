@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_sgdt.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SGDT system execution unit
+//  File   : exu_sys_sgdt.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  SGDT system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_agu_addr, i_gdtr_base, i_gdtr_limit and
+//  i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

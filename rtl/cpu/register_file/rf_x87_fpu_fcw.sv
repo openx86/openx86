@@ -13,13 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x87_fpu_fcw.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : x87 floating-point control word (FCW)
+//  File   : rf_x87_fpu_fcw.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  x87 floating-point control word (FCW) register controlling rounding
 //  precision and exception masks.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data.
+//
+//  Continuous assignments include o_data = register_data.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x87_fpu_fcw (

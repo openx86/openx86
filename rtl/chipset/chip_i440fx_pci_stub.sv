@@ -13,13 +13,41 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_i440fx_pci_stub.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Minimal i440FX host-bridge config (CF8/CFC) for SeaBIOS PAM/QEMU detect
+//  File   : chip_i440fx_pci_stub.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Minimal i440FX host-bridge configuration-space model (CF8/CFC) exposing
-//  PAM and chipset identification registers required by SeaBIOS.
+//  Overview:
+//  Minimal i440FX host-bridge configuration-space model (CF8/CFC) exposing PAM
+//  and chipset identification registers required by SeaBIOS.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_addr_n and i_d.
+//
+//  The output interface includes o_d.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates cfg_addr, pam and o_d.
+//
+//  Selection logic uses case decoding on cfg_off.
+//
+//  Continuous assignments include host_sel = cfg_addr[31] && (cfg_addr[23: 16]
+//  == 8'h00) && (cfg_addr[15: 8] == 8'h00); cfg_off = {cfg_addr[7: 2], 2'b00}.
+//
+//  Decode PCI configuration reads for the host bridge: vendor/device, class,
+//  subsystem, and PAM registers.
+//
+//  Capture the configuration address and PAM register writes on host-bridge
+//  PCI cycles.
+//
+//  Clocked updates include cfg_addr <= {i_d[31: 2], 2'b00}; pam[0] <= i_d[15:
+//  8]; pam[1] <= i_d[23:16]; pam[2] <= i_d[31:24]; pam[3] <= i_d[ 7: 0];
+//  pam[4] <= i_d[15: 8].
+//
+//  Decode PCI configuration reads for the host bridge: vendor/device, class,
+//  subsystem, and PAM registers.
+//
+//  Capture the configuration address and PAM register writes on host-bridge
+//  PCI cycles.
 // ============================================================================
 
 module chip_i440fx_pci_stub (

@@ -13,19 +13,50 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : sdram_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : sdram_controller module
+//  File   : sdram_controller.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  SDRAM controller implementing initialization, refresh, row activation and
-//  read/write transactions over the memory bus.
-//  Host data and byte enables use dword lanes. With address bit 1 set,
-//  lanes 2/3 address the starting halfword and lanes 0/1 address the next
-//  halfword. Address bit 0 is represented by the byte enables on writes.
-//  Reads return all lanes regardless of byte enables. Bytes beyond the
-//  configured behavioral depth read as zero and writes are ignored.
-//  Reset restarts the controller and preserves the behavioral backing store.
+//  read/write transactions over the memory bus. Host data and byte enables use
+//  dword lanes. With address bit 1 set, lanes 2/3 address the starting
+//  halfword and lanes 0/1 address the next halfword. Address bit 0 is
+//  represented by the byte enables on writes. Reads return all lanes
+//  regardless of byte enables. Bytes beyond the configured behavioral depth
+//  read as zero and writes are ignored. Reset restarts the controller and
+//  preserves the behavioral backing store.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_en, i_we, i_addr_off, i_wdata, i_be_n and
+//  i_sdram_dq_in.
+//
+//  The output interface includes o_rdata, o_ready, o_busy, o_sdram_clk,
+//  o_sdram_cke, o_sdram_cs_n, o_sdram_ras_n, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates refresh_ctr.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates st, ctr, init_refresh_count, init_done, cmd, o_ready,
+//  o_rdata, lat_we, lat_wdata, lat_be_n, among others.
+//
+//  Selection logic uses case decoding on cmd, cas_lat and st.
+//
+//  Continuous assignments include o_sdram_clk = clk; o_sdram_cke = 1'b1;
+//  o_sdram_dqm = (lat_we && dq_oe_r) ? ((st == ST_WRITE_BEAT0) ? beat0_mask :
+//  beat1_mask) : 2'b00; o_sdram_dq_out = dq_out_r; o_sdram_dq_oe = dq_oe_r.
+//
+//  Helper functions used by the module include mode_reg_value.
+//
+//  The state encoding declares ST_INIT_WAIT, ST_INIT_PRE, ST_INIT_TRP,
+//  ST_INIT_AR1, ST_INIT_TRFC1, ST_INIT_MRS, ST_INIT_TMRD, ST_IDLE, ST_REFRESH,
+//  ST_REFRESH_TRFC, ST_ACTIVATE, ST_TRCD, ST_RW_CMD and ST_READ_WAIT.
+//
+//  Clocked updates include refresh_ctr <= refresh_ctr + 1; st <= ST_INIT_WAIT;
+//  cmd <= CMD_NOP; st <= ST_INIT_PRE; ctr <= ctr + 1; cmd <=
+//  CMD_PRECHARGE_ALL.
+//
+//  Interface control equations include o_busy = (st != ST_IDLE).
 // ============================================================================
 
 module sdram_controller #(

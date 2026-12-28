@@ -14,9 +14,20 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_daa.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : DAA miscellaneous execution unit
+//  File   : exu_misc_daa.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  DAA miscellaneous execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_af and i_cf.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include al_in = i_src1_data[ 7: 0]; af_in = i_af;
+//  cf_in = i_cf; al_nibble_gt9 = (al_in[ 3: 0] > 4'h9); al_gt99 = (al_in >
+//  8'h99).
 // ============================================================================
 
 `include "exu_common.h.sv"

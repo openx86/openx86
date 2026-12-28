@@ -14,9 +14,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_system_effect.h.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Shared system execution effects
+//  File   : exu_misc_system_effect.h.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Shared system execution effects.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The packed structure collects side effects of miscellaneous system
+//  operations. It includes instruction pointer writes, memory requests,
+//  control register writes and page invalidation requests.
+//
+//  Additional fields describe software interrupts, interrupt returns, segment
+//  loads and selectors, exception indications, and debug or test register
+//  writes. Each effect has associated control and data fields. The declaration
+//  contains no clocked logic or state machine.
 // ============================================================================
 
 `ifndef EXU_MISC_SYSTEM_EFFECT_H

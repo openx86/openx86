@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_cpuid.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CPUID miscellaneous execution unit
+//  File   : exu_misc_cpuid.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CPUID miscellaneous execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cpuid_eax.
+//
+//  The output interface includes o_result.
 // ============================================================================
 
 `include "exu_common.h.sv"

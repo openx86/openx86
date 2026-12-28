@@ -13,14 +13,44 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_8254_pit.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : chip_8254_pit module
+//  File   : chip_8254_pit.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Intel 8254-compatible programmable interval timer implementing
-//  control-word decode, LSB/MSB/LSB-MSB access modes and three counter
-//  channels.
+//  Overview:
+//  The timer models three 8254 counter channels with a programmable tick
+//  divider and a byte wide CPU register interface.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Chip select and active-low read and write strobes qualify accesses. Control
+//  words select the channel, mode and byte access format. LSB, MSB and paired
+//  byte transactions use per-channel phase tracking; latch commands capture
+//  count or status for subsequent reads.
+//
+//  On rising clock edges the divider generates the counter tick. Per-channel
+//  reload, pending load and run state govern countdown and output transitions,
+//  including the pulse and phase timing used by periodic modes. Active-low
+//  asynchronous reset initializes the timer state. The model uses a single
+//  clock domain and has no external GATE inputs.
+//
+//  Clocked updates include tick_div <= pit_tick ? '0 : tick_div + 1'b1;
+//  mode[ri] <= LP_MODE3; run_en[ri] <= (ri == 0) ? 1'b1 : 1'b0; null_count[ri]
+//  <= ri == 0 ? 1'b0 : 1'b1; latch_count[rb_ch] <= count[rb_ch];
+//  latch_count[ch] <= count[ch].
+//
+//  Map the 3-bit programming mode to the internal mode encoding, folding
+//  legacy aliases onto modes 2 and 3.
+//
+//  Convert four BCD digits into a 17-bit binary count; map an all-zero BCD
+//  value to 10000.
+//
+//  Resolve the effective reload value from the raw count, BCD flag, and
+//  channel mode, clamping modes 2/3 to at least 2.
+//
+//  Convert a 17-bit binary count into four packed BCD digits for the counter
+//  read path.
+//
+//  Format a counter value for the CPU data bus, encoding the 65536 terminal
+//  count as zero in binary mode.
 // ============================================================================
 
 // ============================================================================

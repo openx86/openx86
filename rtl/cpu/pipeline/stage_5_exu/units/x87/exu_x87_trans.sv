@@ -14,9 +14,39 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_trans.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Iterative x87 transcendental arithmetic
+//  File   : exu_x87_trans.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Iterative x87 transcendental arithmetic.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_start, i_accept, i_cancel, i_op, i_st0,
+//  i_st1, i_round, among others.
+//
+//  The output interface includes o_special_op, o_special_a, o_special_b,
+//  o_special_exp, o_special_sig, o_special_round, o_busy, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state_r, op_r, a_r, b_r, rc_r, mask_r, flags_r, inexact_r,
+//  range_r, rounded_r, among others.
+//
+//  Selection logic uses case decoding on quadrant_r, mul_kind_r, rc and
+//  state_r.
+//
+//  Continuous assignments include o_special_op = op_r; o_special_a = a_r;
+//  o_special_b = b_r; o_special_exp = exp_a; o_special_sig = sig_a.
+//
+//  Helper functions used by the module include f_norm, f_qsig, f_msb180,
+//  f_pack, f_nan, f_bad, among others.
+//
+//  Clocked updates include state_r <= IDLE; op_r <= i_op; a_r <= i_st0; b_r <=
+//  i_st1; rc_r <= i_round; mask_r <= i_exception_mask.
+//
+//  The module instantiates single_port_rom (u_angle_rom).
+//
+//  Interface control equations include o_busy = state_r != IDLE && state_r !=
+//  DONE; o_done = state_r == DONE.
 // ============================================================================
 
 `include "exu_common.h.sv"

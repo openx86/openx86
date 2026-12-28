@@ -13,13 +13,37 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : vga_graphics_adapter.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : vga_graphics_adapter module
+//  File   : vga_graphics_adapter.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  VGA graphics adapter exposing the A0000-BFFFF VRAM window and 0x3C0-0x3DF
-//  I/O registers with raster timing.
+//  Overview:
+//  The adapter exposes a simplified VGA memory and I/O interface, including a
+//  linear frame buffer and raster output.
+// ----------------------------------------------------------------------------
+//  Description:
+//  CPU memory read and write strobes access the VRAM window. The I/O interface
+//  decodes the implemented VGA register subset, including the miscellaneous
+//  output and status registers. Register and mode handling determines the
+//  displayed pixel interpretation.
+//
+//  Raster counters advance on the pixel timing enable and generate horizontal
+//  and vertical synchronization. The active display coordinates select frame
+//  buffer data for the RGB outputs. Clocked logic handles register writes and
+//  raster progression, with active-low reset establishing the initial control
+//  and timing state.
+//
+//  Clocked updates include mode13_read_active <= mode13_active; vga_r_mode13
+//  <= mode13_read_active ? {vram_rd_data[ 7: 5], 1'b0} : 4'h0; vga_g_mode13 <=
+//  mode13_read_active ? {vram_rd_data[ 4: 2], 1'b0} : 4'h0; vga_b_mode13 <=
+//  mode13_read_active ? {vram_rd_data[ 1: 0], vram_rd_data[ 1: 0]} : 4'h0;
+//  text_char <= vram_rd_data; text_attr_next <= vram_rd_data.
+//
+//  The module instantiates true_dual_port_ram (vram_inst), single_port_rom
+//  (u_text_palette), vga_port (vga_port_inst) and vga_font_rom
+//  (font_rom_inst).
+//
+//  Expand the 8-bit mode-13 palette index into 4-4-4 RGB outputs on the
+//  readback path.
 // ============================================================================
 
 // VGA Graphics Adapter — VRAM window 0xA0000–0xBFFFF + VGA I/O 0x03C0–0x03DF

@@ -14,9 +14,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fild16.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FILD16 memory or state request
+//  File   : exu_x87_fild16.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FILD16 memory or state request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The output interface includes o_req.
 // ============================================================================
 
 `include "exu_common.h.sv"

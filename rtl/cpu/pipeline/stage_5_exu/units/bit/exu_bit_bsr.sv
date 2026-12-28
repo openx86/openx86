@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_bit_bsr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : BSR execution unit - bit scan reverse (find most significant set bit)
+//  File   : exu_bit_bsr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  BSR execution unit scanning for the most-significant set bit and reporting
 //  the bit index and zero flag.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate and
+//  i_has_imm.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = result; o_result.cf =
+//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf =
+//  operand_is_zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

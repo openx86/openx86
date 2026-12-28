@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_sbb.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SBB execution unit - subtract with borrow
+//  File   : exu_alu_sbb.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  SBB execution unit computing subtract-with-borrow on 8/16/32-bit operands
 //  and generating status flags.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Subtracts the selected second operand and incoming carry from the first
+//  operand.
+//
+//  The extended subtraction supplies the result and borrow information. The
+//  result structure carries the arithmetic status flags.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

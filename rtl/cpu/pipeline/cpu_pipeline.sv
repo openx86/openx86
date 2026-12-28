@@ -13,13 +13,33 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : cpu_pipeline.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Integrated IFU/DEC/UOP/REG/EXU pipeline with EIU
+//  File   : cpu_pipeline.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Integrated six-stage IFU/DEC/UOP/REG/EXU/WBU pipeline with exception and
 //  interrupt unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_ifu_mmu_ready, i_ifu_mmu_physical_address,
+//  i_ifu_mmu_segment_fault, i_ifu_mmu_segment_not_present,
+//  i_ifu_mmu_stack_segment_fault, i_ifu_mmu_page_fault,
+//  i_ifu_mmu_fault_present, among others.
+//
+//  The output interface includes o_ifu_mmu_valid, o_ifu_mmu_effective_address,
+//  o_lsu_mmu_start, o_lsu_mmu_is_write, o_lsu_mmu_effective_address,
+//  o_lsu_mmu_segment_index, o_tlb_invlpg_cmd, among others.
+//
+//  Continuous assignments include pipe_flush = pipe_flush_ctrl | eiu_flush;
+//  mem_stall = mem_busy | multicycle_stall | (i_lsu_mmu_busy & ~exu_data_io) |
+//  idu_busy; reg_stage_ready = exu_stage_ready & ~stall_exu; dec_reg_ready =
+//  reg_stage_ready & ~stall_reg; branch_taken = wbu_ip_enable & ~eiu_ip_valid.
+//
+//  The module instantiates pipeline_controller (u_pipe_ctrl), ifu (u_ifu),
+//  dec_uop (u_dec_uop), uop_to_exu (u_uop_to_exu), reg_read (u_reg_read),
+//  reg_exu_pipeline_reg (u_reg_exu_pipeline_reg), exu_pipeline
+//  (u_exu_pipeline), eiu_pipeline (u_eiu_pipeline), pipeline_bus_arbiter
+//  (u_pipeline_bus_arbiter) and wbu_pipeline (u_wbu_pipeline).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

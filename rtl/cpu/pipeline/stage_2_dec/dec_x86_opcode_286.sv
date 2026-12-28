@@ -13,13 +13,26 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_286.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_opcode_286 module
+//  File   : dec_x86_opcode_286.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Instruction-class decode table for the 80286 protected-mode instruction
 //  extensions.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_ARPL, o_opcode_x86_CLTS,
+//  o_opcode_x86_LGDT, o_opcode_x86_SGDT, o_opcode_x86_LIDT, o_opcode_x86_SIDT,
+//  o_opcode_x86_LLDT, among others.
+//
+//  Continuous assignments include o_opcode_x86_LGDT = is_0f01_opcode &
+//  instr_b2_bits_5_3_eq_2; o_opcode_x86_SGDT = is_0f01_opcode &
+//  instr_b2_bits_5_3_eq_0; o_opcode_x86_LIDT = is_0f01_opcode &
+//  instr_b2_bits_5_3_eq_3; o_opcode_x86_SIDT = is_0f01_opcode &
+//  instr_b2_bits_5_3_eq_1; o_opcode_x86_LLDT = is_0f00_opcode &
+//  instr_b2_bits_5_3_eq_2.
 // ============================================================================
 
 module dec_x86_opcode_286 (

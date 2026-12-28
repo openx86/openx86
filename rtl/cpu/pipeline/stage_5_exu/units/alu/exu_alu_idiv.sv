@@ -13,15 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_idiv.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : IDIV execution unit - signed division
-//                Dividend in EDX:EAX, divisor in operand
-//                Quotient in EAX, remainder in EDX
+//  File   : exu_alu_idiv.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  IDIV execution unit performing signed 8/16/32-bit division with quotient
 //  and remainder generation.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Divides the signed dividend by the signed divisor.
+//
+//  The combinational datapath computes quotient and remainder and checks the
+//  quotient against the selected result width. The divide error output reports
+//  invalid division conditions.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

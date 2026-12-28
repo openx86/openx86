@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_ftst.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FTST comparison request
+//  File   : exu_x87_ftst.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FTST comparison request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The output interface includes o_req.
+//
+//  Continuous assignments include o_req.operand = 80'd0; o_req.active = 1'b1;
+//  o_req.quiet = 1'b0; o_req.eflags = 1'b0.
 // ============================================================================
 
 `include "exu_common.h.sv"

@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_cr0.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CR0 control register module
+//  File   : rf_x86_cr0.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Control register CR0 storage exposing the PE, MP, EM, TS and PG
 //  mode-control bits.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_data, o_PE, o_MP, o_EM, o_TS, o_R and o_PG.
+//
+//  Continuous assignments include o_data = register_data; o_PE =
+//  register_data[0]; o_MP = register_data[1]; o_EM = register_data[2]; o_TS =
+//  register_data[3].
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_cr0 (

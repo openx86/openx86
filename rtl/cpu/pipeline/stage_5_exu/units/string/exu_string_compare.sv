@@ -14,9 +14,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_string_compare.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Width-aware string comparison
+//  File   : exu_string_compare.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Width-aware string comparison.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_lhs, i_rhs and i_size.
+//
+//  The output interface includes o_result.
+//
+//  Selection logic uses case decoding on i_size.
+//
+//  Continuous assignments include difference = lhs - rhs; nibble_difference =
+//  {1'b0, lhs[3: 0]} - {1'b0, rhs[3: 0]}.
 // ============================================================================
 
 `include "exu_common.h.sv"

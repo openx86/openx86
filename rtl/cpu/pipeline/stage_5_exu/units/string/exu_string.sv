@@ -13,13 +13,27 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_string.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : STRING execution — pointer update + REP/ECX restart hints
+//  File   : exu_string.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  STRING execution unit updating string-operation pointer registers and
 //  generating REP/ECX restart hints.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_ecx, i_mem_size,
+//  i_is_store, i_df, i_rep, among others.
+//
+//  The output interface includes o_result, o_rep_restart and o_ecx_next.
+//
+//  Selection logic uses case decoding on i_mem_size.
+//
+//  Continuous assignments include o_ecx_next = (i_ecx == 32'd0) ? 32'd0 :
+//  (i_ecx - 32'd1); o_rep_restart = (i_rep | i_repne) & (i_ecx > 32'd1) &
+//  cond_ok; step = i_df ? (~elem_bytes + 32'd1) : elem_bytes; cond_ok =
+//  i_repne ? ~i_zf : 1'b1.
+//
+//  Compute the next string pointer and memory request for a string operation.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

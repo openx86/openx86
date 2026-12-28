@@ -13,13 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_test.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : TEST execution unit - bitwise AND (flags only, no register write)
+//  File   : exu_alu_test.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  TEST execution unit performing bitwise AND for flag generation only
-//  without writing a destination.
+//  Overview:
+//  TEST execution unit performing bitwise AND for flag generation only without
+//  writing a destination.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Computes a bitwise AND for flag generation using the first operand and the
+//  selected second operand.
+//
+//  Parity, zero and sign describe the AND result. The result field is zero and
+//  the operation does not request a memory write.
+//
+//  The unit has no clocked state. Its result structure carries the computed
+//  data and flags. Memory request fields are driven to zero.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

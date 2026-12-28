@@ -14,9 +14,14 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fistp.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FISTP memory or state request
+//  File   : exu_x87_fistp.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FISTP memory or state request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The output interface includes o_req.
 // ============================================================================
 
 `include "exu_common.h.sv"

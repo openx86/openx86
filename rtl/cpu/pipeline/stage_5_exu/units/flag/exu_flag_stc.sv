@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_flag_stc.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : STC flag execution unit
+//  File   : exu_flag_stc.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  STC flag execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cf, i_pf, i_af, i_zf, i_sf and i_of.
+//
+//  The output interface includes o_result.
 // ============================================================================
 
 `include "exu_common.h.sv"

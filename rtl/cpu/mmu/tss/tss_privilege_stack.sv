@@ -13,13 +13,40 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : tss_privilege_stack.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Read SS:ESP for CPL target from 386 TSS privilege stack fields
+//  File   : tss_privilege_stack.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Reads SS:ESP for the target privilege level from the 386 TSS
 //  privilege-stack fields.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_start, i_tss_base, i_target_cpl, i_bus_ready
+//  and i_bus_data_read.
+//
+//  The output interface includes o_busy, o_done, o_new_esp, o_new_ss,
+//  o_bus_valid, o_bus_write_enable, o_bus_address, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, esp_r, ss_r, o_done, o_bus_valid and o_bus_address.
+//
+//  Selection logic uses case decoding on i_target_cpl and state.
+//
+//  Continuous assignments include o_busy = (state != S_IDLE) & (state !=
+//  S_DONE); o_bus_write_enable = 1'b0; o_bus_data_write = 32'h0; o_new_esp =
+//  esp_r; o_new_ss = ss_r.
+//
+//  Select the TSS ESP and SS field addresses for the target privilege level.
+//
+//  Privilege-stack FSM: read ESP and SS from the TSS and present them to the
+//  exception delivery path.
+//
+//  Clocked updates include state <= S_IDLE; state <= S_RD_ESP; o_bus_address
+//  <= esp_addr; state <= S_RD_ESP_WAIT; esp_r <= i_bus_data_read; state <=
+//  S_RD_SS.
+//
+//  Privilege-stack FSM: read ESP and SS from the TSS and present them to the
+//  exception delivery path.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

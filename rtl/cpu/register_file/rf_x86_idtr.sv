@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_idtr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : rf_x86_idtr module
+//  File   : rf_x86_idtr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Interrupt descriptor table register (IDTR) storing the table limit and
 //  linear base address.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes idtr_write_enable, idtr_write_data_limit and
+//  idtr_write_data_base.
+//
+//  The output interface includes idtr_limit and idtr_base.
+//
+//  Continuous assignments include write_data = {idtr_write_data_base,
+//  idtr_write_data_limit}; idtr_limit = register_data[15: 0]; idtr_base =
+//  register_data[47: 16].
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_idtr (

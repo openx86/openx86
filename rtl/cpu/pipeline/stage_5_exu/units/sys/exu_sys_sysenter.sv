@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_sys_sysenter.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : SYSENTER system execution unit
+//  File   : exu_sys_sysenter.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  SYSENTER system execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_fast_seg_allowed, i_msr_sysenter_eip,
+//  i_msr_sysenter_esp and i_zf.
+//
+//  The output interface includes o_effect.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

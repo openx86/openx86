@@ -13,13 +13,48 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : ifu.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ifu module
+//  File   : ifu.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Instruction fetch unit that issues code reads through the MMU, assembles
 //  the instruction byte stream and feeds the decoder.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_code_ready, i_code_data_read,
+//  i_mmu_req_ready, i_mmu_physical_address, i_mmu_segment_fault,
+//  i_mmu_page_fault, i_mmu_fault_present, among others.
+//
+//  The output interface includes o_code_valid, o_code_address,
+//  o_mmu_req_valid, o_mmu_effective_address, o_instruction,
+//  o_instruction_valid, o_segment_fault, among others.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates eip_r, started_r, fetch_active_r, fetch_code_phase,
+//  fetch_word_idx_r, fetch_instruction_ready_r, fetch_instruction,
+//  fetch_skip_r, fetch_eip_r, fetch_push_bytes_r, among others.
+//
+//  Selection logic uses case decoding on fetch_word_idx_r.
+//
+//  Continuous assignments include o_mmu_req_valid = fetch_need_mmu;
+//  o_mmu_effective_address = fetch_linear_addr; o_code_valid = fetch_active_r
+//  & fetch_code_phase; o_code_address = i_mmu_physical_address; o_instruction
+//  = fifo_window.
+//
+//  Instruction fetch FSM: advance EIP, assemble the fetch window, and latch
+//  segment/page fault state.
+//
+//  Clocked updates include eip_r <= i_reload_eip_value; fetch_eip_r <=
+//  {i_reload_eip_value[31: 2], 2'b00}; eip_r <= i_initial_eip; fetch_eip_r <=
+//  fetch_eip_next; fetch_skip_r <= fetch_eip_next[ 1: 0]; fetch_push_bytes_r
+//  <= fetch_push_bytes.
+//
+//  The module instantiates fifo (u_stage_1_ifu_fifo).
+//
+//  Instruction fetch FSM: advance EIP, assemble the fetch window, and latch
+//  segment/page fault state.
+//
+//  Interface control equations include o_instruction_valid = ifu_valid.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

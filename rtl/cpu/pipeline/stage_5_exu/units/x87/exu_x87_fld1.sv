@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_x87_fld1.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : FLD1 constant load
+//  File   : exu_x87_fld1.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  FLD1 constant load.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The output interface includes o_value.
+//
+//  Continuous assignments include o_value = 80'h3fff_8000_0000_0000_0000.
 // ============================================================================
 
 module exu_x87_fld1 (

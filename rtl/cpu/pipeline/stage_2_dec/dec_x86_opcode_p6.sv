@@ -13,13 +13,25 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_opcode_p6.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Pentium Pro / Pentium II (P6) opcode decode
+//  File   : dec_x86_opcode_p6.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  P6 opcode decoder covering the core P6 instructions and the later P6
 //  extensions (extended opcodes, multi-byte NOP, MOVBE and INVPCID).
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction.
+//
+//  The output interface includes o_opcode_x86_CMOVcc, o_opcode_x86_CMPXCHG8B,
+//  o_opcode_x86_SYSENTER, o_opcode_x86_SYSEXIT, o_opcode_x86_FXSAVE,
+//  o_opcode_x86_FXRSTOR, o_opcode_x86_RDPMC, among others.
+//
+//  Continuous assignments include o_opcode_x86_CMOVcc = esc_0f & (op >= 8'h40)
+//  & (op <= 8'h4F); o_opcode_x86_MOVBE_reg_mem_to_reg = is_0f38_opcode &
+//  instr_b2_eq_f0; o_opcode_x86_MOVBE_reg_to_reg_mem = is_0f38_opcode &
+//  instr_b2_eq_f1; o_opcode_x86_NOP_multibyte = esc_0f & (op == 8'h1F) &
+//  (modrm_reg == 3'b000); o_opcode_x86_UD0 = esc_0f & (op == 8'hFF).
 // ============================================================================
 
 module dec_x86_opcode_p6 (

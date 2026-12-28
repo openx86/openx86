@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_shift_rcr.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : RCR execution unit - rotate right through carry
+//  File   : exu_shift_rcr.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  RCR execution unit performing rotate-right-through-carry with
-//  width-correct masking and flag updates.
+//  Overview:
+//  RCR execution unit performing rotate-right-through-carry with width-correct
+//  masking and flag updates.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_immediate,
+//  i_has_imm, i_cf and i_mem_size.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result = rotate_through_carry(i_src1_data,
+//  rotate_count, i_mem_size, i_cf, 1'b1); masked_count =
+//  exu_select_count(i_has_imm, i_immediate, i_src2_data); rotate_count =
+//  carry_rotate_count(masked_count, i_mem_size).
 // ============================================================================
 
 `include "openx86_defs.h.sv"

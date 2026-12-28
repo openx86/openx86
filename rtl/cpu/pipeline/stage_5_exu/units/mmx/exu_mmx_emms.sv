@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_mmx_emms.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Clear the shared x87 tag mask
+//  File   : exu_mmx_emms.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Clear the shared x87 tag mask.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The output interface includes o_tag_mask.
+//
+//  Continuous assignments include o_tag_mask = 8'd0.
 // ============================================================================
 
 module exu_mmx_emms (

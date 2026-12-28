@@ -13,9 +13,28 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : pipeline_bus_arbiter.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Arbitrate the shared data bus
+//  File   : pipeline_bus_arbiter.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  Arbitrate the shared data bus.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_eiu_mem_addr, i_eiu_mem_size,
+//  i_eiu_mem_valid, i_eiu_mem_wdata, i_eiu_mem_we, i_exu_data_io,
+//  i_exu_mem_size, among others.
+//
+//  The output interface includes o_data_address, o_data_data_write,
+//  o_data_io_access, o_data_size, o_data_valid, o_data_write_enable and
+//  o_pipe_mem_ready.
+//
+//  Continuous assignments include o_pipe_mem_ready = i_data_ready &
+//  ~i_idu_busy & ~i_slu_busy; o_data_valid = i_slu_busy ? i_slu_bus_valid :
+//  i_idu_busy ? i_eiu_mem_valid : i_pipe_mem_valid; o_data_write_enable =
+//  i_slu_busy ? i_slu_bus_we : i_idu_busy ? i_eiu_mem_we : i_pipe_mem_we;
+//  o_data_address = i_slu_busy ? i_slu_bus_addr : i_idu_busy ? i_eiu_mem_addr
+//  : i_pipe_mem_addr; o_data_data_write = i_slu_busy ? i_slu_bus_wdata :
+//  i_idu_busy ? i_eiu_mem_wdata : i_pipe_mem_wdata.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

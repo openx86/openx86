@@ -14,9 +14,17 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_string_cmps.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CMPS string memory request
+//  File   : exu_string_cmps.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CMPS string memory request.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_hold, i_phase, i_suppress, i_done,
+//  i_src_addr, i_si and i_di.
+//
+//  The output interface includes o_req.
 // ============================================================================
 
 `include "exu_string_req.h.sv"

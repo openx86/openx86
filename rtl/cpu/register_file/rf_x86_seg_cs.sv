@@ -13,13 +13,24 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_seg_cs.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CS segment register module
+//  File   : rf_x86_seg_cs.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  CS segment register storing the selector and cached code-segment
 //  descriptor.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable, i_write_selector and
+//  i_write_descriptor.
+//
+//  The output interface includes o_selector and o_descriptor.
+//
+//  Continuous assignments include o_selector = register_data[79: 64];
+//  o_descriptor = register_data[63: 0]; write_data = {i_write_selector,
+//  i_write_descriptor}.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_seg_cs (

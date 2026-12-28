@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x86_operand_disp_imm.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : dec_x86_operand_disp_imm module
+//  File   : dec_x86_operand_disp_imm.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Extracts displacement and immediate values of the requested sizes from the
 //  instruction byte stream.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction_bytes, i_disp_size_1b,
+//  i_disp_size_2b, i_disp_size_4b, i_imm_size_1b, i_imm_size_2b,
+//  i_imm_size_4b, among others.
+//
+//  The output interface includes o_disp_value, o_imm_value,
+//  o_consume_byte_count and o_decode_error.
+//
+//  Continuous assignments include o_consume_byte_count = disp_byte_count +
+//  imm_byte_count; o_decode_error = 1'b0.
 // ============================================================================
 
 /* ref:

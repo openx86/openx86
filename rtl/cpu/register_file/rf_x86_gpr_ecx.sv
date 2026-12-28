@@ -13,13 +13,26 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_ecx.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ECX register module with named read ports (ecx/cx/ch/cl) and separate write enables
+//  File   : rf_x86_gpr_ecx.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register ECX (32-bit ECX with 16-bit CX and 8-bit CH/CL
 //  views) with independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_ECX, i_write_enable_CX,
+//  i_write_enable_CL, i_write_enable_CH, i_write_data_ECX, i_write_data_CX,
+//  i_write_data_CL, among others.
+//
+//  The output interface includes o_ECX, o_CX, o_CH and o_CL.
+//
+//  Continuous assignments include o_ECX = register_data; o_CX =
+//  register_data[15: 0]; o_CH = register_data[15: 8]; o_CL = register_data[ 7:
+//  0]; write_enable = i_write_enable_ECX | i_write_enable_CX |
+//  i_write_enable_CL | i_write_enable_CH.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_ecx (

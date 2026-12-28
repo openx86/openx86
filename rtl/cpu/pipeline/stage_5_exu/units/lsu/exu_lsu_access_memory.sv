@@ -13,13 +13,38 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_lsu_access_memory.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Load/store access helper — single-beat memory transaction bridge
+//  File   : exu_lsu_access_memory.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
-//  Load/store access helper bridging the stage_4 memory request interface to
-//  a single-beat EXU memory transaction.
+//  Overview:
+//  Load/store access helper bridging the stage_4 memory request interface to a
+//  single-beat EXU memory transaction.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_start, i_is_store, i_addr, i_wdata,
+//  i_mem_rdata and i_mem_ready.
+//
+//  The output interface includes o_rdata, o_done, o_busy, o_mem_valid,
+//  o_mem_we, o_mem_addr and o_mem_wdata.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates state, o_done, o_rdata, o_mem_valid, o_mem_we, o_mem_addr and
+//  o_mem_wdata.
+//
+//  Selection logic uses case decoding on state.
+//
+//  Continuous assignments include o_busy = (state == S_WAIT) || (state ==
+//  S_COOLDOWN) || ((state == S_IDLE) && i_start).
+//
+//  Memory access FSM: issue the bus request for a load/store and capture the
+//  returned read data.
+//
+//  Clocked updates include state <= S_IDLE; o_mem_addr <= i_addr; o_mem_wdata
+//  <= i_wdata; o_mem_we <= i_is_store; state <= S_WAIT; o_rdata <=
+//  i_mem_rdata.
+//
+//  Memory access FSM: issue the bus request for a load/store and capture the
+//  returned read data.
 // ============================================================================
 
 // Thin wrapper for the MEM submodule: forwards the stage_4 interface to the EXE-stage LSU, reusing existing load/store timing

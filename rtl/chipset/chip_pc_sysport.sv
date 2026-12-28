@@ -13,13 +13,34 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : chip_pc_sysport.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : PC/AT system control ports: Port B (0x61) and Port A (0x92)
+//  File   : chip_pc_sysport.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  PC/AT system control port model implementing Port B (0x61) speaker/timer
 //  gate/parity bits and Port A (0x92) fast-reset and A20 control.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_addr, i_d and
+//  i_pit_out2.
+//
+//  The output interface includes o_d, o_a20_en, o_fast_reset and o_speaker.
+//
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates port_b_latch, port_a92_latch and refresh_toggle.
+//
+//  Continuous assignments include o_a20_en = port_a92_latch[1]; o_fast_reset =
+//  port_a92_latch[0]; o_speaker = i_pit_out2 && port_b_latch[1];
+//  io_write_strobe = !i_cs_n && !i_wr_n; io_read_strobe = !i_cs_n && !i_rd_n.
+//
+//  Latch Port B and Port 0x92 writes; toggle the refresh state on each Port B
+//  read.
+//
+//  Clocked updates include port_b_latch <= i_d; port_a92_latch <= i_d[1: 0];
+//  refresh_toggle <= ~refresh_toggle.
+//
+//  Latch Port B and Port 0x92 writes; toggle the refresh state on each Port B
+//  read.
 // ============================================================================
 
 // ============================================================================

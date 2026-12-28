@@ -13,12 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_eip.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : EIP register module
+//  File   : rf_x86_eip.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Instruction pointer register exposing both 32-bit EIP and 16-bit IP views.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable and i_write_data.
+//
+//  The output interface includes o_IP and o_EIP.
+//
+//  Continuous assignments include o_IP = register_data[15: 0]; o_EIP =
+//  register_data[31: 0].
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_eip (

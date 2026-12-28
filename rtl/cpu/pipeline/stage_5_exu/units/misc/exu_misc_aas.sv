@@ -14,9 +14,19 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_aas.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : AAS miscellaneous execution unit
+//  File   : exu_misc_aas.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  AAS miscellaneous execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data and i_af.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include al_in = i_src1_data[ 7: 0]; ah_in =
+//  i_src1_data[15: 8]; af_in = i_af; al_nibble_gt9 = (al_in[ 3: 0] > 4'h9).
 // ============================================================================
 
 `include "exu_common.h.sv"

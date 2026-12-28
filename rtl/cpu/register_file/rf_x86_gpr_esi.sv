@@ -13,13 +13,23 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : rf_x86_gpr_esi.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ESI register module with named read port (esi) and separate write enables for 32/16-bit writes
+//  File   : rf_x86_gpr_esi.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  General-purpose register ESI (32-bit ESI with 16-bit SI view) with
 //  independent write enables for each view.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_write_enable_ESI, i_write_enable_SI,
+//  i_write_data_ESI and i_write_data_SI.
+//
+//  The output interface includes o_ESI.
+//
+//  Continuous assignments include o_ESI = register_data; write_enable =
+//  i_write_enable_ESI | i_write_enable_SI.
+//
+//  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_gpr_esi (

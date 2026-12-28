@@ -13,14 +13,22 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_data_cmov.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : CMOVcc execution unit - conditional move
+//  File   : exu_data_cmov.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Combinational CMOVcc execution unit. Evaluates the architectural condition
-//  code against EFLAGS and selects either the r/m source operand or the current
-//  destination value; flags are never modified.
+//  code against EFLAGS and selects either the r/m source operand or the
+//  current destination value; flags are never modified.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data, i_src2_data, i_tttn, i_cf, i_pf,
+//  i_zf, i_sf, among others.
+//
+//  The output interface includes o_result.
+//
+//  Continuous assignments include o_result.result = result; o_result.cf =
+//  1'b0; o_result.pf = 1'b0; o_result.af = 1'b0; o_result.zf = 1'b0.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

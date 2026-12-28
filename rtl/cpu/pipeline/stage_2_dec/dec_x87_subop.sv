@@ -13,10 +13,21 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : dec_x87_subop.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Resolve x87 special encodings and memory attributes
+//  File   : dec_x87_subop.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
 // ----------------------------------------------------------------------------
+//  Overview:
+//  Resolve x87 special encodings and memory attributes.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_instruction, i_encoded_subop,
+//  i_encoded_mem_access and i_encoded_is_store.
+//
+//  The output interface includes o_x87_exe_subop, o_x87_mem64, o_x87_int_mem,
+//  o_x87_opcode, o_x87_mem_access and o_x87_is_store.
+//
+//  Continuous assignments include o_x87_mem64 = x87_mem64; o_x87_int_mem =
+//  x87_int_mem; o_x87_opcode = {opcode_byte[2: 0], modrm_byte}.
 // ============================================================================
 
 `include "openx86_defs.h.sv"

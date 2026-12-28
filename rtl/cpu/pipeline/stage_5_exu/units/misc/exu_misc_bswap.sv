@@ -14,9 +14,16 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_misc_bswap.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : BSWAP miscellaneous execution unit
+//  File   : exu_misc_bswap.sv
+//  Author : Chang Wei <changwei1006@gmail.com>
+// ----------------------------------------------------------------------------
+//  Overview:
+//  BSWAP miscellaneous execution unit.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The input interface includes i_src1_data.
+//
+//  The output interface includes o_result.
 // ============================================================================
 
 `include "exu_common.h.sv"
