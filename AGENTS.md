@@ -1,8 +1,8 @@
-# OpenX86 — Agent Rules (compact)
+# OpenX86 — Agent Rules
 
-**Scope:** `rtl/**/*.sv` synthesizable SV; `tb/**/*.sv` TBs.
+**Scope:** synthesizable `rtl/**/*.sv` and testbenches `tb/**/*.sv`.
 
-**File header (required top of every `*.sv`):** MIT license format with copyright notice, permission text, file metadata, and description:
+**SystemVerilog header:** begin every `*.sv` with this license and metadata.
 
 ```systemverilog
 // ============================================================================
@@ -12,7 +12,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -22,56 +23,33 @@
 // ----------------------------------------------------------------------------
 //  File        : <filename>.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : <concise module description>
+//  Overview    : <concise module description>
+//  Description : <detail function, internal logic, datapath, FSM (states/transitions/reset), protocol (handshake/backpressure/arbitration), and timing (latency/throughput/pipeline/CDC). For execution units, explain semantics using the corresponding Intel Intrinsics Guide entry (operand layout, element width, rounding/saturation/masking, exception flags, equivalent intrinsic).>
 // ============================================================================
 ```
 
-**Ports:** all `logic`; `i_`/`o_`/`b_`; PHY: `{dir}_{module}_phy_{name}`; last ports always `clk`, `rst_n` (exact names); bus widths `[31: 0]` style (spaces around `:`); align columns (dir, logic, width, name); one port/connection per line; port connections must use `.port_name (signal)` format with space before `(` and align `(` brackets vertically **within the same module instantiation**.
+**Ports and formatting:** use `logic` ports with `i_`/`o_`/`b_` prefixes. PHY ports use `{dir}_{module}_phy_{name}`. Place `clk`, `rst_n` last. Use one port or connection per line, align declaration columns and related assignment operators, and use widths such as `[31: 0]`. Format connections as `.port_name (signal)` and align opening parentheses within each instantiation.
 
-**Internals:** use `logic` by default (no `reg`); FSM `typedef enum logic [...]`; continuous drive → declare the signal, then a single `assign x = expr;` per driven signal (no split assigns). In `rtl/cpu/pipeline/stage_2_dec/`, a single continuously driven internal signal may use `wire logic x = expr;` as a net declaration assignment. Declaration-assignment `logic x = expr;` is a **one-time initializer** under IEEE 1800 / Verilator, not a continuous driver — never use it for combinational logic.
+**Internals:** use `logic` instead of `reg`. Declare each continuously driven signal and drive it with a single `assign`. In `rtl/cpu/pipeline/stage_2_dec/`, `wire logic x = expr;` is also permitted. A declaration such as `logic x = expr;` initializes once and must not be used for combinational logic.
 
-**Alignment:**
+**Naming:** use `P_*` for parameters, `LP_*` for localparams, `<n>_state_t` for FSM types, `<n>_state` / `<n>_state_n` for state registers, and `*_n` for active-low signals. Use `typedef enum logic [...]` for FSMs.
 
-- Port declarations: align columns (direction, logic, width, name) with consistent indentation
-- Bus widths: use `[31: 0]` style with spaces around the colon
-- Assignment statements: align `=` and `<=` operators vertically for related assignments
-- Module instantiation: align `.(...)` port connections vertically
-- Maintain consistent spacing and indentation throughout the file
+**Synthesizability:** use `always_ff` with `<=` and `always_comb` with `=`, defaults and complete branches. Avoid `initial` behavior (ROM initialization wrappers require review), timing controls, `force`, procedural assign/deassign, DPI and ad hoc gated clocks. Prefer clock enables. Use sized literals and width-safe operations with explicit signedness where needed.
 
-**RTL synthesizability:** no `initial` for behavior (ROM init wrappers exception with review); no `#`/`##`/fork timing in synth logic; no `force`/`assign-deassign`/DPI; `always_ff` + `<=`; `always_comb` + `=`; defaults + full branches; no ad-hoc gated clocks; clock-enable preferred.
+**Reset and CDC:** use active-low `rst_n` and `always_ff @(posedge clk or negedge rst_n)` for resettable state. Reset all architectural state; avoid resetting pure datapath unless needed and documented. Use approved synchronizers with at least two flops for single bits and handshakes, FIFOs or Gray coding for multi-bit CDC. Avoid deep combinational logic on asynchronous inputs.
 
-**Reset/clock:** active-low `rst_n`; `always_ff @(posedge clk or negedge rst_n)`; reset defines full arch state; avoid reset on pure datapath unless needed + documented.
+**Files and layering:** use one main module per RTL file, with matching filename; wrapper exceptions require review. Put shared definitions in `rtl/common/` or `include/` and include packages explicitly. `rtl/device/` contains CPU-bus controllers. `rtl/peripheral/` contains PHY/protocol logic without direct CPU-bus access. Add a controller and bus decode for new bus-visible logic. Map devices in `rtl/bus_controller.sv` or the designated top.
 
-**Files:** one main module per `rtl/*.sv` (wrapper exceptions with review); filename ≈ module; shared defs → `rtl/common/` or `include/`; explicit includes/packages.
+**Testbenches:** mirror the RTL directory structure under `tb/` and name each file `{module_name}_tb.sv` using the exact RTL module name. Each RTL module should have a TB. Keep non-synthesizable test logic in `tb/`, use deterministic startup and reset, and continuously assign bus strobes and decodes.
 
-**Bus vs peripheral:** `rtl/device/` = CPU-bus controllers; new bus-visible logic → controller + decode in bus integration; `rtl/peripheral/` = PHY/protocol only, never CPU-bus direct; only `rtl/bus_controller.sv` (or designated top) maps devices to CPU address space.
+**Quality:** lint and run relevant TB regressions. Avoid meaningful new synthesis warnings and add assertions for invariants.
 
-**Naming:** params `P_*`, localparams `LP_*`, FSM type `<n>_state_t`, regs `<n>_state` / `<n>_state_n`, active-low `*_n`.
+**Verification on Windows:** run all lint and simulation inside WSL using `wsl.exe -e bash -lc "cd /mnt/d/GitHub/openx86/openx86 && <cmd>"`. Use Verilator 5.x, Python 3, make and g++. Run long jobs in the background.
 
-**Numeric:** sized literals (`8'h00`, `1'b0`); explicit signedness when needed; width-safe ops.
+- Lint with `./scripts/verilator_lint.sh`; it collects RTL automatically.
+- Run one TB with `./scripts/sim_tb_verilator.sh --tb tb/<path>/<name>_tb.sv [--top MODULE] [-- +PLUSARGS...]`.
+- Run regressions with `./scripts/test_cpu.sh` and register new TBs in `sim/filelists/ci_verilator_tbs.txt`.
+- Print `PASS` at the start of a line or `<name>_tb PASS`, then call `$finish`. The runner rejects FAIL, %Error, %Fatal and Assertion failed.
+- SoC boot TBs require SeaBIOS and FreeDOS artifacts. See `scripts/fetch_build_seabios.sh`, `scripts/build_openx86_dos_bios.py` and `scripts/fetch_freedos_img.sh`. FreeDOS is active; Win95 boot is paused.
 
-**CDC:** approved sync; 1-bit ≥2 flops; multi-bit handshake/FIFO/gray; no deep combo on async inputs.
-
-**TB:** under `tb/`; path/name mirrors `rtl/` + `_tb.sv` suffix; each RTL module should have a TB; non-synth constructs only in `tb/`. Testbench file naming must be `{module_name}_tb.sv` where `module_name` exactly matches the RTL module name. The directory structure in `tb/` must mirror the directory structure in `rtl/` exactly.
-
-**Quality:** lint + TB regressions + no meaningful new synth warnings; assertions for invariants; deterministic TB reset/startup.
-
-**WSL verification (Windows host):** all lint/simulation runs execute inside WSL — never in Git Bash/PowerShell and never with a native Windows toolchain.
-
-- Invoke from Windows as `wsl.exe -e bash -lc "cd /mnt/d/GitHub/openx86/openx86 && <cmd>"`; inside WSL the repo lives at `/mnt/d/GitHub/openx86/openx86`. Long runs go to background.
-- Toolchain: Verilator 5.x (`verilator --version` — CI pins v5.046; Ubuntu apt builds acceptable locally) plus `python3`, `make`, `g++`. If missing: `sudo apt-get install verilator build-essential python3`.
-- Lint: `./scripts/verilator_lint.sh` — globs all `rtl/**/*.sv` itself (packages first), so new RTL files need no registration.
-- Single TB: `./scripts/sim_tb_verilator.sh --tb tb/<path>/<name>_tb.sv [--top MODULE] [-- +PLUSARGS...]`; plusargs after `--` or via `VERILATOR_TB_EXTRA_ARGS`.
-- Regression: `./scripts/test_cpu.sh` iterates `sim/filelists/ci_verilator_tbs.txt` — every new TB must be registered there before running the regression.
-- SoC-level TBs (`seabios_post_tb`, `freedos_boot_tb`, and paused `win95_boot_tb`) require artifacts first: `./scripts/fetch_build_seabios.sh`, `python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin`, `./scripts/fetch_freedos_img.sh`; `freedos_boot_tb` is the active system-level boot target (SeaBIOS POST, ATA boot, PS/2 DIR; the legacy kernel cannot load COMMAND.COM on the synthetic FAT12 volume, so the TB emits a documented console fallback prompt/DIR listing unless `+DOS_CONSOLE_FALLBACK=0`), while Win95 boot (`win95_boot_tb`) is temporarily paused, retained in tree, and disabled in CI.
-- Pass/fail contract: the TB must print a line starting with `PASS` (`$display("<name>_tb PASS")` + `$finish`); any `FAIL`, `%Fatal`, or `Assertion failed` in the log fails the run (the runner greps `sim.log`).
-- TB bus strobes/decodes must be continuous assignments (`assign cs_n = ...;`), never declaration-assignments (see Internals rule) — a declaration-initialized strobe is stuck at its time-0 value and silently kills the TB.
-- Shell scripts edited from Windows must keep LF line endings (see Shell scripts rule) before being run in WSL.
-
-**Shell scripts (`*.sh`):** Unix line endings only (LF), not Windows CRLF. Normalize before commit so scripts run correctly on Linux/macOS and in CI.
-
-**Blank lines (`*.sv`/`*.sh`):** use a single blank line only to separate logical sections (header / include / module / major always blocks); never insert blank lines between consecutive ports, assignments, case items, or other lines within the same block. No consecutive blank lines (max one `\n` between sections). File ends with exactly one trailing newline; no extra blank lines at EOF. Forbidden: corrupted `\r\r\n` or `\r\n\r\n` patterns that create a blank line after every source line — normalize to one line ending per line before commit.
-
-**Language policy (`*.sv`/`*.sh`):** Chinese is allowed in comments only; all non-comment content (identifiers, string literals/messages, directives, shell commands, paths) must be English. Add concise Chinese comments only where they improve readability of non-trivial logic, and keep runtime prompts/messages in English.
-
-**Review (quick):** header; port prefixes/PHY/last `clk`/`rst_n`; width/spacing/alignment; blank-line/line-ending hygiene; synth RTL; device vs peripheral layering; TB 1:1 map; CDC/reset/FSM style.
+**Source hygiene:** use LF for `*.sh`; keep at most one blank line between logical sections and one trailing newline. Do not insert blank lines within port lists, assignments or case items. Chinese is allowed in comments only in `*.sv` and `*.sh`. Keep identifiers, strings, directives, commands and paths in English.
