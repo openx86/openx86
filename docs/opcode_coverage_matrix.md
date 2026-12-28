@@ -22,6 +22,6 @@ and name matches. They cannot establish complete semantic coverage.
 | Bus locking | Instruction-level tests do not establish external bus atomicity. |
 | System integration | The CI list includes boot and peripheral benches that require the artifacts documented in AGENTS.md. |
 
-Use `scripts/audit_isa_vectors.py --details PATH` to inspect each generated
-program and its expected checks. Use `./scripts/test_cpu.sh` in WSL to run the
-registered benches.
+The checked-in [JSONL export](../references/intrinsics/isa-vector-details.jsonl)
+contains generated programs and expected checks. Use `make test` in WSL to run
+the registered benches.

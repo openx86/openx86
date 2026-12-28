@@ -10,9 +10,12 @@ This directory holds a **LibreLane** configuration for `openx86_soc_top`.
 ```bash
 export PDK_ROOT="$HOME/openx86-pdk"
 python3 -m pip install "librelane==3.0.2"
-python3 asic/librelane/scripts/gen_librelane_config.py --repo-root "$(pwd)"
-# Or from anywhere: sh asic/librelane/scripts/run.sh
-python3 -m librelane --dockerized --docker-no-tty --pdk-root "$PDK_ROOT" --flow Classic --design-dir asic/librelane asic/librelane/generated.config.json
+make asic-config
+make asic
 ```
+
+Use `make asic-synth`, `make asic-floorplan`, `make asic-place`, or
+`make asic-route` to run from RTL to a selected step. Each run has its own
+directory under `asic/librelane/runs/`. Docker is required for the flow.
 
 The flow uses the Slang SystemVerilog frontend with hierarchy preservation during import. The full SoC is not yet validated through GDSII: a LibreLane 3.0.17 run reported undriven internal signals in the hierarchical import. Do not disable synthesis checks or use its output for fabrication until these reports are resolved. Expect long runtimes and high memory usage.

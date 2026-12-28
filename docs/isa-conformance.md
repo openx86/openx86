@@ -26,21 +26,12 @@ coverage of every encoding or behavior.
 Run the following in WSL from the repository root.
 
 ```sh
-python3 scripts/generate_isa_tests.py --verify-data /tmp/openx86-isa-verify
-python3 scripts/audit_isa_vectors.py --details /tmp/openx86-isa-details.jsonl > /tmp/openx86-isa-index.csv
-python3 scripts/audit_isa_reference.py --kind simd > /tmp/openx86-simd-guide-index.csv
-VERILATOR_TB_BUILD_ARGS='-j 4' ./scripts/sim_tb_verilator.sh \
-  --tb /tmp/openx86-isa-verify/isa_verify_tb.sv --top isa_verify_tb \
-  -- +VECTORS=/tmp/openx86-isa-verify/vectors.hex
-./scripts/verilator_lint.sh
-./scripts/test_cpu.sh
+make lint
+make test
 ```
 
-The combined bench uses the same programs and checks as the generated
-individual benches. It covers real mode and 16-bit and 32-bit protected
-mode where applicable. The labels file maps vector numbers to test names.
-The per-bench regression also includes unit and system benches. System
-benches may require the boot artifacts described in AGENTS.md.
+The regression includes unit and system benches. The Makefile prepares the
+boot artifacts required by the system benches.
 
 ## Current non-SSE configuration
 
@@ -76,68 +67,10 @@ run using the committed HEAD RTL and the same testbench and artifacts produced
 the same timeout and invalid-opcode address. The failure remains open. The
 SeaBIOS POST, ATA FreeDOS and Changwei boot benches passed.
 
-To summarize logs from `test_cpu.sh`, use the command below. It exits
-nonzero when any listed testbench fails or has no completed run.
-
-```sh
-python3 scripts/summarize_verilator_regression.py /path/to/shard-*.log > results.csv
-```
-
 The [JSONL export](../references/intrinsics/isa-vector-details.jsonl) includes
-each program, expected checks and static disassembly.
-The combined bench uses the generated checks, while the individual regression
-also covers unit and system benches. The offline index does not replace either
-simulation.
-
-The x87 arithmetic benches use native x86 reference fixtures. The
-following commands generate larger deterministic samples on an x86 host.
-The scalar arithmetic oracle used by the directed benches is also checked
-against 135 native x86-64 vectors, including defined status flags.
-
-```sh
-cc -O2 -mno-red-zone scripts/generate_scalar_reference.c -o /tmp/scalar-reference
-/tmp/scalar-reference > /tmp/scalar-native-reference.hex
-cmp /tmp/scalar-native-reference.hex tb/cpu/isa/scalar_native_reference.hex
-python3 scripts/check_scalar_reference.py
-cc -O2 scripts/generate_x87_reference.c -o /tmp/x87-reference
-/tmp/x87-reference 1024 > /tmp/x87-reference.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
-  -- +X87_REFERENCE=/tmp/x87-reference.hex +X87_COUNT=49152
-/tmp/x87-reference 324 edges > /tmp/x87-edges.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
-  -- +X87_REFERENCE=/tmp/x87-edges.hex +X87_COUNT=15552
-/tmp/x87-reference 512 unmasked > /tmp/x87-unmasked.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
-  -- +X87_REFERENCE=/tmp/x87-unmasked.hex +X87_COUNT=49152
-cc -O2 scripts/generate_x87_store_reference.c -o /tmp/x87-store-reference
-cc -O2 scripts/generate_x87_load_reference.c -o /tmp/x87-load-reference
-/tmp/x87-store-reference 1024 > /tmp/x87-store.hex
-/tmp/x87-load-reference 1024 > /tmp/x87-load.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_load_store_tb.sv \
-  -- +X87_STORE_REFERENCE=/tmp/x87-store.hex +X87_STORE_COUNT=20480 \
-  +X87_LOAD_REFERENCE=/tmp/x87-load.hex +X87_LOAD_COUNT=2048
-```
-
-The checked-in unary, BCD and scale/remainder fixtures are consumed by the
-corresponding x87 unit benches. Their generators execute native x87 instructions
-on an x86 host. To regenerate the fixtures, use the following commands.
-
-```sh
-cc -O2 scripts/generate_x87_unary_reference.c -o /tmp/x87-unary-reference
-/tmp/x87-unary-reference > /tmp/x87-unary.hex
-cc -O2 scripts/generate_x87_bcd_reference.c -o /tmp/x87-bcd-reference
-/tmp/x87-bcd-reference > /tmp/x87-bcd.hex
-/tmp/x87-reference 192 scale_rem > /tmp/x87-scale-rem.hex
-for mask in 3f 3e 3d 3b 37 2f 1f 00; do
-  /tmp/x87-reference 192 scale_rem_mask "$mask"
-done > /tmp/x87-scale-masks.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv \
-  -- +X87_SCALE_REFERENCE=/tmp/x87-scale-masks.hex +X87_SCALE_COUNT=55296
-```
-
-To regenerate the checked-in scale mask fixture, use 18 samples per mask.
-The high six bits of each vector's first byte encode the inverted exception
-mask. Its low two bits select FPREM, FPREM1 or FSCALE.
+each program, expected checks and static disassembly. The checked-in x87
+fixtures are consumed by the corresponding unit benches. The offline generators
+and report tools are no longer part of the build workflow.
 
 ## Reviewed behavior
 
@@ -171,15 +104,6 @@ mask. Its low two bits select FPREM, FPREM1 or FSCALE.
 These checks do not establish complete architectural conformance. The
 transcendental unit uses fixed-point CORDIC and serial arithmetic. Its numerical
 checks do not establish bit-for-bit agreement with every x87 implementation.
-To regenerate and run the native x87 fixtures on an x86 host in WSL, use
-
-```sh
-cc -O0 scripts/generate_x87_trans_reference.c -o /tmp/x87-trans-reference
-/tmp/x87-trans-reference > /tmp/x87-trans.hex
-./scripts/sim_tb_verilator.sh --tb tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans_tb.sv \
-  -- +X87_TRANS_REFERENCE=/tmp/x87-trans.hex
-```
-
 The legacy
 FERR/IRQ13 path with CR0.NE clear needs system-level verification. The
 [80486DX roadmap](win95_boot_roadmap.md) records the earlier target. The

@@ -170,7 +170,7 @@ module isa_string_io_tb;
                      dut.u_pipeline.u_exu_pipeline.u_exu.flags_data,
                      dut.u_pipeline.u_exu_pipeline.u_exu.new_zf,
                      dut.u_pipeline.u_exu_pipeline.u_exu.src1_data,
-                     dut.u_rf_gpr_eax.register);
+                     dut.u_rf_gpr_eax.o_EAX);
     end
 
     // IFU fetch probes (+TRACE): fetch issue / fifo push.
@@ -422,10 +422,10 @@ module isa_string_io_tb;
         code_mem[8'h03] = 32'hEB02_00A1;
         code_mem[8'h04] = 32'h9090_90FE;
         run_prog();
-        check32("stosb_AX",   dut.u_rf_gpr_eax.register,  32'h0000_AAAA);
+        check32("stosb_AX",   dut.u_rf_gpr_eax.o_EAX,  32'h0000_AAAA);
         check32("stosb_mem",  data_mem[10'h080],            32'hAAAA_AAAA);
-        check32("stosb_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0204);
-        check32("stosb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0000);
+        check32("stosb_DI",   dut.u_rf_gpr_edi.o_EDI,  32'h0000_0204);
+        check32("stosb_CX",   dut.u_rf_gpr_ecx.o_ECX,  32'h0000_0000);
 
         // ---- Program F: REP LODSB (multi-element load, AL=last element) ----
         //   BE 00 02      mov si,0x0200
@@ -439,9 +439,9 @@ module isa_string_io_tb;
         data_mem[10'h080] = 32'hDDCC_BBAA;
         data_mem[10'h081] = 32'h0000_00EE;
         run_prog();
-        check32("lodsb_AX",   dut.u_rf_gpr_eax.register,  32'h0000_00EE);
-        check32("lodsb_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0205);
-        check32("lodsb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0000);
+        check32("lodsb_AX",   dut.u_rf_gpr_eax.o_EAX,  32'h0000_00EE);
+        check32("lodsb_SI",   dut.u_rf_gpr_esi.o_ESI,  32'h0000_0205);
+        check32("lodsb_CX",   dut.u_rf_gpr_ecx.o_ECX,  32'h0000_0000);
 
         // ---- Program G: REPNE SCASB (stop on match, DI advances past the matched element) ----
         //   region [0x200]=AA BB CC 30 EE; target AL=0x30 (index 3)
@@ -458,9 +458,9 @@ module isa_string_io_tb;
         data_mem[10'h080] = 32'h30CC_BBAA;
         data_mem[10'h081] = 32'h0000_00EE;
         run_prog();
-        check32("scasb_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0204);
-        check32("scasb_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0004);
-        check32("scasb_ZF",   dut.u_rf_eflags.flags_reg & 32'h40, 32'h40);
+        check32("scasb_DI",   dut.u_rf_gpr_edi.o_EDI,  32'h0000_0204);
+        check32("scasb_CX",   dut.u_rf_gpr_ecx.o_ECX,  32'h0000_0004);
+        check32("scasb_ZF",   dut.u_rf_eflags.o_EFLAGS & 32'h40, 32'h40);
 
         // ---- Program H: REP INSW (FreeDOS INT13 sector-read path) ----
         //   BA F0 01      mov dx,0x01F0
@@ -480,11 +480,11 @@ module isa_string_io_tb;
         io_rd_fifo[2]   = 16'h5566;
         io_rd_fifo[3]   = 16'h7788;
         run_prog();
-        check32("insw_AX",    dut.u_rf_gpr_eax.register,  32'h0000_1122);
+        check32("insw_AX",    dut.u_rf_gpr_eax.o_EAX,  32'h0000_1122);
         check32("insw_mem0",  data_mem[10'h080],            32'h3344_1122);
         check32("insw_mem1",  data_mem[10'h081],            32'h7788_5566);
-        check32("insw_DI",    dut.u_rf_gpr_edi.register,  32'h0000_0208);
-        check32("insw_CX",    dut.u_rf_gpr_ecx.register,  32'h0000_0000);
+        check32("insw_DI",    dut.u_rf_gpr_edi.o_EDI,  32'h0000_0208);
+        check32("insw_CX",    dut.u_rf_gpr_ecx.o_ECX,  32'h0000_0000);
 
         // ---- Program I: REP OUTSB (byte-by-byte port writes, data from [DS:SI]) ----
         //   BE 00 02      mov si,0x0200      ; bytes 11 22
@@ -502,7 +502,7 @@ module isa_string_io_tb;
         check32("outsb_cnt",  io_wr_cnt[31: 0],           32'h0000_0002);
         check32("outsb_b0",   {24'h0, io_wr_log[0]},      32'h0000_0011);
         check32("outsb_b1",   {24'h0, io_wr_log[1]},      32'h0000_0022);
-        check32("outsb_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0202);
+        check32("outsb_SI",   dut.u_rf_gpr_esi.o_ESI,  32'h0000_0202);
 
         // ---- Program J: REPE CMPSW (stop on mismatch, ZF=0) ----
         //   [0x200]=1111 2222 3333 4444 vs [0x220]=1111 2222 9999 4444
@@ -521,10 +521,10 @@ module isa_string_io_tb;
         data_mem[10'h088] = 32'h2222_1111;
         data_mem[10'h089] = 32'h4444_9999;
         run_prog();
-        check32("cmpsw_CX",   dut.u_rf_gpr_ecx.register,  32'h0000_0001);
-        check32("cmpsw_SI",   dut.u_rf_gpr_esi.register,  32'h0000_0206);
-        check32("cmpsw_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0226);
-        check32("cmpsw_ZF",   dut.u_rf_eflags.flags_reg & 32'h40, 32'h0000_0000);
+        check32("cmpsw_CX",   dut.u_rf_gpr_ecx.o_ECX,  32'h0000_0001);
+        check32("cmpsw_SI",   dut.u_rf_gpr_esi.o_ESI,  32'h0000_0206);
+        check32("cmpsw_DI",   dut.u_rf_gpr_edi.o_EDI,  32'h0000_0226);
+        check32("cmpsw_ZF",   dut.u_rf_eflags.o_EFLAGS & 32'h40, 32'h0000_0000);
 
         // ---- Program K: single STOSW (no REP: pointer advances by 2, word-lane placement) ----
         //   B8 EE FF      mov ax,0xFFEE
@@ -538,7 +538,7 @@ module isa_string_io_tb;
         run_prog();
         // check only the low word (high word is residue from a previous program); store lands in the low halfword of [0x200]
         check32("stosw_mem",  data_mem[10'h080] & 32'h0000_FFFF, 32'h0000_FFEE);
-        check32("stosw_DI",   dut.u_rf_gpr_edi.register,  32'h0000_0202);
+        check32("stosw_DI",   dut.u_rf_gpr_edi.o_EDI,  32'h0000_0202);
 
         // ---- Program L: 66-prefix imm32 length + E9 rel16 target (relied on by SeaBIOS C code) ----
         //   66 B8 78 56 34 12   mov eax,0x12345678 (66 prefix imm32, 6 bytes total)
@@ -550,7 +550,7 @@ module isa_string_io_tb;
         code_mem[8'h02] = 32'h9090_9000;
         code_mem[8'h03] = 32'h9090_FEEB;
         run_prog();
-        check32("imm32_EAX",  dut.u_rf_gpr_eax.register,  32'h1234_5678);
+        check32("imm32_EAX",  dut.u_rf_gpr_eax.o_EAX,  32'h1234_5678);
         check32("e9rel16_EIP", 32'(dut.u_pipeline.u_ifu.o_eip[15: 0]), 32'h0000_000C);
 
         // ---- Program M: 66 68 imm32 (PUSH imm32, relied on by SeaBIOS C prologues) ----
@@ -559,7 +559,7 @@ module isa_string_io_tb;
         code_mem[8'h00] = 32'h5678_6866;
         code_mem[8'h01] = 32'hFEEB_1234;
         run_prog();
-        check32("push32_ESP",  dut.u_rf_gpr_esp.register & 32'h0000_FFFF, 32'h0000_FFFC);
+        check32("push32_ESP",  dut.u_rf_gpr_esp.o_ESP & 32'h0000_FFFF, 32'h0000_FFFC);
         check32("push32_mem",  data_mem[10'h3FF],          32'h1234_5678);
 
         // ---- Program N: A3/66 A3 acc-store (mov [disp32], eAX) ----
@@ -582,7 +582,7 @@ module isa_string_io_tb;
         code_mem[8'h01] = 32'h9090_FEEB;
         data_mem[10'h016] = 32'h1234_5678; // [0x58] dword
         run_prog();
-        check32("moffs66_EAX", dut.u_rf_gpr_eax.register,  32'h1234_5678);
+        check32("moffs66_EAX", dut.u_rf_gpr_eax.o_EAX,  32'h1234_5678);
 
         // ---- Program P: 0F 84 Jcc rel16 (relied on by INT13 stub AH=02 dispatch) ----
         //   B4 02        mov ah,2
@@ -599,7 +599,7 @@ module isa_string_io_tb;
         code_mem[8'h04] = 32'hB090_9090;
         code_mem[8'h05] = 32'h90FE_EB02;
         run_prog();
-        check32("jcc16_AL", dut.u_rf_gpr_eax.register & 32'h0000_00FF, 32'h0000_0002);
+        check32("jcc16_AL", dut.u_rf_gpr_eax.o_EAX & 32'h0000_00FF, 32'h0000_0002);
 
         // ---- Program Q: replica of read_one -- IN loop + CLC + RET + JC ----
         //   BB 00 02     mov bx,0x200
@@ -625,7 +625,7 @@ module isa_string_io_tb;
         code_mem[8'h06] = 32'hF975_4902;
         code_mem[8'h07] = 32'h9090_C3F8;
         run_prog();
-        check32("clc_ret_jc_AL", dut.u_rf_gpr_eax.register & 32'h0000_00FF, 32'h0000_004B);
+        check32("clc_ret_jc_AL", dut.u_rf_gpr_eax.o_EAX & 32'h0000_00FF, 32'h0000_004B);
 
         // ---- Program R: 36 8A 47 01 + 36 8A 67 01 (SS-prefix byte load [bx+disp8],
         // LBA byte-extraction pattern of the INT13 stub). ModRM 0x47 reg=000 -> AL (low lane),
@@ -641,7 +641,7 @@ module isa_string_io_tb;
         code_mem[8'h03] = 32'h9090_90FE;
         data_mem[10'h080] = 32'h4433_2211; // [0x200]=11 [0x201]=22
         run_prog();
-        check32("ss_byte_load_AL_AH", dut.u_rf_gpr_eax.register, 32'h0000_2222);
+        check32("ss_byte_load_AL_AH", dut.u_rf_gpr_eax.o_EAX, 32'h0000_2222);
 
         // FAT12 entries can straddle dwords. The cache assembles such reads into [15:0].
         code_mem[8'h00] = 32'hAD02_03BE; // mov si, 0x0203; lodsw
@@ -649,8 +649,8 @@ module isa_string_io_tb;
         data_mem[10'h080] = 32'h34AA_BBCC;
         data_mem[10'h081] = 32'hDDEE_FF12;
         run_prog();
-        check32("lodsw_spanning_eax", dut.u_rf_gpr_eax.register, 32'h0000_1234);
-        check32("lodsw_spanning_esi", dut.u_rf_gpr_esi.register, 32'h0000_0205);
+        check32("lodsw_spanning_eax", dut.u_rf_gpr_eax.o_EAX, 32'h0000_1234);
+        check32("lodsw_spanning_esi", dut.u_rf_gpr_esi.o_ESI, 32'h0000_0205);
 
         // JMP FAR [BP+0x5A] must transfer to the packed 16-bit CS:IP pointer.
         code_mem[8'h00] = 32'hFF01_00BD; // mov bp, 0x0100
@@ -661,7 +661,7 @@ module isa_string_io_tb;
         data_mem[10'h057] = 32'hFFFF_0060;
         run_prog();
         check32("jmp_far_cs", {16'h0, dut.u_rf_seg_cs.o_selector}, 32'h0000_0060);
-        check32("jmp_far_eax", dut.u_rf_gpr_eax.register, 32'h0000_FACE);
+        check32("jmp_far_eax", dut.u_rf_gpr_eax.o_EAX, 32'h0000_FACE);
 
         // RETF 4 pops IP then CS from SS:SP before releasing four argument bytes.
         code_mem[8'h00] = 32'h6A02_00BC; // mov sp, 0x0200
@@ -669,8 +669,8 @@ module isa_string_io_tb;
         code_mem[8'h02] = 32'hFEEB_0004; // retf immediate; jmp $
         run_prog();
         check32("ret_far_cs", {16'h0, dut.u_rf_seg_cs.o_selector}, 32'h0000_0060);
-        check32("ret_far_eax", dut.u_rf_gpr_eax.register, 32'h0000_FACE);
-        check32("ret_far_esp", dut.u_rf_gpr_esp.register, 32'h0000_0204);
+        check32("ret_far_eax", dut.u_rf_gpr_eax.o_EAX, 32'h0000_FACE);
+        check32("ret_far_esp", dut.u_rf_gpr_esp.o_ESP, 32'h0000_0204);
 
         // DF and IF must survive writeback. REP MOVSW runs backwards after STD.
         code_mem[8'h00] = 32'hBF02_04BE;
@@ -684,8 +684,8 @@ module isa_string_io_tb;
         data_mem[10'h0C1] = 32'h0000_0000;
         run_prog();
         check32("rep_movsw_backwards", data_mem[10'h0C1], 32'h1122_3344);
-        check32("std_sti_flags", dut.u_rf_gpr_edx.register & 32'h600, 32'h600);
-        check32("cld_cli_flags", dut.u_rf_gpr_ebx.register & 32'h600, 32'h000);
+        check32("std_sti_flags", dut.u_rf_gpr_edx.o_EDX & 32'h600, 32'h600);
+        check32("cld_cli_flags", dut.u_rf_gpr_ebx.o_EBX & 32'h600, 32'h000);
 
         // An address-size-16 load ignores high ESI and wraps the resulting offset.
         code_mem[8'h00]       = 32'hFFF0_BE66;
@@ -695,7 +695,7 @@ module isa_string_io_tb;
         check_wrapped_address = 1'b1;
         run_prog();
         check_wrapped_address = 1'b0;
-        check32("addr16_load", dut.u_rf_gpr_eax.register, 32'h0000_005A);
+        check32("addr16_load", dut.u_rf_gpr_eax.o_EAX, 32'h0000_005A);
 
         // MOV BH,[SI] followed by INC SI has no SIB byte in 16-bit addressing.
         code_mem[8'h00] = 32'hBB01_01BE;
@@ -704,8 +704,8 @@ module isa_string_io_tb;
         data_mem[10'h040] = 32'h0000_FB00;
         data_mem[10'h080] = 32'h00FD_0000;
         run_prog();
-        check32("addr16_si_unscaled", dut.u_rf_gpr_ebx.register, 32'h0000_FB33);
-        check32("addr16_si_advance", dut.u_rf_gpr_esi.register, 32'h0000_0102);
+        check32("addr16_si_unscaled", dut.u_rf_gpr_ebx.o_EBX, 32'h0000_FB33);
+        check32("addr16_si_advance", dut.u_rf_gpr_esi.o_ESI, 32'h0000_0102);
 
         // Operand-size override does not select ECX for REP in address-size-16 mode.
         code_mem[8'h00] = 32'h0000_B966;
@@ -714,8 +714,8 @@ module isa_string_io_tb;
         code_mem[8'h03] = 32'hEBA5_66F3;
         code_mem[8'h04] = 32'h9090_90FE;
         run_prog();
-        check32("movsd_uses_cx", dut.u_rf_gpr_ecx.register, 32'h5678_0000);
-        check32("movsd_zero_count_edi", dut.u_rf_gpr_edi.register, 32'h0000_0300);
+        check32("movsd_uses_cx", dut.u_rf_gpr_ecx.o_ECX, 32'h5678_0000);
+        check32("movsd_zero_count_edi", dut.u_rf_gpr_edi.o_EDI, 32'h0000_0300);
 
         // A byte copy after REP MOVSW must execute even when the word count is zero.
         code_mem[8'h00] = 32'hBF0200BE;
@@ -727,7 +727,7 @@ module isa_string_io_tb;
         data_mem[10'h080] = 32'hDDCC_BBAA;
         data_mem[10'h0C0] = 32'h0000_0000;
         run_prog();
-        check32("rep_word_tail_1_ax", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("rep_word_tail_1_ax", dut.u_rf_gpr_eax.o_EAX, 32'h0000_BEEF);
         check32("rep_word_tail_1_data", data_mem[10'h0C0], 32'h000000AA);
         code_mem[8'h00] = 32'hBF0200BE;
         code_mem[8'h01] = 32'h03B90300;
@@ -738,7 +738,7 @@ module isa_string_io_tb;
         data_mem[10'h080] = 32'hDDCC_BBAA;
         data_mem[10'h0C0] = 32'h0000_0000;
         run_prog();
-        check32("rep_word_tail_3_ax", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("rep_word_tail_3_ax", dut.u_rf_gpr_eax.o_EAX, 32'h0000_BEEF);
         check32("rep_word_tail_3_data", data_mem[10'h0C0], 32'h00CCBBAA);
         code_mem[8'h00] = 32'hBF0200BE;
         code_mem[8'h01] = 32'h04B90300;
@@ -749,7 +749,7 @@ module isa_string_io_tb;
         data_mem[10'h080] = 32'hDDCC_BBAA;
         data_mem[10'h0C0] = 32'h0000_0000;
         run_prog();
-        check32("rep_word_tail_4_ax", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("rep_word_tail_4_ax", dut.u_rf_gpr_eax.o_EAX, 32'h0000_BEEF);
         check32("rep_word_tail_4_data", data_mem[10'h0C0], 32'hDDCCBBAA);
 
         // Far CALL reads the pointer through DS and pushes CS:IP through SS.
@@ -766,10 +766,10 @@ module isa_string_io_tb;
         data_mem[10'h0C4] = 32'h6000_60AA;
         data_mem[10'h0C5] = 32'h0000_0000;
         run_prog();
-        check32("far_call_indirect_result", dut.u_rf_gpr_ebx.register, 32'h0000_CAFE);
-        check32("far_call_direct_result", dut.u_rf_gpr_eax.register, 32'h0000_BEEF);
+        check32("far_call_indirect_result", dut.u_rf_gpr_ebx.o_EBX, 32'h0000_CAFE);
+        check32("far_call_direct_result", dut.u_rf_gpr_eax.o_EAX, 32'h0000_BEEF);
         check32("far_call_saved_return", data_mem[10'h0BF], 32'hF000_001D);
-        check32("far_call_stack_restored", dut.u_rf_gpr_esp.register, 32'h0000_0300);
+        check32("far_call_stack_restored", dut.u_rf_gpr_esp.o_ESP, 32'h0000_0300);
 
         if (fail_count == 0)
             $display("PASS isa_string_io_tb");

@@ -9,22 +9,19 @@ bash scripts/sim_chipset_uvm_verilator.sh --list
 bash scripts/sim_chipset_uvm_verilator.sh --lint
 bash scripts/sim_chipset_uvm_verilator.sh --seed 123 --jobs 4
 bash scripts/sim_chipset_uvm_verilator.sh --module pic --seed 42
-python3 scripts/report_chipset_uvm_coverage.py --seed 123
-python3 scripts/report_chipset_uvm_coverage.py --seed 123 --missing
-python3 scripts/report_chipset_uvm_coverage.py --seed 123 --require-complete
 ```
 
 The runner builds one combined Verilator simulation and selects one environment per run. It runs eight smoke tests, DMA and LPT stress tests, and FDC, PCI and system-port state tests. Results and coverage databases are under `build/uvm_runs/<module>/`. The build is cached by source content and simulator version. The runner requires Verilator with UVM support, a C++ compiler, make, Python 3 and Git. It fetches the pinned Verilator UVM 2020.3.1 library into `build/uvm-verilator` if it is absent. Set `UVM_HOME` to use another compatible installation. The build uses `UVM_NO_DPI`, so UVM reports the expected DPI-related warnings.
 
-The coverage report counts hit covergroup bins across the selected coverage files. It includes explicit cross bins and reports missing bins with `--missing`. The `--require-complete` option fails if a declared bin or chipset covergroup is missing. Verilator also writes line and branch coverage in the same databases.
+Verilator writes line, branch and functional coverage to the databases in the run directories.
 
 ## Directed regression
 
 ```bash
 bash scripts/sim_tb_verilator.sh --tb tb/chipset/chip_8259_pic_tb.sv
 bash scripts/test_chipset_verilator.sh
-bash scripts/test_cpu.sh
-bash scripts/verilator_lint.sh
+make test
+make lint
 ```
 
 The CPU regression includes other targets and system boot tests that require the artifacts described in the project instructions. The eleven chipset benches can also be run individually using the paths in the CI file list.

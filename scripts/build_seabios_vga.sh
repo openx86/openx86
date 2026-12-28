@@ -1,10 +1,12 @@
 #!/usr/bin/env sh
-# Build the OpenX86 SeaBIOS and SeaVGABIOS images from the local source tree.
+# Build the OpenX86 SeaBIOS and SeaVGABIOS images in a managed source tree.
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
-SOURCE="$ROOT/bios/seabios"
-CONFIG="$ROOT/bios/openx86-seabios.config"
+OUT="$ROOT/artifacts/seabios-vga"
+SOURCE="$OUT/src"
+CONFIG="${SEABIOS_VGA_CONFIG:-$ROOT/bios/config/openx86-seabios.config}"
 REVISION=28aa46349b97ef0ebf742ae4fb9f9fad03578670
+mkdir -p "$OUT"
 if [ ! -e "$SOURCE" ]; then
   git clone --no-checkout https://github.com/coreboot/seabios.git "$SOURCE"
   git -C "$SOURCE" checkout --detach "$REVISION"
@@ -43,3 +45,5 @@ if vga[:2] != b"\x55\xaa" or not size or size > len(vga) or sum(vga[:size]) & 25
     raise SystemExit("error: invalid VGA option ROM")
 print(f"SeaBIOS: {len(system)} bytes; SeaVGABIOS: {len(vga)} bytes")
 PY
+cp "$SOURCE/out/bios.bin" "$OUT/bios.bin"
+cp "$SOURCE/out/vgabios.bin" "$OUT/vgabios.bin"

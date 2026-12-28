@@ -1209,6 +1209,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_ns16550
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/bios_flash_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_pc_sysport.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/fifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/register.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/single_port_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/true_dual_port_ram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/biu/biu_burst_controller.sv

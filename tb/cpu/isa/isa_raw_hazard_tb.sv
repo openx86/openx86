@@ -131,11 +131,11 @@ module isa_raw_hazard_tb;
         rst_n = 1'b1;
         repeat (400) @(posedge clk);
 
-        $display("RAW_PROBE EAX=%08h EBX=%08h", dut.u_rf_gpr_eax.register, dut.u_rf_gpr_ebx.register);
+        $display("RAW_PROBE EAX=%08h EBX=%08h", dut.u_rf_gpr_eax.o_EAX, dut.u_rf_gpr_ebx.o_EBX);
 
-        // If block: Guard the following operations with dut.u_rf_gpr_eax.register === 32'h0000_0005 && dut.u_rf_gpr_ebx.register === 32'h0000_0005.
-        if (dut.u_rf_gpr_eax.register === 32'h0000_0005 &&
-            dut.u_rf_gpr_ebx.register === 32'h0000_0005)
+        // If block: Guard the following operations with dut.u_rf_gpr_eax.o_EAX === 32'h0000_0005 && dut.u_rf_gpr_ebx.o_EBX === 32'h0000_0005.
+        if (dut.u_rf_gpr_eax.o_EAX === 32'h0000_0005 &&
+            dut.u_rf_gpr_ebx.o_EBX === 32'h0000_0005)
             $display("PASS isa_raw_hazard_tb");
         else
             $display("FAIL isa_raw_hazard_tb: expected EAX=5 EBX=5");

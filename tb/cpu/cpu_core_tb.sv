@@ -92,9 +92,9 @@ module cpu_core_tb;
     // Operation:
     //   - Drive mmu_mem[32'h2000 >> 2] from 32'h0000_0000.
     //   - Advance to the next rising edge of the clock.
-    //   - Drive dut.u_rf_cr0.register from 32'h8000_0001.
-    //   - Drive dut.u_rf_cr3.register from 32'h0000_0000.
-    //   - Drive dut.u_rf_seg_cs.o_selector from 16'h0008.
+    //   - Drive dut.u_rf_cr0.u_register.register_data from 32'h8000_0001.
+    //   - Drive dut.u_rf_cr3.u_register.register_data from 32'h0000_0000.
+    //   - Drive dut.u_rf_seg_cs.u_register.register_data to the flat code segment.
     //   - Drive dut.u_pipeline.u_ifu.eip_r from 32'h0000_0000.
     //   - Drive the stimulus/control signals dut.u_pipeline.u_ifu.page_fault_r, dut.u_pipeline.u_ifu.segment_fault_r, dut.u_pipeline.u_ifu.fetch_active_r, dut.u_pipeline.u_ifu.fetch_code_phase to their programmed values.
     //   - Drive dut.u_pipeline.u_ifu.fetch_word_idx_r from 3'b000.
@@ -105,16 +105,15 @@ module cpu_core_tb;
             mmu_mem[32'h2000 >> 2] = 32'h0000_0000;
 
             @(posedge clk);
-            dut.u_rf_cr0.register              = 32'h8000_0001;
-            dut.u_rf_cr3.register              = 32'h0000_0000;
-            dut.u_rf_seg_cs.o_selector         = 16'h0008;
-            dut.u_rf_seg_cs.o_descriptor       = LP_FLAT_CODE_DESC;
-            dut.u_pipeline.u_ifu.eip_r         = 32'h0000_0000;
-            dut.u_pipeline.u_ifu.page_fault_r  = 1'b0;
-            dut.u_pipeline.u_ifu.segment_fault_r = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_active_r  = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_code_phase = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_word_idx_r = 3'b000;
+            dut.u_rf_cr0.u_register.register_data         = 32'h8000_0001;
+            dut.u_rf_cr3.u_register.register_data         = 32'h0000_0000;
+            dut.u_rf_seg_cs.u_register.register_data      = {16'h0008, LP_FLAT_CODE_DESC};
+            dut.u_pipeline.u_ifu.eip_r                    = 32'h0000_0000;
+            dut.u_pipeline.u_ifu.page_fault_r             = 1'b0;
+            dut.u_pipeline.u_ifu.segment_fault_r          = 1'b0;
+            dut.u_pipeline.u_ifu.fetch_active_r           = 1'b0;
+            dut.u_pipeline.u_ifu.fetch_code_phase         = 1'b0;
+            dut.u_pipeline.u_ifu.fetch_word_idx_r         = 3'b000;
             dut.u_pipeline.u_ifu.u_stage_1_ifu_fifo.count = 6'd0;
         end
     endtask
@@ -189,7 +188,7 @@ module cpu_core_tb;
                     $finish;
                 end
                 if (cycle_count == 192) begin
-                    if (dut.u_rf_cr0.register[31]) begin
+                    if (dut.u_rf_cr0.o_data[31]) begin
                         $display("INFO cpu_core_tb protected_mode_cr0=1");
                     end
                 end

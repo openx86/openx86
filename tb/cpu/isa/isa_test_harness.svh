@@ -236,14 +236,14 @@
         prepare_case(int'(vector_data[2721: 2720]));
         load_program(vector_data[2079: 32], int'(vector_data[15: 0]));
         run_case(name, 1'b1, vector_data[16]);
-        check_vector_value({name, "_eax"}, vector_data, 0, dut.u_rf_gpr_eax.register);
-        check_vector_value({name, "_ebx"}, vector_data, 1, dut.u_rf_gpr_ebx.register);
-        check_vector_value({name, "_ecx"}, vector_data, 2, dut.u_rf_gpr_ecx.register);
-        check_vector_value({name, "_edx"}, vector_data, 3, dut.u_rf_gpr_edx.register);
-        check_vector_value({name, "_esp"}, vector_data, 4, dut.u_rf_gpr_esp.register);
-        check_vector_value({name, "_ebp"}, vector_data, 5, dut.u_rf_gpr_ebp.register);
-        check_vector_value({name, "_esi"}, vector_data, 6, dut.u_rf_gpr_esi.register);
-        check_vector_value({name, "_edi"}, vector_data, 7, dut.u_rf_gpr_edi.register);
-        check_vector_value({name, "_flags"}, vector_data, 8, dut.u_rf_eflags.flags_reg);
+        check_vector_value({name, "_eax"}, vector_data, 0, dut.u_rf_gpr_eax.o_EAX);
+        check_vector_value({name, "_ebx"}, vector_data, 1, dut.u_rf_gpr_ebx.o_EBX);
+        check_vector_value({name, "_ecx"}, vector_data, 2, dut.u_rf_gpr_ecx.o_ECX);
+        check_vector_value({name, "_edx"}, vector_data, 3, dut.u_rf_gpr_edx.o_EDX);
+        check_vector_value({name, "_esp"}, vector_data, 4, dut.u_rf_gpr_esp.o_ESP);
+        check_vector_value({name, "_ebp"}, vector_data, 5, dut.u_rf_gpr_ebp.o_EBP);
+        check_vector_value({name, "_esi"}, vector_data, 6, dut.u_rf_gpr_esi.o_ESI);
+        check_vector_value({name, "_edi"}, vector_data, 7, dut.u_rf_gpr_edi.o_EDI);
+        check_vector_value({name, "_flags"}, vector_data, 8, dut.u_rf_eflags.o_EFLAGS);
         check_vector_value({name, "_memory"}, vector_data, 9, data_mem[128]);
     endtask

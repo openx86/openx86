@@ -111,7 +111,7 @@ CYCLE_CAPTURE_LINK_ARGS=""
     emulator/tb/*) printf '%s\n' emulator/tb/emu_soc_platform.sv ;;
   esac
   case "$TB" in
-    tb/openx86_soc_top_tb.sv|tb/chipset/bios_external_model_tb.sv)
+    tb/openx86_soc_top_tb.sv|tb/chipset/bios_external_model_tb.sv|emulator/*)
       printf '%s\n' tb/chipset/bios_external_model.sv ;;
   esac
   printf '%s\n' "$TB"

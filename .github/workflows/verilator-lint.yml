@@ -52,27 +52,19 @@ jobs:
       - name: Verify Verilator
         run: verilator --version
 
-      # PAUSED: firmware build and FreeDOS image preparation are only needed for TB regression; current CI runs Verilator lint only.
+      # PAUSED: firmware preparation is only needed for TB regression.
       # Remove the if: false on the next line to re-enable it.
       - name: Build firmware and prepare FreeDOS disk
         if: false
         run: |
           apt-get update
           apt-get install -y --no-install-recommends mtools
-          chmod +x scripts/fetch_build_seabios.sh scripts/fetch_freedos_img.sh scripts/prepare_freedos_shell.sh
-          ./scripts/fetch_build_seabios.sh
-          SEABIOS_BOOT_PROFILE=pc ./scripts/fetch_build_seabios.sh
-          ./scripts/fetch_freedos_img.sh
-          ./scripts/prepare_freedos_shell.sh
+          make test-images
 
       - name: Lint all rtl/*.sv (verilator --lint-only)
-        run: |
-          chmod +x scripts/verilator_lint.sh
-          ./scripts/verilator_lint.sh
+        run: make lint
 
-      # PAUSED: TB regression is disabled; remove the if: false on the next line to re-enable it.
-      - name: Verilator TB regression (test_cpu.sh / ci_verilator_tbs.txt)
+      # PAUSED: TB regression is disabled; enable firmware preparation with this step.
+      - name: Verilator TB regression
         if: false
-        run: |
-          chmod +x scripts/sim_tb_verilator.sh scripts/test_cpu.sh
-          ./scripts/test_cpu.sh
+        run: make test

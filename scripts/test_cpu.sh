@@ -77,7 +77,7 @@ while IFS= read -r tb || [ -n "$tb" ]; do
         "+MAX_CYCLES=${CHANGWEI_MAX_CYCLES:-2000000}"
       ;;
   esac
-  if ./scripts/sim_tb_verilator.sh --tb "$tb" "$@" </dev/null; then
+  if sh scripts/sim_tb_verilator.sh --tb "$tb" "$@" </dev/null; then
     PASS=$((PASS + 1))
   else
     echo "FAIL: $tb" >&2

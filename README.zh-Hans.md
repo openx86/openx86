@@ -57,33 +57,43 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
 └── artifacts/                SeaBIOS BIOS 与 FreeDOS 镜像（仿真输入）
 ```
 
-## 快速开始（WSL 验证环境）
+## 快速开始（WSL）
 
-项目规定 **lint 与仿真一律在 WSL 内执行**（Windows 宿主通过
-`wsl.exe -e bash -lc "cd /mnt/d/GitHub/openx86/openx86 && <cmd>"` 调用）。
-工具链：Verilator 5.x、python3、make、g++。
+在仓库根目录运行。Windows 上通过 `wsl.exe -e bash -lc "cd /mnt/d/GitHub/openx86/openx86 && make lint"` 执行 lint 和仿真。
+需要 GNU Make、Verilator 5.x、Python 3、C++ 编译器。固件构建还需要 Git、binutils，FreeDOS 镜像准备需要 mtools 和网络访问。
 
 ```sh
-# 1. 全树 lint（自动收集 rtl/**/*.sv，包文件优先）
-./scripts/verilator_lint.sh
-
-# 2. 单个 testbench
-./scripts/sim_tb_verilator.sh --tb tb/cpu/cpu_core_tb.sv [--top MODULE] [-- +PLUSARGS]
-
-# 3. 全量回归（遍历 sim/filelists/ci_verilator_tbs.txt）
-./scripts/test_cpu.sh
-
-# 4. FreeDOS 启动仿真（约 80M 周期，需要 artifacts 就绪）
-./scripts/fetch_build_seabios.sh
-python3 scripts/build_openx86_dos_bios.py artifacts/seabios/dos_bios.bin
-./scripts/fetch_freedos_img.sh
-./scripts/sim_tb_verilator.sh --tb emulator/tb/freedos_boot_tb.sv -- \
-    +SEABIOS_BIN=artifacts/seabios-pc/bios.bin \
-    +DISK_IMG=artifacts/freedos/shell.img +MAX_CYCLES=180000000
+make                     # 全部完整目标
+make lint                # RTL 检查
+make test                # 完整 CI TB 清单，首次运行可能很久
+make test-tb TB=tb/common/fifo_tb.sv
+make test-chipset        # 芯片组定向测试
+make test-uvm UVM_ARGS="--module pic" # 独立 UVM 回归
+make bios                # VGA 版 SeaBIOS 和 SeaVGABIOS
+make fpga                # 准备软盘镜像并编译 DE2-115
+make asic                # LibreLane Classic 流程
+make help
 ```
 
-TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`Assertion failed`
-即通过（运行器对 `sim.log` 做 grep 判定）。
+默认 `make` 在缺少 Quartus 或 LibreLane/Docker 时提示并跳过相应硬件目标。显式运行硬件目标时缺少工具会报错。已启动的流程失败会返回非零状态。
+FPGA 需要 Quartus 命令行工具。ASIC 需要 LibreLane、Docker 和可用的 PDK，使用 `PDK_ROOT` 指定目录，默认 `~/openx86-pdk`。
+
+### 阶段目标
+
+```sh
+make fpga-synth          # 分析与综合
+make fpga-fit            # 综合后布局布线
+make fpga-asm            # 布局布线后生成编程文件
+make fpga-sta            # 布局布线后分析时序
+make asic-config         # 生成配置
+make asic-synth          # 综合
+make asic-floorplan      # 布局规划
+make asic-place          # 布局
+make asic-route          # 详细布线
+```
+
+FPGA 阶段使用同一工程数据库。ASIC 阶段各自从 RTL 运行至指定步骤，结果保存在 `asic/librelane/runs/`。完整 ASIC 流程包含启用的检查，当前全芯片 GDS 尚未验证。
+`make fpga-images` 可单独准备 FreeDOS 软盘和旧版 floppy BIOS。生成物位于 `artifacts/de2-115-floppy/`，烧录需要手动完成。VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 
 ## 架构总览
 
@@ -221,22 +231,9 @@ TB 通过约定：日志中出现以 `PASS` 开头的行且无 `FAIL`/`%Fatal`/`
   - `tb/cpu/mmu/*`、`tb/cpu/pipeline/*`、`tb/cpu/biu/*` 等模块级 TB。
 - **质量门槛**：lint 0 error、回归全 PASS、无新增可综合警告、不变量断言。
 
-## 脚本说明（`scripts/`）
-
-| 脚本 | 用途 |
-| ---- | ---- |
-| `verilator_lint.sh` | 全树 Verilator lint（包文件优先）。 |
-| `sim_tb_verilator.sh` | 单 TB 编译运行（支持 `--tb/--top/--` 与 plusargs）。 |
-| `test_cpu.sh` | 遍历 CI TB 列表的回归。 |
-| `fetch_build_seabios.sh` / `_patch_seabios_pc_boot.py` | 获取/修补/构建 SeaBIOS PC 引导变体。 |
-| `_patch_seabios_boot_output.py` | freedos profile：输出标准 SeaBIOS 版本横幅与无引导设备启动序列。 |
-| `build_openx86_dos_bios.py` / `_gen_int13_stub.py` | 组装 DOS BIOS（INT 13h 存根 + 服务）。 |
-| `fetch_freedos_img.sh` / `prepare_freedos_shell.sh` | 生成 FreeDOS FAT12 镜像。 |
-
 ## FPGA（DE2-115）
 
-见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/README.md)：Quartus 工程、
-引脚映射、BIOS ROM 初始化、SD 卡启动与已知调优点（SDRAM 时钟相移等）。
+见 [DE2-115 开发板说明](fpga/boards/de2_115/README.md)，了解 Flash 布局和烧录验证。
 
 ## 文档与许可
 

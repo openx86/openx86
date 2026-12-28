@@ -33,20 +33,12 @@ underscore-delimited token in each test filename as its mnemonic. The
 decoder index lists output names and candidate test filenames. Generic
 families and aliases can require manual matching.
 
-```sh
-python3 scripts/audit_isa_reference.py --kind simd > references/intrinsics/rtl-simd-guide-index.csv
-python3 scripts/audit_isa_reference.py --kind tests > references/intrinsics/isa-test-index.csv
-python3 scripts/audit_isa_reference.py --kind decode > references/intrinsics/decoder-form-index.csv
-python3 scripts/audit_isa_vectors.py > references/intrinsics/isa-vector-mnemonics.csv
-```
-
 The vector index disassembles generated programs and counts static mnemonic
 occurrences by test vector. Setup instructions are included. Branches may skip
 instructions, and mode changes within a program can affect disassembly. The
 index alone does not establish that an instruction executed or was checked.
-Use `--details PATH` to export programs, expected checks and disassembly as
-JSONL for individual review. The checked-in `isa-vector-details.jsonl` contains
-this export for the current generated vectors.
+The checked-in `isa-vector-details.jsonl` contains programs, expected checks and
+disassembly for individual review.
 
 Intel's notices remain in the extracted guide. See
 `Intel Intrinsics Guide/files/notices-and-disclaimers.html`.

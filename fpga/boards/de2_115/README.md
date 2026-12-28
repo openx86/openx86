@@ -1,6 +1,6 @@
 # Terasic DE2-115 开发板
 
-OpenX86 将板载 U18 8 MiB 并行 Flash 用作 PC/AT 软驱 A: 的介质。系统 BIOS 位于 FPGA 内部 ROM，ATA 硬盘使用独立的 SD 卡座。SoC 使用 `CLOCK_50`，FreeDOS 控制台接 VGA 和 PS/2。
+OpenX86 将板载 U18 8 MiB 并行 Flash 用作 PC/AT 软驱 A: 的介质，并从 Flash 顶部读取系统 BIOS。ATA 硬盘使用独立的 SD 卡座。SoC 使用 `CLOCK_50`，FreeDOS 控制台接 VGA 和 PS/2。
 
 ## 准备镜像与编译
 
@@ -9,14 +9,9 @@ OpenX86 将板载 U18 8 MiB 并行 Flash 用作 PC/AT 软驱 A: 的介质。系�
 在仓库根目录的 WSL 环境执行以下命令。
 
 ```sh
-./scripts/fetch_freedos_img.sh
-./scripts/prepare_freedos_shell.sh
-SEABIOS_BOOT_PROFILE=floppy ./scripts/fetch_build_seabios.sh
-python3 scripts/prepare_de2_115_floppy.py
-cp artifacts/de2-115-floppy/bios-floppy.hex fpga/boards/de2_115/
+make fpga                # 准备镜像并编译
+make fpga-images         # 仅准备镜像
 ```
-
-ROM 初始化文件每行一个字节，容量为 128 KiB。可用 Quartus II 13.1 打开 `x86_soc_on_de2_115.qpf`，或在本目录执行 `quartus_sh --flow compile x86_soc_on_de2_115`。较新版本保存工程后，若 13.1 报告不认识的 QSF 设置，需要删除对应的新版本设置。在 TimeQuest 中核对 50 MHz 时钟、Flash 数据与控制端口的约束。
 
 ## U18 布局
 

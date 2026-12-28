@@ -33,75 +33,49 @@ openx86 是一个面向 bring-up 和持续演进的 x86 SoC/CPU RTL 仓库。
 
 ## Filelist（单一事实来源）
 
-为避免源文件集合漂移，仿真优先使用 `sim/filelists/*.f`：
+回归入口使用 `sim/filelists/ci_verilator_tbs.txt`。Verilator 运行器按包优先顺序收集 `rtl/**/*.sv`。
+ASIC 配置生成器同时读取以下清单和 RTL 树：
 
-- `sim/filelists/rtl.f`：默认 SoC/系统路径集合
-- `sim/filelists/rtl_fullcore.f`：CPU 单测所需更完整集合
-- `sim/filelists/rtl_experimental.f`：实验性集合
-- `sim/filelists/tb.f`：testbench filelist（按需使用）
+- `sim/filelists/rtl.f`：SoC/系统路径集合
+- 其他清单保留供专用工具和实验使用。
 
-默认自动选择规则：
+## 快速开始（WSL）
 
-- TB 路径位于 `tb/cpu/**` 时，默认使用 `rtl_fullcore.f`
-- 其他路径默认使用 `rtl.f`
+在仓库根目录运行。Windows 上通过 `wsl.exe -e bash -lc "cd /mnt/d/GitHub/openx86/openx86 && make lint"` 执行 lint 和仿真。
+需要 GNU Make、Verilator 5.x、Python 3、C++ 编译器。固件构建还需要 Git、binutils，FreeDOS 镜像准备需要 mtools 和网络访问。
 
-## 快速运行
-
-### Windows（PowerShell / iverilog）
-
-SoC smoke test：
-
-```powershell
-./scripts/sim_soc.ps1
+```sh
+make                     # 全部完整目标
+make lint                # RTL 检查
+make test                # 完整 CI TB 清单，首次运行可能很久
+make test-tb TB=tb/common/fifo_tb.sv
+make test-chipset        # 芯片组定向测试
+make test-uvm UVM_ARGS="--module pic" # 独立 UVM 回归
+make bios                # VGA 版 SeaBIOS 和 SeaVGABIOS
+make fpga                # 准备软盘镜像并编译 DE2-115
+make asic                # LibreLane Classic 流程
+make help
 ```
 
-运行单个 TB：
+默认 `make` 在缺少 Quartus 或 LibreLane/Docker 时提示并跳过相应硬件目标。显式运行硬件目标时缺少工具会报错。已启动的流程失败会返回非零状态。
+FPGA 需要 Quartus 命令行工具。ASIC 需要 LibreLane、Docker 和可用的 PDK，使用 `PDK_ROOT` 指定目录，默认 `~/openx86-pdk`。
 
-```powershell
-./scripts/sim_tb.ps1 -Tb tb/top/soc_top_tb.sv
+### 阶段目标
+
+```sh
+make fpga-synth          # 分析与综合
+make fpga-fit            # 综合后布局布线
+make fpga-asm            # 布局布线后生成编程文件
+make fpga-sta            # 布局布线后分析时序
+make asic-config         # 生成配置
+make asic-synth          # 综合
+make asic-floorplan      # 布局规划
+make asic-place          # 布局
+make asic-route          # 详细布线
 ```
 
-分组回归：
-
-```powershell
-./scripts/test_soc.ps1
-./scripts/test_bus.ps1
-./scripts/test_chipset_periph.ps1
-./scripts/test_memory_controller.ps1
-./scripts/test_cpu.ps1
-./scripts/test_all.ps1
-```
-
-### Linux/macOS（Verilator）
-
-运行单个 TB：
-
-```bash
-scripts/sim_tb_verilator.sh --tb tb/top/soc_top_tb.sv
-```
-
-分组/全量回归：
-
-```bash
-scripts/test_soc.sh
-scripts/test_bus.sh
-scripts/test_chipset_periph.sh
-scripts/test_memory_controller.sh
-scripts/test_cpu.sh
-scripts/test_all_verilator.sh
-```
-
-强制指定 filelist（示例）：
-
-```bash
-RTL_FILELIST=sim/filelists/rtl_experimental.f scripts/sim_tb_verilator.sh --tb tb/cpu/execute_unit/execute_unit_tb.sv
-```
-
-## 其他脚本
-
-- `check_syntax.sh`：语法检查
-- `test_all_modules.sh`：按可用仿真器（iverilog/vsim）运行模块测试
-- `test_video_modules.sh`：VGA 相关 testbench 快速回归
+FPGA 阶段使用同一工程数据库。ASIC 阶段各自从 RTL 运行至指定步骤，结果保存在 `asic/librelane/runs/`。完整 ASIC 流程包含启用的检查，当前全芯片 GDS 尚未验证。
+`make fpga-images` 可单独准备 FreeDOS 软盘和旧版 floppy BIOS。生成物位于 `artifacts/de2-115-floppy/`，烧录需要手动完成。VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 
 ## 约定
 

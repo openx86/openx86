@@ -352,9 +352,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (600) @(posedge clk);
-        check32("progA_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_1200);
-        check32("progA_EBX",    dut.u_rf_gpr_ebx.register,  32'h0000_0000);
-        check32("progA_EFLAGS", dut.u_rf_eflags.flags_reg,  32'h0000_0057);
+        check32("progA_EAX",    dut.u_rf_gpr_eax.o_EAX,  32'h0000_1200);
+        check32("progA_EBX",    dut.u_rf_gpr_ebx.o_EBX,  32'h0000_0000);
+        check32("progA_EFLAGS", dut.u_rf_eflags.o_EFLAGS,  32'h0000_0057);
         check32("progA_mem0",   data_mem[0],                32'h0000_1200);
 
         // ---- Program B @F000:0000 (16-bit IP wrap-around; CS=F000 unchanged) ----
@@ -379,8 +379,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (3000) @(posedge clk);
-        check32("progB_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_56AB);
-        check32("progB_EBX",    dut.u_rf_gpr_ebx.register,  32'h0000_0200);
+        check32("progB_EAX",    dut.u_rf_gpr_eax.o_EAX,  32'h0000_56AB);
+        check32("progB_EBX",    dut.u_rf_gpr_ebx.o_EBX,  32'h0000_0200);
 
         // ---- Program C @F000:0000: REP MOVSW (relied on by SeaBIOS/FreeDOS relocation) ----
         // 0x10000: B9 08 00      mov cx,8
@@ -403,7 +403,7 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (4000) @(posedge clk);
-        check32("progC_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_2211);
+        check32("progC_EAX",    dut.u_rf_gpr_eax.o_EAX,  32'h0000_2211);
         check32("progC_copy",   data_mem[10'h060],            32'h4433_2211);
 
         // ---- Program D @F000:0000: ESP chain of back-to-back PUSH (reproduces the IRET pop drift root cause) ----
@@ -423,8 +423,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (4000) @(posedge clk);
-        check32("progD_EAX",    dut.u_rf_gpr_eax.register,  32'h0000_5678);
-        check32("progD_ESP",    dut.u_rf_gpr_esp.register,  32'h0000_0000);
+        check32("progD_EAX",    dut.u_rf_gpr_eax.o_EAX,  32'h0000_5678);
+        check32("progD_ESP",    dut.u_rf_gpr_esp.o_ESP,  32'h0000_0000);
 
         // MUL word [BP+0x16] uses the pre-load AX and preserves both high words.
         code_mem[8'h00]   = 32'h6601_00BD; // mov bp, 0x0100
@@ -437,8 +437,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (3000) @(posedge clk);
-        check32("mem_mul_EAX", dut.u_rf_gpr_eax.register, 32'h1234_000E);
-        check32("mem_mul_EDX", dut.u_rf_gpr_edx.register, 32'h5678_0000);
+        check32("mem_mul_EAX", dut.u_rf_gpr_eax.o_EAX, 32'h1234_000E);
+        check32("mem_mul_EDX", dut.u_rf_gpr_edx.o_EDX, 32'h5678_0000);
 
         // TEST AL,imm8 uses AL even when the immediate resembles a ModRM byte.
         code_mem[8'h00] = 32'h89A8_48B0; // mov al, 0x48; test al, 0x89
@@ -448,8 +448,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("test_al_nonzero", dut.u_rf_gpr_edx.register & 32'h40, 32'h0);
-        check32("test_al_zero",    dut.u_rf_gpr_ecx.register & 32'h40, 32'h40);
+        check32("test_al_nonzero", dut.u_rf_gpr_edx.o_EDX & 32'h40, 32'h0);
+        check32("test_al_zero",    dut.u_rf_gpr_ecx.o_ECX & 32'h40, 32'h40);
 
         // MOV DS,[BP+SI+1] uses both address registers and the addressed halfword.
         code_mem[8'h00]   = 32'hBE01_20BD; // mov bp, 0x0120
@@ -464,7 +464,7 @@ module isa_alu_stack_tb;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
         check32("mov_ds_selector", {16'h0, dut.u_rf_seg_ds.o_selector}, 32'h0000_0060);
-        check32("mov_ds_readback", dut.u_rf_gpr_eax.register, 32'h0000_CAFE);
+        check32("mov_ds_readback", dut.u_rf_gpr_eax.o_EAX, 32'h0000_CAFE);
 
         // Known issues (batch 1b, to be fixed; IFU prefetch append drops a byte; see git history for A2/A3 cases):
         //   - After a slow store (RMW/moffs) completes, fetch append occasionally swallows one byte
@@ -488,9 +488,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("loop_plain_count", dut.u_rf_gpr_eax.register, 32'h0000_0003);
-        check32("loopne_decrements", dut.u_rf_gpr_ecx.register, 32'h1234_0002);
-        check32("loop_preserves_zf", dut.u_rf_eflags.flags_reg & 32'h0000_0040, 32'h0000_0040);
+        check32("loop_plain_count", dut.u_rf_gpr_eax.o_EAX, 32'h0000_0003);
+        check32("loopne_decrements", dut.u_rf_gpr_ecx.o_ECX, 32'h1234_0002);
+        check32("loop_preserves_zf", dut.u_rf_eflags.o_EFLAGS & 32'h0000_0040, 32'h0000_0040);
 
         // XCHG AX,DX preserves both high words and SBB sign-extends imm8.
         code_mem[8'h00] = 32'h0788_B866;
@@ -504,9 +504,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("xchg_ax_dx_eax", dut.u_rf_gpr_eax.register, 32'hABCD_0080);
-        check32("xchg_ax_dx_edx", dut.u_rf_gpr_edx.register, 32'h1234_0788);
-        check32("sbb_sign_extended", dut.u_rf_gpr_ecx.register, 32'h5678_0002);
+        check32("xchg_ax_dx_eax", dut.u_rf_gpr_eax.o_EAX, 32'hABCD_0080);
+        check32("xchg_ax_dx_edx", dut.u_rf_gpr_edx.o_EDX, 32'h1234_0788);
+        check32("sbb_sign_extended", dut.u_rf_gpr_ecx.o_ECX, 32'h5678_0002);
 
         // Load a far pointer from DS:[0158h] and use the new ES immediately.
         code_mem[8'h00]   = 32'h0000_BB66;
@@ -520,8 +520,8 @@ module isa_alu_stack_tb;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
         check32("les_selector", {16'h0, dut.u_rf_seg_es.o_selector}, 32'h0000_0060);
-        check32("les_offset", dut.u_rf_gpr_ebx.register, 32'hABCD_0010);
-        check32("les_immediate_use", dut.u_rf_gpr_eax.register, 32'h0000_005A);
+        check32("les_offset", dut.u_rf_gpr_ebx.o_EBX, 32'hABCD_0010);
+        check32("les_immediate_use", dut.u_rf_gpr_eax.o_EAX, 32'h0000_005A);
 
         // FE /0 and /1 update one byte and preserve CF in register and memory forms.
         code_mem[8'h00]   = 32'hFFFE_BA66;
@@ -535,9 +535,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("inc_dec_reg_byte", dut.u_rf_gpr_edx.register, 32'h1234_FEFF);
+        check32("inc_dec_reg_byte", dut.u_rf_gpr_edx.o_EDX, 32'h1234_FEFF);
         check32("inc_dec_mem_byte", data_mem[10'h080], 32'hAABB_FF00);
-        check32("inc_dec_preserves_cf", dut.u_rf_eflags.flags_reg & 32'h0000_0001, 32'h0000_0001);
+        check32("inc_dec_preserves_cf", dut.u_rf_eflags.o_EFLAGS & 32'h0000_0001, 32'h0000_0001);
 
         // DOS boot computes ceil(224 * 32 / 512) with ADD AX,BX.
         code_mem[8'h00] = 32'hBB1C_00B8;
@@ -548,8 +548,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("dos_root_sector_count", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'd14);
-        check32("add_reg_destination", dut.u_rf_gpr_ebx.register & 32'h0000_FFFF, 32'd512);
+        check32("dos_root_sector_count", dut.u_rf_gpr_eax.o_EAX & 32'h0000_FFFF, 32'd14);
+        check32("add_reg_destination", dut.u_rf_gpr_ebx.o_EBX & 32'h0000_FFFF, 32'd512);
 
         // Register-direction byte adds select the correct high-byte lanes.
         code_mem[8'h00] = 32'hBB12_03B8;
@@ -559,8 +559,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("add_ah_bl", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_1703);
-        check32("add_bl_ah", dut.u_rf_gpr_ebx.register & 32'h0000_FFFF, 32'h0000_101C);
+        check32("add_ah_bl", dut.u_rf_gpr_eax.o_EAX & 32'h0000_FFFF, 32'h0000_1703);
+        check32("add_bl_ah", dut.u_rf_gpr_ebx.o_EBX & 32'h0000_FFFF, 32'h0000_101C);
 
         // DOS IO.SYS relocates itself with SUB AX,DX.
         code_mem[8'h00] = 32'hBAA0_00B8;
@@ -570,8 +570,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("sub_reg_destination", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_9FDF);
-        check32("sub_reg_source", dut.u_rf_gpr_edx.register & 32'h0000_FFFF, 32'h0000_0021);
+        check32("sub_reg_destination", dut.u_rf_gpr_eax.o_EAX & 32'h0000_FFFF, 32'h0000_9FDF);
+        check32("sub_reg_source", dut.u_rf_gpr_edx.o_EDX & 32'h0000_FFFF, 32'h0000_0021);
 
         // DOS IO.SYS builds a CHS sector number with OR AH,BL.
         code_mem[8'h00] = 32'hBB10_00B8;
@@ -581,8 +581,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("or_high_reg_destination", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_1200);
-        check32("or_reg_source", dut.u_rf_gpr_ebx.register & 32'h0000_FFFF, 32'h0000_0002);
+        check32("or_high_reg_destination", dut.u_rf_gpr_eax.o_EAX & 32'h0000_FFFF, 32'h0000_1200);
+        check32("or_reg_source", dut.u_rf_gpr_ebx.o_EBX & 32'h0000_FFFF, 32'h0000_0002);
 
         // DOS transfers the CHS sector between AH, CH and CL.
         code_mem[8'h00] = 32'hB902_00B8;
@@ -592,8 +592,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("mov_ch_al_cl_ah", dut.u_rf_gpr_ecx.register & 32'h0000_FFFF, 32'h0000_0002);
-        check32("mov_byte_source", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_0200);
+        check32("mov_ch_al_cl_ah", dut.u_rf_gpr_ecx.o_ECX & 32'h0000_FFFF, 32'h0000_0002);
+        check32("mov_byte_source", dut.u_rf_gpr_eax.o_EAX & 32'h0000_FFFF, 32'h0000_0200);
 
         // DOS exchanges SI and DI while saving interrupt vectors.
         code_mem[8'h00] = 32'hBEAA_A0B8;
@@ -604,9 +604,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("xchg_si_di_si", dut.u_rf_gpr_esi.register & 32'h0000_FFFF, 32'h0000_0020);
-        check32("xchg_si_di_di", dut.u_rf_gpr_edi.register & 32'h0000_FFFF, 32'h0000_0100);
-        check32("xchg_si_di_preserves_ax", dut.u_rf_gpr_eax.register & 32'h0000_FFFF, 32'h0000_AAA0);
+        check32("xchg_si_di_si", dut.u_rf_gpr_esi.o_ESI & 32'h0000_FFFF, 32'h0000_0020);
+        check32("xchg_si_di_di", dut.u_rf_gpr_edi.o_EDI & 32'h0000_FFFF, 32'h0000_0100);
+        check32("xchg_si_di_preserves_ax", dut.u_rf_gpr_eax.o_EAX & 32'h0000_FFFF, 32'h0000_AAA0);
 
         // DIV BX uses DX:AX and preserves the upper halves of EAX and EDX.
         code_mem[8'h00] = 32'h002D_B866;
@@ -619,8 +619,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("div_bx_quotient", dut.u_rf_gpr_eax.register, 32'h3412_0004);
-        check32("div_bx_remainder", dut.u_rf_gpr_edx.register, 32'h5678_0005);
+        check32("div_bx_quotient", dut.u_rf_gpr_eax.o_EAX, 32'h3412_0004);
+        check32("div_bx_remainder", dut.u_rf_gpr_edx.o_EDX, 32'h5678_0005);
 
         // PUSH [BP-2] loads from SS, while PUSH [BX+SI] loads from DS.
         code_mem[8'h00]   = 32'hBD02_00BC;
@@ -636,9 +636,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("push_bp_memory_source", dut.u_rf_gpr_ecx.register, 32'h0000_2345);
-        check32("push_indexed_memory_source", dut.u_rf_gpr_edx.register, 32'h0000_6789);
-        check32("push_memory_stack_pointer", dut.u_rf_gpr_esp.register, 32'h0000_0200);
+        check32("push_bp_memory_source", dut.u_rf_gpr_ecx.o_ECX, 32'h0000_2345);
+        check32("push_indexed_memory_source", dut.u_rf_gpr_edx.o_EDX, 32'h0000_6789);
+        check32("push_memory_stack_pointer", dut.u_rf_gpr_esp.o_ESP, 32'h0000_0200);
 
         // RCR propagates CF into the word's sign bit and preserves ZF.
         code_mem[8'h00] = 32'h3102_00BC;
@@ -650,9 +650,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("rcr_word_with_carry", dut.u_rf_gpr_eax.register, 32'h0000_8000);
-        check32("rcr_flags", dut.u_rf_gpr_esi.register & 32'h0000_0841, 32'h0000_0840);
-        check32("rcl_word_count_two", dut.u_rf_gpr_ebx.register, 32'h0000_0004);
+        check32("rcr_word_with_carry", dut.u_rf_gpr_eax.o_EAX, 32'h0000_8000);
+        check32("rcr_flags", dut.u_rf_gpr_esi.o_ESI & 32'h0000_0841, 32'h0000_0840);
+        check32("rcl_word_count_two", dut.u_rf_gpr_ebx.o_EBX, 32'h0000_0004);
 
         // IDIV BL and IDIV BX truncate toward zero and keep the dividend's remainder sign.
         code_mem[8'h00] = 32'hBBFF_F1B8;
@@ -664,9 +664,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("idiv_byte_quotient_and_remainder", dut.u_rf_gpr_ecx.register, 32'h0000_FDFD);
-        check32("idiv_word_quotient", dut.u_rf_gpr_eax.register, 32'h0000_FFFD);
-        check32("idiv_word_remainder", dut.u_rf_gpr_edx.register, 32'h0000_FFFD);
+        check32("idiv_byte_quotient_and_remainder", dut.u_rf_gpr_ecx.o_ECX, 32'h0000_FDFD);
+        check32("idiv_word_quotient", dut.u_rf_gpr_eax.o_EAX, 32'h0000_FFFD);
+        check32("idiv_word_remainder", dut.u_rf_gpr_edx.o_EDX, 32'h0000_FFFD);
 
         // CALL [BX+SI] reads its target from DS, pushes through SS, and returns.
         code_mem[8'h00] = 32'hBB02_00BC;
@@ -680,8 +680,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("call_indexed_target_and_return", dut.u_rf_gpr_eax.register, 32'h0000_A501);
-        check32("call_indexed_stack_pointer", dut.u_rf_gpr_esp.register, 32'h0000_0200);
+        check32("call_indexed_target_and_return", dut.u_rf_gpr_eax.o_EAX, 32'h0000_A501);
+        check32("call_indexed_stack_pointer", dut.u_rf_gpr_esp.o_ESP, 32'h0000_0200);
 
         // RET imm16 pops IP and discards the specified number of argument bytes.
         code_mem[8'h00] = 32'h6802_00BC; // mov sp, 0x0200; push 0x0e11
@@ -693,8 +693,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("ret_imm_return_address", dut.u_rf_gpr_eax.register, 32'h0000_1234);
-        check32("ret_imm_stack_pointer", dut.u_rf_gpr_esp.register, 32'h0000_0200);
+        check32("ret_imm_return_address", dut.u_rf_gpr_eax.o_EAX, 32'h0000_1234);
+        check32("ret_imm_stack_pointer", dut.u_rf_gpr_esp.o_ESP, 32'h0000_0200);
 
         // Byte DIV must leave the dividend intact until its memory operand arrives.
         code_mem[8'h00]   = 32'hBA00_0FB8; // mov ax, 15; mov dx, 0xbeef
@@ -706,8 +706,8 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("div_byte_memory_quotient", dut.u_rf_gpr_eax.register, 32'h0000_0001);
-        check32("div_byte_keeps_dx", dut.u_rf_gpr_edx.register, 32'h0000_BEEF);
+        check32("div_byte_memory_quotient", dut.u_rf_gpr_eax.o_EAX, 32'h0000_0001);
+        check32("div_byte_keeps_dx", dut.u_rf_gpr_edx.o_EDX, 32'h0000_BEEF);
 
         // MOVZX reads AH, MOVSX sign-extends AL, and IMUL writes the ModRM.reg operand.
         code_mem[8'h00] = 32'hAB19_B866; // mov eax, 0x1234ab19
@@ -720,9 +720,9 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("imul_word_destination", dut.u_rf_gpr_eax.register, 32'h1234_FEAA);
-        check32("movsx_byte_to_word", dut.u_rf_gpr_ecx.register, 32'h0000_FFAB);
-        check32("imul_keeps_source", dut.u_rf_gpr_ebx.register, 32'h0000_FFFE);
+        check32("imul_word_destination", dut.u_rf_gpr_eax.o_EAX, 32'h1234_FEAA);
+        check32("movsx_byte_to_word", dut.u_rf_gpr_ecx.o_ECX, 32'h0000_FFAB);
+        check32("imul_keeps_source", dut.u_rf_gpr_ebx.o_EBX, 32'h0000_FFFE);
 
         // ROR uses the selected byte even though the ModRM group selector is odd.
         code_mem[8'h00] = 32'h2701_B966; // mov ecx, 0x76542701
@@ -732,7 +732,7 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("ror_byte_register_lanes", dut.u_rf_gpr_ecx.register, 32'h7654_9380);
+        check32("ror_byte_register_lanes", dut.u_rf_gpr_ecx.o_ECX, 32'h7654_9380);
 
         // An indirect near jump reads a word from the addressed lane of the target table.
         code_mem[8'h00]   = 32'hBE01_00BB; // mov bx, 0x0100
@@ -746,7 +746,7 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("jmp_word_table_high_lane", dut.u_rf_gpr_eax.register, 32'h0000_CA5A);
+        check32("jmp_word_table_high_lane", dut.u_rf_gpr_eax.o_EAX, 32'h0000_CA5A);
 
         // Exercise both ALU directions with a disp16-only operand and an ES override.
         code_mem[8'h00]   = 32'h8E00_D8B8; // mov ax, 0x00d8; mov es, ax
@@ -761,7 +761,7 @@ module isa_alu_stack_tb;
         #4;
         rst_n = 1'b1;
         repeat (2000) @(posedge clk);
-        check32("add_disp16_load", dut.u_rf_gpr_ecx.register, 32'h0000_18F6);
+        check32("add_disp16_load", dut.u_rf_gpr_ecx.o_ECX, 32'h0000_18F6);
         check32("add_disp16_rmw", data_mem[10'h19D], 32'hAABB_0088);
 
         if (fail_count == 0)
