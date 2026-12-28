@@ -81,6 +81,9 @@ module bus_controller #(
     input  logic         i_ext_bios_ready,
     output logic [16: 0] o_ext_bios_addr,
     output logic         o_ext_bios_req,
+    output logic         o_ext_bios_we,
+    output logic [3: 0]  o_ext_bios_wstrb,
+    output logic [31: 0] o_ext_bios_wdata,
 
     // =========================
     // SDRAM interface
@@ -1033,6 +1036,9 @@ assign o_bios_addr     = {decode_addr[16: 2], 2'b00};
 assign o_ext_bios_addr = {decode_addr[16: 2], 2'b00};
 assign o_bios_req      = is_sys_bios_access && mux_valid && !mux_we;
 assign o_ext_bios_req  = is_ext_bios_access && mux_valid && !mux_we;
+assign o_ext_bios_we   = is_ext_bios_access && mux_valid && mux_we && rst_n;
+assign o_ext_bios_wdata = mux_wdata;
+assign o_ext_bios_wstrb = mux_be_act;
 assign o_bios_we       = is_sys_bios_access && mux_valid && mux_we && rst_n;
 assign o_bios_wdata    = mux_wdata;
 assign o_bios_wstrb    = mux_be_act;

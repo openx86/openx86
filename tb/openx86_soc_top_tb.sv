@@ -61,6 +61,25 @@ module openx86_soc_top_tb;
     logic [16: 0] ext_bios_addr;
     logic [31: 0] ext_bios_rdata;
     logic         ext_bios_ready;
+    logic         ext_bios_req;
+    logic         ext_bios_we;
+    logic [3: 0]  ext_bios_wstrb;
+    logic [31: 0] ext_bios_wdata;
+    bit           use_vga_rom;
+    bit           saw_vga_rom_read;
+    bit           saw_vga_io_write;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            saw_vga_rom_read <= 1'b0;
+            saw_vga_io_write <= 1'b0;
+        end else begin
+            if (ext_bios_req)
+                saw_vga_rom_read <= 1'b1;
+            if (dut.vga_io_en_w)
+                saw_vga_io_write <= 1'b1;
+        end
+    end
 
     openx86_soc_top #(
         .P_USE_SDIO_DISK ( 1'b0 )
@@ -105,7 +124,10 @@ module openx86_soc_top_tb;
         .i_openx86_soc_top_bios_rdata      ( bios_rdata ),
         .i_openx86_soc_top_bios_ready      ( bios_ready ),
         .o_openx86_soc_top_ext_bios_addr   ( ext_bios_addr ),
-        .o_openx86_soc_top_ext_bios_req    (),
+        .o_openx86_soc_top_ext_bios_req    ( ext_bios_req ),
+        .o_openx86_soc_top_ext_bios_we     ( ext_bios_we ),
+        .o_openx86_soc_top_ext_bios_wstrb  ( ext_bios_wstrb ),
+        .o_openx86_soc_top_ext_bios_wdata  ( ext_bios_wdata ),
         .i_openx86_soc_top_ext_bios_rdata  ( ext_bios_rdata ),
         .i_openx86_soc_top_ext_bios_ready  ( ext_bios_ready ),
         .io_sdio_cmd                       ( io_sdio_cmd ),
@@ -122,7 +144,9 @@ module openx86_soc_top_tb;
         .io_sdram_dq                       ( sdram_dq )
     );
 
-    bios_external_model u_bios_24lc32 (
+    bios_external_model #(
+        .P_SEPARATE_VGA_ROM (1'b1)
+    ) u_bios_24lc32 (
         .i_sys_bios_byte_off ( bios_addr ),
         .o_sys_bios_rdata    ( bios_rdata ),
         .o_sys_bios_ready    ( bios_ready ),
@@ -132,6 +156,9 @@ module openx86_soc_top_tb;
         .i_ext_bios_byte_off ( ext_bios_addr ),
         .o_ext_bios_rdata    ( ext_bios_rdata ),
         .o_ext_bios_ready    ( ext_bios_ready ),
+        .i_ext_bios_we       ( ext_bios_we ),
+        .i_ext_bios_wstrb    ( ext_bios_wstrb ),
+        .i_ext_bios_wdata    ( ext_bios_wdata ),
         .clk                 ( clk ),
         .rst_n               ( rst_n )
     );
@@ -156,6 +183,28 @@ module openx86_soc_top_tb;
         n = $fread(u_bios_24lc32.mem, fh);
         $fclose(fh);
         $display("soc_top_tb: SEABIOS_BIN loaded %0d bytes", n);
+    endtask
+
+    task automatic tb_load_vga_rom(input string path);
+        integer fh, n, checksum;
+        for (int i = 0; i < 131072; i++)
+            u_bios_24lc32.vga_mem[i] = 8'hff;
+        fh = $fopen(path, "rb");
+        if (fh == 0)
+            $fatal(1, "FAIL cannot open VGABIOS_BIN %s", path);
+        n = $fread(u_bios_24lc32.vga_mem, fh);
+        $fclose(fh);
+        if (n < 512 || u_bios_24lc32.vga_mem[0] != 8'h55 ||
+            u_bios_24lc32.vga_mem[1] != 8'haa || u_bios_24lc32.vga_mem[2] == 0 ||
+            int'(u_bios_24lc32.vga_mem[2]) * 512 > n)
+            $fatal(1, "FAIL invalid VGA ROM %s", path);
+        checksum = 0;
+        for (int i = 0; i < int'(u_bios_24lc32.vga_mem[2]) * 512; i++)
+            checksum += int'(u_bios_24lc32.vga_mem[i]);
+        if ((checksum & 255) != 0)
+            $fatal(1, "FAIL invalid VGA ROM checksum %s", path);
+        use_vga_rom = 1'b1;
+        $display("openx86_soc_top_tb: VGABIOS_BIN loaded %0d bytes", n);
     endtask
 
     // Load a binary disk image into the IDE model's BRAM.
@@ -230,6 +279,16 @@ module openx86_soc_top_tb;
 
         begin
             automatic string p;
+            use_vga_rom = 1'b0;
+            if ($value$plusargs("VGABIOS_BIN=%s", p)) begin
+                if (!$test$plusargs("SEABIOS_BIN="))
+                    $fatal(1, "FAIL VGABIOS_BIN requires SEABIOS_BIN");
+                tb_load_vga_rom(p);
+            end
+        end
+
+        begin
+            automatic string p;
             if ($value$plusargs("DISK_IMG=%s", p))
                 tb_load_bin_to_disk(p);
             else if ($value$plusargs("DISK_BIN=%s", p))
@@ -275,6 +334,9 @@ module openx86_soc_top_tb;
             c++;
         end
 
+        if (use_vga_rom && (!saw_vga_rom_read || !saw_vga_io_write))
+            $fatal(1, "FAIL VGA initialization not observed: rom_read=%b io_write=%b",
+                   saw_vga_rom_read, saw_vga_io_write);
         $display("PASS openx86_soc_top_tb (ran %0d cycles)", c);
         $finish;
     end

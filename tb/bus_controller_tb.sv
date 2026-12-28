@@ -25,6 +25,10 @@
 module bus_controller_tb;
 
     logic clk, rst_n, bus_valid, bus_we, bus_ready, intr, inta;
+    logic bus_io, ext_bios_we, sys_bios_we;
+    logic [3: 0] bus_be_n, ext_bios_wstrb;
+    logic [16: 0] ext_bios_addr;
+    logic [31: 0] ext_bios_wdata;
     logic [31: 0] bus_addr, bus_wdata, bus_rdata;
     logic [ 7: 0] vector;
     logic mem_en, mem_we, mem_ready, mem_busy;
@@ -47,21 +51,24 @@ module bus_controller_tb;
         .o_bus_data_read    (bus_rdata),
         .i_bus_valid        (bus_valid),
         .i_bus_write_enable (bus_we),
-        .i_bus_io_access    (1'b1),
-        .i_bus_be_n         (4'b1110),
+        .i_bus_io_access    (bus_io),
+        .i_bus_be_n         (bus_be_n),
         .o_bus_ready        (bus_ready),
         .o_bus_busy         (),
         .i_bios_rdata       (32'h0),
         .i_bios_ready       (1'b1),
         .o_bios_addr        (),
         .o_bios_req         (),
-        .o_bios_we          (),
+        .o_bios_we          (sys_bios_we),
         .o_bios_wstrb       (),
         .o_bios_wdata       (),
         .i_ext_bios_rdata   (32'h0),
         .i_ext_bios_ready   (1'b1),
-        .o_ext_bios_addr    (),
+        .o_ext_bios_addr    (ext_bios_addr),
         .o_ext_bios_req     (),
+        .o_ext_bios_we      (ext_bios_we),
+        .o_ext_bios_wstrb   (ext_bios_wstrb),
+        .o_ext_bios_wdata   (ext_bios_wdata),
         .i_sdram_rdata      (mem_rdata),
         .i_sdram_ready      (mem_ready),
         .i_sdram_busy       (mem_busy),
@@ -171,6 +178,8 @@ module bus_controller_tb;
         @(negedge clk);
         bus_addr  = {16'h0, port_num};
         bus_we    = 1'b0;
+        bus_io    = 1'b1;
+        bus_be_n  = 4'b1110;
         bus_valid = 1'b1;
         do @(posedge clk); while (!bus_ready);
         if (bus_rdata[7:0] != expected)
@@ -232,6 +241,21 @@ module bus_controller_tb;
             memory[i] = 32'h1717_1717;
         repeat (4) @(negedge clk);
         rst_n = 1'b1;
+        @(negedge clk);
+        bus_io    = 1'b0;
+        bus_be_n  = 4'b1010;
+        bus_addr  = 32'h000c_0010;
+        bus_wdata = 32'h1234_5678;
+        bus_we    = 1'b1;
+        bus_valid = 1'b1;
+        #1;
+        if (!bus_ready || !ext_bios_we || sys_bios_we || ext_bios_addr != 17'h00010 ||
+            ext_bios_wstrb != 4'b0101 || ext_bios_wdata != 32'h1234_5678)
+            $fatal(1, "VGA ROM shadow write decode failed");
+        @(negedge clk);
+        bus_valid = 1'b0;
+        bus_io    = 1'b1;
+        bus_be_n  = 4'b1110;
         io_write(16'h0020, 8'h13);
         io_write(16'h0021, 8'h08);
         io_write(16'h0021, 8'h01);

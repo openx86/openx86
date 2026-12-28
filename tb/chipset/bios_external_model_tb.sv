@@ -53,6 +53,11 @@ module bios_external_model_tb;
     logic [31: 0] ext_rdata;
     logic        sys_ready;
     logic        ext_ready;
+    logic        vga_we;
+    logic [3: 0] vga_wstrb;
+    logic [31: 0] vga_wdata;
+    logic [31: 0] separate_sys_rdata;
+    logic [31: 0] separate_vga_rdata;
 
     // ============================================================
     // internal signals
@@ -71,9 +76,31 @@ module bios_external_model_tb;
         .i_sys_bios_wstrb    (4'b1111),
         .i_sys_bios_wdata    (sys_wdata),
         .i_ext_bios_byte_off (ext_off),
+        .i_ext_bios_we       (1'b0),
+        .i_ext_bios_wstrb    (4'b0000),
+        .i_ext_bios_wdata    (32'h0),
         .o_ext_bios_rdata    (ext_rdata),
         .o_sys_bios_ready    (sys_ready),
         .o_ext_bios_ready    (ext_ready)
+    );
+
+    bios_external_model #(
+        .P_SEPARATE_VGA_ROM (1'b1)
+    ) dut_separate (
+        .clk                 (clk),
+        .rst_n               (rst_n),
+        .i_sys_bios_byte_off (sys_off),
+        .o_sys_bios_rdata    (separate_sys_rdata),
+        .i_sys_bios_we       (sys_we),
+        .i_sys_bios_wstrb    (4'b1111),
+        .i_sys_bios_wdata    (sys_wdata),
+        .i_ext_bios_byte_off (ext_off),
+        .o_ext_bios_rdata    (separate_vga_rdata),
+        .o_ext_bios_ready    (),
+        .i_ext_bios_we       (vga_we),
+        .i_ext_bios_wstrb    (vga_wstrb),
+        .i_ext_bios_wdata    (vga_wdata),
+        .o_sys_bios_ready    ()
     );
 
     // ============================================================
@@ -166,6 +193,9 @@ module bios_external_model_tb;
         sys_wdata = 32'h0;
         sys_we    = 0;
         ext_off   = 17'h00000;
+        vga_we    = 1'b0;
+        vga_wstrb = 4'b0000;
+        vga_wdata = 32'h0;
         repeat (3) @(posedge clk);
         rst_n = 1;
         repeat (2) @(posedge clk);
@@ -236,6 +266,27 @@ module bios_external_model_tb;
                 ext_rdata !== (32'hA5C3_0000 ^ 32'(word_idx * 4)))
                 $fatal(1, "BIOS word %0d sys=%h ext=%h", word_idx, sys_rdata, ext_rdata);
         end
+
+        {dut_separate.vga_mem[17'h00103], dut_separate.vga_mem[17'h00102],
+         dut_separate.vga_mem[17'h00101], dut_separate.vga_mem[17'h00100]} = 32'h4433_2211;
+        wr_sys(17'h00100, 32'h8877_6655);
+        sys_off = 17'h00100;
+        ext_off = 17'h00100;
+        @(negedge clk);
+        check_eq(separate_sys_rdata, 32'h8877_6655, "separate system shadow");
+        check_eq(separate_vga_rdata, 32'h4433_2211, "VGA ROM independent of system shadow");
+        vga_we = 1'b1;
+        vga_wstrb = 4'b0101;
+        vga_wdata = 32'hddcc_bbaa;
+        @(negedge clk);
+        vga_we = 1'b0;
+        check_eq(separate_vga_rdata, 32'h44cc_22aa, "VGA shadow byte enables");
+        check_eq(separate_sys_rdata, 32'h8877_6655, "VGA write leaves system shadow intact");
+        rst_n = 1'b0;
+        @(negedge clk);
+        rst_n = 1'b1;
+        @(negedge clk);
+        check_eq(separate_vga_rdata, 32'h4433_2211, "reset restores VGA ROM");
 
         if (!sys_ready || !ext_ready)
             $fatal(1, "bios_external_model ready must stay asserted");

@@ -121,7 +121,7 @@ module openx86_soc_top #(
     input  logic         i_openx86_soc_top_flash_bios_grant,
 
     // =========================
-    // external BIOS chip interface (E0000-FFFFF and C0000-DFFFF alias)
+    // external system BIOS and VGA option ROM shadow interfaces
     // =========================
     output logic [16: 0] o_openx86_soc_top_bios_addr,
     output logic         o_openx86_soc_top_bios_req,
@@ -132,6 +132,9 @@ module openx86_soc_top #(
     input  logic         i_openx86_soc_top_bios_ready,
     output logic [16: 0] o_openx86_soc_top_ext_bios_addr,
     output logic         o_openx86_soc_top_ext_bios_req,
+    output logic         o_openx86_soc_top_ext_bios_we,
+    output logic [3: 0]  o_openx86_soc_top_ext_bios_wstrb,
+    output logic [31: 0] o_openx86_soc_top_ext_bios_wdata,
     input  logic [31: 0] i_openx86_soc_top_ext_bios_rdata,
     input  logic         i_openx86_soc_top_ext_bios_ready,
 
@@ -335,6 +338,9 @@ module openx86_soc_top #(
         .o_bios_wdata       (o_openx86_soc_top_bios_wdata),
         .o_ext_bios_addr    (o_openx86_soc_top_ext_bios_addr),
         .o_ext_bios_req     (o_openx86_soc_top_ext_bios_req),
+        .o_ext_bios_we      (o_openx86_soc_top_ext_bios_we),
+        .o_ext_bios_wstrb   (o_openx86_soc_top_ext_bios_wstrb),
+        .o_ext_bios_wdata   (o_openx86_soc_top_ext_bios_wdata),
         .i_ext_bios_rdata   (i_openx86_soc_top_ext_bios_rdata),
         .i_ext_bios_ready   (i_openx86_soc_top_ext_bios_ready),
         .o_sdram_en         (o_sdram_en),
