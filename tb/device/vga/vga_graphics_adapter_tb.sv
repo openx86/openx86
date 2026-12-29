@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_graphics_adapter_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 19:18:11 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for vga_graphics_adapter that applies directed
@@ -64,23 +64,23 @@ module vga_graphics_adapter_tb;
     logic [ 7: 0] reference_font [0: 4095];
 
     vga_graphics_adapter dut (
-        .io_en_w    (io_en_w),
-        .io_en_r    (io_en_r),
-        .io_addr    (io_addr),
-        .io_data_w  (io_data_w),
-        .io_data_r  (io_data_r),
-        .mem_en_w   (mem_en_w),
-        .mem_en_r   (mem_en_r),
-        .mem_addr   (mem_addr),
-        .mem_data_w (mem_data_w),
-        .mem_data_r (mem_data_r),
-        .vga_hsync  (vga_hsync),
-        .vga_vsync  (vga_vsync),
-        .vga_r      (vga_r),
-        .vga_g      (vga_g),
-        .vga_b      (vga_b),
-        .clk        (clk),
-        .rst_n      (rst_n)
+        .i_io_en_w                        (io_en_w),
+        .i_io_en_r                        (io_en_r),
+        .i_io_addr                        (io_addr),
+        .i_io_data_w                      (io_data_w),
+        .o_io_data_r                      (io_data_r),
+        .i_mem_en_w                       (mem_en_w),
+        .i_mem_en_r                       (mem_en_r),
+        .i_mem_addr                       (mem_addr),
+        .i_mem_data_w                     (mem_data_w),
+        .o_mem_data_r                     (mem_data_r),
+        .o_vga_graphics_adapter_phy_hsync (vga_hsync),
+        .o_vga_graphics_adapter_phy_vsync (vga_vsync),
+        .o_vga_graphics_adapter_phy_r     (vga_r),
+        .o_vga_graphics_adapter_phy_g     (vga_g),
+        .o_vga_graphics_adapter_phy_b     (vga_b),
+        .clk                              (clk),
+        .rst_n                            (rst_n)
     );
 
     // Free-running clock generator with a 20 ns half period.

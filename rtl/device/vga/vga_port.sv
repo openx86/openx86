@@ -16,38 +16,38 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_port.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  VGA timing generator producing horizontal/vertical sync, active video and
 //  pixel coordinates from the character clock.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes vram_rd_data.
+//  The input interface includes i_vram_rd_data.
 //
-//  The output interface includes vram_rd_addr, vga_hsync, vga_vsync, vga_r,
-//  vga_g, vga_b, h_count, among others.
-//
-//  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates h_count and v_count.
+//  The output interface includes o_vram_rd_addr, o_vga_hsync, o_vga_vsync, o_vga_r,
+//  o_vga_g, o_vga_b, o_h_count, among others.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates vga_hsync and vga_vsync.
+//  logic updates o_h_count and o_v_count.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates vram_rd_addr.
+//  logic updates o_vga_hsync and o_vga_vsync.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates vga_r, vga_g and vga_b.
+//  logic updates o_vram_rd_addr.
 //
-//  Continuous assignments include h_visible = (h_count < W_H_CNT'(H_VISIBLE));
-//  v_visible = (v_count < W_V_CNT'(V_VISIBLE)); video_active = (rst_n) &&
+//  With asynchronous active-low reset and rising-edge clocking, the sequential
+//  logic updates o_vga_r, o_vga_g and o_vga_b.
+//
+//  Continuous assignments include h_visible = (o_h_count < LP_W_H_CNT'(LP_H_VISIBLE));
+//  v_visible = (o_v_count < LP_W_V_CNT'(LP_V_VISIBLE)); o_video_active = (rst_n) &&
 //  h_visible && v_visible.
 //
-//  Clocked updates include v_count <= v_count + W_V_CNT'(1); h_count <=
-//  h_count + W_H_CNT'(1); vram_rd_addr <= vram_rd_addr + 1'b1; vga_r <=
-//  {vram_rd_data[ 7: 5], 1'b0}; vga_g <= {vram_rd_data[ 4: 2], 1'b0}; vga_b <=
-//  {vram_rd_data[ 1: 0], vram_rd_data[ 1: 0]}.
+//  Clocked updates include o_v_count <= o_v_count + LP_W_V_CNT'(1); o_h_count <=
+//  o_h_count + LP_W_H_CNT'(1); o_vram_rd_addr <= o_vram_rd_addr + 1'b1; o_vga_r <=
+//  {i_vram_rd_data[ 7: 5], 1'b0}; o_vga_g <= {i_vram_rd_data[ 4: 2], 1'b0}; o_vga_b <=
+//  {i_vram_rd_data[ 1: 0], i_vram_rd_data[ 1: 0]}.
 // ============================================================================
 
 module vga_port #(
@@ -56,30 +56,27 @@ module vga_port #(
     // =========================
     // VRAM read interface
     // =========================
-    output logic [P_VRAM_ADDR_WIDTH-1: 0] vram_rd_addr,
-    input  logic [7: 0]                   vram_rd_data,
-
+    output logic [P_VRAM_ADDR_WIDTH-1: 0] o_vram_rd_addr,
+    input  logic [7: 0]                   i_vram_rd_data,
     // =========================
     // VGA physical signal outputs
     // =========================
-    output logic                          vga_hsync,
-    output logic                          vga_vsync,
-    output logic [3: 0]                   vga_r,
-    output logic [3: 0]                   vga_g,
-    output logic [3: 0]                   vga_b,
-
+    output logic                          o_vga_hsync,
+    output logic                          o_vga_vsync,
+    output logic [3: 0]                   o_vga_r,
+    output logic [3: 0]                   o_vga_g,
+    output logic [3: 0]                   o_vga_b,
     // =========================
     // timing outputs (for other modules)
     // =========================
-    output logic [$clog2(800)-1: 0]       h_count,
-    output logic [$clog2(525)-1: 0]       v_count,
-    output logic                          video_active,
-
+    output logic [$clog2(800)-1: 0]       o_h_count,
+    output logic [$clog2(525)-1: 0]       o_v_count,
+    output logic                          o_video_active,
     // =========================
     // clock and reset
     // =========================
-    input  logic                          rst_n,
-    input  logic                          clk
+    input  logic                          clk,
+    input  logic                          rst_n
 );
 
     // ============================================================
@@ -89,20 +86,20 @@ module vga_port #(
     // - horizontal: visible 640, front porch 16, sync 96, back porch 48 → total 800
     // - vertical: visible 480, front porch 10, sync 2, back porch 33 → total 525
 
-    localparam int H_VISIBLE   = 640;
-    localparam int H_FRONT_POR = 16;
-    localparam int H_SYNC      = 96;
-    localparam int H_BACK_POR  = 48;
-    localparam int H_TOTAL     = H_VISIBLE + H_FRONT_POR + H_SYNC + H_BACK_POR; // 800
+    localparam int LP_H_VISIBLE   = 640;
+    localparam int LP_H_FRONT_POR = 16;
+    localparam int LP_H_SYNC      = 96;
+    localparam int LP_H_BACK_POR  = 48;
+    localparam int LP_H_TOTAL     = LP_H_VISIBLE + LP_H_FRONT_POR + LP_H_SYNC + LP_H_BACK_POR; // 800
 
-    localparam int V_VISIBLE   = 480;
-    localparam int V_FRONT_POR = 10;
-    localparam int V_SYNC      = 2;
-    localparam int V_BACK_POR  = 33;
-    localparam int V_TOTAL     = V_VISIBLE + V_FRONT_POR + V_SYNC + V_BACK_POR; // 525
+    localparam int LP_V_VISIBLE   = 480;
+    localparam int LP_V_FRONT_POR = 10;
+    localparam int LP_V_SYNC      = 2;
+    localparam int LP_V_BACK_POR  = 33;
+    localparam int LP_V_TOTAL     = LP_V_VISIBLE + LP_V_FRONT_POR + LP_V_SYNC + LP_V_BACK_POR; // 525
 
-    localparam int W_H_CNT     = $clog2(H_TOTAL);
-    localparam int W_V_CNT     = $clog2(V_TOTAL);
+    localparam int LP_W_H_CNT     = $clog2(LP_H_TOTAL);
+    localparam int LP_W_V_CNT     = $clog2(LP_V_TOTAL);
 
     // ============================================================
     // VGA timing generator (640x480@60Hz)
@@ -114,26 +111,26 @@ module vga_port #(
     logic h_visible;
     logic v_visible;
 
-    assign h_visible = (h_count < W_H_CNT'(H_VISIBLE));
-    assign v_visible = (v_count < W_V_CNT'(V_VISIBLE));
+    assign h_visible = (o_h_count < LP_W_H_CNT'(LP_H_VISIBLE));
+    assign v_visible = (o_v_count < LP_W_V_CNT'(LP_V_VISIBLE));
 
     // ============================================================
     // pixel/row/frame counter: 800x525 scan counter
     // ============================================================
     always_ff @(posedge clk or negedge rst_n) begin : ff_scan_counter
         if (~rst_n) begin
-            h_count <= '0;
-            v_count <= '0;
+            o_h_count <= '0;
+            o_v_count <= '0;
         end else begin
-            if (h_count == W_H_CNT'(H_TOTAL - 1)) begin
-                h_count <= '0;
-                if (v_count == W_V_CNT'(V_TOTAL - 1)) begin
-                    v_count <= '0;
+            if (o_h_count == LP_W_H_CNT'(LP_H_TOTAL - 1)) begin
+                o_h_count <= '0;
+                if (o_v_count == LP_W_V_CNT'(LP_V_TOTAL - 1)) begin
+                    o_v_count <= '0;
                 end else begin
-                    v_count <= v_count + W_V_CNT'(1);
+                    o_v_count <= o_v_count + LP_W_V_CNT'(1);
                 end
             end else begin
-                h_count <= h_count + W_H_CNT'(1);
+                o_h_count <= o_h_count + LP_W_H_CNT'(1);
             end
         end
     end
@@ -141,28 +138,28 @@ module vga_port #(
     // ============================================================
     // visible area
     // ============================================================
-    assign video_active = (rst_n) && h_visible && v_visible;
+    assign o_video_active = (rst_n) && h_visible && v_visible;
 
     // Generate active-low HSYNC/VSYNC pulse windows
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            vga_hsync <= 1'b1;
-            vga_vsync <= 1'b1;
+            o_vga_hsync <= 1'b1;
+            o_vga_vsync <= 1'b1;
         end else begin
             // HSYNC: after the visible area, low during the sync interval of front porch + sync + back porch
-            if (h_count >= W_H_CNT'(H_VISIBLE + H_FRONT_POR) &&
-                h_count <  W_H_CNT'(H_VISIBLE + H_FRONT_POR + H_SYNC)) begin
-                vga_hsync <= 1'b0;
+            if (o_h_count >= LP_W_H_CNT'(LP_H_VISIBLE + LP_H_FRONT_POR) &&
+                o_h_count <  LP_W_H_CNT'(LP_H_VISIBLE + LP_H_FRONT_POR + LP_H_SYNC)) begin
+                o_vga_hsync <= 1'b0;
             end else begin
-                vga_hsync <= 1'b1;
+                o_vga_hsync <= 1'b1;
             end
 
             // VSYNC: after the visible area, low during the sync interval of front porch + sync + back porch
-            if (v_count >= W_V_CNT'(V_VISIBLE + V_FRONT_POR) &&
-                v_count <  W_V_CNT'(V_VISIBLE + V_FRONT_POR + V_SYNC)) begin
-                vga_vsync <= 1'b0;
+            if (o_v_count >= LP_W_V_CNT'(LP_V_VISIBLE + LP_V_FRONT_POR) &&
+                o_v_count <  LP_W_V_CNT'(LP_V_VISIBLE + LP_V_FRONT_POR + LP_V_SYNC)) begin
+                o_vga_vsync <= 1'b0;
             end else begin
-                vga_vsync <= 1'b1;
+                o_vga_vsync <= 1'b1;
             end
         end
     end
@@ -171,21 +168,21 @@ module vga_port #(
     // Frame-buffer read address generation (linear, pixel-by-pixel increment)
     // ------------------------------------------------------------------------
 
-    // Increment vram_rd_addr linearly within the visible area; reset at frame start
+    // Increment o_vram_rd_addr linearly within the visible area; reset at frame start
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            vram_rd_addr <= '0;
+            o_vram_rd_addr <= '0;
         end else begin
-            if (video_active) begin
+            if (o_video_active) begin
                 // Increment the address linearly across the entire visible area
-                if (h_count == 0 && v_count == 0) begin
-                    vram_rd_addr <= '0;
+                if (o_h_count == 0 && o_v_count == 0) begin
+                    o_vram_rd_addr <= '0;
                 end else begin
-                    vram_rd_addr <= vram_rd_addr + 1'b1;
+                    o_vram_rd_addr <= o_vram_rd_addr + 1'b1;
                 end
-            end else if (h_count == 0 && v_count == 0) begin
+            end else if (o_h_count == 0 && o_v_count == 0) begin
                 // reset at the start of each frame
-                vram_rd_addr <= '0;
+                o_vram_rd_addr <= '0;
             end
         end
     end
@@ -202,18 +199,18 @@ module vga_port #(
     // Expand RRRGGGBB to 4:4:4 RGB; output black during blanking
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            vga_r <= 4'h0;
-            vga_g <= 4'h0;
-            vga_b <= 4'h0;
+            o_vga_r <= 4'h0;
+            o_vga_g <= 4'h0;
+            o_vga_b <= 4'h0;
         end else begin
-            if (video_active) begin
-                vga_r <= {vram_rd_data[ 7:  5], 1'b0};
-                vga_g <= {vram_rd_data[ 4:  2], 1'b0};
-                vga_b <= {vram_rd_data[ 1: 0], vram_rd_data[ 1: 0]};
+            if (o_video_active) begin
+                o_vga_r <= {i_vram_rd_data[ 7:  5], 1'b0};
+                o_vga_g <= {i_vram_rd_data[ 4:  2], 1'b0};
+                o_vga_b <= {i_vram_rd_data[ 1: 0], i_vram_rd_data[ 1: 0]};
             end else begin
-                vga_r <= 4'h0;
-                vga_g <= 4'h0;
-                vga_b <= 4'h0;
+                o_vga_r <= 4'h0;
+                o_vga_g <= 4'h0;
+                o_vga_b <= 4'h0;
             end
         end
     end

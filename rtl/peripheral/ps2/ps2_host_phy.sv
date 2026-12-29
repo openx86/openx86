@@ -16,18 +16,18 @@
 // ----------------------------------------------------------------------------
 //  File       : ps2_host_phy.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  PS/2 host physical-layer transceiver handling open-collector clock/data
 //  lines, byte framing, parity and acknowledge timing.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_ps2_clk_in, i_ps2_dat_in, i_tx_req and
+//  The input interface includes i_ps2_host_phy_clk_in, i_ps2_host_phy_dat_in, i_tx_req and
 //  i_tx_byte.
 //
-//  The output interface includes o_ps2_clk_out, o_ps2_clk_oe, o_ps2_dat_out,
-//  o_ps2_dat_oe, o_tx_busy, o_tx_done, o_tx_err, among others.
+//  The output interface includes o_ps2_host_phy_clk_out, o_ps2_host_phy_clk_oe, o_ps2_host_phy_dat_out,
+//  o_ps2_host_phy_dat_oe, o_tx_busy, o_tx_done, o_tx_err, among others.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
 //  logic updates clk_s1, clk_s2, dat_s1 and dat_s2.
@@ -36,16 +36,16 @@
 //  logic updates clk_prev.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, cnt_inhibit, bit_index, shift_tx, shift_rx,
-//  cnt_ack_timeout, o_ps2_clk_oe, o_ps2_clk_out, o_ps2_dat_oe, o_ps2_dat_out,
+//  logic updates ps2_state, cnt_inhibit, bit_index, shift_tx, shift_rx,
+//  cnt_ack_timeout, o_ps2_host_phy_clk_oe, o_ps2_host_phy_clk_out, o_ps2_host_phy_dat_oe, o_ps2_host_phy_dat_out,
 //  among others.
 //
-//  Selection logic uses case decoding on state.
+//  Selection logic uses case decoding on ps2_state.
 //
-//  Continuous assignments include o_tx_busy = (state != S_IDLE).
+//  Continuous assignments include o_tx_busy = (ps2_state != S_IDLE).
 //
-//  Clocked updates include clk_s1 <= i_ps2_clk_in; clk_s2 <= clk_s1; dat_s1 <=
-//  i_ps2_dat_in; dat_s2 <= dat_s1; clk_prev <= clk_s2; state <= S_IDLE.
+//  Clocked updates include clk_s1 <= i_ps2_host_phy_clk_in; clk_s2 <= clk_s1; dat_s1 <=
+//  i_ps2_host_phy_dat_in; dat_s2 <= dat_s1; clk_prev <= clk_s2; ps2_state <= S_IDLE.
 // ============================================================================
 
 // ============================================================================
@@ -59,18 +59,17 @@
 // ============================================================================
 
 module ps2_host_phy #(
-    parameter int CLK_HZ = 50_000_000
+    parameter int P_CLK_HZ = 50_000_000
 ) (
     // =========================
     // PS/2 PHY interface (open-drain model)
     // =========================
-    input  logic        i_ps2_clk_in,
-    input  logic        i_ps2_dat_in,
-    output logic        o_ps2_clk_out,
-    output logic        o_ps2_clk_oe,
-    output logic        o_ps2_dat_out,
-    output logic        o_ps2_dat_oe,
-
+    input  logic        i_ps2_host_phy_clk_in,
+    input  logic        i_ps2_host_phy_dat_in,
+    output logic        o_ps2_host_phy_clk_out,
+    output logic        o_ps2_host_phy_clk_oe,
+    output logic        o_ps2_host_phy_dat_out,
+    output logic        o_ps2_host_phy_dat_oe,
     // =========================
     // host to device transmit interface
     // =========================
@@ -79,14 +78,12 @@ module ps2_host_phy #(
     output logic        o_tx_busy,
     output logic        o_tx_done,
     output logic        o_tx_err,
-
     // =========================
     // device to host receive interface
     // =========================
     output logic        o_rx_strobe,
     output logic [7: 0] o_rx_byte,
     output logic        o_rx_err,
-
     // =========================
     // clock and reset
     // =========================
@@ -95,12 +92,14 @@ module ps2_host_phy #(
 );
 
     // ============================================================
-    // timing constants (proportional to CLK_HZ)
+    // timing constants (proportional to P_CLK_HZ)
     // ============================================================
-    localparam int CYCLES_INHIBIT_150US =
-        (CLK_HZ / 1_000) * 150 / 1000 > 0 ? (CLK_HZ / 1_000) * 150 / 1000 : 64;
-    localparam int CYCLES_ACK_TIMEOUT_MS2 =
-        (CLK_HZ / 1000) * 2 > 0 ? (CLK_HZ / 1000) * 2 : 100_000;
+    localparam int LP_CYCLES_INHIBIT_150US =
+        (P_CLK_HZ / 1_000) * 150 / 1000 > 0 ? (P_CLK_HZ / 1_000) * 150 / 1000 : 64;
+    localparam int LP_CYCLES_ACK_TIMEOUT_MS2 =
+        (P_CLK_HZ / 1000) * 2 > 0 ? (P_CLK_HZ / 1000) * 2 : 100_000;
+
+    localparam int LP_INHIBIT_COUNT_WIDTH = $clog2(LP_CYCLES_INHIBIT_150US + 1);
 
     // ============================================================
     // input synchronization (double-flop + edge detection)
@@ -118,9 +117,9 @@ module ps2_host_phy #(
             dat_s1 <= 1'b1;
             dat_s2 <= 1'b1;
         end else begin
-            clk_s1 <= i_ps2_clk_in;
+            clk_s1 <= i_ps2_host_phy_clk_in;
             clk_s2 <= clk_s1;
-            dat_s1 <= i_ps2_dat_in;
+            dat_s1 <= i_ps2_host_phy_dat_in;
             dat_s2 <= dat_s1;
         end
     end
@@ -145,7 +144,7 @@ module ps2_host_phy #(
     end
 
     // ============================================================
-    // main state machine
+    // main ps2_state machine
     // ============================================================
     typedef enum logic [ 3: 0] {
         S_IDLE,             // Idle: may initiate transmission or watch for a device start bit
@@ -155,31 +154,31 @@ module ps2_host_phy #(
         S_TX_WAIT_ACK,      // Wait for the device to pull DATA low on the 12th beat (ACK)
         S_TX_RELEASE_BUS,   // Release the bus and wait for CLK/DAT to return to idle
         S_RX_SAMPLE         // Sample the 11-bit frame from device to host
-    } state_t;
+    } ps2_state_t;
 
-    // PS/2 host transmit/receive state
-    state_t state;
-    logic [15: 0] cnt_inhibit;   // counter for CLK inhibit duration
+    // PS/2 host transmit/receive ps2_state
+    ps2_state_t ps2_state;
+    logic [LP_INHIBIT_COUNT_WIDTH-1: 0] cnt_inhibit;   // counter for CLK inhibit duration
     logic [ 3: 0]  bit_index;    // bit index (transmit/receive)
     logic [10: 0] shift_tx;      // transmit shift register (start, data, parity, stop)
     logic [10: 0] shift_rx;      // receive shift register
     logic [31: 0] cnt_ack_timeout; // ACK wait timeout down-counter
 
-    assign o_tx_busy = (state != S_IDLE);
+    assign o_tx_busy = (ps2_state != S_IDLE);
 
     // Main FSM: host transmit and device receive frame handling
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state           <= S_IDLE;
+            ps2_state           <= S_IDLE;
             cnt_inhibit     <= '0;
             bit_index       <= '0;
             shift_tx        <= '0;
             shift_rx        <= '0;
             cnt_ack_timeout <= '0;
-            o_ps2_clk_oe    <= 1'b0;
-            o_ps2_clk_out   <= 1'b1;
-            o_ps2_dat_oe    <= 1'b0;
-            o_ps2_dat_out   <= 1'b1;
+            o_ps2_host_phy_clk_oe    <= 1'b0;
+            o_ps2_host_phy_clk_out   <= 1'b1;
+            o_ps2_host_phy_dat_oe    <= 1'b0;
+            o_ps2_host_phy_dat_out   <= 1'b1;
             o_rx_strobe     <= 1'b0;
             o_rx_byte       <= '0;
             o_rx_err        <= 1'b0;
@@ -191,83 +190,83 @@ module ps2_host_phy #(
             o_tx_err    <= 1'b0;
             o_rx_err    <= 1'b0;
 
-            unique case (state)
+            unique case (ps2_state)
                 // Idle: may start a transmission or detect a device start bit (CLK falling with DATA=0)
                 S_IDLE: begin
-                    o_ps2_clk_oe    <= 1'b0;
-                    o_ps2_clk_out   <= 1'b1;
-                    o_ps2_dat_oe    <= 1'b0;
-                    o_ps2_dat_out   <= 1'b1;
+                    o_ps2_host_phy_clk_oe    <= 1'b0;
+                    o_ps2_host_phy_clk_out   <= 1'b1;
+                    o_ps2_host_phy_dat_oe    <= 1'b0;
+                    o_ps2_host_phy_dat_out   <= 1'b1;
                     cnt_inhibit     <= '0;
                     bit_index       <= '0;
-                    cnt_ack_timeout <= CYCLES_ACK_TIMEOUT_MS2[31: 0];
+                    cnt_ack_timeout <= LP_CYCLES_ACK_TIMEOUT_MS2[31: 0];
                     shift_rx        <= '0;
 
                     if (i_tx_req) begin
-                        state    <= S_TX_INHIBIT_CLK;
+                        ps2_state    <= S_TX_INHIBIT_CLK;
                         shift_tx <= { 1'b1, ~(^i_tx_byte), i_tx_byte, 1'b0 };
                     end else if (ps2_clk_falling && !dat_s2) begin
-                        state     <= S_RX_SAMPLE;
+                        ps2_state     <= S_RX_SAMPLE;
                         bit_index <= 4'd1;
                     end
                 end
 
                 // Hold CLK low for at least 100 us to inhibit device transmission
                 S_TX_INHIBIT_CLK: begin
-                    o_ps2_clk_oe  <= 1'b1;
-                    o_ps2_clk_out <= 1'b0;
-                    o_ps2_dat_oe  <= 1'b0;
-                    o_ps2_dat_out <= 1'b1;
-                    if (cnt_inhibit < CYCLES_INHIBIT_150US[15: 0])
-                        cnt_inhibit <= cnt_inhibit + 16'd1;
+                    o_ps2_host_phy_clk_oe  <= 1'b1;
+                    o_ps2_host_phy_clk_out <= 1'b0;
+                    o_ps2_host_phy_dat_oe  <= 1'b0;
+                    o_ps2_host_phy_dat_out <= 1'b1;
+                    if (cnt_inhibit < LP_INHIBIT_COUNT_WIDTH'(LP_CYCLES_INHIBIT_150US))
+                        cnt_inhibit <= cnt_inhibit + 1'b1;
                     else
-                        state <= S_TX_ASSERT_REQ;
+                        ps2_state <= S_TX_ASSERT_REQ;
                 end
 
                 // Pull DATA low, release CLK, and wait for the pull-up to bring CLK high
                 S_TX_ASSERT_REQ: begin
-                    o_ps2_clk_oe  <= 1'b0;
-                    o_ps2_clk_out <= 1'b1;
-                    o_ps2_dat_oe  <= 1'b1;
-                    o_ps2_dat_out <= 1'b0;
+                    o_ps2_host_phy_clk_oe  <= 1'b0;
+                    o_ps2_host_phy_clk_out <= 1'b1;
+                    o_ps2_host_phy_dat_oe  <= 1'b1;
+                    o_ps2_host_phy_dat_out <= 1'b0;
                     bit_index     <= '0;
                     if (clk_s2)
-                        state <= S_TX_SHIFT;
+                        ps2_state <= S_TX_SHIFT;
                 end
 
                 // Shift out on each device-generated CLK falling edge
                 S_TX_SHIFT: begin
-                    o_ps2_dat_oe  <= 1'b1;
-                    o_ps2_dat_out <= shift_tx[bit_index];
+                    o_ps2_host_phy_dat_oe  <= 1'b1;
+                    o_ps2_host_phy_dat_out <= shift_tx[bit_index];
                     if (ps2_clk_falling) begin
                         if (bit_index < 4'd10)
                             bit_index <= bit_index + 4'd1;
                         else begin
-                            o_ps2_dat_oe    <= 1'b0;
-                            state           <= S_TX_WAIT_ACK;
-                            cnt_ack_timeout <= CYCLES_ACK_TIMEOUT_MS2[31: 0];
+                            o_ps2_host_phy_dat_oe    <= 1'b0;
+                            ps2_state           <= S_TX_WAIT_ACK;
+                            cnt_ack_timeout <= LP_CYCLES_ACK_TIMEOUT_MS2[31: 0];
                         end
                     end
                 end
 
                 // On the 12th beat the device should pull DATA low (ACK)
                 S_TX_WAIT_ACK: begin
-                    o_ps2_dat_oe <= 1'b0;
+                    o_ps2_host_phy_dat_oe <= 1'b0;
                     if (!dat_s2) begin
-                        state     <= S_TX_RELEASE_BUS;
+                        ps2_state     <= S_TX_RELEASE_BUS;
                         o_tx_done <= 1'b1;
                     end else if (cnt_ack_timeout != 32'd0)
                         cnt_ack_timeout <= cnt_ack_timeout - 32'd1;
                     else begin
-                        state    <= S_IDLE;
+                        ps2_state    <= S_IDLE;
                         o_tx_err <= 1'b1;
                     end
                 end
 
                 S_TX_RELEASE_BUS: begin
-                    o_ps2_dat_oe <= 1'b0;
+                    o_ps2_host_phy_dat_oe <= 1'b0;
                     if (clk_s2 && dat_s2)
-                        state <= S_IDLE;
+                        ps2_state <= S_IDLE;
                 end
 
                 // The start edge was consumed in S_IDLE. Sample data bits 1 through 8 next.
@@ -283,13 +282,13 @@ module ps2_host_phy #(
                                 o_rx_strobe <= 1'b1;
                             end else
                                 o_rx_err <= 1'b1;
-                            state     <= S_IDLE;
+                            ps2_state     <= S_IDLE;
                             bit_index <= '0;
                         end
                     end
                 end
 
-                default: state <= S_IDLE;
+                default: ps2_state <= S_IDLE;
             endcase
         end
     end

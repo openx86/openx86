@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : x86_soc_on_de2_115_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 19:18:17 (UTC+0)
+//  Updated at : 2026-12-29 12:34:43 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Board-level integration testbench for the DE2-115 SoC top covering CPU
@@ -373,6 +373,12 @@ module x86_soc_on_de2_115_tb;
         #41;
         if (vga_clk !== 1'b0)
             $fatal(1, "VGA clock not held low in reset");
+        if (board.u_openx86_soc.u_chipset.u_chip_ps2.g_phy.u_kbd_phy.LP_CYCLES_INHIBIT_150US != 7500 ||
+            board.u_openx86_soc.u_chipset.u_chip_ps2.g_phy.u_kbd_phy.LP_CYCLES_ACK_TIMEOUT_MS2 != 100000 ||
+            board.u_openx86_soc.u_chipset.u_chip_rtc.P_CLK_HZ != 50000000 ||
+            $bits(board.u_openx86_soc.u_chipset.u_chip_rtc.pie_div) < 25 ||
+            board.u_openx86_soc.u_chipset.P_PIT_TICK_DIV != 42)
+            $fatal(1, "FAIL: board peripheral timebase configuration");
         rst_n = 1'b1;
         repeat (20) begin
             @(posedge vga_clk);

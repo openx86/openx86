@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : chip_i8042_ps2_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-25 17:04:49 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for chip_i8042_ps2 with directed command, status,
@@ -33,32 +33,32 @@ module chip_i8042_ps2_tb;
     logic [7: 0] wdata, rdata, kbd_data, aux_data;
     logic kbd_push, aux_push, kbd_irq, aux_irq;
     chip_i8042_ps2 dut (
-        .i_cs_n            (cs_n),
-        .i_rd_n            (rd_n),
-        .i_wr_n            (wr_n),
-        .i_a0              (a0),
-        .i_d               (wdata),
-        .o_d               (rdata),
-        .i_kbd_push        (kbd_push),
-        .i_kbd_data        (kbd_data),
-        .i_aux_push        (aux_push),
-        .i_aux_data        (aux_data),
-        .o_kbd_irq         (kbd_irq),
-        .o_aux_irq         (aux_irq),
-        .o_ps2_kbd_clk_out (),
-        .o_ps2_kbd_clk_oe  (),
-        .i_ps2_kbd_clk_in  (1'b1),
-        .o_ps2_kbd_dat_out (),
-        .o_ps2_kbd_dat_oe  (),
-        .i_ps2_kbd_dat_in  (1'b1),
-        .o_ps2_aux_clk_out (),
-        .o_ps2_aux_clk_oe  (),
-        .i_ps2_aux_clk_in  (1'b1),
-        .o_ps2_aux_dat_out (),
-        .o_ps2_aux_dat_oe  (),
-        .i_ps2_aux_dat_in  (1'b1),
-        .clk               (clk),
-        .rst_n             (rst_n)
+        .i_cs_n                               (cs_n),
+        .i_rd_n                               (rd_n),
+        .i_wr_n                               (wr_n),
+        .i_a0                                 (a0),
+        .i_d                                  (wdata),
+        .o_d                                  (rdata),
+        .i_kbd_push                           (kbd_push),
+        .i_kbd_data                           (kbd_data),
+        .i_aux_push                           (aux_push),
+        .i_aux_data                           (aux_data),
+        .o_kbd_irq                            (kbd_irq),
+        .o_aux_irq                            (aux_irq),
+        .o_chip_i8042_ps2_phy_ps2_kbd_clk_out (),
+        .o_chip_i8042_ps2_phy_ps2_kbd_clk_oe  (),
+        .i_chip_i8042_ps2_phy_ps2_kbd_clk_in  (1'b1),
+        .o_chip_i8042_ps2_phy_ps2_kbd_dat_out (),
+        .o_chip_i8042_ps2_phy_ps2_kbd_dat_oe  (),
+        .i_chip_i8042_ps2_phy_ps2_kbd_dat_in  (1'b1),
+        .o_chip_i8042_ps2_phy_ps2_aux_clk_out (),
+        .o_chip_i8042_ps2_phy_ps2_aux_clk_oe  (),
+        .i_chip_i8042_ps2_phy_ps2_aux_clk_in  (1'b1),
+        .o_chip_i8042_ps2_phy_ps2_aux_dat_out (),
+        .o_chip_i8042_ps2_phy_ps2_aux_dat_oe  (),
+        .i_chip_i8042_ps2_phy_ps2_aux_dat_in  (1'b1),
+        .clk                                  (clk),
+        .rst_n                                (rst_n)
     );
     always #5 clk = ~clk;
     task automatic wr(input logic port_cmd, input logic [7: 0] data);

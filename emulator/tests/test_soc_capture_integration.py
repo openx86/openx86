@@ -41,6 +41,8 @@ class SocCaptureIntegrationTests(unittest.TestCase):
             self.assertEqual((before["000A0000:VRAM"][0x12], before["000A0000:VRAM"][0x34]), (0, 0))
             self.assertEqual((vga["000A0000:VRAM"][0x12], vga["000A0000:VRAM"][0x34]), (0x5a, 0xa5))
             self.assertEqual(vga["000C0000:BIOS"][-2:] + vga["000C0000:BIOS"][:2], bytes.fromhex("55667788"))
+            _, partial_bios = reader.snapshot(vga_cycle + 1)
+            self.assertEqual(partial_bios["000C0000:BIOS"][:2], bytes.fromhex("ef88"))
             self.assertEqual(ram["00000000:RAM"][0x100:0x108], bytes.fromhex("0000bbaaddcc0000"))
             self.assertEqual(ram["01000000:RAM"][0x100:0x108], bytes.fromhex("0000bbaaddcc0000"))
             self.assertEqual(dma["00000000:RAM"][0x200:0x204], bytes.fromhex("00c70000"))

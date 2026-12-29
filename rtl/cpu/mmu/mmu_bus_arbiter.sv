@@ -16,45 +16,80 @@
 // ----------------------------------------------------------------------------
 //  File       : mmu_bus_arbiter.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Arbiter for IFU and LSU page-walk bus requests granting priority to
-//  instruction fetches.
+//  Non-preemptive arbiter for IFU and LSU page-walk bus requests.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_ifu_valid, i_ifu_address, i_lsu_valid,
-//  i_lsu_address and i_mmu_ready.
-//
-//  The output interface includes o_ifu_ready, o_lsu_ready, o_mmu_valid and
-//  o_mmu_address.
-//
-//  Continuous assignments include o_mmu_valid = i_ifu_valid | i_lsu_valid;
-//  o_mmu_address = i_ifu_valid ? i_ifu_address : i_lsu_address; o_ifu_ready =
-//  i_ifu_valid & i_mmu_ready; o_lsu_ready = i_lsu_valid & ~i_ifu_valid &
-//  i_mmu_ready.
+//  An idle arbiter presents an IFU request ahead of an LSU request without
+//  adding a cycle of latency. If the bus does not complete immediately, it
+//  latches the selected owner and physical address until i_mmu_ready.
+//  Completion is routed exclusively to that owner, even if the other
+//  requester asserts valid while the bus is busy. Reset releases ownership.
 // ============================================================================
 
 module mmu_bus_arbiter (
     input  logic         i_ifu_valid,
     output logic         o_ifu_ready,
     input  logic [31: 0] i_ifu_address,
-
     input  logic         i_lsu_valid,
     output logic         o_lsu_ready,
     input  logic [31: 0] i_lsu_address,
-
     output logic         o_mmu_valid,
     input  logic         i_mmu_ready,
     output logic [31: 0] o_mmu_address,
-
     input  logic         clk,
     input  logic         rst_n
 );
 
-    assign o_mmu_valid   = i_ifu_valid | i_lsu_valid;
-    assign o_mmu_address = i_ifu_valid ? i_ifu_address : i_lsu_address;
-    assign o_ifu_ready   = i_ifu_valid & i_mmu_ready;
-    assign o_lsu_ready   = i_lsu_valid & ~i_ifu_valid & i_mmu_ready;
+    typedef enum logic [1: 0] {
+        MMU_IDLE,
+        MMU_IFU,
+        MMU_LSU
+    } mmu_state_t;
+
+    mmu_state_t mmu_state;
+    logic        select_ifu;
+    logic        select_lsu;
+    logic [31: 0] address_r;
+
+    assign select_ifu    = (mmu_state == MMU_IFU) ||
+                           (mmu_state == MMU_IDLE && i_ifu_valid);
+    assign select_lsu    = (mmu_state == MMU_LSU) ||
+                           (mmu_state == MMU_IDLE && !i_ifu_valid && i_lsu_valid);
+    assign o_mmu_valid   = rst_n && (select_ifu || select_lsu);
+    assign o_mmu_address = (mmu_state != MMU_IDLE) ? address_r :
+                           select_ifu ? i_ifu_address : i_lsu_address;
+    assign o_ifu_ready   = o_mmu_valid && select_ifu && i_mmu_ready;
+    assign o_lsu_ready   = o_mmu_valid && select_lsu && i_mmu_ready;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            mmu_state <= MMU_IDLE;
+            address_r <= 32'h0;
+        end else begin
+            case (mmu_state)
+                MMU_IDLE: begin
+                    if (o_mmu_valid && !i_mmu_ready) begin
+                        mmu_state <= select_ifu ? MMU_IFU : MMU_LSU;
+                        address_r <= o_mmu_address;
+                    end
+                end
+                MMU_IFU, MMU_LSU: begin
+                    if (i_mmu_ready)
+                        mmu_state <= MMU_IDLE;
+                end
+                default: mmu_state <= MMU_IDLE;
+            endcase
+        end
+    end
+
+`ifndef SYNTHESIS
+    assert property (@(posedge clk) disable iff (!rst_n)
+        !(o_ifu_ready && o_lsu_ready));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        o_mmu_valid && !i_mmu_ready |=> o_mmu_valid && $stable(o_mmu_address));
+`endif
 
 endmodule

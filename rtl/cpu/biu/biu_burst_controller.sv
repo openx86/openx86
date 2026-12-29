@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : biu_burst_controller.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 13:02:32 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  80486 external burst bus protocol controller sequencing address and data
@@ -30,11 +30,11 @@
 //  o_ads_n, o_address, o_data_out, o_data_oe, among others.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, o_ads_n, o_address, o_data_out, o_data_oe, o_be_n,
+//  logic updates burst_state, o_ads_n, o_address, o_data_out, o_data_oe, o_be_n,
 //  o_wr_n, o_mio_n, o_blast_n, among others.
 //
 //  Selection logic uses case decoding on i_req_size, i_req_address[ 1: 0],
-//  state, latched_size and latched_addr[ 1: 0].
+//  burst_state, latched_size and latched_addr[ 1: 0].
 //
 //  The beat address remains stable while a request is in flight.
 //
@@ -44,7 +44,7 @@
 //  Burst FSM: drive ADS and beat sequencing, byte enables, and completion
 //  handshake for code/data requests.
 //
-//  Clocked updates include state <= S_IDLE; latched_addr <= i_req_address;
+//  Clocked updates include burst_state <= S_IDLE; latched_addr <= i_req_address;
 //  latched_write <= i_req_write; latched_io <= i_req_io;
 //  latched_size <= i_req_size.
 //
@@ -69,7 +69,6 @@ module biu_burst_controller (
     output logic [31: 0] o_req_rdata,
     // Address of the in-flight / completing beat (stable from accept through ready)
     output logic [31: 0] o_req_beat_addr,
-
     // =========================
     // 80486 pin-level bus
     // =========================
@@ -91,9 +90,9 @@ module biu_burst_controller (
         S_IDLE,
         S_ADDR,
         S_DATA
-    } burst_state_e;
+    } burst_state_t;
 
-    burst_state_e state;
+    burst_state_t burst_state;
     logic [31: 0] latched_addr;
     logic         latched_write;
     logic         latched_io;
@@ -160,7 +159,7 @@ module biu_burst_controller (
     // Functional block: Burst FSM: drive ADS and beat sequencing, byte enables, and completion handshake for code/data requests.
     always_ff @(posedge clk or negedge rst_n) begin : ff_burst_fsm
         if (~rst_n) begin
-            state         <= S_IDLE;
+            burst_state         <= S_IDLE;
             o_ads_n       <= 1'b1;
             o_address     <= 32'h0;
             o_data_out    <= 32'h0;
@@ -180,7 +179,7 @@ module biu_burst_controller (
         end else begin
             o_req_ready <= 1'b0;
 
-            unique case (state)
+            unique case (burst_state)
                 S_IDLE: begin
                     o_ads_n    <= 1'b1;
                     o_data_oe  <= 1'b0;
@@ -214,14 +213,14 @@ module biu_burst_controller (
                         // Hold ADS# low for two cycles so the SoC bridge (which
                         // samples one edge later) cannot miss a 1-cycle pulse.
                         o_ads_n <= 1'b0;
-                        state   <= S_ADDR;
+                        burst_state   <= S_ADDR;
                     end
                 end
                 S_ADDR: begin
                     // Second ADS# cycle; still not sampling data.
                     o_ads_n    <= 1'b0;
                     brdy_armed <= 1'b0;
-                    state      <= S_DATA;
+                    burst_state      <= S_DATA;
                     if (latched_write) begin
                         o_data_out <= latched_wdata;
                         o_data_oe  <= 1'b1;
@@ -270,10 +269,10 @@ module biu_burst_controller (
                         o_blast_n   <= 1'b1;
                         o_req_ready <= 1'b1;
                         brdy_armed  <= 1'b0;
-                        state       <= S_IDLE;
+                        burst_state       <= S_IDLE;
                     end
                 end
-                default: state <= S_IDLE;
+                default: burst_state <= S_IDLE;
             endcase
         end
     end

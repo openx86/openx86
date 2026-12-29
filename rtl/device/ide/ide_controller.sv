@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : ide_controller.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Connects the ATA controller to the disk backend.
@@ -32,32 +32,33 @@ module ide_controller #(
     parameter int P_SECTOR_BYTES  = 512,
     parameter int P_SECTOR_COUNT  = 2048,
     parameter bit P_USE_SDIO_DISK = 1'b0,
-    parameter bit P_ENABLE_DMA    = 1'b0
+    parameter bit P_ENABLE_DMA    = 1'b0,
+    parameter int P_CLK_HZ        = 50_000_000
 ) (
     input  logic         i_cs_n,
     input  logic         i_rd_n,
     input  logic         i_wr_n,
-    input  logic [15: 0]  i_addr,
-    input  logic [15: 0]  i_wdata,
-    output logic [15: 0]  o_rdata,
+    input  logic [15: 0] i_addr,
+    input  logic [15: 0] i_wdata,
+    output logic [15: 0] o_rdata,
     output logic         o_ide_controller_phy_sdio_clk,
     output logic         o_ide_controller_phy_sdio_cmd_out,
     output logic         o_ide_controller_phy_sdio_cmd_oe,
     input  logic         i_ide_controller_phy_sdio_cmd_in,
-    output logic [3: 0]   o_ide_controller_phy_sdio_dat_out,
+    output logic [3: 0]  o_ide_controller_phy_sdio_dat_out,
     output logic         o_ide_controller_phy_sdio_dat_oe,
-    input  logic [3: 0]   i_ide_controller_phy_sdio_dat_in,
+    input  logic [3: 0]  i_ide_controller_phy_sdio_dat_in,
     output logic         o_irq,
     output logic         o_command_busy,
     output logic         o_dma_request,
     output logic         o_dma_error,
     output logic         o_dma_to_memory,
-    output logic [23: 0]  o_dma_bytes,
+    output logic [23: 0] o_dma_bytes,
     output logic         o_dma_disk_valid,
-    output logic [15: 0]  o_dma_disk_word,
+    output logic [15: 0] o_dma_disk_word,
     input  logic         i_dma_disk_ready,
     input  logic         i_dma_memory_valid,
-    input  logic [15: 0]  i_dma_memory_word,
+    input  logic [15: 0] i_dma_memory_word,
     output logic         o_dma_memory_ready,
     input  logic         i_dma_fault,
     input  logic         clk,
@@ -120,7 +121,8 @@ module ide_controller #(
 
     sdcard_controller #(
         .P_BYTE_DEPTH    (P_SECTOR_BYTES * P_SECTOR_COUNT),
-        .P_USE_SDIO_DISK (P_USE_SDIO_DISK)
+        .P_USE_SDIO_DISK (P_USE_SDIO_DISK),
+        .P_CLK_HZ        (P_CLK_HZ)
     ) u_disk (
         .i_disk_raddr                    (disk_raddr),
         .o_disk_rdata                    (disk_rdata),

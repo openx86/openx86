@@ -1,7 +1,3 @@
-+# Shared testbench sources (optional).
-+#
-+# This repo historically keeps most `*_tb.sv` next to their DUT under `rtl/`.
-+# As we migrate TBs into `tb/`, this file can be used to list common TB
-+# utilities (clock/reset generators, scoreboards, bus functional models, etc).
-+
-+# Intentionally empty for now.
+# Shared testbench sources (optional).
+# Module and system testbenches are listed in ci_verilator_tbs.txt.
+# The Verilator runner selects one testbench and its models at a time.

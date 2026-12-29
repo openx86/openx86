@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_data_xadd_lane.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  XADD width-aware execution.
@@ -55,8 +55,8 @@ module exu_data_xadd_lane (
         o_result.af     = i_a[4] ^ i_b[4] ^ arithmetic[4];
         o_result.zf     = i_byte ? arithmetic[7: 0] == 8'h00 :
                       i_word ? arithmetic[15: 0] == 16'h0000 : arithmetic[31: 0] == 32'd0;
-        o_result.sf = arithmetic[i_sign_index];
+        o_result.sf = arithmetic[{1'b0, i_sign_index}];
         o_result.of = (i_a[i_sign_index] == i_b[i_sign_index]) &&
-                      (arithmetic[i_sign_index] != i_a[i_sign_index]);
+                      (arithmetic[{1'b0, i_sign_index}] != i_a[i_sign_index]);
     end
 endmodule

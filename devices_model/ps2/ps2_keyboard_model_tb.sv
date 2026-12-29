@@ -44,24 +44,24 @@ module ps2_keyboard_model_tb;
     assign ps2_data = !((host_data_oe && !host_data_out) || keyboard_data_low);
 
     ps2_host_phy #(
-        .CLK_HZ (50_000_000)
+        .P_CLK_HZ (50_000_000)
     ) host (
-        .i_ps2_clk_in  (ps2_clk),
-        .i_ps2_dat_in  (ps2_data),
-        .o_ps2_clk_out (host_clk_out),
-        .o_ps2_clk_oe  (host_clk_oe),
-        .o_ps2_dat_out (host_data_out),
-        .o_ps2_dat_oe  (host_data_oe),
-        .i_tx_req      (tx_req),
-        .i_tx_byte     (tx_byte),
-        .o_tx_busy     (tx_busy),
-        .o_tx_done     (tx_done),
-        .o_tx_err      (tx_err),
-        .o_rx_strobe   (rx_strobe),
-        .o_rx_byte     (rx_byte),
-        .o_rx_err      (rx_err),
-        .clk           (clk),
-        .rst_n         (rst_n)
+        .i_ps2_host_phy_clk_in  (ps2_clk),
+        .i_ps2_host_phy_dat_in  (ps2_data),
+        .o_ps2_host_phy_clk_out (host_clk_out),
+        .o_ps2_host_phy_clk_oe  (host_clk_oe),
+        .o_ps2_host_phy_dat_out (host_data_out),
+        .o_ps2_host_phy_dat_oe  (host_data_oe),
+        .i_tx_req              (tx_req),
+        .i_tx_byte             (tx_byte),
+        .o_tx_busy             (tx_busy),
+        .o_tx_done             (tx_done),
+        .o_tx_err              (tx_err),
+        .o_rx_strobe           (rx_strobe),
+        .o_rx_byte             (rx_byte),
+        .o_rx_err              (rx_err),
+        .clk                   (clk),
+        .rst_n                 (rst_n)
     );
 
     ps2_keyboard_model #(

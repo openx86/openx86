@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_lsu_access_memory.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Load/store access helper bridging the stage_4 memory request interface to a
@@ -30,19 +30,19 @@
 //  o_mem_we, o_mem_addr and o_mem_wdata.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, o_done, o_rdata, o_mem_valid, o_mem_we, o_mem_addr and
+//  logic updates am_state, o_done, o_rdata, o_mem_valid, o_mem_we, o_mem_addr and
 //  o_mem_wdata.
 //
-//  Selection logic uses case decoding on state.
+//  Selection logic uses case decoding on am_state.
 //
-//  Continuous assignments include o_busy = (state == S_WAIT) || (state ==
-//  S_COOLDOWN) || ((state == S_IDLE) && i_start).
+//  Continuous assignments include o_busy = (am_state == S_WAIT) || (am_state ==
+//  S_COOLDOWN) || ((am_state == S_IDLE) && i_start).
 //
 //  Memory access FSM: issue the bus request for a load/store and capture the
 //  returned read data.
 //
-//  Clocked updates include state <= S_IDLE; o_mem_addr <= i_addr; o_mem_wdata
-//  <= i_wdata; o_mem_we <= i_is_store; state <= S_WAIT; o_rdata <=
+//  Clocked updates include am_state <= S_IDLE; o_mem_addr <= i_addr; o_mem_wdata
+//  <= i_wdata; o_mem_we <= i_is_store; am_state <= S_WAIT; o_rdata <=
 //  i_mem_rdata.
 //
 //  Memory access FSM: issue the bus request for a load/store and capture the
@@ -82,17 +82,17 @@ module exu_lsu_access_memory (
         S_IDLE,
         S_WAIT,
         S_COOLDOWN
-    } am_state_e;
+    } am_state_t;
 
-    am_state_e state;
+    am_state_t am_state;
 
-    assign o_busy = (state == S_WAIT) || (state == S_COOLDOWN) ||
-                    ((state == S_IDLE) && i_start);
+    assign o_busy = (am_state == S_WAIT) || (am_state == S_COOLDOWN) ||
+                    ((am_state == S_IDLE) && i_start);
 
     // Functional block: Memory access FSM: issue the bus request for a load/store and capture the returned read data.
     always_ff @(posedge clk or negedge rst_n) begin : ff_access_memory
         if (~rst_n) begin
-            state       <= S_IDLE;
+            am_state       <= S_IDLE;
             o_done      <= 1'b0;
             o_rdata     <= 32'h0;
             o_mem_valid <= 1'b0;
@@ -101,14 +101,14 @@ module exu_lsu_access_memory (
             o_mem_wdata <= 32'h0;
         end else begin
             o_done <= 1'b0;
-            unique case (state)
+            unique case (am_state)
                 S_IDLE: begin
                     if (i_start) begin
                         o_mem_addr  <= i_addr;
                         o_mem_wdata <= i_wdata;
                         o_mem_we    <= i_is_store;
                         o_mem_valid <= 1'b1;
-                        state       <= S_WAIT;
+                        am_state       <= S_WAIT;
                     end
                 end
                 S_WAIT: begin
@@ -120,15 +120,15 @@ module exu_lsu_access_memory (
                         o_done <= 1'b1;
                         // Require start to fall before the next accept so a
                         // level-held master cannot immediately re-fire.
-                        state  <= S_COOLDOWN;
+                        am_state  <= S_COOLDOWN;
                     end
                 end
                 S_COOLDOWN: begin
                     if (~i_start)
-                        state <= S_IDLE;
+                        am_state <= S_IDLE;
                 end
                 default: begin
-                    state <= S_IDLE;
+                    am_state <= S_IDLE;
                 end
             endcase
         end

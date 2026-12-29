@@ -16,33 +16,33 @@
 // ----------------------------------------------------------------------------
 //  File       : rf_x86_idtr.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Interrupt descriptor table register (IDTR) storing the table limit and
 //  linear base address.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes idtr_write_enable, idtr_write_data_limit and
-//  idtr_write_data_base.
+//  The input interface includes i_write_enable, i_write_data_limit and
+//  i_write_data_base.
 //
-//  The output interface includes idtr_limit and idtr_base.
+//  The output interface includes o_limit and o_base.
 //
-//  Continuous assignments include write_data = {idtr_write_data_base,
-//  idtr_write_data_limit}; idtr_limit = register_data[15: 0]; idtr_base =
+//  Continuous assignments include write_data = {i_write_data_base,
+//  i_write_data_limit}; o_limit = register_data[15: 0]; o_base =
 //  register_data[47: 16].
 //
 //  The module instantiates register (u_register).
 // ============================================================================
 
 module rf_x86_idtr (
-    input  logic         idtr_write_enable,      // IDTR write enable
-    input  logic [15: 0] idtr_write_data_limit,  // Write: IDT limit
-    input  logic [31: 0] idtr_write_data_base,   // Write: IDT linear base address
-    output logic [15: 0] idtr_limit,             // Current IDT limit
-    output logic [31: 0] idtr_base,              // Current IDT base address
-    input  logic         clk,                    // clock signal
-    input  logic         rst_n                   // reset signal
+    input  logic         i_write_enable, // IDTR write enable
+    input  logic [15: 0] i_write_data_limit, // Write: IDT limit
+    input  logic [31: 0] i_write_data_base, // Write: IDT linear base address
+    output logic [15: 0] o_limit, // Current IDT limit
+    output logic [31: 0] o_base, // Current IDT base address
+    input  logic         clk, // clock signal
+    input  logic         rst_n // reset signal
 );
 
 // Real-mode reset default: IDTR base=0, limit=03FFh; snapshot for SIDT read / LIDT write
@@ -53,15 +53,15 @@ register #(
     .P_WIDTH       (48),
     .P_RESET_VALUE (48'h0000_0000_03FF)
 ) u_register (
-    .i_write_enable (idtr_write_enable),
+    .i_write_enable (i_write_enable),
     .i_write_data   (write_data),
     .o_data         (register_data),
     .clk            (clk),
     .rst_n          (rst_n)
 );
 
-assign write_data = {idtr_write_data_base, idtr_write_data_limit};
-assign idtr_limit = register_data[15: 0];
-assign idtr_base  = register_data[47: 16];
+assign write_data = {i_write_data_base, i_write_data_limit};
+assign o_limit = register_data[15: 0];
+assign o_base  = register_data[47: 16];
 
 endmodule

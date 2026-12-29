@@ -16,17 +16,17 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_font_rom.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  VGA character generator ROM providing 8x16 glyph rows for 256 characters.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes char_code and row_index.
+//  The input interface includes i_char_code and i_row_index.
 //
-//  The output interface includes font_data.
+//  The output interface includes o_font_data.
 //
-//  Continuous assignments include font_addr = {char_code, row_index}.
+//  Continuous assignments include font_addr = {i_char_code, i_row_index}.
 //
 //  The module instantiates single_port_rom (font_rom_inst).
 // ============================================================================
@@ -41,15 +41,14 @@ module vga_font_rom (
     // =========================
     // font lookup interface
     // =========================
-    input  logic [7: 0] char_code,
-    input  logic [3: 0] row_index,
-    output logic [7: 0] font_data,
-
+    input  logic [7: 0] i_char_code,
+    input  logic [3: 0] i_row_index,
+    output logic [7: 0] o_font_data,
     // =========================
     // clock and reset
     // =========================
-    input  logic        rst_n,
-    input  logic        clk
+    input  logic        clk,
+    input  logic        rst_n
 );
 
     // ============================================================
@@ -57,7 +56,7 @@ module vga_font_rom (
     // ============================================================
     logic [11: 0] font_addr;
 
-    assign font_addr = {char_code, row_index};
+    assign font_addr = {i_char_code, i_row_index};
 
     // ============================================================
     // font ROM instance
@@ -69,7 +68,7 @@ module vga_font_rom (
         .P_INIT_FILE  ( "rtl/device/vga/vga_font_8x16.hex" )
     ) font_rom_inst (
         .i_addr  ( font_addr  ),
-        .o_rdata ( font_data  ),
+        .o_rdata ( o_font_data  ),
         .clk     ( clk        ),
         .rst_n   ( rst_n      )
     );

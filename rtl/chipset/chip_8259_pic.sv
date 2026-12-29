@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : chip_8259_pic.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:07:46 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Intel 8259-compatible programmable interrupt controller with command/data
@@ -31,8 +31,8 @@
 //
 //  The priority logic selects the highest eligible interrupt request, with IR0
 //  highest. LTIM selects edge or level triggering. An interrupt acknowledge
-//  supplies the vector and updates the request and in-service state. Active-
-//  low reset returns the controller to its initialization state.
+//  supplies the vector and updates the request and in-service pic_state. Active-
+//  low reset returns the controller to its initialization pic_state.
 //
 //  State transitions include ST_ICW2 to ST_ICW3, ST_ICW4, ST_READY; ST_ICW3 to
 //  ST_ICW4, ST_READY; ST_ICW4 to ST_READY.
@@ -59,7 +59,6 @@ module chip_8259_pic (
     input  logic        i_a0,
     input  logic [7: 0] i_d,
     output logic [7: 0] o_d,
-
     // =========================
     // interrupt interface
     // =========================
@@ -68,7 +67,6 @@ module chip_8259_pic (
     input  logic        i_inta,
     output logic        o_intr,
     output logic [7: 0] o_inta_vector,
-
     // =========================
     // clock and reset
     // =========================
@@ -77,15 +75,15 @@ module chip_8259_pic (
 );
 
     // ============================================================
-    // PIC initialization state machine
+    // PIC initialization pic_state machine
     // ============================================================
     typedef enum logic [ 2: 0] {
         ST_RESET,  // waiting for ICW1
         ST_ICW2,   // receive ICW2 (vector base)
         ST_ICW3,   // receive ICW3 (cascade/slave ID)
         ST_ICW4,   // receive ICW4 (mode bits)
-        ST_READY   // running state: data port writes OCW1(IMR)
-    } pic_state_e;
+        ST_READY   // running pic_state: data port writes OCW1(IMR)
+    } pic_state_t;
 
     // Functional block: Return the index of the lowest-numbered asserted interrupt request line.
     function automatic logic [ 2: 0] f_highest_prio_idx(input logic [ 7: 0] i_vec);
@@ -104,9 +102,9 @@ module chip_8259_pic (
     endfunction
 
     // ============================================================
-    // initialization FSM state and configuration
+    // initialization FSM pic_state and configuration
     // ============================================================
-    pic_state_e          state, state_n;
+    pic_state_t          pic_state, pic_state_n;
     logic                need_icw3, need_icw3_n;
     logic                need_icw4, need_icw4_n;
     logic                ltim, ltim_n;
@@ -153,15 +151,15 @@ module chip_8259_pic (
         isr_valid     = |isr;
         isr_idx       = f_highest_prio_idx(isr);
 
-        irq_eligible  = (state == ST_READY) && pending_valid && (!isr_valid || (pending_idx < isr_idx));
+        irq_eligible  = (pic_state == ST_READY) && pending_valid && (!isr_valid || (pending_idx < isr_idx));
     end
 
     assign o_intr = irq_eligible;
     assign o_inta_vector = irq_eligible ? (icw2_vec + {5'h0, pending_idx}) : inta_vector;
 
-    // Next-state logic and write side effects: ICW/OCW decode, IRR sampling, and interrupt acknowledgement.
+    // Next-pic_state logic and write side effects: ICW/OCW decode, IRR sampling, and interrupt acknowledgement.
     always_comb begin
-        state_n      = state;
+        pic_state_n      = pic_state;
         need_icw3_n  = need_icw3;
         need_icw4_n  = need_icw4;
         ltim_n       = ltim;
@@ -197,8 +195,8 @@ module chip_8259_pic (
                     irr_n       = 8'h00;
                     isr_n       = 8'h00;
                     ir_prev_n   = i_ir;
-                    state_n     = ST_ICW2;
-                end else if (state == ST_READY) begin
+                    pic_state_n     = ST_ICW2;
+                end else if (pic_state == ST_READY) begin
                     if (i_d[3]) begin
                         // OCW3: IRR/ISR read selection
                         if (i_d[1]) begin
@@ -217,28 +215,28 @@ module chip_8259_pic (
                 end
             end else begin
                 // Data port: ICW2/3/4 sequence or operational IMR (OCW1)
-                unique case (state)
+                unique case (pic_state)
                     ST_RESET: ;
                     ST_ICW2: begin
                         icw2_vec_n = {i_d[7:3], 3'b000};
                         if (need_icw3)
-                            state_n = ST_ICW3;
+                            pic_state_n = ST_ICW3;
                         else if (need_icw4)
-                            state_n = ST_ICW4;
+                            pic_state_n = ST_ICW4;
                         else
-                            state_n = ST_READY;
+                            pic_state_n = ST_READY;
                     end
                     ST_ICW3: begin
                         icw3_n = i_d;
                         if (need_icw4)
-                            state_n = ST_ICW4;
+                            pic_state_n = ST_ICW4;
                         else
-                            state_n = ST_READY;
+                            pic_state_n = ST_READY;
                     end
                     ST_ICW4: begin
                         icw4_n  = i_d;
                         aeoi_n  = i_d[1];
-                        state_n = ST_READY;
+                        pic_state_n = ST_READY;
                     end
                     ST_READY: begin
                         imr_n = i_d;
@@ -258,7 +256,7 @@ module chip_8259_pic (
     // Sequential register sampling (IRR/ISR next states are computed combinationally).
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state      <= ST_RESET;
+            pic_state      <= ST_RESET;
             need_icw3  <= 1'b0;
             need_icw4  <= 1'b0;
             ltim       <= 1'b0;
@@ -274,7 +272,7 @@ module chip_8259_pic (
             ir_prev    <= '0;
             inta_vector <= 8'hFF;
         end else begin
-            state      <= state_n;
+            pic_state      <= pic_state_n;
             need_icw3  <= need_icw3_n;
             need_icw4  <= need_icw4_n;
             ltim       <= ltim_n;

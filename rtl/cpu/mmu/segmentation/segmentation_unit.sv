@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segmentation_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Segmentation check unit that validates segment limits and access rights and
@@ -41,7 +41,7 @@
 // ============================================================================
 
 module segmentation_unit #(
-    parameter bit read_from_fetch = 1'b0
+    parameter bit P_READ_FROM_FETCH = 1'b0
 ) (
     // =========================
     // segmentation context inputs (selector + descriptor + offset)
@@ -54,7 +54,6 @@ module segmentation_unit #(
     input  logic [1: 0]        i_current_privilege_level,
     input  logic [31: 0]       i_effective_address,
     input  logic               i_write_enable,
-
     // =========================
     // segmentation outputs (linear address or fault)
     // =========================
@@ -62,7 +61,6 @@ module segmentation_unit #(
     output logic               o_segment_not_present,
     output logic               o_stack_segment_fault,
     output logic               o_segment_fault,
-
     // =========================
     // clock and reset
     // =========================
@@ -190,7 +188,7 @@ module segmentation_unit #(
                                       );
     // Only code segments require the readable bit for data reads; data segments
     // are always readable (R/W bit only controls write access).
-    assign exception_read           = is_read & ~read_from_fetch &
+    assign exception_read           = is_read & ~P_READ_FROM_FETCH &
                                       data_or_code_executable & ~code_readable;
     assign exception_write          = (is_write & is_index_CS) |
                                       (is_write & is_data_segment & ~data_writable);

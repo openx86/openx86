@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segment_load_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  State machine that loads segment descriptors from the GDT or LDT through
@@ -34,12 +34,12 @@
 //  logic updates i_valid_r.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, o_ready, latched_op_type, latched_cpl,
+//  logic updates seg_load_state, o_ready, latched_op_type, latched_cpl,
 //  latched_selector, latched_target_seg_index, latched_gdtr_base,
 //  latched_gdtr_limit, latched_ldtr_descriptor, latched_far_offset, among
 //  others.
 //
-//  Selection logic uses case decoding on state.
+//  Selection logic uses case decoding on seg_load_state.
 //
 //  Continuous assignments include o_seg_write_enable = seg_write_enable_r;
 //  o_seg_write_index = seg_write_index_r; o_seg_write_selector =
@@ -56,26 +56,25 @@
 //  report NP/SS/GP faults.
 //
 //  Drive bus requests to read descriptor halves and far-return offsets
-//  according to the FSM state.
+//  according to the FSM seg_load_state.
 //
 //  Segment-load FSM: fetch descriptors and far pointers, validate access
 //  rights, and latch faults.
 //
-//  The state encoding declares STATE_IDLE, STATE_READ_DESC_LO,
+//  The seg_load_state encoding declares STATE_IDLE, STATE_READ_DESC_LO,
 //  STATE_READ_DESC_HI, STATE_READ_RET_LO, STATE_READ_RET_HI and STATE_DONE.
 //
-//  Explicit state assignments include state = STATE_IDLE; state =
-//  STATE_READ_RET_LO; state = STATE_DONE; state = STATE_READ_DESC_LO; state =
-//  STATE_READ_DESC_HI; state = STATE_READ_RET_HI.
+//  Explicit seg_load_state assignments include seg_load_state = STATE_IDLE; seg_load_state =
+//  STATE_READ_RET_LO; seg_load_state = STATE_DONE; seg_load_state = STATE_READ_DESC_LO; seg_load_state =
+//  STATE_READ_DESC_HI; seg_load_state = STATE_READ_RET_HI.
 //
-//  Clocked updates include i_valid_r <= i_valid; state <= STATE_IDLE;
+//  Clocked updates include i_valid_r <= i_valid; seg_load_state <= STATE_IDLE;
 //  latched_op_type <= LP_OP_MOV_SEG; latched_op_type <= i_op_type; latched_cpl
 //  <= i_cpl; latched_target_seg_index <= i_target_seg_index.
 //
 //  The module instantiates segment_descriptor_decode
 //  (u_ldtr_descriptor_decode), segment_descriptor_decode
-//  (u_segment_descriptor_decode), segment_descriptor_cache
-//  (u_segment_descriptor_cache) and segment_descriptor_decode
+//  (u_segment_descriptor_decode) and segment_descriptor_decode
 //  (u_entry_ldtr_decode).
 //
 //  Check selector bounds and privilege for a segment load, reporting SS or GP
@@ -85,7 +84,7 @@
 //  report NP/SS/GP faults.
 //
 //  Drive bus requests to read descriptor halves and far-return offsets
-//  according to the FSM state.
+//  according to the FSM seg_load_state.
 //
 //  Segment-load FSM: fetch descriptors and far pointers, validate access
 //  rights, and latch faults.
@@ -116,7 +115,6 @@ module segment_load_unit (
     input  logic [63: 0] i_ldtr_descriptor,
     input  logic [31: 0] i_far_offset,
     input  logic [15: 0] i_far_selector,
-
     // =========================
     // segment register writeback
     // =========================
@@ -126,14 +124,12 @@ module segment_load_unit (
     output logic [63: 0] o_seg_write_descriptor,
     output logic         o_ip_write_enable,
     output logic [31: 0] o_ip_write_data,
-
     // =========================
     // fault outputs
     // =========================
     output logic         o_segment_not_present,
     output logic         o_stack_segment_fault,
     output logic         o_segment_fault,
-
     // =========================
     // memory bus for descriptor reads
     // =========================
@@ -143,7 +139,6 @@ module segment_load_unit (
     output logic [31: 0] o_bus_address,
     input  logic [31: 0] i_bus_data_read,
     output logic [31: 0] o_bus_data_write,
-
     // =========================
     // clock and reset
     // =========================
@@ -165,9 +160,9 @@ module segment_load_unit (
         STATE_READ_RET_LO,
         STATE_READ_RET_HI,
         STATE_DONE
-    } seg_load_state_e;
+    } seg_load_state_t;
 
-    seg_load_state_e state;
+    seg_load_state_t seg_load_state;
 
     logic         i_valid_r;
     logic         i_valid_rise;
@@ -232,10 +227,6 @@ module segment_load_unit (
     // Each unused port occupies a distinct bit to avoid multiple drivers on the same net (Verilator MULTIDRIVEN)
     logic [15: 0] dec_unused;
     logic [ 1: 0] dec_unused_dpl;
-    logic [31: 0] cache_base_unused;
-    logic [31: 0] cache_limit_unused;
-    logic [ 1: 0] cache_present_unused;
-    logic [ 9: 0] cache_unused;
 
     assign i_valid_rise = i_valid & ~i_valid_r;
 
@@ -317,28 +308,6 @@ module segment_load_unit (
         .o_code_readable                       (dec_readable),
         .o_data_or_code_accessed               (dec_unused[15]),
         .i_descriptor                          (assembled_descriptor_next)
-    );
-
-    segment_descriptor_cache u_segment_descriptor_cache (
-        .i_protect_enable       (i_protected_mode),
-        .i_segment_selector     (latched_selector),
-        .i_segment_descriptor   (assembled_descriptor_next),
-        .i_is_code_segment      (load_cs),
-        .i_write_data           (16'h0),
-        .i_write_enable         (1'b0),
-        .o_read_data            (cache_unused[0]),
-        .o_base                 (cache_base_unused),
-        .o_limit                (cache_limit_unused),
-        .o_present              (cache_present_unused),
-        .o_privilege_level      (cache_unused[1]),
-        .o_accessed             (cache_unused[2]),
-        .o_granularity          (cache_unused[3]),
-        .o_expansion_direction  (cache_unused[4]),
-        .o_readable             (cache_unused[5]),
-        .o_writable             (cache_unused[6]),
-        .o_executable           (cache_unused[7]),
-        .o_stack_size           (cache_unused[8]),
-        .o_conforming_privilege (cache_unused[9])
     );
 
     // Functional block: Check selector bounds and privilege for a segment load, reporting SS or GP faults.
@@ -479,13 +448,13 @@ module segment_load_unit (
         end
     end
 
-    // Functional block: Drive bus requests to read descriptor halves and far-return offsets according to the FSM state.
+    // Functional block: Drive bus requests to read descriptor halves and far-return offsets according to the FSM seg_load_state.
     always_comb begin
         o_bus_write_enable = 1'b0;
         o_bus_data_write   = 32'h0;
         o_bus_valid        = 1'b0;
         o_bus_address      = 32'h0;
-        unique case (state)
+        unique case (seg_load_state)
             STATE_READ_DESC_LO: begin
                 o_bus_valid   = 1'b1;
                 o_bus_address = descriptor_addr;
@@ -522,7 +491,7 @@ module segment_load_unit (
     // Functional block: Segment-load FSM: fetch descriptors and far pointers, validate access rights, and latch faults.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state                    <= STATE_IDLE;
+            seg_load_state                    <= STATE_IDLE;
             o_ready                  <= 1'b0;
             latched_op_type          <= LP_OP_MOV_SEG;
             latched_cpl              <= 2'b00;
@@ -546,7 +515,7 @@ module segment_load_unit (
             ip_write_data_r          <= 32'h0;
         end else begin
             o_ready <= 1'b0;
-            unique case (state)
+            unique case (seg_load_state)
                 STATE_IDLE: begin
                     // One-cycle completion strobes: drop after DONE→ready handshake
                     seg_write_enable_r <= 1'b0;
@@ -571,14 +540,14 @@ module segment_load_unit (
                         if (i_op_type == LP_OP_FAR_RET) begin
                             latched_selector         <= i_far_selector;
                             latched_target_seg_index <= `sreg_index_CS;
-                            state                    <= STATE_READ_RET_LO;
+                            seg_load_state                    <= STATE_READ_RET_LO;
                         end else if ((i_op_type == LP_OP_FAR_JMP) || (i_op_type == LP_OP_FAR_CALL)) begin
                             latched_selector         <= i_far_selector;
                             latched_target_seg_index <= `sreg_index_CS;
                             if (entry_selector_fault_gp || entry_selector_fault_ss) begin
                                 fault_gp_r <= entry_selector_fault_gp;
                                 fault_ss_r <= entry_selector_fault_ss;
-                                state      <= STATE_DONE;
+                                seg_load_state      <= STATE_DONE;
                             end else if (real_mode_active) begin
                                 seg_write_selector_r   <= i_far_selector;
                                 seg_write_descriptor_r <= real_mode_descriptor(i_far_selector, 1'b1);
@@ -586,9 +555,9 @@ module segment_load_unit (
                                 seg_write_enable_r     <= 1'b1;
                                 ip_write_data_r        <= i_far_offset;
                                 ip_write_enable_r      <= 1'b1;
-                                state                  <= STATE_DONE;
+                                seg_load_state                  <= STATE_DONE;
                             end else begin
-                                state <= STATE_READ_DESC_LO;
+                                seg_load_state <= STATE_READ_DESC_LO;
                             end
                         end else begin
                             latched_selector         <= i_selector;
@@ -596,22 +565,22 @@ module segment_load_unit (
                             if (entry_selector_fault_gp || entry_selector_fault_ss) begin
                                 fault_gp_r <= entry_selector_fault_gp;
                                 fault_ss_r <= entry_selector_fault_ss;
-                                state      <= STATE_DONE;
+                                seg_load_state      <= STATE_DONE;
                             end else if (real_mode_active) begin
                                 seg_write_selector_r   <= i_selector;
                                 seg_write_descriptor_r <= real_mode_descriptor(
                                     i_selector, (i_target_seg_index == `sreg_index_CS));
                                 seg_write_index_r  <= i_target_seg_index;
                                 seg_write_enable_r <= 1'b1;
-                                state              <= STATE_DONE;
+                                seg_load_state              <= STATE_DONE;
                             end else if ((i_selector[15: 3] == 13'b0) && (i_target_seg_index != `sreg_index_SS)) begin
                                 seg_write_selector_r   <= 16'h0;
                                 seg_write_descriptor_r <= 64'h0;
                                 seg_write_index_r      <= i_target_seg_index;
                                 seg_write_enable_r     <= 1'b1;
-                                state                  <= STATE_DONE;
+                                seg_load_state                  <= STATE_DONE;
                             end else begin
-                                state <= STATE_READ_DESC_LO;
+                                seg_load_state <= STATE_READ_DESC_LO;
                             end
                         end
                     end
@@ -619,7 +588,7 @@ module segment_load_unit (
                 STATE_READ_DESC_LO: begin
                     if (i_bus_ready) begin
                         desc_lo_r <= i_bus_data_read;
-                        state     <= STATE_READ_DESC_HI;
+                        seg_load_state     <= STATE_READ_DESC_HI;
                     end
                 end
                 STATE_READ_DESC_HI: begin
@@ -639,13 +608,13 @@ module segment_load_unit (
                             fault_ss_r <= descriptor_fault_ss;
                             fault_gp_r <= descriptor_fault_gp;
                         end
-                        state <= STATE_DONE;
+                        seg_load_state <= STATE_DONE;
                     end
                 end
                 STATE_READ_RET_LO: begin
                     if (i_bus_ready) begin
                         ret_offset_r <= i_bus_data_read;
-                        state        <= STATE_READ_RET_HI;
+                        seg_load_state        <= STATE_READ_RET_HI;
                     end
                 end
                 STATE_READ_RET_HI: begin
@@ -665,7 +634,7 @@ module segment_load_unit (
                         if (ret_gp_fault || ret_ss_fault) begin
                             fault_gp_r <= ret_gp_fault;
                             fault_ss_r <= ret_ss_fault;
-                            state      <= STATE_DONE;
+                            seg_load_state      <= STATE_DONE;
                         end else if (real_mode_active) begin
                             seg_write_selector_r   <= i_bus_data_read[15: 0];
                             seg_write_descriptor_r <= real_mode_descriptor(i_bus_data_read[15: 0], 1'b1);
@@ -673,17 +642,17 @@ module segment_load_unit (
                             seg_write_enable_r     <= 1'b1;
                             ip_write_data_r        <= ret_offset_r;
                             ip_write_enable_r      <= 1'b1;
-                            state                  <= STATE_DONE;
+                            seg_load_state                  <= STATE_DONE;
                         end else begin
-                            state <= STATE_READ_DESC_LO;
+                            seg_load_state <= STATE_READ_DESC_LO;
                         end
                     end
                 end
                 STATE_DONE: begin
                     o_ready <= 1'b1;
-                    state   <= STATE_IDLE;
+                    seg_load_state   <= STATE_IDLE;
                 end
-                default: state <= STATE_IDLE;
+                default: seg_load_state <= STATE_IDLE;
             endcase
         end
     end

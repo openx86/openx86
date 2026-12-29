@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : sdcard_controller.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  SD card disk backend.
@@ -30,29 +30,30 @@
 
 module sdcard_controller #(
     parameter int P_BYTE_DEPTH    = 512 * 2048,
-    parameter bit P_USE_SDIO_DISK = 1'b0
+    parameter bit P_USE_SDIO_DISK = 1'b0,
+    parameter int P_CLK_HZ        = 50_000_000
 ) (
-    input  logic [31: 0] i_disk_raddr,                     // disk linear byte read address
-    output logic [7: 0]  o_disk_rdata,                     // byte read from the current address
-    output logic [7: 0]  o_disk_rdata_next,                // byte at raddr+1 (ATA PIO16)
-    input  logic [31: 0] i_disk_waddr,                     // disk linear byte write address
-    input  logic [7: 0]  i_disk_wdata,                     // byte to write
-    input  logic [7: 0]  i_disk_wdata_hi,                  // high byte for 16-bit PIO write
-    input  logic         i_disk_we,                        // write enable (BRAM image path)
-    input  logic         i_disk_we_hi,                     // write enable for waddr+1
-    input  logic         i_disk_sector_req,                // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
+    input  logic [31: 0] i_disk_raddr, // disk linear byte read address
+    output logic [7: 0]  o_disk_rdata, // byte read from the current address
+    output logic [7: 0]  o_disk_rdata_next, // byte at raddr+1 (ATA PIO16)
+    input  logic [31: 0] i_disk_waddr, // disk linear byte write address
+    input  logic [7: 0]  i_disk_wdata, // byte to write
+    input  logic [7: 0]  i_disk_wdata_hi, // high byte for 16-bit PIO write
+    input  logic         i_disk_we, // write enable (BRAM image path)
+    input  logic         i_disk_we_hi, // write enable for waddr+1
+    input  logic         i_disk_sector_req, // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
     input  logic         i_disk_sector_write,
-    output logic         o_disk_sector_ready,              // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
+    output logic         o_disk_sector_ready, // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
     output logic         o_disk_sector_error,
-    output logic         o_sdcard_controller_phy_clk,      // SD clock down to PHY/card
-    output logic         o_sdcard_controller_phy_cmd_out,  // CMD line drive data
-    output logic         o_sdcard_controller_phy_cmd_oe,   // CMD output enable
-    input  logic         i_sdcard_controller_phy_cmd_in,   // CMD bus readback
-    output logic [3: 0]  o_sdcard_controller_phy_dat_out,  // DAT[3: 0] drive
-    output logic         o_sdcard_controller_phy_dat_oe,   // DAT output enable
-    input  logic [3: 0]  i_sdcard_controller_phy_dat_in,   // DAT bus readback
-    input  logic         clk,                              // controller clock
-    input  logic         rst_n                             // asynchronous active-low reset
+    output logic         o_sdcard_controller_phy_clk, // SD clock down to PHY/card
+    output logic         o_sdcard_controller_phy_cmd_out, // CMD line drive data
+    output logic         o_sdcard_controller_phy_cmd_oe, // CMD output enable
+    input  logic         i_sdcard_controller_phy_cmd_in, // CMD bus readback
+    output logic [3: 0]  o_sdcard_controller_phy_dat_out, // DAT[3: 0] drive
+    output logic         o_sdcard_controller_phy_dat_oe, // DAT output enable
+    input  logic [3: 0]  i_sdcard_controller_phy_dat_in, // DAT bus readback
+    input  logic         clk, // controller clock
+    input  logic         rst_n // asynchronous active-low reset
 );
 
     localparam int LP_AW = $clog2(P_BYTE_DEPTH);
@@ -174,7 +175,9 @@ module sdcard_controller #(
             assign o_disk_sector_ready = sector_ready_hold;
             assign o_disk_sector_error = sector_error_hold;
 
-            sdcard_native_host_4bit u_sd_host (
+            sdcard_native_host_4bit #(
+                .P_CLK_HZ (P_CLK_HZ)
+            ) u_sd_host (
                 .i_start                               ( sd_start ),
                 .i_write                               ( sd_write ),
                 .i_lba                                 ( sd_lba ),

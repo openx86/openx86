@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : chip_mc146818_rtc.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:07:46 (UTC+0)
+//  Updated at : 2026-12-29 12:34:43 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  MC146818-compatible real-time clock and CMOS RAM with indexed access at
@@ -93,7 +93,7 @@
 
 module chip_mc146818_rtc #(
     parameter logic [15: 0] P_EXT_MEMORY_KB = 16'h0000,
-    parameter int P_CLK_HZ = 8_192  // Reference frequency for calendar advance and divider (may be lowered for simulation)
+    parameter int           P_CLK_HZ        = 8_192  // Reference frequency for calendar advance and divider (may be lowered for simulation)
 ) (
     // =========================
     // CPU bus interface
@@ -104,17 +104,14 @@ module chip_mc146818_rtc #(
     input  logic        i_a0,
     input  logic [7: 0] i_d,
     output logic [7: 0] o_d,
-
     // =========================
     // interrupt output
     // =========================
     output logic        o_rtc_irq,
-
     // =========================
     // NMI mask (0x70 bit7: 0=NMI enabled, 1=masked)
     // =========================
     output logic        o_nmi_mask,
-
     // =========================
     // clock and reset
     // =========================
@@ -122,11 +119,11 @@ module chip_mc146818_rtc #(
     input  logic        rst_n
 );
 
-    localparam int UIP_CYC = (64'(P_CLK_HZ) * 64'd244 >= 64'd1_000_000) ?
+    localparam int LP_UIP_CYC = (64'(P_CLK_HZ) * 64'd244 >= 64'd1_000_000) ?
                              int'((64'(P_CLK_HZ) * 64'd244) / 64'd1_000_000) : 1;
-    localparam int CW      = $clog2(P_CLK_HZ + 1);
-    localparam logic [CW-1: 0] SUB_LAST = CW'(P_CLK_HZ - 1);
-    localparam logic [CW-1: 0] UIP_START = (P_CLK_HZ > UIP_CYC) ? CW'(P_CLK_HZ - UIP_CYC) : CW'(0);
+    localparam int LP_CW      = $clog2(P_CLK_HZ + 1);
+    localparam logic [LP_CW-1: 0] LP_SUB_LAST = LP_CW'(P_CLK_HZ - 1);
+    localparam logic [LP_CW-1: 0] LP_UIP_START = (P_CLK_HZ > LP_UIP_CYC) ? LP_CW'(P_CLK_HZ - LP_UIP_CYC) : LP_CW'(0);
 
     // ============================================================
     // bus transaction signals
@@ -173,7 +170,7 @@ module chip_mc146818_rtc #(
     // ============================================================
     // update timing
     // ============================================================
-    logic [CW-1: 0] sub_sec;
+    logic [LP_CW-1: 0] sub_sec;
     logic          uip_phase;
 
     // ============================================================
@@ -184,8 +181,8 @@ module chip_mc146818_rtc #(
     // ============================================================
     // periodic interrupt divider
     // ============================================================
-    logic [23: 0] pie_div;
-    logic [23: 0] pie_reload_q;
+    logic [LP_CW-1: 0] pie_div;
+    logic [LP_CW-1: 0] pie_reload_q;
 
     // ============================================================
     // alarm and read control
@@ -360,22 +357,22 @@ module chip_mc146818_rtc #(
     // Reg A rate-select bits RS[3: 0] map to periodic interrupt divider constants.
     always_comb begin
         unique case (cmos_ram[10][ 3: 0])
-            4'd0: pie_reload_q = 24'd0;
-            4'd1: pie_reload_q = 24'(P_CLK_HZ / 32768);
-            4'd2: pie_reload_q = 24'(P_CLK_HZ / 16384);
-            4'd3: pie_reload_q = 24'(P_CLK_HZ / 8192);
-            4'd4: pie_reload_q = 24'(P_CLK_HZ / 4096);
-            4'd5: pie_reload_q = 24'(P_CLK_HZ / 2048);
-            4'd6: pie_reload_q = 24'(P_CLK_HZ / 1024);
-            4'd7: pie_reload_q = 24'(P_CLK_HZ / 512);
-            4'd8: pie_reload_q = 24'(P_CLK_HZ / 256);
-            4'd9: pie_reload_q = 24'(P_CLK_HZ / 128);
-            4'd10: pie_reload_q = 24'(P_CLK_HZ / 64);
-            4'd11: pie_reload_q = 24'(P_CLK_HZ / 32);
-            4'd12: pie_reload_q = 24'(P_CLK_HZ / 16);
-            4'd13: pie_reload_q = 24'(P_CLK_HZ / 8);
-            4'd14: pie_reload_q = 24'(P_CLK_HZ / 4);
-            default: pie_reload_q = 24'(P_CLK_HZ / 2);
+            4'd0: pie_reload_q = '0;
+            4'd1: pie_reload_q = LP_CW'(P_CLK_HZ / 32768);
+            4'd2: pie_reload_q = LP_CW'(P_CLK_HZ / 16384);
+            4'd3: pie_reload_q = LP_CW'(P_CLK_HZ / 8192);
+            4'd4: pie_reload_q = LP_CW'(P_CLK_HZ / 4096);
+            4'd5: pie_reload_q = LP_CW'(P_CLK_HZ / 2048);
+            4'd6: pie_reload_q = LP_CW'(P_CLK_HZ / 1024);
+            4'd7: pie_reload_q = LP_CW'(P_CLK_HZ / 512);
+            4'd8: pie_reload_q = LP_CW'(P_CLK_HZ / 256);
+            4'd9: pie_reload_q = LP_CW'(P_CLK_HZ / 128);
+            4'd10: pie_reload_q = LP_CW'(P_CLK_HZ / 64);
+            4'd11: pie_reload_q = LP_CW'(P_CLK_HZ / 32);
+            4'd12: pie_reload_q = LP_CW'(P_CLK_HZ / 16);
+            4'd13: pie_reload_q = LP_CW'(P_CLK_HZ / 8);
+            4'd14: pie_reload_q = LP_CW'(P_CLK_HZ / 4);
+            default: pie_reload_q = LP_CW'(P_CLK_HZ / 2);
         endcase
     end
 
@@ -504,9 +501,9 @@ module chip_mc146818_rtc #(
                 end
 
             if (!set_stop) begin
-                    if (sub_sec < SUB_LAST) begin
+                    if (sub_sec < LP_SUB_LAST) begin
                         sub_sec <= sub_sec + 1'b1;
-                        uip_phase <= ((sub_sec + 1'b1) >= UIP_START);
+                        uip_phase <= ((sub_sec + 1'b1) >= LP_UIP_START);
                     end else begin
                         sub_sec   <= '0;
                         uip_phase <= 1'b0;
@@ -554,7 +551,7 @@ module chip_mc146818_rtc #(
                 end
 
             if (pie_reload_q > 0) begin
-                    if (pie_div >= pie_reload_q - 1) begin
+                    if (pie_div >= pie_reload_q - 1'b1) begin
                         pie_div <= '0;
                         reg_c_pf <= 1'b1;
                     end else
@@ -564,7 +561,6 @@ module chip_mc146818_rtc #(
             if (alarm_check_pending && alarm_now) begin
                 reg_c_af   <= 1'b1;
             end
-
 
             read_c_d1 <= read_c_pulse;
         end

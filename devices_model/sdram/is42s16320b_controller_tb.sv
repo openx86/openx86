@@ -39,33 +39,33 @@ module is42s16320b_controller_tb;
     logic [15: 0] dq_out, dq_in;
 
     sdram_controller #(
-        .CLK_HZ           (50_000_000),
-        .INIT_WAIT_CYCLES (4),
-        .P_BEHAVIORAL_MEM (1'b0),
-        .REFRESH_CYCLES   (80)
+        .P_CLK_HZ           (50_000_000),
+        .P_INIT_WAIT_CYCLES (4),
+        .P_BEHAVIORAL_MEM   (1'b0),
+        .P_REFRESH_CYCLES   (80)
     ) controller (
-        .clk            (clk),
-        .rst_n          (rst_n),
-        .i_en           (en),
-        .i_we           (we),
-        .i_addr_off     (addr),
-        .i_wdata        (wdata),
-        .i_be_n         (be_n),
-        .o_rdata        (rdata),
-        .o_ready        (ready),
-        .o_busy         (busy),
-        .o_sdram_clk    (phy_clk),
-        .o_sdram_cke    (cke),
-        .o_sdram_cs_n   (cs_n),
-        .o_sdram_ras_n  (ras_n),
-        .o_sdram_cas_n  (cas_n),
-        .o_sdram_we_n   (we_n),
-        .o_sdram_ba     (ba),
-        .o_sdram_a      (phy_addr),
-        .o_sdram_dqm    (dqm),
-        .o_sdram_dq_out (dq_out),
-        .o_sdram_dq_oe  (dq_oe),
-        .i_sdram_dq_in  (dq_in)
+        .i_en                          (en),
+        .i_we                          (we),
+        .i_addr_off                    (addr),
+        .i_wdata                       (wdata),
+        .i_be_n                        (be_n),
+        .o_rdata                       (rdata),
+        .o_ready                       (ready),
+        .o_busy                        (busy),
+        .o_sdram_controller_phy_clk    (phy_clk),
+        .o_sdram_controller_phy_cke    (cke),
+        .o_sdram_controller_phy_cs_n   (cs_n),
+        .o_sdram_controller_phy_ras_n  (ras_n),
+        .o_sdram_controller_phy_cas_n  (cas_n),
+        .o_sdram_controller_phy_we_n   (we_n),
+        .o_sdram_controller_phy_ba     (ba),
+        .o_sdram_controller_phy_a      (phy_addr),
+        .o_sdram_controller_phy_dqm    (dqm),
+        .o_sdram_controller_phy_dq_out (dq_out),
+        .o_sdram_controller_phy_dq_oe  (dq_oe),
+        .i_sdram_controller_phy_dq_in  (dq_in),
+        .clk                           (clk),
+        .rst_n                         (rst_n)
     );
 
     is42s16320b_model #(

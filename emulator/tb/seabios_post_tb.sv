@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : seabios_post_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-26 16:20:09 (UTC+0)
+//  Updated at : 2026-12-29 11:55:14 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Testbench: SeaBIOS POST full-flow SoC TB with standard boot transcript.
@@ -83,10 +83,8 @@ module seabios_post_tb;
     bit           saw_post_state;
 
     emu_soc_platform #(
-        .P_USE_SDIO_DISK(1'b0)
+        .P_USE_SDIO_DISK (1'b0)
     ) dut (
-        .clk               (clk),
-        .rst_n             (rst_n),
         .o_vga_hsync       (o_vga_hsync),
         .o_vga_vsync       (o_vga_vsync),
         .o_vga_r           (o_vga_r),
@@ -116,7 +114,9 @@ module seabios_post_tb;
         .o_sdram_ba        (),
         .o_sdram_a         (),
         .o_sdram_dqm       (),
-        .io_sdram_dq       (sdram_dq)
+        .io_sdram_dq       (sdram_dq),
+        .clk               (clk),
+        .rst_n             (rst_n)
     );
 
     // Functional block: Load a SeaBIOS binary into the 128 KiB ROM model and check its size.
@@ -270,10 +270,10 @@ module seabios_post_tb;
                 saw_flat32 = 1'b1;
                 $display("TRACE protected_flat cycle=%0d cs=0008 eip=%h", thr_cyc, eip_probe);
             end
-            if (dut.u_soc.u_bus_controller.u_chip_com1.thr_write_pulse) begin
+            if (dut.u_soc.u_chipset.u_chip_com1.thr_write_pulse) begin
                 logic [7:0] ch;
                 thr_count = thr_count + 1;
-                ch        = dut.u_soc.u_bus_controller.u_chip_com1.thr_shadow;
+                ch        = dut.u_soc.u_chipset.u_chip_com1.thr_shadow;
                 if (ch == 8'h0A) begin
                     uart_buf = {uart_buf, "\n"};
                 end else begin

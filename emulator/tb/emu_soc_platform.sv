@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : emu_soc_platform.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-26 16:20:09 (UTC+0)
+//  Updated at : 2026-12-29 11:55:14 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Reusable emulator SoC platform that instantiates the CPU, memory, chipset,
@@ -28,43 +28,47 @@
 // ============================================================================
 
 module emu_soc_platform #(
-    parameter bit P_USE_SDIO_DISK      = 1'b0,
-    parameter bit P_USE_PS2_PHY        = 1'b1,
-    parameter bit P_BEHAVIORAL_MEM     = 1'b1,
-    parameter int P_DISK_SECTOR_COUNT  = 2880
+    parameter bit P_USE_SDIO_DISK     = 1'b0,
+    parameter bit P_USE_PS2_PHY       = 1'b1,
+    parameter bit P_BEHAVIORAL_MEM    = 1'b1,
+    parameter int P_DISK_SECTOR_COUNT = 2880,
+    parameter int P_CLK_HZ            = 50_000_000,
+    parameter int P_PS2_CLK_HZ        = P_CLK_HZ,
+    parameter int P_RTC_CLK_HZ        = 8192,
+    parameter int P_PIT_TICK_DIV      = 1
 ) (
-    output logic        o_vga_hsync,
-    output logic        o_vga_vsync,
-    output logic [ 3:0] o_vga_r,
-    output logic [ 3:0] o_vga_g,
-    output logic [ 3:0] o_vga_b,
-    output logic        o_ps2_kbd_clk_out,
-    output logic        o_ps2_kbd_clk_oe,
-    input  logic        i_ps2_kbd_clk_in,
-    output logic        o_ps2_kbd_dat_out,
-    output logic        o_ps2_kbd_dat_oe,
-    input  logic        i_ps2_kbd_dat_in,
-    output logic        o_ps2_aux_clk_out,
-    output logic        o_ps2_aux_clk_oe,
-    input  logic        i_ps2_aux_clk_in,
-    output logic        o_ps2_aux_dat_out,
-    output logic        o_ps2_aux_dat_oe,
-    input  logic        i_ps2_aux_dat_in,
-    output logic        o_sdio_clk,
-    inout  logic        io_sdio_cmd,
-    inout  logic [ 3:0] io_sdio_dat,
-    output logic        o_sdram_clk,
-    output logic        o_sdram_cke,
-    output logic        o_sdram_cs_n,
-    output logic        o_sdram_ras_n,
-    output logic        o_sdram_cas_n,
-    output logic        o_sdram_we_n,
-    output logic [ 1:0] o_sdram_ba,
-    output logic [12:0] o_sdram_a,
-    output logic [ 1:0] o_sdram_dqm,
-    inout  logic [15:0] io_sdram_dq,
-    input  logic        clk,
-    input  logic        rst_n
+    output logic         o_vga_hsync,
+    output logic         o_vga_vsync,
+    output logic [ 3: 0] o_vga_r,
+    output logic [ 3: 0] o_vga_g,
+    output logic [ 3: 0] o_vga_b,
+    output logic         o_ps2_kbd_clk_out,
+    output logic         o_ps2_kbd_clk_oe,
+    input  logic         i_ps2_kbd_clk_in,
+    output logic         o_ps2_kbd_dat_out,
+    output logic         o_ps2_kbd_dat_oe,
+    input  logic         i_ps2_kbd_dat_in,
+    output logic         o_ps2_aux_clk_out,
+    output logic         o_ps2_aux_clk_oe,
+    input  logic         i_ps2_aux_clk_in,
+    output logic         o_ps2_aux_dat_out,
+    output logic         o_ps2_aux_dat_oe,
+    input  logic         i_ps2_aux_dat_in,
+    output logic         o_sdio_clk,
+    inout  logic         io_sdio_cmd,
+    inout  logic [ 3: 0] io_sdio_dat,
+    output logic         o_sdram_clk,
+    output logic         o_sdram_cke,
+    output logic         o_sdram_cs_n,
+    output logic         o_sdram_ras_n,
+    output logic         o_sdram_cas_n,
+    output logic         o_sdram_we_n,
+    output logic [ 1: 0] o_sdram_ba,
+    output logic [12: 0] o_sdram_a,
+    output logic [ 1: 0] o_sdram_dqm,
+    inout  logic [15: 0] io_sdram_dq,
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     import emu_trace_pkg::*;
@@ -76,12 +80,17 @@ module emu_soc_platform #(
     string        capture_dir;
     logic  [16:0] bios_addr;
     logic         bios_we;
+    logic [ 3: 0] bios_wstrb;
     logic  [31:0] bios_wdata;
     logic  [31:0] bios_rdata;
     logic         bios_ready;
     logic  [16:0] ext_bios_addr;
     logic  [31:0] ext_bios_rdata;
     logic         ext_bios_ready;
+    logic         ext_bios_we;
+    logic         ext_bios_rom;
+    logic [ 3: 0] ext_bios_wstrb;
+    logic [31: 0] ext_bios_wdata;
 
     `include "emulator/tb/emu_soc_cycle_monitor.svh"
 
@@ -109,27 +118,27 @@ module emu_soc_platform #(
                 if ((capture_cycle == 32'd1) || (capture_cycle[15:0] == 16'h0000)) begin
                     emu_info(capture_cycle, "capture.interval_cycles", "65536");
                     emu_info(capture_cycle, "cpu.eax", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_EAX));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[0]));
                     emu_info(capture_cycle, "cpu.ebx", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_EBX));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[3]));
                     emu_info(capture_cycle, "cpu.ecx", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_ECX));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[1]));
                     emu_info(capture_cycle, "cpu.edx", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_EDX));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[2]));
                     emu_info(capture_cycle, "cpu.esp", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_ESP));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[4]));
                     emu_info(capture_cycle, "cpu.ebp", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_EBP));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[5]));
                     emu_info(capture_cycle, "cpu.esi", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_ESI));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[6]));
                     emu_info(capture_cycle, "cpu.edi", $sformatf(
-                             "%08h", u_soc.u_cpu.cpu_core_0.o_EDI));
+                             "%08h", u_soc.u_cpu.cpu_core_0.gpr_read_data[7]));
                     emu_info(capture_cycle, "cpu.eip", $sformatf("%08h", u_soc.u_cpu.cpu_core_0.EIP
                              ));
                     emu_info(capture_cycle, "cpu.eflags", $sformatf(
                              "%08h", u_soc.u_cpu.cpu_core_0.EFLAGS));
                     emu_info(capture_cycle, "cpu.a20", $sformatf(
-                             "%0h", u_soc.u_bus_controller.sysport_a20_en));
+                             "%0h", u_soc.u_chipset.u_bus_controller.sysport_a20_en));
                     emu_info(capture_cycle, "cpu.gdtr.base", $sformatf(
                              "%08h", u_soc.u_cpu.cpu_core_0.GDTR_base));
                     emu_info(capture_cycle, "cpu.gdtr.limit", $sformatf(
@@ -211,21 +220,21 @@ module emu_soc_platform #(
                     emu_info(capture_cycle, "cpu.ss.descriptor", $sformatf(
                              "%016h", u_soc.u_cpu.cpu_core_0.seg_ss_descriptor));
                     emu_info(capture_cycle, "cpu.st0", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st0));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[0]));
                     emu_info(capture_cycle, "cpu.st1", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st1));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[1]));
                     emu_info(capture_cycle, "cpu.st2", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st2));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[2]));
                     emu_info(capture_cycle, "cpu.st3", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st3));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[3]));
                     emu_info(capture_cycle, "cpu.st4", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st4));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[4]));
                     emu_info(capture_cycle, "cpu.st5", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st5));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[5]));
                     emu_info(capture_cycle, "cpu.st6", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st6));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[6]));
                     emu_info(capture_cycle, "cpu.st7", $sformatf(
-                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st7));
+                             "%020h", u_soc.u_cpu.cpu_core_0.fpu_st_data[7]));
                     emu_info(capture_cycle, "cpu.fcw", $sformatf(
                              "%04h", u_soc.u_cpu.cpu_core_0.fpu_fcw));
                     emu_info(capture_cycle, "cpu.fsw", $sformatf(
@@ -262,199 +271,199 @@ module emu_soc_platform #(
                     emu_info(capture_cycle, "soc.i_sdram_busy", $sformatf("%0h", u_soc.i_sdram_busy
                              ));
                     emu_info(capture_cycle, "pic.m.imr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_m.imr));
+                             "%0h", u_soc.u_chipset.u_chip_pic_m.imr));
                     emu_info(capture_cycle, "pic.m.irr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_m.irr));
+                             "%0h", u_soc.u_chipset.u_chip_pic_m.irr));
                     emu_info(capture_cycle, "pic.m.isr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_m.isr));
+                             "%0h", u_soc.u_chipset.u_chip_pic_m.isr));
                     emu_info(capture_cycle, "pic.m.icw2_vec", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_m.icw2_vec));
+                             "%0h", u_soc.u_chipset.u_chip_pic_m.icw2_vec));
                     emu_info(capture_cycle, "pic.s.imr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_s.imr));
+                             "%0h", u_soc.u_chipset.u_chip_pic_s.imr));
                     emu_info(capture_cycle, "pic.s.irr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_s.irr));
+                             "%0h", u_soc.u_chipset.u_chip_pic_s.irr));
                     emu_info(capture_cycle, "pic.s.isr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_s.isr));
+                             "%0h", u_soc.u_chipset.u_chip_pic_s.isr));
                     emu_info(capture_cycle, "pic.s.icw2_vec", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pic_s.icw2_vec));
+                             "%0h", u_soc.u_chipset.u_chip_pic_s.icw2_vec));
                     emu_info(capture_cycle, "pit.0.count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.count[0]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.count[0]));
                     emu_info(capture_cycle, "pit.0.reload", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.reload[0]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.reload[0]));
                     emu_info(capture_cycle, "pit.0.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.mode[0]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.mode[0]));
                     emu_info(capture_cycle, "pit.0.out_r", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.out_r[0]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.out_r[0]));
                     emu_info(capture_cycle, "pit.1.count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.count[1]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.count[1]));
                     emu_info(capture_cycle, "pit.1.reload", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.reload[1]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.reload[1]));
                     emu_info(capture_cycle, "pit.1.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.mode[1]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.mode[1]));
                     emu_info(capture_cycle, "pit.1.out_r", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.out_r[1]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.out_r[1]));
                     emu_info(capture_cycle, "pit.2.count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.count[2]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.count[2]));
                     emu_info(capture_cycle, "pit.2.reload", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.reload[2]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.reload[2]));
                     emu_info(capture_cycle, "pit.2.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.mode[2]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.mode[2]));
                     emu_info(capture_cycle, "pit.2.out_r", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pit.out_r[2]));
+                             "%0h", u_soc.u_chipset.u_chip_pit.out_r[2]));
                     emu_info(capture_cycle, "dma.command", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.command));
+                             "%0h", u_soc.u_chipset.u_chip_dma.command));
                     emu_info(capture_cycle, "dma.request", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.request));
+                             "%0h", u_soc.u_chipset.u_chip_dma.request));
                     emu_info(capture_cycle, "dma.mask", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.mask));
+                             "%0h", u_soc.u_chipset.u_chip_dma.mask));
                     emu_info(capture_cycle, "dma.status_tc", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.status_tc));
+                             "%0h", u_soc.u_chipset.u_chip_dma.status_tc));
                     emu_info(capture_cycle, "com1.ier", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com1.ier));
+                             "%0h", u_soc.u_chipset.u_chip_com1.ier));
                     emu_info(capture_cycle, "com1.lcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com1.lcr));
+                             "%0h", u_soc.u_chipset.u_chip_com1.lcr));
                     emu_info(capture_cycle, "com1.mcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com1.mcr));
+                             "%0h", u_soc.u_chipset.u_chip_com1.mcr));
                     emu_info(capture_cycle, "com1.lsr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com1.lsr));
+                             "%0h", u_soc.u_chipset.u_chip_com1.lsr));
                     emu_info(capture_cycle, "com1.msr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com1.msr));
+                             "%0h", u_soc.u_chipset.u_chip_com1.msr));
                     emu_info(capture_cycle, "com2.ier", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com2.ier));
+                             "%0h", u_soc.u_chipset.u_chip_com2.ier));
                     emu_info(capture_cycle, "com2.lcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com2.lcr));
+                             "%0h", u_soc.u_chipset.u_chip_com2.lcr));
                     emu_info(capture_cycle, "com2.mcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com2.mcr));
+                             "%0h", u_soc.u_chipset.u_chip_com2.mcr));
                     emu_info(capture_cycle, "com2.lsr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com2.lsr));
+                             "%0h", u_soc.u_chipset.u_chip_com2.lsr));
                     emu_info(capture_cycle, "com2.msr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com2.msr));
+                             "%0h", u_soc.u_chipset.u_chip_com2.msr));
                     emu_info(capture_cycle, "com3.ier", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com3.ier));
+                             "%0h", u_soc.u_chipset.u_chip_com3.ier));
                     emu_info(capture_cycle, "com3.lcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com3.lcr));
+                             "%0h", u_soc.u_chipset.u_chip_com3.lcr));
                     emu_info(capture_cycle, "com3.mcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com3.mcr));
+                             "%0h", u_soc.u_chipset.u_chip_com3.mcr));
                     emu_info(capture_cycle, "com3.lsr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com3.lsr));
+                             "%0h", u_soc.u_chipset.u_chip_com3.lsr));
                     emu_info(capture_cycle, "com3.msr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com3.msr));
+                             "%0h", u_soc.u_chipset.u_chip_com3.msr));
                     emu_info(capture_cycle, "com4.ier", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com4.ier));
+                             "%0h", u_soc.u_chipset.u_chip_com4.ier));
                     emu_info(capture_cycle, "com4.lcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com4.lcr));
+                             "%0h", u_soc.u_chipset.u_chip_com4.lcr));
                     emu_info(capture_cycle, "com4.mcr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com4.mcr));
+                             "%0h", u_soc.u_chipset.u_chip_com4.mcr));
                     emu_info(capture_cycle, "com4.lsr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com4.lsr));
+                             "%0h", u_soc.u_chipset.u_chip_com4.lsr));
                     emu_info(capture_cycle, "com4.msr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_com4.msr));
+                             "%0h", u_soc.u_chipset.u_chip_com4.msr));
                     emu_info(capture_cycle, "dma.0.current_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_addr[0]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_addr[0]));
                     emu_info(capture_cycle, "dma.0.current_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_count[0]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_count[0]));
                     emu_info(capture_cycle, "dma.0.base_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_addr[0]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_addr[0]));
                     emu_info(capture_cycle, "dma.0.base_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_count[0]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_count[0]));
                     emu_info(capture_cycle, "dma.0.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.mode[0]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.mode[0]));
                     emu_info(capture_cycle, "dma.1.current_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_addr[1]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_addr[1]));
                     emu_info(capture_cycle, "dma.1.current_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_count[1]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_count[1]));
                     emu_info(capture_cycle, "dma.1.base_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_addr[1]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_addr[1]));
                     emu_info(capture_cycle, "dma.1.base_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_count[1]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_count[1]));
                     emu_info(capture_cycle, "dma.1.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.mode[1]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.mode[1]));
                     emu_info(capture_cycle, "dma.2.current_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_addr[2]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_addr[2]));
                     emu_info(capture_cycle, "dma.2.current_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_count[2]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_count[2]));
                     emu_info(capture_cycle, "dma.2.base_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_addr[2]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_addr[2]));
                     emu_info(capture_cycle, "dma.2.base_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_count[2]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_count[2]));
                     emu_info(capture_cycle, "dma.2.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.mode[2]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.mode[2]));
                     emu_info(capture_cycle, "dma.3.current_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_addr[3]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_addr[3]));
                     emu_info(capture_cycle, "dma.3.current_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.current_count[3]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.current_count[3]));
                     emu_info(capture_cycle, "dma.3.base_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_addr[3]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_addr[3]));
                     emu_info(capture_cycle, "dma.3.base_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.base_count[3]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.base_count[3]));
                     emu_info(capture_cycle, "dma.3.mode", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_dma.mode[3]));
+                             "%0h", u_soc.u_chipset.u_chip_dma.mode[3]));
                     emu_info(capture_cycle, "rtc.index_reg", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.index_reg));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.index_reg));
                     emu_info(capture_cycle, "rtc.sec_bin", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.sec_bin));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.sec_bin));
                     emu_info(capture_cycle, "rtc.min_bin", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.min_bin));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.min_bin));
                     emu_info(capture_cycle, "rtc.hour_bin", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.hour_bin));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.hour_bin));
                     emu_info(capture_cycle, "rtc.dom_bin", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.dom_bin));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.dom_bin));
                     emu_info(capture_cycle, "rtc.month_bin", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.month_bin));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.month_bin));
                     emu_info(capture_cycle, "rtc.year_bin", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.year_bin));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.year_bin));
                     emu_info(capture_cycle, "rtc.pie_en", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.pie_en));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.pie_en));
                     emu_info(capture_cycle, "rtc.aie_en", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.aie_en));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.aie_en));
                     emu_info(capture_cycle, "rtc.uie_en", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.uie_en));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.uie_en));
                     emu_info(capture_cycle, "rtc.reg_c_irqf", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_rtc.reg_c_irqf));
+                             "%0h", u_soc.u_chipset.u_chip_rtc.reg_c_irqf));
                     emu_info(capture_cycle, "ps2.command_byte", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_ps2.command_byte));
+                             "%0h", u_soc.u_chipset.u_chip_ps2.command_byte));
                     emu_info(capture_cycle, "ps2.status_rd", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_ps2.status_rd));
+                             "%0h", u_soc.u_chipset.u_chip_ps2.status_rd));
                     emu_info(capture_cycle, "ps2.kbd_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_ps2.kbd_count));
+                             "%0h", u_soc.u_chipset.u_chip_ps2.kbd_count));
                     emu_info(capture_cycle, "ps2.aux_count", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_ps2.aux_count));
+                             "%0h", u_soc.u_chipset.u_chip_ps2.aux_count));
                     emu_info(capture_cycle, "ps2.kbd_irq_en", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_ps2.kbd_irq_en));
+                             "%0h", u_soc.u_chipset.u_chip_ps2.kbd_irq_en));
                     emu_info(capture_cycle, "ps2.aux_irq_en", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_ps2.aux_irq_en));
+                             "%0h", u_soc.u_chipset.u_chip_ps2.aux_irq_en));
                     emu_info(capture_cycle, "lpt1.data_reg", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_lpt1.data_reg));
+                             "%0h", u_soc.u_chipset.u_chip_lpt1.data_reg));
                     emu_info(capture_cycle, "lpt1.ctrl_reg", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_lpt1.ctrl_reg));
+                             "%0h", u_soc.u_chipset.u_chip_lpt1.ctrl_reg));
                     emu_info(capture_cycle, "lpt2.data_reg", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_lpt2.data_reg));
+                             "%0h", u_soc.u_chipset.u_chip_lpt2.data_reg));
                     emu_info(capture_cycle, "lpt2.ctrl_reg", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_lpt2.ctrl_reg));
+                             "%0h", u_soc.u_chipset.u_chip_lpt2.ctrl_reg));
                     emu_info(capture_cycle, "ide.sector_cnt", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.sector_cnt));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.sector_cnt));
                     emu_info(capture_cycle, "ide.lba_lo", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.lba_lo));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.lba_lo));
                     emu_info(capture_cycle, "ide.lba_mid", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.lba_mid));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.lba_mid));
                     emu_info(capture_cycle, "ide.lba_hi", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.lba_hi));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.lba_hi));
                     emu_info(capture_cycle, "ide.drv_head", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.drv_head));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.drv_head));
                     emu_info(capture_cycle, "ide.status_r", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.status_r));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.status_r));
                     emu_info(capture_cycle, "ide.error_r", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.error_r));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.error_r));
                     emu_info(capture_cycle, "ide.identify_active", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.identify_active));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.identify_active));
                     emu_info(capture_cycle, "ide.buf_ptr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.buf_ptr));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.buf_ptr));
                     emu_info(capture_cycle, "ide.sectors_left", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_ide.sectors_left));
+                             "%0h", u_soc.u_chipset.u_ide.u_ata.sectors_left));
                     emu_info(capture_cycle, "sysport.port_b_latch", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_sysport.port_b_latch));
+                             "%0h", u_soc.u_chipset.u_chip_sysport.port_b_latch));
                     emu_info(capture_cycle, "sysport.port_a92_latch", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_sysport.port_a92_latch));
+                             "%0h", u_soc.u_chipset.u_chip_sysport.port_a92_latch));
                     emu_info(capture_cycle, "vga.misc_out_reg", $sformatf(
                              "%0h", u_soc.u_vga.misc_out_reg));
                     emu_info(capture_cycle, "vga.vga_mode", $sformatf("%0h", u_soc.u_vga.vga_mode));
@@ -463,31 +472,31 @@ module emu_soc_platform #(
                     emu_info(capture_cycle, "vga.video_active", $sformatf(
                              "%0h", u_soc.u_vga.video_active));
                     emu_info(capture_cycle, "pci.cfg_addr", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.cfg_addr));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.cfg_addr));
                     emu_info(capture_cycle, "pci.pam0", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[0]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[0]));
                     emu_info(capture_cycle, "pci.pam1", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[1]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[1]));
                     emu_info(capture_cycle, "pci.pam2", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[2]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[2]));
                     emu_info(capture_cycle, "pci.pam3", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[3]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[3]));
                     emu_info(capture_cycle, "pci.pam4", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[4]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[4]));
                     emu_info(capture_cycle, "pci.pam5", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[5]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[5]));
                     emu_info(capture_cycle, "pci.pam6", $sformatf(
-                             "%0h", u_soc.u_bus_controller.u_chip_pci.pam[6]));
+                             "%0h", u_soc.u_chipset.u_pci_host_bridge.pam[6]));
                     emu_info(capture_cycle, "capture.complete", "1");
                     emu_trace_flush();
                     trace_memory_request();
                 end
-                if (u_soc.u_bus_controller.u_chip_com1.thr_write_pulse) begin
-                    emu_uart(capture_cycle, u_soc.u_bus_controller.u_chip_com1.thr_shadow);
+                if (u_soc.u_chipset.u_chip_com1.thr_write_pulse) begin
+                    emu_uart(capture_cycle, u_soc.u_chipset.u_chip_com1.thr_shadow);
                 end
-                if (u_soc.u_bus_controller.u_chip_com1.i_rx_push) begin
+                if (u_soc.u_chipset.u_chip_com1.i_rx_push) begin
                     $fdisplay(g_trace_fd, "UART_RX\t%0d\t%02x", capture_cycle,
-                              u_soc.u_bus_controller.u_chip_com1.i_rx_data);
+                              u_soc.u_chipset.u_chip_com1.i_rx_data);
                     $fflush(g_trace_fd);
                 end
             end
@@ -510,7 +519,7 @@ module emu_soc_platform #(
         logic [ 7:0] value;
         logic        valid;
         address = physical;
-        if (!u_soc.u_bus_controller.sysport_a20_en) begin
+        if (!u_soc.u_chipset.u_bus_controller.sysport_a20_en) begin
             address[20] = 1'b0;
         end
         value = 8'h00;
@@ -697,49 +706,59 @@ module emu_soc_platform #(
         .P_USE_PS2_PHY       (P_USE_PS2_PHY),
         .P_BEHAVIORAL_MEM    (P_BEHAVIORAL_MEM),
         .P_DISK_SECTOR_COUNT (P_DISK_SECTOR_COUNT),
+        .P_CLK_HZ            (P_CLK_HZ),
+        .P_PS2_CLK_HZ        (P_PS2_CLK_HZ),
+        .P_RTC_CLK_HZ        (P_RTC_CLK_HZ),
+        .P_PIT_TICK_DIV      (P_PIT_TICK_DIV)
     ) u_soc (
-        .o_vga_hsync                        (o_vga_hsync),
-        .o_vga_vsync                        (o_vga_vsync),
-        .o_vga_r                            (o_vga_r),
-        .o_vga_g                            (o_vga_g),
-        .o_vga_b                            (o_vga_b),
-        .o_ps2_kbd_clk_out                  (o_ps2_kbd_clk_out),
-        .o_ps2_kbd_clk_oe                   (o_ps2_kbd_clk_oe),
-        .i_ps2_kbd_clk_in                   (i_ps2_kbd_clk_in),
-        .o_ps2_kbd_dat_out                  (o_ps2_kbd_dat_out),
-        .o_ps2_kbd_dat_oe                   (o_ps2_kbd_dat_oe),
-        .i_ps2_kbd_dat_in                   (i_ps2_kbd_dat_in),
-        .o_ps2_aux_clk_out                  (o_ps2_aux_clk_out),
-        .o_ps2_aux_clk_oe                   (o_ps2_aux_clk_oe),
-        .i_ps2_aux_clk_in                   (i_ps2_aux_clk_in),
-        .o_ps2_aux_dat_out                  (o_ps2_aux_dat_out),
-        .o_ps2_aux_dat_oe                   (o_ps2_aux_dat_oe),
-        .i_ps2_aux_dat_in                   (i_ps2_aux_dat_in),
-        .o_sdio_clk                         (o_sdio_clk),
-        .o_openx86_soc_top_bios_addr        (bios_addr),
-        .o_openx86_soc_top_bios_req         (),
-        .o_openx86_soc_top_bios_we          (bios_we),
-        .o_openx86_soc_top_bios_wdata       (bios_wdata),
-        .i_openx86_soc_top_bios_rdata       (bios_rdata),
-        .i_openx86_soc_top_bios_ready       (bios_ready),
-        .o_openx86_soc_top_ext_bios_addr    (ext_bios_addr),
-        .o_openx86_soc_top_ext_bios_req     (),
-        .i_openx86_soc_top_ext_bios_rdata   (ext_bios_rdata),
-        .i_openx86_soc_top_ext_bios_ready   (ext_bios_ready),
-        .io_sdio_cmd                        (io_sdio_cmd),
-        .io_sdio_dat                        (io_sdio_dat),
-        .o_sdram_clk                        (o_sdram_clk),
-        .o_sdram_cke                        (o_sdram_cke),
-        .o_sdram_cs_n                       (o_sdram_cs_n),
-        .o_sdram_ras_n                      (o_sdram_ras_n),
-        .o_sdram_cas_n                      (o_sdram_cas_n),
-        .o_sdram_we_n                       (o_sdram_we_n),
-        .o_sdram_ba                         (o_sdram_ba),
-        .o_sdram_a                          (o_sdram_a),
-        .o_sdram_dqm                        (o_sdram_dqm),
-        .io_sdram_dq                        (io_sdram_dq),
-        .clk                                (clk),
-        .rst_n                              (rst_n)
+        .o_openx86_soc_top_phy_vga_hsync       (o_vga_hsync),
+        .o_openx86_soc_top_phy_vga_vsync       (o_vga_vsync),
+        .o_openx86_soc_top_phy_vga_r           (o_vga_r),
+        .o_openx86_soc_top_phy_vga_g           (o_vga_g),
+        .o_openx86_soc_top_phy_vga_b           (o_vga_b),
+        .o_openx86_soc_top_phy_vga_rgb         (),
+        .o_openx86_soc_top_phy_ps2_kbd_clk_out (o_ps2_kbd_clk_out),
+        .o_openx86_soc_top_phy_ps2_kbd_clk_oe  (o_ps2_kbd_clk_oe),
+        .i_openx86_soc_top_phy_ps2_kbd_clk_in  (i_ps2_kbd_clk_in),
+        .o_openx86_soc_top_phy_ps2_kbd_dat_out (o_ps2_kbd_dat_out),
+        .o_openx86_soc_top_phy_ps2_kbd_dat_oe  (o_ps2_kbd_dat_oe),
+        .i_openx86_soc_top_phy_ps2_kbd_dat_in  (i_ps2_kbd_dat_in),
+        .o_openx86_soc_top_phy_ps2_aux_clk_out (o_ps2_aux_clk_out),
+        .o_openx86_soc_top_phy_ps2_aux_clk_oe  (o_ps2_aux_clk_oe),
+        .i_openx86_soc_top_phy_ps2_aux_clk_in  (i_ps2_aux_clk_in),
+        .o_openx86_soc_top_phy_ps2_aux_dat_out (o_ps2_aux_dat_out),
+        .o_openx86_soc_top_phy_ps2_aux_dat_oe  (o_ps2_aux_dat_oe),
+        .i_openx86_soc_top_phy_ps2_aux_dat_in  (i_ps2_aux_dat_in),
+        .o_openx86_soc_top_phy_sdio_clk        (o_sdio_clk),
+        .o_openx86_soc_top_bios_addr           (bios_addr),
+        .o_openx86_soc_top_bios_req            (),
+        .o_openx86_soc_top_bios_we             (bios_we),
+        .o_openx86_soc_top_bios_wstrb          (bios_wstrb),
+        .o_openx86_soc_top_bios_wdata          (bios_wdata),
+        .i_openx86_soc_top_bios_rdata          (bios_rdata),
+        .i_openx86_soc_top_bios_ready          (bios_ready),
+        .o_openx86_soc_top_ext_bios_addr       (ext_bios_addr),
+        .o_openx86_soc_top_ext_bios_req        (),
+        .o_openx86_soc_top_ext_bios_we         (ext_bios_we),
+        .o_openx86_soc_top_ext_bios_rom        (ext_bios_rom),
+        .o_openx86_soc_top_ext_bios_wstrb      (ext_bios_wstrb),
+        .o_openx86_soc_top_ext_bios_wdata      (ext_bios_wdata),
+        .i_openx86_soc_top_ext_bios_rdata      (ext_bios_rdata),
+        .i_openx86_soc_top_ext_bios_ready      (ext_bios_ready),
+        .b_openx86_soc_top_phy_sdio_cmd        (io_sdio_cmd),
+        .b_openx86_soc_top_phy_sdio_dat        (io_sdio_dat),
+        .o_openx86_soc_top_phy_sdram_clk       (o_sdram_clk),
+        .o_openx86_soc_top_phy_sdram_cke       (o_sdram_cke),
+        .o_openx86_soc_top_phy_sdram_cs_n      (o_sdram_cs_n),
+        .o_openx86_soc_top_phy_sdram_ras_n     (o_sdram_ras_n),
+        .o_openx86_soc_top_phy_sdram_cas_n     (o_sdram_cas_n),
+        .o_openx86_soc_top_phy_sdram_we_n      (o_sdram_we_n),
+        .o_openx86_soc_top_phy_sdram_ba        (o_sdram_ba),
+        .o_openx86_soc_top_phy_sdram_a         (o_sdram_a),
+        .o_openx86_soc_top_phy_sdram_dqm       (o_sdram_dqm),
+        .b_openx86_soc_top_phy_sdram_dq        (io_sdram_dq),
+        .clk                                   (clk),
+        .rst_n                                 (rst_n)
     );
 
     bios_external_model u_bios_24lc32 (
@@ -747,10 +766,15 @@ module emu_soc_platform #(
         .o_sys_bios_rdata    (bios_rdata),
         .o_sys_bios_ready    (bios_ready),
         .i_sys_bios_we       (bios_we),
+        .i_sys_bios_wstrb    (bios_wstrb),
         .i_sys_bios_wdata    (bios_wdata),
         .i_ext_bios_byte_off (ext_bios_addr),
         .o_ext_bios_rdata    (ext_bios_rdata),
         .o_ext_bios_ready    (ext_bios_ready),
+        .i_ext_bios_we       (ext_bios_we),
+        .i_ext_bios_rom      (ext_bios_rom),
+        .i_ext_bios_wstrb    (ext_bios_wstrb),
+        .i_ext_bios_wdata    (ext_bios_wdata),
         .clk                 (clk),
         .rst_n               (rst_n)
     );

@@ -45,7 +45,7 @@ Use the latest Git commit timestamp for the file, converted to UTC+0. For a conf
 
 **Reset and CDC:** use active-low `rst_n` and `always_ff @(posedge clk or negedge rst_n)` for resettable state. Reset all architectural state; avoid resetting pure datapath unless needed and documented. Use approved synchronizers with at least two flops for single bits and handshakes, FIFOs or Gray coding for multi-bit CDC. Avoid deep combinational logic on asynchronous inputs.
 
-**Files and layering:** use one main module per RTL file, with matching filename; wrapper exceptions require review. Put shared definitions in `rtl/common/` or `include/` and include packages explicitly. `rtl/device/` contains CPU-bus controllers. `rtl/peripheral/` contains PHY/protocol logic without direct CPU-bus access. Add a controller and bus decode for new bus-visible logic. Map devices in `rtl/bus_controller.sv` or the designated top.
+**Files and layering:** use one main module per RTL file, with matching filename; wrapper exceptions require review. Put shared definitions in `rtl/common/` or `include/` and include packages explicitly. `rtl/device/` contains CPU-bus controllers. `rtl/peripheral/` contains PHY/protocol logic without direct CPU-bus access. Add a controller and bus decode for new bus-visible logic. Map devices in `rtl/bus/bus_controller.sv` or the designated top.
 
 **Testbenches:** mirror the RTL directory structure under `tb/` and name each file `{module_name}_tb.sv` using the exact RTL module name. Each RTL module should have a TB. Keep non-synthesizable test logic in `tb/`, use deterministic startup and reset, and continuously assign bus strobes and decodes.
 

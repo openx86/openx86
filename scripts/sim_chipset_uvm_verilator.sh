@@ -66,11 +66,13 @@ declare -A rtl=(
 sources=("$uvm_home/src/uvm_pkg.sv" tb/chipset/uvm_common/isa_if.sv
          tb/chipset/uvm_common/chipset_aux_if.sv tb/chipset/uvm_common/uvm_chipset_pkg.sv
          tb/chipset/uvm_common/uvm_chipset_extra_pkg.sv
-         rtl/device/ps2/ps2_host_phy.sv rtl/device/pci/pci_host_bridge.sv)
+         rtl/peripheral/ps2/ps2_host_phy.sv rtl/device/pci/pci_host_bridge.sv)
 includes=("+incdir+$uvm_home/src" +incdir+tb/chipset/uvm_common)
+test_dirs=(tb/chipset/uvm_common)
 for m in "${all_modules[@]}"; do
     [[ -n "${rtl[$m]:-}" ]] && sources+=("rtl/chipset/${rtl[$m]}.sv")
     includes+=("+incdir+tb/chipset/uvm_$m")
+    test_dirs+=("tb/chipset/uvm_$m")
 done
 for m in dma lpt pic pit ps2 rtc uart; do sources+=("tb/chipset/uvm_$m/uvm_${m}_pkg.sv"); done
 for m in "${all_modules[@]}"; do sources+=("tb/chipset/uvm_$m/tb_${m}_top.sv"); done
@@ -85,7 +87,7 @@ if ((lint)); then
 fi
 key="$({
     printf '%s\0' "$(verilator --version)|$jobs|$uvm_home|${flags[*]}"
-    find "$uvm_home/src" tb/chipset/uvm_common tb/chipset/uvm_{bios,dma,lpt,pci,pic,pit,ps2,rtc,sysport,uart} -type f \( -name '*.sv' -o -name '*.svh' \) -print0
+    find "$uvm_home/src" "${test_dirs[@]}" -type f \( -name '*.sv' -o -name '*.svh' \) -print0
     printf '%s\0' "${sources[@]}"
 } | python3 -c '
 import hashlib, pathlib, sys

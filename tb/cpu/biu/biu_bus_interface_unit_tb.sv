@@ -16,207 +16,144 @@
 // ----------------------------------------------------------------------------
 //  File       : biu_bus_interface_unit_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 09:40:42 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Self-checking testbench for biu_bus_interface_unit that applies directed
-//  stimulus, checks expected behavior and reports PASS/FAIL.
+//  Verify the uncached-access and MMU BIU arbitration contract.
 // ----------------------------------------------------------------------------
 //  Description:
-//  biu_bus_interface_unit_tb module
-// ----------------------------------------------------------------------------
-//  Test Objectives:
-//    - Verify the basic address/data datapath of the bus interface unit
-//    - Verify BIU top-level handshake behavior under directed stimulus
-//  Test Flow:
-//    1. Apply directed bus stimulus and drive clock/reset
-//    2. Observe request and acknowledge signals
-//    3. Compare against expected behavior and report results
-//  Key Checkpoints:
-//    - Bus transactions complete correctly
-//    - The test ends with PASS
+//  Drives simultaneous requests and delayed external responses. Checks
+//  priority, latched bus fields, response ownership, single-cycle ready
+//  pulses and immediate service of the other requester after completion.
 // ============================================================================
 
-`timescale 1ns/1ns
-module biu_bus_interface_unit_tb #(
-    // parameters
-    clock_period = 2
-) (
-    // ports
-);
-logic clk, rst_n;
+`timescale 1ns/1ps
 
-// Free-running clock generator with a half period of clock_period/2 time units.
-// Toggles clk continuously so the BIU arbitration FSM and bus handshakes are
-// evaluated on a stable, deterministic clock edge throughout the testbench.
-always #(clock_period/2) clk = ~clk;
+module biu_bus_interface_unit_tb;
+    logic         clk;
+    logic         rst_n;
+    logic         mmu_valid;
+    logic         mmu_ready;
+    logic [31: 0] mmu_address;
+    logic [31: 0] mmu_rdata;
+    logic         access_valid;
+    logic         access_ready;
+    logic         access_write;
+    logic         access_io;
+    logic [ 1: 0] access_size;
+    logic [31: 0] access_address;
+    logic [31: 0] access_wdata;
+    logic [31: 0] access_rdata;
+    logic         bus_valid;
+    logic         bus_ready;
+    logic         bus_write;
+    logic         bus_io;
+    logic [ 1: 0] bus_size;
+    logic [31: 0] bus_address;
+    logic [31: 0] bus_rdata;
+    logic [31: 0] bus_wdata;
 
-logic        i_mmu_valid;
-logic        o_mmu_ready;
-logic [31: 0] i_mmu_address;
-logic [31: 0] o_mmu_data_read;
-logic        i_code_valid;
-logic        o_code_ready;
-logic [31: 0] i_code_address;
-logic [31: 0] o_code_data_read;
-logic        i_data_valid;
-logic        o_data_ready;
-logic        i_data_write_enable;
-logic        i_data_io_access;
-logic [31: 0] i_data_address;
-logic [31: 0] o_data_data_read;
-logic [31: 0] i_data_data_write;
-logic        o_bus_valid;
-logic        i_bus_ready;
-logic        i_bus_busy;
-logic        o_bus_write_enable;
-logic [31: 0] o_bus_address;
-logic [31: 0] i_bus_data_read;
-logic [31: 0] o_bus_data_write;
+    biu_bus_interface_unit dut (
+        .i_mmu_valid        (mmu_valid),
+        .o_mmu_ready        (mmu_ready),
+        .i_mmu_address      (mmu_address),
+        .o_mmu_data_read    (mmu_rdata),
+        .i_access_valid     (access_valid),
+        .o_access_ready     (access_ready),
+        .i_access_write     (access_write),
+        .i_access_io        (access_io),
+        .i_access_size      (access_size),
+        .i_access_address   (access_address),
+        .i_access_wdata     (access_wdata),
+        .o_access_rdata     (access_rdata),
+        .o_bus_valid        (bus_valid),
+        .i_bus_ready        (bus_ready),
+        .o_bus_write_enable (bus_write),
+        .o_bus_io_access    (bus_io),
+        .o_bus_size         (bus_size),
+        .o_bus_address      (bus_address),
+        .i_bus_data_read    (bus_rdata),
+        .o_bus_data_write   (bus_wdata),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
 
-// Exercise code, data, and MMU request arbitration and bus handshaking.
-// Verification objectives:
-//   - Verify the basic address/data datapath of the bus interface unit
-//   - Verify BIU top-level handshake behavior under directed stimulus
-// Key checkpoints:
-//   - Bus transactions complete correctly
-//   - The test ends with PASS
-// Test sequence:
-//   - Drive the stimulus/control signals clk, rst_n, i_mmu_valid, i_mmu_address, i_code_valid, i_code_address, i_data_valid, i_data_write_enable, i_data_io_access, i_data_address, i_data_data_write, i_bus_ready, i_bus_busy, i_bus_data_read to their programmed values.
-//   - Advance simulation time by clock_period 1 ns.
-//   - Drive i_code_address from 32'h1.
-//   - Drive i_bus_data_read from 32'h1.
-//   - Drive i_data_address from 32'h20.
-//   - Drive i_bus_data_read from 32'h200.
-//   - Report the final PASS line on successful completion, as required by the CI pass/fail contract.
-//   - Terminate the simulation immediately with $finish.
-initial begin
-    clk = 1'b0;
-    rst_n = 1'b0;
-    i_mmu_valid = 0;
-    i_mmu_address = 0;
-    i_code_valid = 0;
-    i_code_address = 0;
-    i_data_valid = 0;
-    i_data_write_enable = 0;
-    i_data_io_access = 0;
-    i_data_address = 0;
-    i_data_data_write = 0;
-    i_bus_ready = 0;
-    i_bus_busy = 0;
-    i_bus_data_read = 0;
-    #(clock_period * 2);
-    rst_n = 1'b1;
-    #(clock_period * 2);
+    initial clk = 1'b0;
+    always #5 clk = ~clk;
 
-    // fetch code
-    i_code_valid = 1;
-    i_code_address = 32'h1;
+    initial begin
+        rst_n          = 1'b0;
+        mmu_valid      = 1'b0;
+        mmu_address    = 32'h1000;
+        access_valid   = 1'b0;
+        access_write   = 1'b1;
+        access_io      = 1'b1;
+        access_size    = 2'b01;
+        access_address = 32'h1F0;
+        access_wdata   = 32'h0000_BEEF;
+        bus_ready      = 1'b0;
+        bus_rdata      = 32'h0;
+        repeat (2) @(negedge clk);
+        rst_n        = 1'b1;
+        mmu_valid    = 1'b1;
+        access_valid = 1'b1;
+        @(negedge clk);
+        if (!bus_valid || bus_address !== 32'h1000 || bus_write || bus_io || bus_size !== 2'b10)
+            $fatal(1, "FAIL: MMU arbitration priority");
 
-    #(clock_period * 2);
-    i_bus_ready = 1;
-    i_bus_data_read = 32'h1;
-    #(clock_period);
-    i_bus_ready = 0;
-    i_code_valid = 0;
+        repeat (3) begin
+            @(negedge clk);
+            if (!bus_valid || bus_address !== 32'h1000 || mmu_ready || access_ready)
+                $fatal(1, "FAIL: MMU transaction backpressure");
+        end
+        bus_rdata = 32'h1234_5678;
+        bus_ready = 1'b1;
+        @(negedge clk);
+        if (!mmu_ready || access_ready || bus_valid || mmu_rdata !== 32'h1234_5678)
+            $fatal(1, "FAIL: MMU completion");
 
-    #(clock_period * 2);
+        // Keep the completed requester asserted until its ready is sampled.
+        // The other master can be selected in this very cycle.
+        bus_ready = 1'b0;
+        bus_rdata = 32'hFFFF_FFFF;
+        @(negedge clk);
+        mmu_valid = 1'b0;
+        if (!bus_valid || bus_address !== 32'h1F0 || !bus_write || !bus_io ||
+            bus_size !== 2'b01 || bus_wdata !== 32'hBEEF || mmu_ready)
+            $fatal(1, "FAIL: access could not use MMU acknowledgement cycle");
+        if (mmu_rdata !== 32'h1234_5678)
+            $fatal(1, "FAIL: MMU response was not latched");
 
-    // fetch data
-    i_data_valid = 1;
-    i_data_address = 32'h20;
+        // A later high-priority request must not interrupt an active access.
+        mmu_address = 32'h2000;
+        mmu_valid   = 1'b1;
+        repeat (2) begin
+            @(negedge clk);
+            if (!bus_valid || bus_address !== 32'h1F0 || mmu_ready || access_ready)
+                $fatal(1, "FAIL: access preempted");
+        end
+        bus_ready = 1'b1;
+        bus_rdata = 32'hFACE_CAFE;
+        @(negedge clk);
+        if (!access_ready || mmu_ready || bus_valid || access_rdata !== 32'hFACE_CAFE)
+            $fatal(1, "FAIL: access completion");
+        bus_ready = 1'b0;
+        @(negedge clk);
+        access_valid = 1'b0;
+        if (!bus_valid || bus_address !== 32'h2000 || access_ready)
+            $fatal(1, "FAIL: pending MMU request");
 
-    #(clock_period * 2);
-    i_bus_ready = 1;
-    i_bus_data_read = 32'h200;
-    #(clock_period);
-    i_bus_ready = 0;
-    i_data_valid = 0;
-
-    #(clock_period * 2);
-
-    // code and data are valid in the same time,
-    // code is ready after 2 cycles, except fetch data immediately.
-    i_code_valid = 1;
-    i_code_address = 32'h1;
-
-    i_data_valid = 1;
-    i_data_address = 32'h20;
-
-    #(clock_period);
-    i_bus_ready = 1;
-    i_bus_data_read = 32'h1;
-    #(clock_period);
-    i_bus_ready = 0;
-    i_code_valid = 0;
-
-    #(clock_period * 2);
-    i_bus_ready = 1;
-    i_bus_data_read = 32'h200;
-    #(clock_period);
-    i_bus_ready = 0;
-    i_data_valid = 0;
-
-    #(clock_period * 4);
-
-    // fetch code first, then data is valid after 1 cycle,
-    // data is ready after 2 cycles, except fetch code immediately.
-    i_code_valid = 1;
-    i_code_address = 32'h1;
-
-    #(clock_period);
-
-    i_data_valid = 1;
-    i_data_address = 32'h20;
-
-    #(clock_period);
-    i_bus_ready = 1;
-    i_bus_data_read = 32'h1;
-    #(clock_period);
-    i_bus_ready = 0;
-    i_code_valid = 0;
-
-    #(clock_period * 2);
-    i_bus_ready = 1;
-    i_bus_data_read = 32'h200;
-    #(clock_period);
-    i_bus_ready = 0;
-    i_data_valid = 0;
-
-    #(clock_period * 4);
-
-    $display("PASS biu_bus_interface_unit");
-    $finish;
-end
-
-biu_bus_interface_unit tb_bus_interface_unit (
-    .i_mmu_valid         ( i_mmu_valid ),
-    .o_mmu_ready         ( o_mmu_ready ),
-    .i_mmu_address       ( i_mmu_address ),
-    .o_mmu_data_read     ( o_mmu_data_read ),
-    .i_code_valid        ( i_code_valid ),
-    .o_code_ready        ( o_code_ready ),
-    .i_code_address      ( i_code_address ),
-    .o_code_data_read    ( o_code_data_read ),
-    .i_data_valid        ( i_data_valid ),
-    .o_data_ready        ( o_data_ready ),
-    .i_data_write_enable ( i_data_write_enable ),
-    .i_data_io_access    ( i_data_io_access ),
-    .i_data_size         ( 2'b10 ),
-    .i_data_address      ( i_data_address ),
-    .o_data_data_read    ( o_data_data_read ),
-    .i_data_data_write   ( i_data_data_write ),
-    .o_bus_valid         ( o_bus_valid ),
-    .i_bus_ready         ( i_bus_ready ),
-    .i_bus_busy          ( i_bus_busy ),
-    .o_bus_write_enable  ( o_bus_write_enable ),
-    .o_bus_io_access     ( ),
-    .o_bus_size          ( ),
-    .o_bus_address       ( o_bus_address ),
-    .i_bus_data_read     ( i_bus_data_read ),
-    .o_bus_data_write    ( o_bus_data_write ),
-    .clk                 ( clk ),
-    .rst_n               ( rst_n )
-);
-
+        bus_ready = 1'b1;
+        bus_rdata = 32'h9876_5432;
+        @(negedge clk);
+        if (!mmu_ready || bus_valid || mmu_rdata !== 32'h9876_5432)
+            $fatal(1, "FAIL: second MMU completion");
+        bus_ready = 1'b0;
+        @(negedge clk);
+        mmu_valid = 1'b0;
+        if (bus_valid || mmu_ready || access_ready)
+            $fatal(1, "FAIL: completed request repeated");
+        $display("biu_bus_interface_unit_tb PASS");
+        $finish;
+    end
 endmodule

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : openx86_soc_top_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2026-12-29 12:34:43 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for openx86_soc_top that applies directed
@@ -94,56 +94,58 @@ module openx86_soc_top_tb;
     end
 
     openx86_soc_top #(
-        .P_USE_SDIO_DISK ( 1'b0 )
+        .P_USE_SDIO_DISK (1'b0),
+        .P_RTC_CLK_HZ    (8192),
+        .P_PIT_TICK_DIV  (1)
     ) dut (
-        .clk                               ( clk ),
-        .rst_n                             ( rst_n ),
-        .o_vga_hsync                       ( o_vga_hsync ),
-        .o_vga_vsync                       ( o_vga_vsync ),
-        .o_vga_r                           ( o_vga_r     ),
-        .o_vga_g                           ( o_vga_g     ),
-        .o_vga_b                           ( o_vga_b     ),
-        .o_vga_rgb                         (),
-        .o_ps2_kbd_clk_out                 ( ),
-        .o_ps2_kbd_clk_oe                  ( ),
-        .i_ps2_kbd_clk_in                  ( 1'b1 ),
-        .o_ps2_kbd_dat_out                 ( ),
-        .o_ps2_kbd_dat_oe                  ( ),
-        .i_ps2_kbd_dat_in                  ( 1'b1 ),
-        .o_ps2_aux_clk_out                 ( ),
-        .o_ps2_aux_clk_oe                  ( ),
-        .i_ps2_aux_clk_in                  ( 1'b1 ),
-        .o_ps2_aux_dat_out                 ( ),
-        .o_ps2_aux_dat_oe                  ( ),
-        .i_ps2_aux_dat_in                  ( 1'b1 ),
-        .o_sdio_clk                        ( ),
-        .o_openx86_soc_top_bios_addr       ( bios_addr ),
-        .o_openx86_soc_top_bios_req        (),
-        .o_openx86_soc_top_bios_we         ( bios_we ),
-        .o_openx86_soc_top_bios_wstrb      ( bios_wstrb ),
-        .o_openx86_soc_top_bios_wdata      ( bios_wdata ),
-        .i_openx86_soc_top_bios_rdata      ( bios_rdata ),
-        .i_openx86_soc_top_bios_ready      ( bios_ready ),
-        .o_openx86_soc_top_ext_bios_addr   ( ext_bios_addr ),
-        .o_openx86_soc_top_ext_bios_req    ( ext_bios_req ),
-        .o_openx86_soc_top_ext_bios_we     ( ext_bios_we ),
-        .o_openx86_soc_top_ext_bios_rom    ( ext_bios_rom ),
-        .o_openx86_soc_top_ext_bios_wstrb  ( ext_bios_wstrb ),
-        .o_openx86_soc_top_ext_bios_wdata  ( ext_bios_wdata ),
-        .i_openx86_soc_top_ext_bios_rdata  ( ext_bios_rdata ),
-        .i_openx86_soc_top_ext_bios_ready  ( ext_bios_ready ),
-        .io_sdio_cmd                       ( io_sdio_cmd ),
-        .io_sdio_dat                       ( io_sdio_dat ),
-        .o_sdram_clk                       ( ),
-        .o_sdram_cke                       ( ),
-        .o_sdram_cs_n                      ( ),
-        .o_sdram_ras_n                     ( ),
-        .o_sdram_cas_n                     ( ),
-        .o_sdram_we_n                      ( ),
-        .o_sdram_ba                        ( ),
-        .o_sdram_a                         ( ),
-        .o_sdram_dqm                       ( ),
-        .io_sdram_dq                       ( sdram_dq )
+        .o_openx86_soc_top_phy_vga_hsync       ( o_vga_hsync ),
+        .o_openx86_soc_top_phy_vga_vsync       ( o_vga_vsync ),
+        .o_openx86_soc_top_phy_vga_r           ( o_vga_r     ),
+        .o_openx86_soc_top_phy_vga_g           ( o_vga_g     ),
+        .o_openx86_soc_top_phy_vga_b           ( o_vga_b     ),
+        .o_openx86_soc_top_phy_vga_rgb         (),
+        .o_openx86_soc_top_phy_ps2_kbd_clk_out ( ),
+        .o_openx86_soc_top_phy_ps2_kbd_clk_oe  ( ),
+        .i_openx86_soc_top_phy_ps2_kbd_clk_in  ( 1'b1 ),
+        .o_openx86_soc_top_phy_ps2_kbd_dat_out ( ),
+        .o_openx86_soc_top_phy_ps2_kbd_dat_oe  ( ),
+        .i_openx86_soc_top_phy_ps2_kbd_dat_in  ( 1'b1 ),
+        .o_openx86_soc_top_phy_ps2_aux_clk_out ( ),
+        .o_openx86_soc_top_phy_ps2_aux_clk_oe  ( ),
+        .i_openx86_soc_top_phy_ps2_aux_clk_in  ( 1'b1 ),
+        .o_openx86_soc_top_phy_ps2_aux_dat_out ( ),
+        .o_openx86_soc_top_phy_ps2_aux_dat_oe  ( ),
+        .i_openx86_soc_top_phy_ps2_aux_dat_in  ( 1'b1 ),
+        .o_openx86_soc_top_phy_sdio_clk        ( ),
+        .o_openx86_soc_top_bios_addr           ( bios_addr ),
+        .o_openx86_soc_top_bios_req            (),
+        .o_openx86_soc_top_bios_we             ( bios_we ),
+        .o_openx86_soc_top_bios_wstrb          ( bios_wstrb ),
+        .o_openx86_soc_top_bios_wdata          ( bios_wdata ),
+        .i_openx86_soc_top_bios_rdata          ( bios_rdata ),
+        .i_openx86_soc_top_bios_ready          ( bios_ready ),
+        .o_openx86_soc_top_ext_bios_addr       ( ext_bios_addr ),
+        .o_openx86_soc_top_ext_bios_req        ( ext_bios_req ),
+        .o_openx86_soc_top_ext_bios_we         ( ext_bios_we ),
+        .o_openx86_soc_top_ext_bios_rom        ( ext_bios_rom ),
+        .o_openx86_soc_top_ext_bios_wstrb      ( ext_bios_wstrb ),
+        .o_openx86_soc_top_ext_bios_wdata      ( ext_bios_wdata ),
+        .i_openx86_soc_top_ext_bios_rdata      ( ext_bios_rdata ),
+        .i_openx86_soc_top_ext_bios_ready      ( ext_bios_ready ),
+        .b_openx86_soc_top_phy_sdio_cmd        ( io_sdio_cmd ),
+        .b_openx86_soc_top_phy_sdio_dat        ( io_sdio_dat ),
+        .o_openx86_soc_top_phy_sdram_clk       ( ),
+        .o_openx86_soc_top_phy_sdram_cke       ( ),
+        .o_openx86_soc_top_phy_sdram_cs_n      ( ),
+        .o_openx86_soc_top_phy_sdram_ras_n     ( ),
+        .o_openx86_soc_top_phy_sdram_cas_n     ( ),
+        .o_openx86_soc_top_phy_sdram_we_n      ( ),
+        .o_openx86_soc_top_phy_sdram_ba        ( ),
+        .o_openx86_soc_top_phy_sdram_a         ( ),
+        .o_openx86_soc_top_phy_sdram_dqm       ( ),
+        .b_openx86_soc_top_phy_sdram_dq        ( sdram_dq ),
+        .clk                                   ( clk ),
+        .rst_n                                 ( rst_n )
     );
 
     bios_external_model #(
@@ -168,9 +170,9 @@ module openx86_soc_top_tb;
 
     // Hierarchical image paths (P_USE_SDIO_DISK=0):
     //   External BIOS chip : u_bios_24lc32.mem
-    //   IDE disk BRAM : dut.u_ide.u_disk.g_bram_only.image
-    //   COM1 TX probe : dut.u_chip_com1.thr_shadow
-    //                   dut.u_chip_com1.thr_write_pulse
+    //   IDE disk BRAM : dut.u_chipset.u_ide.u_disk.g_bram_only.image
+    //   COM1 TX probe : dut.u_chipset.u_chip_com1.thr_shadow
+    //                   dut.u_chipset.u_chip_com1.thr_write_pulse
     // Verification task tb_load_bin_to_bios: perform a verification helper operation.
     // Operation:
     //   - Drive fh from $fopen(path, "rb").
@@ -222,7 +224,7 @@ module openx86_soc_top_tb;
             $display("soc_top_tb: cannot open DISK_IMG %s", path);
             return;
         end
-        n = $fread(dut.u_ide.u_disk.g_bram_only.image, fh);
+        n = $fread(dut.u_chipset.u_ide.u_disk.g_bram_only.image, fh);
         $fclose(fh);
         $display("soc_top_tb: DISK_IMG loaded %0d bytes into IDE BRAM", n);
     endtask
@@ -352,9 +354,9 @@ module openx86_soc_top_tb;
                    dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip);
         if ($test$plusargs("VGA_REQUIRE_VBE") &&
             (!dut.pci_vga_active ||
-             dut.g_pci_vga.u_display.xres != 16'd1024 ||
-             dut.g_pci_vga.u_display.yres != 16'd768 ||
-             dut.g_pci_vga.u_display.bpp != 16'd8))
+             dut.u_chipset.g_pci_vga.u_display.xres != 16'd1024 ||
+             dut.u_chipset.g_pci_vga.u_display.yres != 16'd768 ||
+             dut.u_chipset.g_pci_vga.u_display.bpp != 16'd8))
             $fatal(1, "FAIL VBE mode 105h not active");
         if ($test$plusargs("VGA_REQUIRE_POST") &&
             dut.u_sdram.behav_mem[32'h40 >> 2][31:16] !== 16'hC000)
@@ -362,15 +364,15 @@ module openx86_soc_top_tb;
                    dut.u_sdram.behav_mem[32'h40 >> 2],
                    dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
                    dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
-                   dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX,
-                   dut.u_cpu.cpu_core_0.u_rf_gpr_edx.o_EDX);
+                   dut.u_cpu.cpu_core_0.u_gpr_bank.u_rf_gpr_eax.o_EAX,
+                   dut.u_cpu.cpu_core_0.u_gpr_bank.u_rf_gpr_edx.o_EDX);
         if (use_vga_rom && (!saw_vga_rom_read || !saw_vga_io_write)) begin
             $display("VGA boot PC=%h:%h PCI cfg=%h VGA BAR=%h ROM BAR=%h",
                      dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
                      dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
-                     dut.u_bus_controller.pci_cfg_addr,
-                     dut.u_bus_controller.vga_lfb_base,
-                     dut.u_bus_controller.vga_rom_base);
+                     dut.u_chipset.u_bus_controller.pci_cfg_addr,
+                     dut.u_chipset.u_bus_controller.vga_lfb_base,
+                     dut.u_chipset.u_bus_controller.vga_rom_base);
             $fatal(1, "FAIL VGA initialization not observed: rom_read=%b io_write=%b",
                    saw_vga_rom_read, saw_vga_io_write);
         end

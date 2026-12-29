@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_font_rom_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 19:18:11 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for vga_font_rom that applies directed stimulus,
@@ -50,11 +50,11 @@ module vga_font_rom_tb;
     logic [ 7: 0]  font_data;
 
     vga_font_rom dut (
-        .char_code (char_code),
-        .row_index (row_index),
-        .font_data (font_data),
-        .clk       (clk),
-        .rst_n     (rst_n)
+        .i_char_code (char_code),
+        .i_row_index (row_index),
+        .o_font_data (font_data),
+        .clk         (clk),
+        .rst_n       (rst_n)
     );
 
     // Free-running clock generator with a 19.86 ns half period.

@@ -37,6 +37,7 @@
     logic cycle_bios_write;
     logic [16: 0] cycle_bios_offset;
     logic [31: 0] cycle_bios_data;
+    logic [ 3: 0] cycle_bios_wstrb;
     longint unsigned cycle_record_index;
 
     initial begin
@@ -50,6 +51,7 @@
         cycle_vram_a_write = 1'b0;
         cycle_vram_b_write = 1'b0;
         cycle_bios_write = 1'b0;
+        cycle_bios_wstrb = 4'b0;
         cycle_record_index = 64'd0;
         if ($test$plusargs("EMU_CYCLE_RECORD")) begin
             wait (rst_n === 1'b1);
@@ -82,7 +84,7 @@
         if (cycle_record_active)
             cycle_record_armed = 1'b1;
         if (cycle_record_active && rst_n) begin
-            if (P_BEHAVIORAL_MEM && (u_soc.u_sdram.st == LP_SDRAM_WRITE_BEAT0)) begin
+            if (P_BEHAVIORAL_MEM && (u_soc.u_sdram.sdram_state == LP_SDRAM_WRITE_BEAT0)) begin
                 if (!u_soc.u_sdram.split_second && u_soc.u_sdram.behav_valid0) begin
                     cycle_ram0_write = 1'b1;
                     cycle_ram0_index = 22'(u_soc.u_sdram.behav_word_idx0);
@@ -92,7 +94,7 @@
                     cycle_ram1_index = 22'(u_soc.u_sdram.behav_word_idx1);
                 end
             end
-            if (P_BEHAVIORAL_MEM && (u_soc.u_sdram.st == LP_SDRAM_WRITE_BEAT1) &&
+            if (P_BEHAVIORAL_MEM && (u_soc.u_sdram.sdram_state == LP_SDRAM_WRITE_BEAT1) &&
                 !u_soc.u_sdram.lat_halfword_odd && u_soc.u_sdram.behav_valid1) begin
                 cycle_ram1_write = 1'b1;
                 cycle_ram1_index = 22'(u_soc.u_sdram.behav_word_idx1);
@@ -109,6 +111,7 @@
                 cycle_bios_write = 1'b1;
                 cycle_bios_offset = bios_addr;
                 cycle_bios_data = bios_wdata;
+                cycle_bios_wstrb = bios_wstrb;
             end
         end
     end
@@ -127,8 +130,14 @@
             if (cycle_vram_b_write && !emu_cycle_write(32'd1, 32'(cycle_vram_b_index), 32'd1,
                                                       32'(u_soc.u_vga.vram_inst.mem[cycle_vram_b_index])))
                 $fatal(1, "FAIL cannot record VGA port B write");
-            if (cycle_bios_write && !emu_cycle_write(32'd2, 32'(cycle_bios_offset), 32'd4, cycle_bios_data))
-                $fatal(1, "FAIL cannot record BIOS shadow write");
+            if (cycle_bios_write) begin
+                for (int lane = 0; lane < 4; lane++) begin
+                    if (cycle_bios_wstrb[lane] &&
+                        !emu_cycle_write(32'd2, 32'(cycle_bios_offset) + 32'(lane), 32'd1,
+                                         32'(cycle_bios_data[lane*8 +: 8])))
+                        $fatal(1, "FAIL cannot record BIOS shadow write");
+                end
+            end
             if ((cycle_reset_epoch != cycle_reset_seen) || (!rst_n && cycle_last_rst_n)) begin
                 if (!emu_cycle_reset_bios())
                     $fatal(1, "FAIL cannot record BIOS reset");

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : mmu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Segmentation and paging MMU combining descriptor checks with two-level page
@@ -32,11 +32,11 @@
 //  o_fault_present, among others.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, o_ready, paging_valid, o_physical_address,
+//  logic updates mmu_state, o_ready, paging_valid, o_physical_address,
 //  page_fault_r, seg_gp_fault_r, seg_np_fault_r, seg_ss_fault_r,
 //  fault_present_r and fault_linear_r.
 //
-//  Selection logic uses case decoding on state.
+//  Selection logic uses case decoding on mmu_state.
 //
 //  Continuous assignments include o_segment_fault = seg_gp_fault_r;
 //  o_segment_not_present = seg_np_fault_r; o_stack_segment_fault =
@@ -46,13 +46,13 @@
 //  MMU FSM: sequence segmentation and paging translation, latch fault details,
 //  and present the physical address.
 //
-//  The state encoding declares STATE_IDLE, STATE_WAIT_PAGING and STATE_DONE.
+//  The mmu_state encoding declares STATE_IDLE, STATE_WAIT_PAGING and STATE_DONE.
 //
-//  Explicit state assignments include state = STATE_IDLE; state = STATE_DONE;
-//  state = STATE_WAIT_PAGING.
+//  Explicit mmu_state assignments include mmu_state = STATE_IDLE; mmu_state = STATE_DONE;
+//  mmu_state = STATE_WAIT_PAGING.
 //
-//  Clocked updates include state <= STATE_IDLE; fault_linear_r <=
-//  linear_address; state <= STATE_DONE; seg_np_fault_r <= seg_np_fault;
+//  Clocked updates include mmu_state <= STATE_IDLE; fault_linear_r <=
+//  linear_address; mmu_state <= STATE_DONE; seg_np_fault_r <= seg_np_fault;
 //  seg_ss_fault_r <= ~seg_np_fault & seg_ss_fault; seg_gp_fault_r <=
 //  ~seg_np_fault & ~seg_ss_fault & seg_gp_fault.
 //
@@ -67,14 +67,13 @@
 // ============================================================================
 
 module mmu_core #(
-    parameter bit read_from_fetch = 1'b0
+    parameter bit P_READ_FROM_FETCH = 1'b0
 ) (
     // =========================
     // handshake with upstream address request
     // =========================
     input  logic               i_valid,
     output logic               o_ready,
-
     // =========================
     // address translation context (segment + paging inputs)
     // =========================
@@ -98,7 +97,6 @@ module mmu_core #(
     output logic               o_page_fault,
     output logic               o_fault_present,
     output logic [31: 0]       o_fault_linear_address,
-
     // =========================
     // bus for paging walks (two-level page table reads)
     // =========================
@@ -108,7 +106,6 @@ module mmu_core #(
     output logic [31: 0]       o_bus_address,
     input  logic [31: 0]       i_bus_data_read,
     output logic [31: 0]       o_bus_data_write,
-
     // =========================
     // clock and reset
     // =========================
@@ -130,7 +127,7 @@ module mmu_core #(
     logic [31: 0] pg_fault_linear;
 
     segmentation_unit #(
-        .read_from_fetch (read_from_fetch)
+        .P_READ_FROM_FETCH (P_READ_FROM_FETCH)
     ) segmentation_unit (
         .i_protected_mode          (i_protected_mode),
         .i_virtual_8086_mode       (i_virtual_8086_mode),
@@ -178,9 +175,9 @@ module mmu_core #(
         STATE_IDLE,
         STATE_WAIT_PAGING,
         STATE_DONE
-    } mmu_state_e;
+    } mmu_state_t;
 
-    mmu_state_e state;
+    mmu_state_t mmu_state;
 
     logic         page_fault_r;
     logic         seg_gp_fault_r;
@@ -199,7 +196,7 @@ module mmu_core #(
     // Functional block: MMU FSM: sequence segmentation and paging translation, latch fault details, and present the physical address.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state              <= STATE_IDLE;
+            mmu_state              <= STATE_IDLE;
             o_ready            <= 1'b0;
             paging_valid       <= 1'b0;
             o_physical_address <= 32'h0;
@@ -213,7 +210,7 @@ module mmu_core #(
             o_ready      <= 1'b0;
             paging_valid <= 1'b0;
 
-            unique case (state)
+            unique case (mmu_state)
                 STATE_IDLE: begin
                     if (i_valid) begin
                         page_fault_r    <= 1'b0;
@@ -222,7 +219,7 @@ module mmu_core #(
                         seg_ss_fault_r  <= 1'b0;
                         fault_linear_r  <= linear_address;
                         if (seg_any_fault) begin
-                            state           <= STATE_DONE;
+                            mmu_state           <= STATE_DONE;
                             o_ready         <= 1'b1;
                             seg_np_fault_r  <= seg_np_fault;
                             seg_ss_fault_r  <= ~seg_np_fault & seg_ss_fault;
@@ -230,10 +227,10 @@ module mmu_core #(
                                                seg_gp_fault;
                             fault_linear_r  <= i_effective_address;
                         end else if (i_paging_enable) begin
-                            state        <= STATE_WAIT_PAGING;
+                            mmu_state        <= STATE_WAIT_PAGING;
                             paging_valid <= 1'b1;
                         end else begin
-                            state              <= STATE_DONE;
+                            mmu_state              <= STATE_DONE;
                             o_ready            <= 1'b1;
                             o_physical_address <= linear_address;
                         end
@@ -242,7 +239,7 @@ module mmu_core #(
                 STATE_WAIT_PAGING: begin
                     paging_valid <= 1'b1;
                     if (paging_ready) begin
-                        state   <= STATE_DONE;
+                        mmu_state   <= STATE_DONE;
                         o_ready <= 1'b1;
                         if (pg_fault) begin
                             page_fault_r    <= 1'b1;
@@ -254,9 +251,9 @@ module mmu_core #(
                     end
                 end
                 STATE_DONE: begin
-                    state <= STATE_IDLE;
+                    mmu_state <= STATE_IDLE;
                 end
-                default: state <= STATE_IDLE;
+                default: mmu_state <= STATE_IDLE;
             endcase
         end
     end

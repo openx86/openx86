@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : paging_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Two-level 32-bit paging unit with combined PDE/PTE R/W and U/S checks, TLB
@@ -35,11 +35,11 @@
 //  logic updates i_valid_r.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, o_ready, pte_entry_r, pte_read_addr_r,
+//  logic updates paging_state, o_ready, pte_entry_r, pte_read_addr_r,
 //  pte_addr_armed_r, pde_rw_r, pde_us_r, latched_linear_address, latched_cpl,
 //  latched_is_write, among others.
 //
-//  Selection logic uses case decoding on state.
+//  Selection logic uses case decoding on paging_state.
 //
 //  Continuous assignments include page_directory_index =
 //  latched_linear_address[31: 22]; page_table_index =
@@ -51,24 +51,24 @@
 //  Helper functions used by the module include frame_base.
 //
 //  Drive page-table walk bus requests and the translated physical address for
-//  the current walk state.
+//  the current walk paging_state.
 //
 //  Page-table walk FSM: read PDE/PTE entries, check protection, and fill the
 //  TLB with the resolved mapping.
 //
-//  The state encoding declares STATE_IDLE, STATE_READ_PDE and STATE_READ_PTE.
+//  The paging_state encoding declares STATE_IDLE, STATE_READ_PDE and STATE_READ_PTE.
 //
-//  Explicit state assignments include state = STATE_IDLE; state =
-//  STATE_READ_PDE; state = STATE_READ_PTE.
+//  Explicit paging_state assignments include paging_state = STATE_IDLE; paging_state =
+//  STATE_READ_PDE; paging_state = STATE_READ_PTE.
 //
-//  Clocked updates include i_valid_r <= i_valid; state <= STATE_IDLE;
+//  Clocked updates include i_valid_r <= i_valid; paging_state <= STATE_IDLE;
 //  latched_linear_address <= i_linear_address; latched_cpl <= i_cpl;
 //  latched_is_write <= i_is_write; tlb_phys_latched_r <= tlb_phys_page.
 //
 //  The module instantiates tlb_simple (u_tlb).
 //
 //  Drive page-table walk bus requests and the translated physical address for
-//  the current walk state.
+//  the current walk paging_state.
 //
 //  Page-table walk FSM: read PDE/PTE entries, check protection, and fill the
 //  TLB with the resolved mapping.
@@ -123,9 +123,9 @@ module paging_unit (
         STATE_IDLE,
         STATE_READ_PDE,
         STATE_READ_PTE
-    } paging_state_e;
+    } paging_state_t;
 
-    paging_state_e state;
+    paging_state_t paging_state;
     logic [31: 0] pte_entry_r;
     logic [31: 0] pte_read_addr_r;
     logic         pte_addr_armed_r;
@@ -184,7 +184,7 @@ module paging_unit (
         end
     end
 
-    // Functional block: Drive page-table walk bus requests and the translated physical address for the current walk state.
+    // Functional block: Drive page-table walk bus requests and the translated physical address for the current walk paging_state.
     always_comb begin
         o_physical_address     = tlb_hit_done_r ?
                                  (tlb_phys_latched_r + 32'(page_frame_offset)) :
@@ -194,7 +194,7 @@ module paging_unit (
         o_fault_present        = fault_present_r;
         o_bus_write_enable     = 1'b0;
         o_bus_data_write       = 32'h0;
-        unique case (state)
+        unique case (paging_state)
             STATE_READ_PDE: begin
                 o_bus_valid   = 1'b1;
                 o_bus_address = page_directory_offset;
@@ -213,7 +213,7 @@ module paging_unit (
     // Functional block: Page-table walk FSM: read PDE/PTE entries, check protection, and fill the TLB with the resolved mapping.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state                  <= STATE_IDLE;
+            paging_state                  <= STATE_IDLE;
             o_ready                <= 1'b0;
             pte_entry_r            <= 32'h0;
             pte_read_addr_r        <= 32'h0;
@@ -236,7 +236,7 @@ module paging_unit (
             o_ready        <= 1'b0;
             tlb_fill_valid <= 1'b0;
             tlb_hit_done_r <= 1'b0;
-            unique case (state)
+            unique case (paging_state)
                 STATE_IDLE: begin
                     if (i_valid_rise) begin
                         fault_r                <= 1'b0;
@@ -255,16 +255,16 @@ module paging_unit (
                                 tlb_phys_latched_r <= tlb_phys_page;
                             end
                             o_ready <= 1'b1;
-                            state   <= STATE_IDLE;
+                            paging_state   <= STATE_IDLE;
                         end else begin
-                            state <= STATE_READ_PDE;
+                            paging_state <= STATE_READ_PDE;
                         end
                     end
                 end
                 STATE_READ_PDE: begin
                     if (i_bus_ready) begin
                         if (~i_bus_data_read[`PTE_BIT_P]) begin
-                            state           <= STATE_IDLE;
+                            paging_state           <= STATE_IDLE;
                             o_ready         <= 1'b1;
                             fault_r         <= 1'b1;
                             fault_present_r <= 1'b0;
@@ -274,7 +274,7 @@ module paging_unit (
                             pte_read_addr_r  <= frame_base(i_bus_data_read) +
                                 (32'(latched_linear_address[21: 12]) << 2);
                             pte_addr_armed_r <= 1'b0;
-                            state            <= STATE_READ_PTE;
+                            paging_state            <= STATE_READ_PTE;
                         end
                     end
                 end
@@ -282,7 +282,7 @@ module paging_unit (
                     if (~pte_addr_armed_r) begin
                         pte_addr_armed_r <= 1'b1;
                     end else if (i_bus_ready) begin
-                        state       <= STATE_IDLE;
+                        paging_state       <= STATE_IDLE;
                         o_ready     <= 1'b1;
                         pte_entry_r <= i_bus_data_read;
                         if (~i_bus_data_read[`PTE_BIT_P]) begin
@@ -303,7 +303,7 @@ module paging_unit (
                         end
                     end
                 end
-                default: state <= STATE_IDLE;
+                default: paging_state <= STATE_IDLE;
             endcase
         end
     end

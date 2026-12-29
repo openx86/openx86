@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : sdcard_native_host_4bit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Native four bit SD card host.
@@ -29,12 +29,12 @@
 // ============================================================================
 
 module sdcard_native_host_4bit #(
-    parameter int P_CLK_HZ = 50_000_000,
-    parameter int P_INIT_HZ = 400_000,
-    parameter int P_TRANSFER_HZ = 25_000_000,
+    parameter int P_CLK_HZ           = 50_000_000,
+    parameter int P_INIT_HZ          = 400_000,
+    parameter int P_TRANSFER_HZ      = 25_000_000,
     parameter int P_RESPONSE_TIMEOUT = 64,
-    parameter int P_DATA_TIMEOUT = 2_500_000,
-    parameter int P_INIT_ATTEMPTS = 10000
+    parameter int P_DATA_TIMEOUT     = 2_500_000,
+    parameter int P_INIT_ATTEMPTS    = 10000
 ) (
     input  logic         i_start,
     input  logic         i_write,
@@ -105,10 +105,10 @@ module sdcard_native_host_4bit #(
         SEQ_ACMD6,
         SEQ_CMD17,
         SEQ_CMD24
-    } sd_sequence_t;
+    } sd_sequence_state_t;
 
     sd_host_state_t state;
-    sd_sequence_t command_sequence;
+    sd_sequence_state_t sd_sequence_state;
     logic initialized, high_capacity, speed_up_pending, start_d, latched_write;
     logic sd_clk;
     logic [31: 0] clock_count;
@@ -190,7 +190,7 @@ module sdcard_native_host_4bit #(
     always_comb begin
         command_index = 6'd0;
         command_argument = 32'h00000000;
-        case (command_sequence)
+        case (sd_sequence_state)
             SEQ_CMD0: command_index = 6'd0;
             SEQ_CMD8: begin
                 command_index = 6'd8;
@@ -234,31 +234,31 @@ module sdcard_native_host_4bit #(
 
     always_comb begin
         response_bad = 1'b0;
-        if (command_sequence == SEQ_CMD2) begin
+        if (sd_sequence_state == SEQ_CMD2) begin
             if (response[135: 128] != 8'h3f || !response[0] ||
                 response[ 7: 1] != crc7_120(response[127: 8]))
                 response_bad = 1'b1;
         end else begin
             if (response[47: 46] != 2'b00 || !response[0])
                 response_bad = 1'b1;
-            if (command_sequence == SEQ_ACMD41) begin
+            if (sd_sequence_state == SEQ_ACMD41) begin
                 if (response[45: 40] != 6'h3f || response[ 7: 1] != 7'h7f)
                     response_bad = 1'b1;
             end else if (response[45: 40] != command_index ||
                          response[ 7: 1] != crc7_40(response[47: 8])) begin
                 response_bad = 1'b1;
             end
-            if (command_sequence == SEQ_CMD8 && response[19: 8] != 12'h1aa)
+            if (sd_sequence_state == SEQ_CMD8 && response[19: 8] != 12'h1aa)
                 response_bad = 1'b1;
-            if (command_sequence == SEQ_CMD3 && response[23: 21] != 3'b000)
+            if (sd_sequence_state == SEQ_CMD3 && response[23: 21] != 3'b000)
                 response_bad = 1'b1;
-            if ((command_sequence == SEQ_CMD55_INIT || command_sequence == SEQ_CMD55_BUS ||
-                 command_sequence == SEQ_CMD7 || command_sequence == SEQ_CMD16 ||
-                 command_sequence == SEQ_ACMD6 || command_sequence == SEQ_CMD17 ||
-                 command_sequence == SEQ_CMD24) &&
+            if ((sd_sequence_state == SEQ_CMD55_INIT || sd_sequence_state == SEQ_CMD55_BUS ||
+                 sd_sequence_state == SEQ_CMD7 || sd_sequence_state == SEQ_CMD16 ||
+                 sd_sequence_state == SEQ_ACMD6 || sd_sequence_state == SEQ_CMD17 ||
+                 sd_sequence_state == SEQ_CMD24) &&
                 ((response[39: 8] & 32'hfff9a000) != 32'h00000000))
                 response_bad = 1'b1;
-            if ((command_sequence == SEQ_CMD55_INIT || command_sequence == SEQ_CMD55_BUS) && !response[13])
+            if ((sd_sequence_state == SEQ_CMD55_INIT || sd_sequence_state == SEQ_CMD55_BUS) && !response[13])
                 response_bad = 1'b1;
         end
     end
@@ -266,7 +266,7 @@ module sdcard_native_host_4bit #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= ST_IDLE;
-            command_sequence <= SEQ_CMD0;
+            sd_sequence_state <= SEQ_CMD0;
             initialized <= 1'b0;
             high_capacity <= 1'b0;
             speed_up_pending <= 1'b0;
@@ -317,10 +317,10 @@ module sdcard_native_host_4bit #(
                         latched_lba <= i_lba;
                         latched_write <= i_write;
                         if (initialized) begin
-                            command_sequence <= i_write ? SEQ_CMD24 : SEQ_CMD17;
+                            sd_sequence_state <= i_write ? SEQ_CMD24 : SEQ_CMD17;
                             state <= ST_PREPARE;
                         end else begin
-                            command_sequence <= SEQ_CMD0;
+                            sd_sequence_state <= SEQ_CMD0;
                             power_clocks <= 8'h00;
                             init_attempts <= 32'h00000000;
                             state <= ST_POWERUP;
@@ -358,13 +358,13 @@ module sdcard_native_host_4bit #(
                     if (sd_fall) begin
                         o_sdcard_native_host_4bit_phy_cmd_oe <= 1'b0;
                         o_sdcard_native_host_4bit_phy_cmd_out <= 1'b1;
-                        if (command_sequence == SEQ_CMD0) begin
-                            command_sequence <= SEQ_CMD8;
+                        if (sd_sequence_state == SEQ_CMD0) begin
+                            sd_sequence_state <= SEQ_CMD8;
                             gap_clocks <= 4'h0;
                             state <= ST_COMMAND_GAP;
                         end else begin
                             response_count <= 8'h00;
-                            response_length <= command_sequence == SEQ_CMD2 ? 8'd136 : 8'd48;
+                            response_length <= sd_sequence_state == SEQ_CMD2 ? 8'd136 : 8'd48;
                             response <= 136'h0;
                             wait_count <= 32'h00000000;
                             state <= ST_WAIT_RESPONSE;
@@ -394,43 +394,43 @@ module sdcard_native_host_4bit #(
                 ST_CHECK_RESPONSE: begin
                     if (response_bad) begin
                         state <= ST_ERROR;
-                    end else if (command_sequence == SEQ_CMD17) begin
+                    end else if (sd_sequence_state == SEQ_CMD17) begin
                         wait_count <= 32'h00000000;
                         state <= ST_WAIT_DATA;
-                    end else if (command_sequence == SEQ_CMD24) begin
+                    end else if (sd_sequence_state == SEQ_CMD24) begin
                         gap_clocks <= 4'h0;
                         state <= ST_WRITE_GAP;
                     end else begin
                         gap_clocks <= 4'h0;
                         state <= ST_COMMAND_GAP;
-                        case (command_sequence)
-                            SEQ_CMD8: command_sequence <= SEQ_CMD55_INIT;
-                            SEQ_CMD55_INIT: command_sequence <= SEQ_ACMD41;
+                        case (sd_sequence_state)
+                            SEQ_CMD8: sd_sequence_state <= SEQ_CMD55_INIT;
+                            SEQ_CMD55_INIT: sd_sequence_state <= SEQ_ACMD41;
                             SEQ_ACMD41: begin
                                 if (response[39]) begin
                                     high_capacity <= response[38];
-                                    command_sequence <= SEQ_CMD2;
+                                    sd_sequence_state <= SEQ_CMD2;
                                 end else if (init_attempts >= 32'(P_INIT_ATTEMPTS)) begin
                                     state <= ST_ERROR;
                                 end else begin
                                     init_attempts <= init_attempts + 32'd1;
-                                    command_sequence <= SEQ_CMD55_INIT;
+                                    sd_sequence_state <= SEQ_CMD55_INIT;
                                 end
                             end
-                            SEQ_CMD2: command_sequence <= SEQ_CMD3;
+                            SEQ_CMD2: sd_sequence_state <= SEQ_CMD3;
                             SEQ_CMD3: begin
                                 relative_address <= response[39: 24];
-                                command_sequence <= SEQ_CMD7;
+                                sd_sequence_state <= SEQ_CMD7;
                             end
                             SEQ_CMD7: begin
-                                command_sequence <= high_capacity ? SEQ_CMD55_BUS : SEQ_CMD16;
+                                sd_sequence_state <= high_capacity ? SEQ_CMD55_BUS : SEQ_CMD16;
                                 wait_count <= 32'h00000000;
                                 state <= ST_WAIT_SELECT_BUSY;
                             end
-                            SEQ_CMD16: command_sequence <= SEQ_CMD55_BUS;
-                            SEQ_CMD55_BUS: command_sequence <= SEQ_ACMD6;
+                            SEQ_CMD16: sd_sequence_state <= SEQ_CMD55_BUS;
+                            SEQ_CMD55_BUS: sd_sequence_state <= SEQ_ACMD6;
                             SEQ_ACMD6: begin
-                                command_sequence <= latched_write ? SEQ_CMD24 : SEQ_CMD17;
+                                sd_sequence_state <= latched_write ? SEQ_CMD24 : SEQ_CMD17;
                                 speed_up_pending <= 1'b1;
                             end
                             default: state <= ST_ERROR;

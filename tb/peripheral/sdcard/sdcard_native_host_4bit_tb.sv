@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : sdcard_native_host_4bit_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Native SD host protocol verification.
@@ -25,7 +25,6 @@
 //  A simulated four-bit SD card exercises initialization, block transfers and
 //  CRC error handling.
 // ============================================================================
-
 
 `include "devices_model/sdcard/sd_card_model.svh"
 module sdcard_native_host_4bit_tb;

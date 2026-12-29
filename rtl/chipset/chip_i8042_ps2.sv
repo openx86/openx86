@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : chip_i8042_ps2.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Intel 8042 keyboard controller model supporting keyboard and PS/2 AUX
@@ -26,8 +26,8 @@
 //  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_a0, i_d, i_kbd_push,
 //  i_kbd_data, among others.
 //
-//  The output interface includes o_d, o_kbd_irq, o_aux_irq, o_ps2_kbd_clk_out,
-//  o_ps2_kbd_clk_oe, o_ps2_kbd_dat_out, o_ps2_kbd_dat_oe, among others.
+//  The output interface includes o_d, o_kbd_irq, o_aux_irq, o_chip_i8042_ps2_phy_ps2_kbd_clk_out,
+//  o_chip_i8042_ps2_phy_ps2_kbd_clk_oe, o_chip_i8042_ps2_phy_ps2_kbd_dat_out, o_chip_i8042_ps2_phy_ps2_kbd_dat_oe, among others.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
 //  logic updates kbd_wptr, kbd_rptr, kbd_count, aux_wptr, aux_rptr, aux_count,
@@ -37,8 +37,8 @@
 //  and {aux_push_event, aux_pop_event}.
 //
 //  Continuous assignments include o_kbd_irq = kbd_if_en && kbd_irq_en &&
-//  kbd_obf; o_aux_irq = aux_if_en && aux_irq_en && aux_obf; o_ps2_kbd_clk_out
-//  = 1'b1; o_ps2_kbd_clk_oe = 1'b0; o_ps2_kbd_dat_out = 1'b1.
+//  kbd_obf; o_aux_irq = aux_if_en && aux_irq_en && aux_obf; o_chip_i8042_ps2_phy_ps2_kbd_clk_out
+//  = 1'b1; o_chip_i8042_ps2_phy_ps2_kbd_clk_oe = 1'b0; o_chip_i8042_ps2_phy_ps2_kbd_dat_out = 1'b1.
 //
 //  Clocked updates include kbd_irq_en <= kbd_irq_en; aux_irq_en <= aux_irq_en;
 //  kbd_parity_err <= kbd_parity_err; aux_parity_err <= aux_parity_err;
@@ -58,8 +58,8 @@
 // ============================================================================
 
 module chip_i8042_ps2 #(
-    parameter bit  P_USE_REAL_PS2 = 1'b0,   // 1: connect to a real PS/2 PHY; 0: simulation injection / idle pin model
-    parameter int  P_CLK_HZ        = 50_000_000  // PHY bit-timing reference clock frequency
+    parameter bit P_USE_REAL_PS2 = 1'b0,   // 1: connect to a real PS/2 PHY; 0: simulation injection / idle pin model
+    parameter int P_CLK_HZ       = 50_000_000  // PHY bit-timing reference clock frequency
 ) (
     // =========================
     // CPU bus interface
@@ -70,7 +70,6 @@ module chip_i8042_ps2 #(
     input  logic        i_a0,
     input  logic [7: 0] i_d,
     output logic [7: 0] o_d,
-
     // =========================
     // simulation injection interface
     // =========================
@@ -78,33 +77,29 @@ module chip_i8042_ps2 #(
     input  logic [7: 0] i_kbd_data,
     input  logic        i_aux_push,
     input  logic [7: 0] i_aux_data,
-
     // =========================
     // interrupt outputs
     // =========================
     output logic        o_kbd_irq,
     output logic        o_aux_irq,
-
     // =========================
     // PS/2 keyboard interface
     // =========================
-    output logic        o_ps2_kbd_clk_out,
-    output logic        o_ps2_kbd_clk_oe,
-    input  logic        i_ps2_kbd_clk_in,
-    output logic        o_ps2_kbd_dat_out,
-    output logic        o_ps2_kbd_dat_oe,
-    input  logic        i_ps2_kbd_dat_in,
-
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_clk_out,
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_clk_oe,
+    input  logic        i_chip_i8042_ps2_phy_ps2_kbd_clk_in,
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_dat_out,
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_dat_oe,
+    input  logic        i_chip_i8042_ps2_phy_ps2_kbd_dat_in,
     // =========================
     // PS/2 auxiliary (mouse) interface
     // =========================
-    output logic        o_ps2_aux_clk_out,
-    output logic        o_ps2_aux_clk_oe,
-    input  logic        i_ps2_aux_clk_in,
-    output logic        o_ps2_aux_dat_out,
-    output logic        o_ps2_aux_dat_oe,
-    input  logic        i_ps2_aux_dat_in,
-
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_clk_out,
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_clk_oe,
+    input  logic        i_chip_i8042_ps2_phy_ps2_aux_clk_in,
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_dat_out,
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_dat_oe,
+    input  logic        i_chip_i8042_ps2_phy_ps2_aux_dat_in,
     // =========================
     // clock and reset
     // =========================
@@ -280,55 +275,55 @@ module chip_i8042_ps2 #(
     generate
         if (P_USE_REAL_PS2) begin : g_phy
             ps2_host_phy #(
-                .CLK_HZ ( P_CLK_HZ )
+                .P_CLK_HZ ( P_CLK_HZ )
             ) u_kbd_phy (
-                .clk           ( clk ),
-                .rst_n         ( rst_n ),
-                .i_ps2_clk_in  ( i_ps2_kbd_clk_in ),
-                .i_ps2_dat_in  ( i_ps2_kbd_dat_in ),
-                .o_ps2_clk_out ( o_ps2_kbd_clk_out ),
-                .o_ps2_clk_oe  ( o_ps2_kbd_clk_oe ),
-                .o_ps2_dat_out ( o_ps2_kbd_dat_out ),
-                .o_ps2_dat_oe  ( o_ps2_kbd_dat_oe ),
-                .i_tx_req      ( kbd_tx_req ),
-                .i_tx_byte     ( kbd_tx_byte ),
-                .o_tx_busy     ( kbd_tx_busy ),
-                .o_tx_done     ( kbd_tx_done ),
-                .o_tx_err      ( kbd_tx_err ),
-                .o_rx_strobe   ( kbd_rx_str ),
-                .o_rx_byte     ( kbd_rx_dat ),
-                .o_rx_err      ( kbd_rx_err )
+                .i_ps2_host_phy_clk_in  ( i_chip_i8042_ps2_phy_ps2_kbd_clk_in ),
+                .i_ps2_host_phy_dat_in  ( i_chip_i8042_ps2_phy_ps2_kbd_dat_in ),
+                .o_ps2_host_phy_clk_out ( o_chip_i8042_ps2_phy_ps2_kbd_clk_out ),
+                .o_ps2_host_phy_clk_oe  ( o_chip_i8042_ps2_phy_ps2_kbd_clk_oe ),
+                .o_ps2_host_phy_dat_out ( o_chip_i8042_ps2_phy_ps2_kbd_dat_out ),
+                .o_ps2_host_phy_dat_oe  ( o_chip_i8042_ps2_phy_ps2_kbd_dat_oe ),
+                .i_tx_req               ( kbd_tx_req ),
+                .i_tx_byte              ( kbd_tx_byte ),
+                .o_tx_busy              ( kbd_tx_busy ),
+                .o_tx_done              ( kbd_tx_done ),
+                .o_tx_err               ( kbd_tx_err ),
+                .o_rx_strobe            ( kbd_rx_str ),
+                .o_rx_byte              ( kbd_rx_dat ),
+                .o_rx_err               ( kbd_rx_err ),
+                .clk                    ( clk ),
+                .rst_n                  ( rst_n )
             );
 
             ps2_host_phy #(
-                .CLK_HZ ( P_CLK_HZ )
+                .P_CLK_HZ ( P_CLK_HZ )
             ) u_aux_phy (
-                .clk           ( clk ),
-                .rst_n         ( rst_n ),
-                .i_ps2_clk_in  ( i_ps2_aux_clk_in ),
-                .i_ps2_dat_in  ( i_ps2_aux_dat_in ),
-                .o_ps2_clk_out ( o_ps2_aux_clk_out ),
-                .o_ps2_clk_oe  ( o_ps2_aux_clk_oe ),
-                .o_ps2_dat_out ( o_ps2_aux_dat_out ),
-                .o_ps2_dat_oe  ( o_ps2_aux_dat_oe ),
-                .i_tx_req      ( aux_tx_req ),
-                .i_tx_byte     ( aux_tx_byte ),
-                .o_tx_busy     ( aux_tx_busy ),
-                .o_tx_done     ( aux_tx_done ),
-                .o_tx_err      ( aux_tx_err ),
-                .o_rx_strobe   ( aux_rx_str ),
-                .o_rx_byte     ( aux_rx_dat ),
-                .o_rx_err      ( aux_rx_err )
+                .i_ps2_host_phy_clk_in  ( i_chip_i8042_ps2_phy_ps2_aux_clk_in ),
+                .i_ps2_host_phy_dat_in  ( i_chip_i8042_ps2_phy_ps2_aux_dat_in ),
+                .o_ps2_host_phy_clk_out ( o_chip_i8042_ps2_phy_ps2_aux_clk_out ),
+                .o_ps2_host_phy_clk_oe  ( o_chip_i8042_ps2_phy_ps2_aux_clk_oe ),
+                .o_ps2_host_phy_dat_out ( o_chip_i8042_ps2_phy_ps2_aux_dat_out ),
+                .o_ps2_host_phy_dat_oe  ( o_chip_i8042_ps2_phy_ps2_aux_dat_oe ),
+                .i_tx_req               ( aux_tx_req ),
+                .i_tx_byte              ( aux_tx_byte ),
+                .o_tx_busy              ( aux_tx_busy ),
+                .o_tx_done              ( aux_tx_done ),
+                .o_tx_err               ( aux_tx_err ),
+                .o_rx_strobe            ( aux_rx_str ),
+                .o_rx_byte              ( aux_rx_dat ),
+                .o_rx_err               ( aux_rx_err ),
+                .clk                    ( clk ),
+                .rst_n                  ( rst_n )
             );
         end else begin : g_no_phy
-            assign o_ps2_kbd_clk_out = 1'b1;
-            assign o_ps2_kbd_clk_oe  = 1'b0;
-            assign o_ps2_kbd_dat_out = 1'b1;
-            assign o_ps2_kbd_dat_oe  = 1'b0;
-            assign o_ps2_aux_clk_out = 1'b1;
-            assign o_ps2_aux_clk_oe  = 1'b0;
-            assign o_ps2_aux_dat_out = 1'b1;
-            assign o_ps2_aux_dat_oe  = 1'b0;
+            assign o_chip_i8042_ps2_phy_ps2_kbd_clk_out = 1'b1;
+            assign o_chip_i8042_ps2_phy_ps2_kbd_clk_oe  = 1'b0;
+            assign o_chip_i8042_ps2_phy_ps2_kbd_dat_out = 1'b1;
+            assign o_chip_i8042_ps2_phy_ps2_kbd_dat_oe  = 1'b0;
+            assign o_chip_i8042_ps2_phy_ps2_aux_clk_out = 1'b1;
+            assign o_chip_i8042_ps2_phy_ps2_aux_clk_oe  = 1'b0;
+            assign o_chip_i8042_ps2_phy_ps2_aux_dat_out = 1'b1;
+            assign o_chip_i8042_ps2_phy_ps2_aux_dat_oe  = 1'b0;
             assign kbd_tx_busy       = 1'b0;
             assign kbd_rx_str        = 1'b0;
             assign kbd_rx_dat        = 8'h00;

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_testcard_emulator_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-26 16:20:09 (UTC+0)
+//  Updated at : 2026-12-29 11:55:14 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Standalone emulator testbench that preloads the VGA adapter VRAM with an
@@ -97,23 +97,23 @@ module vga_testcard_emulator_tb;
     endfunction
 
     vga_graphics_adapter u_vga (
-        .io_en_w    (1'b0),
-        .io_en_r    (1'b0),
-        .io_addr    (16'h0000),
-        .io_data_w  (8'h00),
-        .io_data_r  (),
-        .mem_en_w   (1'b0),
-        .mem_en_r   (1'b0),
-        .mem_addr   (20'h00000),
-        .mem_data_w (8'h00),
-        .mem_data_r (),
-        .vga_hsync  (o_vga_hsync),
-        .vga_vsync  (o_vga_vsync),
-        .vga_r      (o_vga_r),
-        .vga_g      (o_vga_g),
-        .vga_b      (o_vga_b),
-        .clk        (clk),
-        .rst_n      (rst_n)
+        .i_io_en_w                        (1'b0),
+        .i_io_en_r                        (1'b0),
+        .i_io_addr                        (16'h0000),
+        .i_io_data_w                      (8'h00),
+        .o_io_data_r                      (),
+        .i_mem_en_w                       (1'b0),
+        .i_mem_en_r                       (1'b0),
+        .i_mem_addr                       (20'h00000),
+        .i_mem_data_w                     (8'h00),
+        .o_mem_data_r                     (),
+        .o_vga_graphics_adapter_phy_hsync (o_vga_hsync),
+        .o_vga_graphics_adapter_phy_vsync (o_vga_vsync),
+        .o_vga_graphics_adapter_phy_r     (o_vga_r),
+        .o_vga_graphics_adapter_phy_g     (o_vga_g),
+        .o_vga_graphics_adapter_phy_b     (o_vga_b),
+        .clk                              (clk),
+        .rst_n                            (rst_n)
     );
 
     // VGA pixel stream and frame-end pulse are sampled by the reusable recorder.
@@ -121,8 +121,8 @@ module vga_testcard_emulator_tb;
     assign rec_frame_end = (u_vga.h_count == 10'd799) && (u_vga.v_count == 10'd524);
 
     emu_vga_recorder #(
-        .P_FRAME_W(LP_SCREEN_W),
-        .P_FRAME_H(LP_SCREEN_H)
+        .P_FRAME_W (LP_SCREEN_W),
+        .P_FRAME_H (LP_SCREEN_H)
     ) u_vga_recorder (
         .i_pix_valid        (rec_pix_valid),
         .i_pix_x            (u_vga.h_count),

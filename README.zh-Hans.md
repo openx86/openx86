@@ -139,14 +139,19 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 
 | 文件 | 说明 |
 | ---- | ---- |
-| `rtl/openx86_soc_top.sv` | SoC 顶层：实例化 cpu_top 与 bus_controller，选择行为级内存或真实 SDRAM，SD 卡磁盘模式由 `P_USE_SDIO_DISK` 控制。 |
-| `rtl/bus_controller.sv` | CPU 总线译码中枢：RAM/ROM/芯片组/IDE/VGA/SD 地址窗口分配、读写应答编排。 |
+| `rtl/openx86_soc_top.sv` | SoC 顶层：实例化 CPU、总线桥、芯片组、SDRAM、VGA 与 SDIO PHY，选择行为级内存或真实 SDRAM，SD 卡磁盘模式由 `P_USE_SDIO_DISK` 控制。 |
+| `rtl/chipset/soc_chipset.sv` | 生产芯片组和 PCI/IDE/VGA 子系统，直接连接 PS/2、SDIO 信号及各设备访问接口。 |
+| `rtl/bus/bus_controller.sv` | CPU 总线译码中枢：RAM/ROM/芯片组/IDE/VGA 地址窗口分配、读写应答编排。 |
+| `rtl/bus/sdram_request_arbiter.sv` | ISA DMA、PCI DMA、VGA 和 CPU 的 SDRAM 请求所有权。 |
 | `rtl/cpu/cpu_top.sv` | 80486 引脚级 CPU 顶层：cpu_core + 无缓存适配器 + BIU + 突发控制器。 |
-| `rtl/cpu/cpu_core.sv` | 内核封装：流水线、MMU（IFU/LSU 两个 mmu_core + 页表走线仲裁器）、全部寄存器堆、异常聚合。 |
-| `rtl/cpu/soc_bus_bridge.sv` | 80486 引脚级总线 ↔ SoC 内部简单总线协议桥。 |
-| `rtl/cpu/biu/biu_bus_interface_unit.sv` | 取指/数据/页表走三端口仲裁，锁存响应并按端口回 ready。 |
+| `rtl/cpu/cpu_core.sv` | 内核封装：流水线、MMU 子系统、GPR 与 x87 寄存器组及其他架构状态。 |
+| `rtl/bus/soc_bus_bridge.sv` | 80486 引脚级总线 ↔ SoC 内部简单总线协议桥。 |
+| `rtl/cpu/biu/biu_bus_interface_unit.sv` | 无缓存访问与页表走访的两主端口仲裁，锁存响应并按所有者回 ready。 |
 | `rtl/cpu/biu/biu_burst_controller.sv` | 80486 总线突发状态机：ADS# 时序、BE# 通道使能、写通道移位、存储读低对齐提取、I/O 直通。 |
-| `rtl/cpu/biu/biu_uncached_adapter.sv` | 无缓存 CPU 请求适配器：取指按对齐双字读、未对齐数据访存拆分/拼接、跨界写按字节拍拆分；孤儿请求（冲刷后请求方撤回 valid）完成时吞掉响应脉冲，防止错位响应污染流水线。 |
+| `rtl/cpu/biu/biu_uncached_adapter.sv` | 无缓存 CPU 请求适配器：取指按对齐双字读、未对齐数据访存拆分/拼接、跨界写按对齐字节或半字拍拆分；孤儿请求（冲刷后请求方撤回 valid）完成时吞掉响应脉冲，防止错位响应污染流水线。 |
+
+
+完整的模块、端口、参数、实例关系和测试路径见 [RTL 架构审查](docs/rtl-architecture-audit.md)。
 
 ### 流水线
 
@@ -154,7 +159,8 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 | ---- | ---- |
 | `stage_1_ifu/ifu` | 取指单元：按 4/6 个对齐双字批次取指，字节 FIFO 供译码；处理重定向（reload EIP）与段/页错误。 |
 | `stage_2_dec/dec*` | 译码级：`dec` 顶层；`dec_x86_prefix(_one)` 前缀；`dec_x86_opcode_*` 各代操作码；`dec_x86_operand_*` ModRM/SIB/域/位移立即数；`dec_x87_*`、`dec_mmx_opcode` 协处理器/向量扩展解码。 |
-| `stage_3_uop/*` | 微操作转换与 EXU 接口打包。 |
+| `stage_3_uop/dec_to_uop` | 将独立译码信号转换为现有微操作表示。 |
+| `stage_3_uop/uop_queue` | 单微操作 FIFO、背压、冲刷及分派序号。 |
 | `stage_4_reg/reg_read` | 寄存器读取级（含旁路读）。 |
 | `stage_5_exu/exu` | 执行级顶层：微操作分发、内存 FSM（含宽读、LGDT/LIDT 多拍、串指令）、异常产生。 |
 | `stage_5_exu/exu_alu_*` | 算术逻辑单元族（add/adc/sub/sbb/and/or/xor/test/cmp/inc/dec/neg/not/mul/imul/div/idiv）。 |

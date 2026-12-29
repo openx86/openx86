@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : soc_bus_bridge.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Bridge converting the 80486 burst bus protocol to the openx86 SoC
@@ -31,18 +31,18 @@
 //  others.
 //
 //  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates state, o_bready_n, o_bus_valid, o_bus_write_enable,
+//  logic updates bridge_state, o_bready_n, o_bus_valid, o_bus_write_enable,
 //  o_bus_io_access, o_bus_address, o_bus_write_data, o_bus_be_n,
 //  latched_write, latched_io, among others.
 //
-//  Selection logic uses case decoding on state.
+//  Selection logic uses case decoding on bridge_state.
 //
 //  Continuous assignments include o_data_in = latched_rdata.
 //
 //  Bridge handshake FSM: latch a CPU bus request, drive the downstream bus,
 //  and register read data with bready.
 //
-//  Clocked updates include state <= S_IDLE; latched_write <= ~i_wr_n;
+//  Clocked updates include bridge_state <= S_IDLE; latched_write <= ~i_wr_n;
 //  latched_io <= i_mio_n; latched_addr <= i_address; latched_wdata <=
 //  i_data_out; o_bus_write_enable <= ~i_wr_n.
 //
@@ -64,7 +64,6 @@ module soc_bus_bridge (
     input  logic         i_mio_n,
     input  logic         i_blast_n,
     output logic         o_bready_n,
-
     // =========================
     // SoC simplified bus
     // =========================
@@ -77,7 +76,6 @@ module soc_bus_bridge (
     input  logic [31: 0] i_bus_read_data,
     output logic [31: 0] o_bus_write_data,
     output logic [3: 0]  o_bus_be_n,
-
     input  logic         clk,
     input  logic         rst_n
 );
@@ -86,9 +84,9 @@ module soc_bus_bridge (
         S_IDLE,
         S_WAIT_SOC,
         S_DONE
-    } bridge_state_e;
+    } bridge_state_t;
 
-    bridge_state_e state;
+    bridge_state_t bridge_state;
     logic          latched_write;
     logic          latched_io;
     logic [31: 0]  latched_addr;
@@ -102,7 +100,7 @@ module soc_bus_bridge (
     // Functional block: Bridge handshake FSM: latch a CPU bus request, drive the downstream bus, and register read data with bready.
     always_ff @(posedge clk or negedge rst_n) begin : ff_bridge
         if (~rst_n) begin
-            state             <= S_IDLE;
+            bridge_state             <= S_IDLE;
             o_bready_n        <= 1'b1;
             o_bus_valid       <= 1'b0;
             o_bus_write_enable <= 1'b0;
@@ -118,7 +116,7 @@ module soc_bus_bridge (
         end else begin
             o_bready_n <= 1'b1;
 
-            unique case (state)
+            unique case (bridge_state)
                 S_IDLE: begin
                     o_bus_valid <= 1'b0;
                     if (~i_ads_n) begin
@@ -133,7 +131,7 @@ module soc_bus_bridge (
                         o_bus_write_data <= i_data_out;
                         o_bus_be_n       <= i_be_n;
                         o_bready_n       <= 1'b1;
-                        state            <= S_WAIT_SOC;
+                        bridge_state            <= S_WAIT_SOC;
                     end
                 end
                 S_WAIT_SOC: begin
@@ -148,7 +146,7 @@ module soc_bus_bridge (
                         // beat's data (often 0), so cache fills saw zeros while
                         // SDRAM already held the correct word (e.g. CALL return
                         // addr at 6ffc). Assert BRDY only in S_DONE.
-                        state <= S_DONE;
+                        bridge_state <= S_DONE;
                     end
                 end
                 S_DONE: begin
@@ -161,10 +159,10 @@ module soc_bus_bridge (
                         // here: the burst controller holds ADS# for two cycles, so
                         // a same-pulse re-accept issued a second IDE data read and
                         // skipped every other ATA word (boot got 3ceb|4452).
-                        state <= S_IDLE;
+                        bridge_state <= S_IDLE;
                     end
                 end
-                default: state <= S_IDLE;
+                default: bridge_state <= S_IDLE;
             endcase
         end
     end

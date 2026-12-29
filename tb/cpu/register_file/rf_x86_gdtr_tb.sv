@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : rf_x86_gdtr_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-25 17:04:50 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking unit testbench for rf_x86_gdtr (architectural state register
@@ -41,13 +41,13 @@ module rf_x86_gdtr_tb;
     assign read_data = {base_view, limit_view};
 
     rf_x86_gdtr dut (
-        .gdtr_write_enable     (write_enable),
-        .gdtr_write_data_limit (write_data[15: 0]),
-        .gdtr_write_data_base  (write_data[47: 16]),
-        .gdtr_limit            (limit_view),
-        .gdtr_base             (base_view),
-        .clk                   (clk),
-        .rst_n                 (rst_n)
+        .i_write_enable     (write_enable),
+        .i_write_data_limit (write_data[15: 0]),
+        .i_write_data_base  (write_data[47: 16]),
+        .o_limit            (limit_view),
+        .o_base             (base_view),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
     task automatic check_views(input logic [LP_WIDTH-1: 0] expected);

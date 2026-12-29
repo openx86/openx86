@@ -16,39 +16,17 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 13:02:32 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  CPU core integrating the pipeline, MMU, cache and bus interface unit behind
-//  a unified MMU/code/data request interface.
+//  x86 execution core integrating architectural registers, MMU and pipeline.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_mmu_ready, i_mmu_data_read, i_code_ready,
-//  i_code_data_read, i_data_ready, i_data_data_read, i_intr, among others.
-//
-//  The output interface includes o_mmu_valid, o_mmu_address, o_code_valid,
-//  o_code_address, o_data_valid, o_data_write_enable, o_data_io_access, among
-//  others.
-//
-//  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates cr3_flush_pulse.
-//
-//  Continuous assignments include fast_seg_cs_selector = fast_seg_exit ?
-//  ((fast_seg_base + 16'd16) | 16'h0003) : fast_seg_base; fast_seg_ss_selector
-//  = fast_seg_exit ? ((fast_seg_base + 16'd24) | 16'h0003) : (fast_seg_base +
-//  16'd8); fast_seg_cs_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_FB00 :
-//  64'h0000_FFFF_00CF_9B00; fast_seg_ss_descriptor = fast_seg_exit ?
-//  64'h0000_FFFF_00CF_F300 : 64'h0000_FFFF_00CF_9300; cpl =
-//  descriptor_cache[`sreg_index_CS][14:13].
-//
-//  Clocked updates include cr3_flush_pulse <= wrb_cr3_write_enable.
-//
-//  The module instantiates rf_x86_gpr_eax (u_rf_gpr_eax), rf_x86_gpr_ecx
-//  (u_rf_gpr_ecx), rf_x86_gpr_edx (u_rf_gpr_edx), rf_x86_gpr_ebx
-//  (u_rf_gpr_ebx), rf_x86_gpr_esp (u_rf_gpr_esp), rf_x86_gpr_ebp
-//  (u_rf_gpr_ebp), rf_x86_gpr_esi (u_rf_gpr_esi), rf_x86_gpr_edi
-//  (u_rf_gpr_edi), rf_x86_seg_es (u_rf_seg_es), rf_x86_seg_cs (u_rf_seg_cs),
-//  rf_x86_seg_ss (u_rf_seg_ss) and rf_x86_seg_ds (u_rf_seg_ds).
+//  The pipeline consumes architectural register snapshots, issues IFU/LSU
+//  address translation requests and commits register updates. The GPR bank
+//  owns register aliases and write priority; the MMU subsystem owns page
+//  walks and TLB invalidation. The external code/data/MMU channels connect
+//  to the bus interface in cpu_top.
 // ============================================================================
 
 // ============================================================================
@@ -64,7 +42,6 @@ module cpu_core (
     input  logic         i_mmu_ready,
     output logic [31: 0] o_mmu_address,
     input  logic [31: 0] i_mmu_data_read,
-
     // =========================
     // instruction fetch channel
     // =========================
@@ -72,7 +49,6 @@ module cpu_core (
     input  logic         i_code_ready,
     output logic [31: 0] o_code_address,
     input  logic [31: 0] i_code_data_read,
-
     // =========================
     // data access channel
     // =========================
@@ -84,7 +60,6 @@ module cpu_core (
     output logic [31: 0] o_data_address,
     input  logic [31: 0] i_data_data_read,
     output logic [31: 0] o_data_data_write,
-
     // =========================
     // Interrupt inputs
     // =========================
@@ -92,79 +67,33 @@ module cpu_core (
     input  logic         i_nmi,
     input  logic [7: 0]  i_inta_vector,
     output logic         o_inta,
-
     // =========================
     // clock and reset
     // =========================
     input  logic         clk,
     input  logic         rst_n
 );
-    // ============================================================
-    // GPR write ports (individual write enables using register names)
-    // ============================================================
-    // EAX/EBX/ECX/EDX (with byte/word aliases)
-    logic wrb_gpr_write_enable_EAX = 1'b0;
-    logic wrb_gpr_write_enable_AX  = 1'b0;
-    logic wrb_gpr_write_enable_AL  = 1'b0;
-    logic wrb_gpr_write_enable_AH  = 1'b0;
-    logic wrb_gpr_write_enable_EBX = 1'b0;
-    logic wrb_gpr_write_enable_BX  = 1'b0;
-    logic wrb_gpr_write_enable_BL  = 1'b0;
-    logic wrb_gpr_write_enable_BH  = 1'b0;
-    logic wrb_gpr_write_enable_ECX = 1'b0;
-    logic wrb_gpr_write_enable_CX  = 1'b0;
-    logic wrb_gpr_write_enable_CL  = 1'b0;
-    logic wrb_gpr_write_enable_CH  = 1'b0;
-    logic wrb_gpr_write_enable_EDX = 1'b0;
-    logic wrb_gpr_write_enable_DX  = 1'b0;
-    logic wrb_gpr_write_enable_DL  = 1'b0;
-    logic wrb_gpr_write_enable_DH  = 1'b0;
-    // ESP/EBP/ESI/EDI (pointer/index registers, 16-bit aliases)
-    logic wrb_gpr_write_enable_ESP = 1'b0;
-    logic wrb_gpr_write_enable_SP  = 1'b0;
-    logic wrb_gpr_write_enable_EBP = 1'b0;
-    logic wrb_gpr_write_enable_BP  = 1'b0;
-    logic wrb_gpr_write_enable_ESI = 1'b0;
-    logic wrb_gpr_write_enable_SI  = 1'b0;
-    logic wrb_gpr_write_enable_EDI = 1'b0;
-    logic wrb_gpr_write_enable_DI  = 1'b0;
-    // Write data for different registers
-    logic [31: 0] wrb_gpr_write_data_EAX = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_AX  = 16'b0;
-    logic [ 7: 0] wrb_gpr_write_data_AL  =  8'b0;
-    logic [ 7: 0] wrb_gpr_write_data_AH  =  8'b0;
-    logic [31: 0] wrb_gpr_write_data_EBX = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_BX  = 16'b0;
-    logic [ 7: 0] wrb_gpr_write_data_BL  =  8'b0;
-    logic [ 7: 0] wrb_gpr_write_data_BH  =  8'b0;
-    logic [31: 0] wrb_gpr_write_data_ECX = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_CX  = 16'b0;
-    logic [ 7: 0] wrb_gpr_write_data_CL  =  8'b0;
-    logic [ 7: 0] wrb_gpr_write_data_CH  =  8'b0;
-    logic [31: 0] wrb_gpr_write_data_EDX = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_DX  = 16'b0;
-    logic [ 7: 0] wrb_gpr_write_data_DL  =  8'b0;
-    logic [ 7: 0] wrb_gpr_write_data_DH  =  8'b0;
-    logic [31: 0] wrb_gpr_write_data_ESP = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_SP  = 16'b0;
-    logic [31: 0] wrb_gpr_write_data_EBP = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_BP  = 16'b0;
-    logic [31: 0] wrb_gpr_write_data_ESI = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_SI  = 16'b0;
-    logic [31: 0] wrb_gpr_write_data_EDI = 32'b0;
-    logic [15: 0] wrb_gpr_write_data_DI  = 16'b0;
+    // GPR writeback lanes, indexed by the architectural register number.
+    logic [7: 0]            gpr_write_enable_dword;
+    logic [7: 0][31: 0]     gpr_write_data_dword;
+    logic [7: 0]            gpr_write_enable_word;
+    logic [7: 0][15: 0]     gpr_write_data_word;
+    logic [3: 0]            gpr_write_enable_low;
+    logic [3: 0][7: 0]      gpr_write_data_low;
+    logic [3: 0]            gpr_write_enable_high;
+    logic [3: 0][7: 0]      gpr_write_data_high;
 
     // ============================================================
     // segment register write ports (individual write enables)
     // ============================================================
-    logic wrb_seg_es_write_enable = 1'b0;
-    logic wrb_seg_cs_write_enable = 1'b0;
-    logic wrb_seg_ss_write_enable = 1'b0;
-    logic wrb_seg_ds_write_enable = 1'b0;
-    logic wrb_seg_fs_write_enable = 1'b0;
-    logic wrb_seg_gs_write_enable = 1'b0;
-    logic [15: 0] wrb_seg_write_selector = 16'b0;
-    logic [63: 0] wrb_seg_write_descriptor = 64'b0;
+    logic wrb_seg_es_write_enable;
+    logic wrb_seg_cs_write_enable;
+    logic wrb_seg_ss_write_enable;
+    logic wrb_seg_ds_write_enable;
+    logic wrb_seg_fs_write_enable;
+    logic wrb_seg_gs_write_enable;
+    logic [15: 0] wrb_seg_write_selector;
+    logic [63: 0] wrb_seg_write_descriptor;
     logic         fast_seg_valid;
     logic         fast_seg_exit;
     logic [15: 0] fast_seg_base;
@@ -197,67 +126,67 @@ module cpu_core (
     // ============================================================
     // control registers write ports (individual write enables)
     // ============================================================
-    logic wrb_cr0_write_enable = 1'b0;
-    logic wrb_cr1_write_enable = 1'b0;
-    logic wrb_cr2_write_enable = 1'b0;
-    logic wrb_cr3_write_enable = 1'b0;
-    logic wrb_cr4_write_enable = 1'b0;
-    logic wrb_cr5_write_enable = 1'b0;
-    logic wrb_cr6_write_enable = 1'b0;
-    logic wrb_cr7_write_enable = 1'b0;
-    logic [31: 0] wrb_cr_write_data = 32'b0;
+    logic wrb_cr0_write_enable;
+    logic wrb_cr1_write_enable;
+    logic wrb_cr2_write_enable;
+    logic wrb_cr3_write_enable;
+    logic wrb_cr4_write_enable;
+    logic wrb_cr5_write_enable;
+    logic wrb_cr6_write_enable;
+    logic wrb_cr7_write_enable;
+    logic [31: 0] wrb_cr_write_data;
 
     // ============================================================
     // debug registers write ports (individual write enables)
     // ============================================================
-    logic wrb_dr0_write_enable = 1'b0;
-    logic wrb_dr1_write_enable = 1'b0;
-    logic wrb_dr2_write_enable = 1'b0;
-    logic wrb_dr3_write_enable = 1'b0;
-    logic wrb_dr4_write_enable = 1'b0;
-    logic wrb_dr5_write_enable = 1'b0;
-    logic wrb_dr6_write_enable = 1'b0;
-    logic wrb_dr7_write_enable = 1'b0;
-    logic [31: 0] wrb_dr_write_data = 32'b0;
+    logic wrb_dr0_write_enable;
+    logic wrb_dr1_write_enable;
+    logic wrb_dr2_write_enable;
+    logic wrb_dr3_write_enable;
+    logic wrb_dr4_write_enable;
+    logic wrb_dr5_write_enable;
+    logic wrb_dr6_write_enable;
+    logic wrb_dr7_write_enable;
+    logic [31: 0] wrb_dr_write_data;
 
     // ============================================================
     // test registers write ports (individual write enables)
     // ============================================================
-    logic wrb_tr0_write_enable = 1'b0;
-    logic wrb_tr1_write_enable = 1'b0;
-    logic wrb_tr2_write_enable = 1'b0;
-    logic wrb_tr3_write_enable = 1'b0;
-    logic wrb_tr4_write_enable = 1'b0;
-    logic wrb_tr5_write_enable = 1'b0;
-    logic wrb_tr6_write_enable = 1'b0;
-    logic wrb_tr7_write_enable = 1'b0;
-    logic [31: 0] wrb_tr_write_data = 32'b0;
+    logic wrb_tr0_write_enable;
+    logic wrb_tr1_write_enable;
+    logic wrb_tr2_write_enable;
+    logic wrb_tr3_write_enable;
+    logic wrb_tr4_write_enable;
+    logic wrb_tr5_write_enable;
+    logic wrb_tr6_write_enable;
+    logic wrb_tr7_write_enable;
+    logic [31: 0] wrb_tr_write_data;
 
-    // ============================================================
-    // GPR read ports (individual named signals with natural widths)
-    // ============================================================
-    // EAX/EBX/ECX/EDX (with byte/word aliases)
-    logic [31: 0] o_EAX;
-    logic [15: 0] o_AX;
-    logic [ 7: 0] o_AH;
-    logic [ 7: 0] o_AL;
-    logic [31: 0] o_EBX;
-    logic [15: 0] o_BX;
-    logic [ 7: 0] o_BH;
-    logic [ 7: 0] o_BL;
-    logic [31: 0] o_ECX;
-    logic [15: 0] o_CX;
-    logic [ 7: 0] o_CH;
-    logic [ 7: 0] o_CL;
-    logic [31: 0] o_EDX;
-    logic [15: 0] o_DX;
-    logic [ 7: 0] o_DH;
-    logic [ 7: 0] o_DL;
-    // ESP/EBP/ESI/EDI (pointer/index registers, 32-bit only)
-    logic [31: 0] o_ESP;
-    logic [31: 0] o_EBP;
-    logic [31: 0] o_ESI;
-    logic [31: 0] o_EDI;
+    logic [7: 0][31: 0] gpr_read_data;
+
+    // Reserved/unimplemented system-register write channels.
+    assign wrb_cr1_write_enable      = 1'b0;
+    assign wrb_cr5_write_enable      = 1'b0;
+    assign wrb_cr6_write_enable      = 1'b0;
+    assign wrb_cr7_write_enable      = 1'b0;
+    assign wrb_dr0_write_enable      = 1'b0;
+    assign wrb_dr1_write_enable      = 1'b0;
+    assign wrb_dr2_write_enable      = 1'b0;
+    assign wrb_dr3_write_enable      = 1'b0;
+    assign wrb_dr4_write_enable      = 1'b0;
+    assign wrb_dr5_write_enable      = 1'b0;
+    assign wrb_dr6_write_enable      = 1'b0;
+    assign wrb_dr7_write_enable      = 1'b0;
+    assign wrb_dr_write_data         = 32'b0;
+    assign wrb_tr0_write_enable      = 1'b0;
+    assign wrb_tr1_write_enable      = 1'b0;
+    assign wrb_tr2_write_enable      = 1'b0;
+    assign wrb_tr3_write_enable      = 1'b0;
+    assign wrb_tr4_write_enable      = 1'b0;
+    assign wrb_tr5_write_enable      = 1'b0;
+    assign wrb_tr6_write_enable      = 1'b0;
+    assign wrb_tr7_write_enable      = 1'b0;
+    assign wrb_tr_write_data         = 32'b0;
 
     // ============================================================
     // segment registers (selector + descriptor cache)
@@ -306,7 +235,6 @@ module cpu_core (
     logic PE, MP, EM, TS, R, PG;
     logic [19: 0] page_directory_base;
     logic [ 1: 0] cpl;
-    logic         cr3_flush_pulse;
 
     // Internal descriptor layout (segment_descriptor_encode): DPL is [14:13]
     assign cpl = descriptor_cache[`sreg_index_CS][14:13];
@@ -347,115 +275,18 @@ module cpu_core (
     // The soft TR base is not writable in this core.
     assign tr_base = 32'h0000_0000;
 
-    // ============================================================
-    // general purpose registers (individual modules)
-    // ============================================================
-    rf_x86_gpr_eax u_rf_gpr_eax (
-        .i_write_enable_EAX (wrb_gpr_write_enable_EAX),
-        .i_write_enable_AX  (wrb_gpr_write_enable_AX),
-        .i_write_enable_AL  (wrb_gpr_write_enable_AL),
-        .i_write_enable_AH  (wrb_gpr_write_enable_AH),
-        .i_write_data_EAX   (wrb_gpr_write_data_EAX),
-        .i_write_data_AX    (wrb_gpr_write_data_AX),
-        .i_write_data_AL    (wrb_gpr_write_data_AL),
-        .i_write_data_AH    (wrb_gpr_write_data_AH),
-        .o_EAX              (o_EAX),
-        .o_AX               (o_AX),
-        .o_AH               (o_AH),
-        .o_AL               (o_AL),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_ecx u_rf_gpr_ecx (
-        .i_write_enable_ECX (wrb_gpr_write_enable_ECX),
-        .i_write_enable_CX  (wrb_gpr_write_enable_CX),
-        .i_write_enable_CL  (wrb_gpr_write_enable_CL),
-        .i_write_enable_CH  (wrb_gpr_write_enable_CH),
-        .i_write_data_ECX   (wrb_gpr_write_data_ECX),
-        .i_write_data_CX    (wrb_gpr_write_data_CX),
-        .i_write_data_CL    (wrb_gpr_write_data_CL),
-        .i_write_data_CH    (wrb_gpr_write_data_CH),
-        .o_ECX              (o_ECX),
-        .o_CX               (o_CX),
-        .o_CH               (o_CH),
-        .o_CL               (o_CL),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_edx u_rf_gpr_edx (
-        .i_write_enable_EDX (wrb_gpr_write_enable_EDX),
-        .i_write_enable_DX  (wrb_gpr_write_enable_DX),
-        .i_write_enable_DL  (wrb_gpr_write_enable_DL),
-        .i_write_enable_DH  (wrb_gpr_write_enable_DH),
-        .i_write_data_EDX   (wrb_gpr_write_data_EDX),
-        .i_write_data_DX    (wrb_gpr_write_data_DX),
-        .i_write_data_DL    (wrb_gpr_write_data_DL),
-        .i_write_data_DH    (wrb_gpr_write_data_DH),
-        .o_EDX              (o_EDX),
-        .o_DX               (o_DX),
-        .o_DH               (o_DH),
-        .o_DL               (o_DL),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_ebx u_rf_gpr_ebx (
-        .i_write_enable_EBX (wrb_gpr_write_enable_EBX),
-        .i_write_enable_BX  (wrb_gpr_write_enable_BX),
-        .i_write_enable_BL  (wrb_gpr_write_enable_BL),
-        .i_write_enable_BH  (wrb_gpr_write_enable_BH),
-        .i_write_data_EBX   (wrb_gpr_write_data_EBX),
-        .i_write_data_BX    (wrb_gpr_write_data_BX),
-        .i_write_data_BL    (wrb_gpr_write_data_BL),
-        .i_write_data_BH    (wrb_gpr_write_data_BH),
-        .o_EBX              (o_EBX),
-        .o_BX               (o_BX),
-        .o_BH               (o_BH),
-        .o_BL               (o_BL),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_esp u_rf_gpr_esp (
-        .i_write_enable_ESP (wrb_gpr_write_enable_ESP),
-        .i_write_enable_SP  (wrb_gpr_write_enable_SP),
-        .i_write_data_ESP   (wrb_gpr_write_data_ESP),
-        .i_write_data_SP    (wrb_gpr_write_data_SP),
-        .o_ESP              (o_ESP),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_ebp u_rf_gpr_ebp (
-        .i_write_enable_EBP (wrb_gpr_write_enable_EBP),
-        .i_write_enable_BP  (wrb_gpr_write_enable_BP),
-        .i_write_data_EBP   (wrb_gpr_write_data_EBP),
-        .i_write_data_BP    (wrb_gpr_write_data_BP),
-        .o_EBP              (o_EBP),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_esi u_rf_gpr_esi (
-        .i_write_enable_ESI (wrb_gpr_write_enable_ESI),
-        .i_write_enable_SI  (wrb_gpr_write_enable_SI),
-        .i_write_data_ESI   (wrb_gpr_write_data_ESI),
-        .i_write_data_SI    (wrb_gpr_write_data_SI),
-        .o_ESI              (o_ESI),
-        .clk                (clk),
-        .rst_n              (rst_n)
-    );
-
-    rf_x86_gpr_edi u_rf_gpr_edi (
-        .i_write_enable_EDI (wrb_gpr_write_enable_EDI),
-        .i_write_enable_DI  (wrb_gpr_write_enable_DI),
-        .i_write_data_EDI   (wrb_gpr_write_data_EDI),
-        .i_write_data_DI    (wrb_gpr_write_data_DI),
-        .o_EDI              (o_EDI),
-        .clk                (clk),
-        .rst_n              (rst_n)
+    rf_x86_gpr_bank u_gpr_bank (
+        .i_write_enable_dword (gpr_write_enable_dword),
+        .i_write_data_dword   (gpr_write_data_dword),
+        .i_write_enable_word  (gpr_write_enable_word),
+        .i_write_data_word    (gpr_write_data_word),
+        .i_write_enable_low   (gpr_write_enable_low),
+        .i_write_data_low     (gpr_write_data_low),
+        .i_write_enable_high  (gpr_write_enable_high),
+        .i_write_data_high    (gpr_write_data_high),
+        .o_data               (gpr_read_data),
+        .clk                  (clk),
+        .rst_n                (rst_n)
     );
 
     // ============================================================
@@ -788,72 +619,38 @@ module cpu_core (
     logic wrb_idtr_write_enable;
     logic [15: 0] wrb_idtr_write_data_limit;
     logic [31: 0] wrb_idtr_write_data_base;
-    logic         pipe_gdtr_write_enable;
-    logic [15: 0] pipe_gdtr_write_limit;
-    logic [31: 0] pipe_gdtr_write_base;
-    logic         pipe_idtr_write_enable;
-    logic [15: 0] pipe_idtr_write_limit;
-    logic [31: 0] pipe_idtr_write_base;
-
-    assign wrb_gdtr_write_enable     = pipe_gdtr_write_enable;
-    assign wrb_gdtr_write_data_limit = pipe_gdtr_write_limit;
-    assign wrb_gdtr_write_data_base  = pipe_gdtr_write_base;
-    assign wrb_idtr_write_enable     = pipe_idtr_write_enable;
-    assign wrb_idtr_write_data_limit = pipe_idtr_write_limit;
-    assign wrb_idtr_write_data_base  = pipe_idtr_write_base;
 
     rf_x86_gdtr u_rf_gdtr (
-        .gdtr_write_enable     (wrb_gdtr_write_enable),
-        .gdtr_write_data_limit (wrb_gdtr_write_data_limit),
-        .gdtr_write_data_base  (wrb_gdtr_write_data_base),
-        .gdtr_limit            (GDTR_limit),
-        .gdtr_base             (GDTR_base),
-        .clk                   (clk),
-        .rst_n                 (rst_n)
+        .i_write_enable     (wrb_gdtr_write_enable),
+        .i_write_data_limit (wrb_gdtr_write_data_limit),
+        .i_write_data_base  (wrb_gdtr_write_data_base),
+        .o_limit            (GDTR_limit),
+        .o_base             (GDTR_base),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
     // ============================================================
     // IDTR register file
     // ============================================================
     rf_x86_idtr u_rf_idtr (
-        .idtr_write_enable     (wrb_idtr_write_enable),
-        .idtr_write_data_limit (wrb_idtr_write_data_limit),
-        .idtr_write_data_base  (wrb_idtr_write_data_base),
-        .idtr_limit            (IDTR_limit),
-        .idtr_base             (IDTR_base),
-        .clk                   (clk),
-        .rst_n                 (rst_n)
+        .i_write_enable     (wrb_idtr_write_enable),
+        .i_write_data_limit (wrb_idtr_write_data_limit),
+        .i_write_data_base  (wrb_idtr_write_data_base),
+        .o_limit            (IDTR_limit),
+        .o_base             (IDTR_base),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
     // ============================================================
     // x87 ST0-ST7 + FCW/FSW register file (written by pipeline EXU x87 path)
     // ============================================================
-    logic [79: 0] fpu_st0;
-    logic [79: 0] fpu_st1;
-    logic [79: 0] fpu_st2;
-    logic [79: 0] fpu_st3;
-    logic [79: 0] fpu_st4;
-    logic [79: 0] fpu_st5;
-    logic [79: 0] fpu_st6;
-    logic [79: 0] fpu_st7;
-    logic [15: 0] fpu_fcw;
-    logic [15: 0] fpu_fsw;
-    logic         pipe_fpu_st0_we;
-    logic [79: 0] pipe_fpu_st0_wdata;
-    logic         pipe_fpu_st1_we;
-    logic [79: 0] pipe_fpu_st1_wdata;
-    logic         pipe_fpu_st2_we;
-    logic [79: 0] pipe_fpu_st2_wdata;
-    logic         pipe_fpu_st3_we;
-    logic [79: 0] pipe_fpu_st3_wdata;
-    logic         pipe_fpu_st4_we;
-    logic [79: 0] pipe_fpu_st4_wdata;
-    logic         pipe_fpu_st5_we;
-    logic [79: 0] pipe_fpu_st5_wdata;
-    logic         pipe_fpu_st6_we;
-    logic [79: 0] pipe_fpu_st6_wdata;
-    logic         pipe_fpu_st7_we;
-    logic [79: 0] pipe_fpu_st7_wdata;
+    logic [7: 0][79: 0] fpu_st_data;
+    logic [7: 0]        pipe_fpu_st_we;
+    logic [7: 0][79: 0] pipe_fpu_st_wdata;
+    logic [15: 0]       fpu_fcw;
+    logic [15: 0]       fpu_fsw;
     logic         pipe_fpu_fsw_we;
     logic [15: 0] pipe_fpu_fsw_wdata;
     logic         pipe_fpu_fcw_we;
@@ -872,9 +669,6 @@ module cpu_core (
     logic         ifu_mmu_page_fault;
     logic         ifu_mmu_fault_present;
     logic [31: 0] ifu_mmu_fault_linear_address;
-    logic         ifu_mmu_bus_valid;
-    logic         ifu_mmu_bus_ready;
-    logic [31: 0] ifu_mmu_bus_addr;
     logic         lsu_mmu_start;
     logic         lsu_mmu_is_write;
     logic [31: 0] lsu_mmu_effective_address;
@@ -888,108 +682,51 @@ module cpu_core (
     logic         lsu_mmu_page_fault;
     logic         lsu_mmu_fault_present;
     logic [31: 0] lsu_mmu_fault_linear_address;
-    logic         lsu_mmu_bus_valid;
-    logic         lsu_mmu_bus_ready;
-    logic [31: 0] lsu_mmu_bus_addr;
     logic         tlb_invlpg_cmd;
     logic [31: 0] tlb_invlpg_linear;
-    logic         tlb_flush_all;
 
-    // ============================================================
-    // x86 core MMU: IFU/LSU translation plus page-walk arbiter
-    // ============================================================
-    mmu_core #(
-        .read_from_fetch (1'b1)
-    ) u_ifu_mmu (
-        .i_valid                   (ifu_mmu_valid),
-        .o_ready                   (ifu_mmu_ready),
-        .i_protected_mode          (PE),
-        .i_virtual_8086_mode       (VM),
-        .i_segment_selector        (segment_selector),
-        .i_segment_descriptor      (descriptor_cache),
-        .i_current_privilege_level (cpl),
-        .i_segment_index           (`sreg_index_CS),
-        .i_effective_address       (ifu_mmu_effective_address),
-        .i_write_enable            (1'b0),
-        .i_paging_enable           (PG),
-        .i_page_directory_base     ({12'h0, page_directory_base}),
-        .i_tlb_invall              (tlb_flush_all),
-        .i_tlb_invlpg              (tlb_invlpg_cmd),
-        .i_tlb_invlpg_linear       (tlb_invlpg_linear),
-        .o_physical_address        (ifu_mmu_physical_address),
-        .o_segment_fault           (ifu_mmu_segment_fault),
-        .o_segment_not_present     (ifu_mmu_segment_not_present),
-        .o_stack_segment_fault     (ifu_mmu_stack_segment_fault),
-        .o_page_fault              (ifu_mmu_page_fault),
-        .o_fault_present           (ifu_mmu_fault_present),
-        .o_fault_linear_address    (ifu_mmu_fault_linear_address),
-        .o_bus_valid               (ifu_mmu_bus_valid),
-        .i_bus_ready               (ifu_mmu_bus_ready),
-        .o_bus_write_enable        (),
-        .o_bus_address             (ifu_mmu_bus_addr),
-        .i_bus_data_read           (i_mmu_data_read),
-        .o_bus_data_write          (),
-        .clk                       (clk),
-        .rst_n                     (rst_n)
+    mmu_subsystem u_mmu (
+        .i_protected_mode           (PE),
+        .i_virtual_8086_mode        (VM),
+        .i_segment_selector         (segment_selector),
+        .i_segment_descriptor       (descriptor_cache),
+        .i_cpl                      (cpl),
+        .i_paging_enable            (PG),
+        .i_page_directory_base      ({12'h0, page_directory_base}),
+        .i_cr0_write_enable         (wrb_cr0_write_enable),
+        .i_cr3_write_enable         (wrb_cr3_write_enable),
+        .i_tlb_invlpg               (tlb_invlpg_cmd),
+        .i_tlb_invlpg_linear        (tlb_invlpg_linear),
+        .i_ifu_valid                (ifu_mmu_valid),
+        .i_ifu_effective_address    (ifu_mmu_effective_address),
+        .o_ifu_ready                (ifu_mmu_ready),
+        .o_ifu_physical_address     (ifu_mmu_physical_address),
+        .o_ifu_segment_fault        (ifu_mmu_segment_fault),
+        .o_ifu_segment_not_present  (ifu_mmu_segment_not_present),
+        .o_ifu_stack_segment_fault  (ifu_mmu_stack_segment_fault),
+        .o_ifu_page_fault           (ifu_mmu_page_fault),
+        .o_ifu_fault_present        (ifu_mmu_fault_present),
+        .o_ifu_fault_linear_address (ifu_mmu_fault_linear_address),
+        .i_lsu_start                (lsu_mmu_start),
+        .i_lsu_is_write             (lsu_mmu_is_write),
+        .i_lsu_effective_address    (lsu_mmu_effective_address),
+        .i_lsu_segment_index        (lsu_mmu_segment_index),
+        .o_lsu_done                 (lsu_mmu_done),
+        .o_lsu_busy                 (lsu_mmu_busy),
+        .o_lsu_physical_address     (lsu_mmu_physical_address),
+        .o_lsu_segment_fault        (lsu_mmu_segment_fault),
+        .o_lsu_segment_not_present  (lsu_mmu_segment_not_present),
+        .o_lsu_stack_segment_fault  (lsu_mmu_stack_segment_fault),
+        .o_lsu_page_fault           (lsu_mmu_page_fault),
+        .o_lsu_fault_present        (lsu_mmu_fault_present),
+        .o_lsu_fault_linear_address (lsu_mmu_fault_linear_address),
+        .o_mmu_valid                (o_mmu_valid),
+        .i_mmu_ready                (i_mmu_ready),
+        .o_mmu_address              (o_mmu_address),
+        .i_mmu_data_read            (i_mmu_data_read),
+        .clk                        (clk),
+        .rst_n                      (rst_n)
     );
-
-    lsu_mmu_translate u_lsu_mmu (
-        .i_start                (lsu_mmu_start),
-        .i_is_write             (lsu_mmu_is_write),
-        .i_effective_address    (lsu_mmu_effective_address),
-        .i_segment_index        (lsu_mmu_segment_index),
-        .i_protected_mode       (PE),
-        .i_virtual_8086_mode    (VM),
-        .i_segment_selector     (segment_selector),
-        .i_segment_descriptor   (descriptor_cache),
-        .i_cpl                  (cpl),
-        .i_paging_enable        (PG),
-        .i_page_directory_base  ({12'h0, page_directory_base}),
-        .i_tlb_invall           (tlb_flush_all),
-        .i_tlb_invlpg           (tlb_invlpg_cmd),
-        .i_tlb_invlpg_linear    (tlb_invlpg_linear),
-        .o_done                 (lsu_mmu_done),
-        .o_busy                 (lsu_mmu_busy),
-        .o_physical_address     (lsu_mmu_physical_address),
-        .o_segment_fault        (lsu_mmu_segment_fault),
-        .o_segment_not_present  (lsu_mmu_segment_not_present),
-        .o_stack_segment_fault  (lsu_mmu_stack_segment_fault),
-        .o_page_fault           (lsu_mmu_page_fault),
-        .o_fault_present        (lsu_mmu_fault_present),
-        .o_fault_linear_address (lsu_mmu_fault_linear_address),
-        .o_mmu_bus_valid        (lsu_mmu_bus_valid),
-        .i_mmu_bus_ready        (lsu_mmu_bus_ready),
-        .o_mmu_bus_addr         (lsu_mmu_bus_addr),
-        .i_mmu_bus_rdata        (i_mmu_data_read),
-        .clk                    (clk),
-        .rst_n                  (rst_n)
-    );
-
-    mmu_bus_arbiter u_mmu_arb (
-        .i_ifu_valid   (ifu_mmu_bus_valid),
-        .o_ifu_ready   (ifu_mmu_bus_ready),
-        .i_ifu_address (ifu_mmu_bus_addr),
-        .i_lsu_valid   (lsu_mmu_bus_valid),
-        .o_lsu_ready   (lsu_mmu_bus_ready),
-        .i_lsu_address (lsu_mmu_bus_addr),
-        .o_mmu_valid   (o_mmu_valid),
-        .i_mmu_ready   (i_mmu_ready),
-        .o_mmu_address (o_mmu_address),
-        .clk           (clk),
-        .rst_n         (rst_n)
-    );
-
-    always_ff @(posedge clk or negedge rst_n) begin : ff_cr3_flush
-        if (~rst_n) begin
-            cr3_flush_pulse <= 1'b0;
-        end else begin
-            cr3_flush_pulse <= wrb_cr3_write_enable;
-        end
-    end
-
-    // MOV CR3 reload or any CR0 write invalidates all TLB entries.
-    assign tlb_flush_all = wrb_cr3_write_enable | cr3_flush_pulse |
-                           wrb_cr0_write_enable | wrb_cr2_write_enable & 1'b0;
 
     cpu_pipeline u_pipeline (
         .o_ifu_mmu_valid                (ifu_mmu_valid),
@@ -1029,14 +766,7 @@ module cpu_core (
         .o_data_address                 (o_data_address),
         .i_data_data_read               (i_data_data_read),
         .o_data_data_write              (o_data_data_write),
-        .i_gpr_eax                      (o_EAX),
-        .i_gpr_ebx                      (o_EBX),
-        .i_gpr_ecx                      (o_ECX),
-        .i_gpr_edx                      (o_EDX),
-        .i_gpr_esp                      (o_ESP),
-        .i_gpr_ebp                      (o_EBP),
-        .i_gpr_esi                      (o_ESI),
-        .i_gpr_edi                      (o_EDI),
+        .i_gpr_data                     (gpr_read_data),
         .i_cf                           (CF),
         .i_pf                           (PF),
         .i_af                           (AF),
@@ -1061,54 +791,14 @@ module cpu_core (
         .i_vm                           (VM),
         .i_iopl                         (iOPL),
         .i_tss_base                     (tr_base),
-        .o_wrb_gpr_write_enable_EAX     (wrb_gpr_write_enable_EAX),
-        .o_wrb_gpr_write_enable_AX      (wrb_gpr_write_enable_AX),
-        .o_wrb_gpr_write_enable_AL      (wrb_gpr_write_enable_AL),
-        .o_wrb_gpr_write_enable_AH      (wrb_gpr_write_enable_AH),
-        .o_wrb_gpr_write_enable_EBX     (wrb_gpr_write_enable_EBX),
-        .o_wrb_gpr_write_enable_BX      (wrb_gpr_write_enable_BX),
-        .o_wrb_gpr_write_enable_BL      (wrb_gpr_write_enable_BL),
-        .o_wrb_gpr_write_enable_BH      (wrb_gpr_write_enable_BH),
-        .o_wrb_gpr_write_enable_ECX     (wrb_gpr_write_enable_ECX),
-        .o_wrb_gpr_write_enable_CX      (wrb_gpr_write_enable_CX),
-        .o_wrb_gpr_write_enable_CL      (wrb_gpr_write_enable_CL),
-        .o_wrb_gpr_write_enable_CH      (wrb_gpr_write_enable_CH),
-        .o_wrb_gpr_write_enable_EDX     (wrb_gpr_write_enable_EDX),
-        .o_wrb_gpr_write_enable_DX      (wrb_gpr_write_enable_DX),
-        .o_wrb_gpr_write_enable_DL      (wrb_gpr_write_enable_DL),
-        .o_wrb_gpr_write_enable_DH      (wrb_gpr_write_enable_DH),
-        .o_wrb_gpr_write_enable_ESP     (wrb_gpr_write_enable_ESP),
-        .o_wrb_gpr_write_enable_SP      (wrb_gpr_write_enable_SP),
-        .o_wrb_gpr_write_enable_EBP     (wrb_gpr_write_enable_EBP),
-        .o_wrb_gpr_write_enable_BP      (wrb_gpr_write_enable_BP),
-        .o_wrb_gpr_write_enable_ESI     (wrb_gpr_write_enable_ESI),
-        .o_wrb_gpr_write_enable_SI      (wrb_gpr_write_enable_SI),
-        .o_wrb_gpr_write_enable_EDI     (wrb_gpr_write_enable_EDI),
-        .o_wrb_gpr_write_enable_DI      (wrb_gpr_write_enable_DI),
-        .o_wrb_gpr_write_data_EAX       (wrb_gpr_write_data_EAX),
-        .o_wrb_gpr_write_data_AX        (wrb_gpr_write_data_AX),
-        .o_wrb_gpr_write_data_AL        (wrb_gpr_write_data_AL),
-        .o_wrb_gpr_write_data_AH        (wrb_gpr_write_data_AH),
-        .o_wrb_gpr_write_data_EBX       (wrb_gpr_write_data_EBX),
-        .o_wrb_gpr_write_data_BX        (wrb_gpr_write_data_BX),
-        .o_wrb_gpr_write_data_BL        (wrb_gpr_write_data_BL),
-        .o_wrb_gpr_write_data_BH        (wrb_gpr_write_data_BH),
-        .o_wrb_gpr_write_data_ECX       (wrb_gpr_write_data_ECX),
-        .o_wrb_gpr_write_data_CX        (wrb_gpr_write_data_CX),
-        .o_wrb_gpr_write_data_CL        (wrb_gpr_write_data_CL),
-        .o_wrb_gpr_write_data_CH        (wrb_gpr_write_data_CH),
-        .o_wrb_gpr_write_data_EDX       (wrb_gpr_write_data_EDX),
-        .o_wrb_gpr_write_data_DX        (wrb_gpr_write_data_DX),
-        .o_wrb_gpr_write_data_DL        (wrb_gpr_write_data_DL),
-        .o_wrb_gpr_write_data_DH        (wrb_gpr_write_data_DH),
-        .o_wrb_gpr_write_data_ESP       (wrb_gpr_write_data_ESP),
-        .o_wrb_gpr_write_data_SP        (wrb_gpr_write_data_SP),
-        .o_wrb_gpr_write_data_EBP       (wrb_gpr_write_data_EBP),
-        .o_wrb_gpr_write_data_BP        (wrb_gpr_write_data_BP),
-        .o_wrb_gpr_write_data_ESI       (wrb_gpr_write_data_ESI),
-        .o_wrb_gpr_write_data_SI        (wrb_gpr_write_data_SI),
-        .o_wrb_gpr_write_data_EDI       (wrb_gpr_write_data_EDI),
-        .o_wrb_gpr_write_data_DI        (wrb_gpr_write_data_DI),
+        .o_gpr_write_enable_dword       (gpr_write_enable_dword),
+        .o_gpr_write_data_dword         (gpr_write_data_dword),
+        .o_gpr_write_enable_word        (gpr_write_enable_word),
+        .o_gpr_write_data_word          (gpr_write_data_word),
+        .o_gpr_write_enable_low         (gpr_write_enable_low),
+        .o_gpr_write_data_low           (gpr_write_data_low),
+        .o_gpr_write_enable_high        (gpr_write_enable_high),
+        .o_gpr_write_data_high          (gpr_write_data_high),
         .o_wrb_FLAGS_write_enable       (wrb_FLAGS_write_enable),
         .o_wrb_FLAGS_write_data         (wrb_FLAGS_write_data),
         .o_wrb_IP_write_enable          (wrb_IP_write_enable),
@@ -1133,38 +823,17 @@ module cpu_core (
         .i_nmi                          (i_nmi),
         .i_inta_vector                  (i_inta_vector),
         .o_inta                         (o_inta),
-        .o_wrb_gdtr_write_enable        (pipe_gdtr_write_enable),
-        .o_wrb_gdtr_write_limit         (pipe_gdtr_write_limit),
-        .o_wrb_gdtr_write_base          (pipe_gdtr_write_base),
-        .o_wrb_idtr_write_enable        (pipe_idtr_write_enable),
-        .o_wrb_idtr_write_limit         (pipe_idtr_write_limit),
-        .o_wrb_idtr_write_base          (pipe_idtr_write_base),
-        .i_fpu_st0                      (fpu_st0),
-        .i_fpu_st1                      (fpu_st1),
-        .i_fpu_st2                      (fpu_st2),
-        .i_fpu_st3                      (fpu_st3),
-        .i_fpu_st4                      (fpu_st4),
-        .i_fpu_st5                      (fpu_st5),
-        .i_fpu_st6                      (fpu_st6),
-        .i_fpu_st7                      (fpu_st7),
+        .o_wrb_gdtr_write_enable        (wrb_gdtr_write_enable),
+        .o_wrb_gdtr_write_limit         (wrb_gdtr_write_data_limit),
+        .o_wrb_gdtr_write_base          (wrb_gdtr_write_data_base),
+        .o_wrb_idtr_write_enable        (wrb_idtr_write_enable),
+        .o_wrb_idtr_write_limit         (wrb_idtr_write_data_limit),
+        .o_wrb_idtr_write_base          (wrb_idtr_write_data_base),
+        .i_fpu_st_data                  (fpu_st_data),
         .i_fpu_fcw                      (fpu_fcw),
         .i_fpu_fsw                      (fpu_fsw),
-        .o_fpu_st0_we                   (pipe_fpu_st0_we),
-        .o_fpu_st0_wdata                (pipe_fpu_st0_wdata),
-        .o_fpu_st1_we                   (pipe_fpu_st1_we),
-        .o_fpu_st1_wdata                (pipe_fpu_st1_wdata),
-        .o_fpu_st2_we                   (pipe_fpu_st2_we),
-        .o_fpu_st2_wdata                (pipe_fpu_st2_wdata),
-        .o_fpu_st3_we                   (pipe_fpu_st3_we),
-        .o_fpu_st3_wdata                (pipe_fpu_st3_wdata),
-        .o_fpu_st4_we                   (pipe_fpu_st4_we),
-        .o_fpu_st4_wdata                (pipe_fpu_st4_wdata),
-        .o_fpu_st5_we                   (pipe_fpu_st5_we),
-        .o_fpu_st5_wdata                (pipe_fpu_st5_wdata),
-        .o_fpu_st6_we                   (pipe_fpu_st6_we),
-        .o_fpu_st6_wdata                (pipe_fpu_st6_wdata),
-        .o_fpu_st7_we                   (pipe_fpu_st7_we),
-        .o_fpu_st7_wdata                (pipe_fpu_st7_wdata),
+        .o_fpu_st_we                    (pipe_fpu_st_we),
+        .o_fpu_st_wdata                 (pipe_fpu_st_wdata),
         .o_fpu_fsw_we                   (pipe_fpu_fsw_we),
         .o_fpu_fsw_wdata                (pipe_fpu_fsw_wdata),
         .o_fpu_fcw_we                   (pipe_fpu_fcw_we),
@@ -1173,84 +842,17 @@ module cpu_core (
         .rst_n                          (rst_n)
     );
 
-    rf_x87_fpu_st0 u_rf_fpu_st0 (
-        .i_write_enable (pipe_fpu_st0_we),
-        .i_write_data   (pipe_fpu_st0_wdata),
-        .o_data         (fpu_st0),
-        .clk            (clk),
-        .rst_n          (rst_n)
+    rf_x87_fpu_bank u_fpu_bank (
+        .i_st_we     (pipe_fpu_st_we),
+        .i_st_wdata  (pipe_fpu_st_wdata),
+        .o_st_data   (fpu_st_data),
+        .i_fcw_we    (pipe_fpu_fcw_we),
+        .i_fcw_wdata (pipe_fpu_fcw_wdata),
+        .o_fcw       (fpu_fcw),
+        .i_fsw_we    (pipe_fpu_fsw_we),
+        .i_fsw_wdata (pipe_fpu_fsw_wdata),
+        .o_fsw       (fpu_fsw),
+        .clk         (clk),
+        .rst_n       (rst_n)
     );
-
-    rf_x87_fpu_st1 u_rf_fpu_st1 (
-        .i_write_enable (pipe_fpu_st1_we),
-        .i_write_data   (pipe_fpu_st1_wdata),
-        .o_data         (fpu_st1),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_st2 u_rf_fpu_st2 (
-        .i_write_enable (pipe_fpu_st2_we),
-        .i_write_data   (pipe_fpu_st2_wdata),
-        .o_data         (fpu_st2),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_st3 u_rf_fpu_st3 (
-        .i_write_enable (pipe_fpu_st3_we),
-        .i_write_data   (pipe_fpu_st3_wdata),
-        .o_data         (fpu_st3),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_st4 u_rf_fpu_st4 (
-        .i_write_enable (pipe_fpu_st4_we),
-        .i_write_data   (pipe_fpu_st4_wdata),
-        .o_data         (fpu_st4),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_st5 u_rf_fpu_st5 (
-        .i_write_enable (pipe_fpu_st5_we),
-        .i_write_data   (pipe_fpu_st5_wdata),
-        .o_data         (fpu_st5),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_st6 u_rf_fpu_st6 (
-        .i_write_enable (pipe_fpu_st6_we),
-        .i_write_data   (pipe_fpu_st6_wdata),
-        .o_data         (fpu_st6),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_st7 u_rf_fpu_st7 (
-        .i_write_enable (pipe_fpu_st7_we),
-        .i_write_data   (pipe_fpu_st7_wdata),
-        .o_data         (fpu_st7),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_fcw u_rf_fpu_fcw (
-        .i_write_enable (pipe_fpu_fcw_we),
-        .i_write_data   (pipe_fpu_fcw_wdata),
-        .o_data         (fpu_fcw),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
-    rf_x87_fpu_fsw u_rf_fpu_fsw (
-        .i_write_enable (pipe_fpu_fsw_we),
-        .i_write_data   (pipe_fpu_fsw_wdata),
-        .o_data         (fpu_fsw),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
-
 endmodule

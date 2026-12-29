@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_port_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-23 06:30:58 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for vga_port that applies directed stimulus,
@@ -91,18 +91,18 @@ module vga_port_tb;
     vga_port #(
         .P_VRAM_ADDR_WIDTH ( P_VRAM_AW )
     ) dut (
-        .vram_rd_addr (vram_rd_addr),
-        .vram_rd_data (vram_rd_data),
-        .vga_hsync    (vga_hsync),
-        .vga_vsync    (vga_vsync),
-        .vga_r        (vga_r),
-        .vga_g        (vga_g),
-        .vga_b        (vga_b),
-        .h_count      (h_count),
-        .v_count      (v_count),
-        .video_active (video_active),
-        .clk          (clk),
-        .rst_n        (rst_n)
+        .o_vram_rd_addr (vram_rd_addr),
+        .i_vram_rd_data (vram_rd_data),
+        .o_vga_hsync    (vga_hsync),
+        .o_vga_vsync    (vga_vsync),
+        .o_vga_r        (vga_r),
+        .o_vga_g        (vga_g),
+        .o_vga_b        (vga_b),
+        .o_h_count      (h_count),
+        .o_v_count      (v_count),
+        .o_video_active (video_active),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     // Free-running clock generator with a 19.86 ns half period.

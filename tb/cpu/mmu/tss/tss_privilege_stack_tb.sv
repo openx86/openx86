@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : tss_privilege_stack_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-23 06:30:58 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Testbench: tss_privilege_stack ESP/SS field fetch smoke test.

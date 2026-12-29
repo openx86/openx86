@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : biu_uncached_adapter_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-26 08:49:09 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Testbench: verifies direct code/data transactions, I/O pass-through and
@@ -59,7 +59,6 @@ module biu_uncached_adapter_tb;
     logic         mem_ready;
     logic         mem_write;
     logic         mem_io;
-    logic         mem_code;
     logic [ 1: 0] mem_size;
     logic [31: 0] mem_address;
     logic [31: 0] mem_wdata;
@@ -96,7 +95,6 @@ module biu_uncached_adapter_tb;
         .i_mem_ready         (mem_ready),
         .o_mem_write         (mem_write),
         .o_mem_io            (mem_io),
-        .o_mem_code          (mem_code),
         .o_mem_size          (mem_size),
         .o_mem_address       (mem_address),
         .o_mem_wdata         (mem_wdata),
@@ -377,7 +375,7 @@ module biu_uncached_adapter_tb;
             $fatal(1, "FAIL word split write mem=%h,%h beats=%0d",
                    memory[3], memory[4], beat_count - beat_start);
 
-        // Unaligned dword write at offset 1 splits into four byte beats.
+        // Unaligned dword write at offset 1 uses byte/word/byte beats.
         beat_start   = beat_count;
         data_valid   = 1'b1;
         data_write   = 1'b1;
@@ -388,11 +386,27 @@ module biu_uncached_adapter_tb;
         data_valid = 1'b0;
         data_write = 1'b0;
 
-        // If block: Validate memory[21] !== 8'hEF || memory[22] !== 8'hCD || memory[23] !== 8'hAB || memory[24] !== 8'h89 || (beat_count - beat_start) != 4; abort or report an error when the condition is violated.
+        // If block: Validate memory[21] !== 8'hEF || memory[22] !== 8'hCD || memory[23] !== 8'hAB || memory[24] !== 8'h89 || (beat_count - beat_start) != 3; abort or report an error when the condition is violated.
         if (memory[21] !== 8'hEF || memory[22] !== 8'hCD ||
-            memory[23] !== 8'hAB || memory[24] !== 8'h89 || (beat_count - beat_start) != 4)
+            memory[23] !== 8'hAB || memory[24] !== 8'h89 || (beat_count - beat_start) != 3)
             $fatal(1, "FAIL dword split write mem=%h,%h,%h,%h beats=%0d",
                    memory[21], memory[22], memory[23], memory[24], beat_count - beat_start);
+
+        // Dword writes starting at offsets 2 and 3 use two and three beats.
+        for (int offset = 2; offset <= 3; offset++) begin
+            beat_start   = beat_count;
+            data_valid   = 1'b1;
+            data_write   = 1'b1;
+            data_size    = 2'b10;
+            data_address = 32'd40 + 32'(offset);
+            data_wdata   = 32'h7654_3210;
+            wait_data_done(result);
+            data_valid = 1'b0;
+            data_write = 1'b0;
+            if ({memory[43 + offset], memory[42 + offset], memory[41 + offset], memory[40 + offset]} !== data_wdata ||
+                (beat_count - beat_start) != offset)
+                $fatal(1, "FAIL: crossing dword offset=%0d beats=%0d", offset, beat_count - beat_start);
+        end
 
         // I/O pass-through keeps payload in low bytes and does not split.
         beat_start   = beat_count;
@@ -408,6 +422,29 @@ module biu_uncached_adapter_tb;
         data_io    = 1'b0;
         if (last_io_wdata !== 32'h0000_5A5A || (beat_count - beat_start) != 1)
             $fatal(1, "FAIL io write wdata=%h beats=%0d", last_io_wdata, beat_count - beat_start);
+
+        // An IFU flush on the completion cycle must not acknowledge the old
+        // fetch or allow its data to be consumed by the next fetch.
+        @(negedge clk);
+        code_valid   = 1'b1;
+        code_address = 32'h0000_0000;
+        repeat (10) begin
+            @(negedge clk);
+            if (mem_ready)
+                break;
+        end
+        if (!mem_ready || mem_address != 32'h0000_0000)
+            $fatal(1, "FAIL: missing outstanding fetch");
+        code_valid = 1'b0;
+        @(negedge clk);
+        if (code_ready)
+            $fatal(1, "FAIL: canceled fetch acknowledged on completion");
+        code_valid   = 1'b1;
+        code_address = 32'h0000_0004;
+        wait_code_done(result);
+        code_valid = 1'b0;
+        if (result !== 32'h44332212)
+            $fatal(1, "FAIL: new fetch after cancellation got=%h", result);
 
         $display("PASS biu_uncached_adapter_tb");
         $finish;

@@ -245,7 +245,7 @@ always @(posedge CLOCK_50 or negedge KEY[0])
 openx86_soc_top #(
     .P_USE_SDIO_DISK   ( 1'b1 ),
     .P_BEHAVIORAL_MEM  (1'b0),
-    .P_PIT_TICK_DIV    (42)
+    .P_CLK_HZ          (50_000_000)
 ) u_openx86_soc (
     .clk                ( CLOCK_50 ),
     .rst_n                          (KEY[0]),
@@ -261,39 +261,39 @@ openx86_soc_top #(
     .i_openx86_soc_top_ext_bios_rdata  (ext_bios_rdata),
     .i_openx86_soc_top_ext_bios_ready  (ext_bios_ready),
 
-    .o_vga_hsync        ( soc_vga_hs ),
-    .o_vga_vsync        ( soc_vga_vs ),
-    .o_vga_r            ( soc_vga_r ),
-    .o_vga_g            ( soc_vga_g ),
-    .o_vga_b            ( soc_vga_b ),
+    .o_openx86_soc_top_phy_vga_hsync        ( soc_vga_hs ),
+    .o_openx86_soc_top_phy_vga_vsync        ( soc_vga_vs ),
+    .o_openx86_soc_top_phy_vga_r            ( soc_vga_r ),
+    .o_openx86_soc_top_phy_vga_g            ( soc_vga_g ),
+    .o_openx86_soc_top_phy_vga_b            ( soc_vga_b ),
 
-    .o_ps2_kbd_clk_out  ( ps2_kbd_clk_out ),
-    .o_ps2_kbd_clk_oe   ( ps2_kbd_clk_oe ),
-    .i_ps2_kbd_clk_in   ( PS2_CLK ),
-    .o_ps2_kbd_dat_out  ( ps2_kbd_dat_out ),
-    .o_ps2_kbd_dat_oe   ( ps2_kbd_dat_oe ),
-    .i_ps2_kbd_dat_in   ( PS2_DAT ),
-    .o_ps2_aux_clk_out  ( ps2_aux_clk_out ),
-    .o_ps2_aux_clk_oe   ( ps2_aux_clk_oe ),
-    .i_ps2_aux_clk_in   ( PS2_CLK2 ),
-    .o_ps2_aux_dat_out  ( ps2_aux_dat_out ),
-    .o_ps2_aux_dat_oe   ( ps2_aux_dat_oe ),
-    .i_ps2_aux_dat_in   ( PS2_DAT2 ),
+    .o_openx86_soc_top_phy_ps2_kbd_clk_out  ( ps2_kbd_clk_out ),
+    .o_openx86_soc_top_phy_ps2_kbd_clk_oe   ( ps2_kbd_clk_oe ),
+    .i_openx86_soc_top_phy_ps2_kbd_clk_in   ( PS2_CLK ),
+    .o_openx86_soc_top_phy_ps2_kbd_dat_out  ( ps2_kbd_dat_out ),
+    .o_openx86_soc_top_phy_ps2_kbd_dat_oe   ( ps2_kbd_dat_oe ),
+    .i_openx86_soc_top_phy_ps2_kbd_dat_in   ( PS2_DAT ),
+    .o_openx86_soc_top_phy_ps2_aux_clk_out  ( ps2_aux_clk_out ),
+    .o_openx86_soc_top_phy_ps2_aux_clk_oe   ( ps2_aux_clk_oe ),
+    .i_openx86_soc_top_phy_ps2_aux_clk_in   ( PS2_CLK2 ),
+    .o_openx86_soc_top_phy_ps2_aux_dat_out  ( ps2_aux_dat_out ),
+    .o_openx86_soc_top_phy_ps2_aux_dat_oe   ( ps2_aux_dat_oe ),
+    .i_openx86_soc_top_phy_ps2_aux_dat_in   ( PS2_DAT2 ),
 
-    .o_sdio_clk    ( SD_CLK ),
-    .io_sdio_cmd   ( SD_CMD ),
-    .io_sdio_dat   ( SD_DAT ),
+    .o_openx86_soc_top_phy_sdio_clk    ( SD_CLK ),
+    .b_openx86_soc_top_phy_sdio_cmd   ( SD_CMD ),
+    .b_openx86_soc_top_phy_sdio_dat   ( SD_DAT ),
 
-    .o_sdram_clk        ( DRAM_CLK ),
-    .o_sdram_cke        ( DRAM_CKE ),
-    .o_sdram_cs_n       ( DRAM_CS_N ),
-    .o_sdram_ras_n      ( DRAM_RAS_N ),
-    .o_sdram_cas_n      ( DRAM_CAS_N ),
-    .o_sdram_we_n       ( DRAM_WE_N ),
-    .o_sdram_ba         ( DRAM_BA ),
-    .o_sdram_a          ( DRAM_ADDR ),
-    .o_sdram_dqm        ( DRAM_DQM[1:0] ),
-    .io_sdram_dq        ( DRAM_DQ[15:0] )
+    .o_openx86_soc_top_phy_sdram_clk        ( DRAM_CLK ),
+    .o_openx86_soc_top_phy_sdram_cke        ( DRAM_CKE ),
+    .o_openx86_soc_top_phy_sdram_cs_n       ( DRAM_CS_N ),
+    .o_openx86_soc_top_phy_sdram_ras_n      ( DRAM_RAS_N ),
+    .o_openx86_soc_top_phy_sdram_cas_n      ( DRAM_CAS_N ),
+    .o_openx86_soc_top_phy_sdram_we_n       ( DRAM_WE_N ),
+    .o_openx86_soc_top_phy_sdram_ba         ( DRAM_BA ),
+    .o_openx86_soc_top_phy_sdram_a          ( DRAM_ADDR ),
+    .o_openx86_soc_top_phy_sdram_dqm        ( DRAM_DQM[1:0] ),
+    .b_openx86_soc_top_phy_sdram_dq        ( DRAM_DQ[15:0] )
 );
 
 // U18 top 128 KiB (0x7E0000-0x7FFFFF) holds the system BIOS image.

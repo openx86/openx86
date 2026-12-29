@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : sdcard_4bit_phy_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  SD card PHY forwarding verification.
@@ -45,20 +45,20 @@ module sdcard_4bit_phy_tb;
     logic [3: 0] sd_dat_in;
 
     sdcard_4bit_phy dut (
-        .i_sd_clk       (sd_clk),
-        .i_host_cmd_out (host_cmd_out),
-        .i_host_cmd_oe  (host_cmd_oe),
-        .o_host_cmd_in  (host_cmd_in),
-        .i_host_dat_out (host_dat_out),
-        .i_host_dat_oe  (host_dat_oe),
-        .o_host_dat_in  (host_dat_in),
-        .o_sd_clk_pin   (sd_clk_pin),
-        .o_sd_cmd_out   (sd_cmd_out),
-        .o_sd_cmd_oe    (sd_cmd_oe),
-        .i_sd_cmd_in    (sd_cmd_in),
-        .o_sd_dat_out   (sd_dat_out),
-        .o_sd_dat_oe    (sd_dat_oe),
-        .i_sd_dat_in    (sd_dat_in)
+        .i_sd_clk                  (sd_clk),
+        .i_host_cmd_out            (host_cmd_out),
+        .i_host_cmd_oe             (host_cmd_oe),
+        .o_host_cmd_in             (host_cmd_in),
+        .i_host_dat_out            (host_dat_out),
+        .i_host_dat_oe             (host_dat_oe),
+        .o_host_dat_in             (host_dat_in),
+        .o_sdcard_4bit_phy_clk     (sd_clk_pin),
+        .o_sdcard_4bit_phy_cmd_out (sd_cmd_out),
+        .o_sdcard_4bit_phy_cmd_oe  (sd_cmd_oe),
+        .i_sdcard_4bit_phy_cmd_in  (sd_cmd_in),
+        .o_sdcard_4bit_phy_dat_out (sd_dat_out),
+        .o_sdcard_4bit_phy_dat_oe  (sd_dat_oe),
+        .i_sdcard_4bit_phy_dat_in  (sd_dat_in)
     );
 
     initial begin

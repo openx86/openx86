@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : emu_soc_platform_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:32:09 (UTC+0)
+//  Updated at : 2026-12-29 11:55:14 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Emulator memory address translation and safe read checks
@@ -149,7 +149,7 @@ module emu_soc_platform_tb;
         dut.u_soc.u_sdram.behav_mem[32'h0001_0020>>2] = 32'h4433_2211;
         #27;
         rst_n = 1'b1;
-        force dut.u_soc.u_bus_controller.sysport_a20_en = 1'b1;
+        force dut.u_soc.u_chipset.u_bus_controller.sysport_a20_en = 1'b1;
         force dut.u_soc.u_cpu.cpu_core_0.cr0_data = 32'h0000_0000;
         force dut.u_soc.u_cpu.cpu_core_0.cr3_data = 32'h0000_1000;
         force dut.u_soc.u_cpu.cpu_core_0.cr4_data = 32'h0000_0000;
@@ -211,7 +211,7 @@ module emu_soc_platform_tb;
             $fatal(1, "FAIL RTL two-level page translation: %h", result);
         end
         dut.u_soc.u_sdram.behav_mem[32'h0000_0010>>2] = 32'h0000_00ab;
-        force dut.u_soc.u_bus_controller.sysport_a20_en = 1'b0;
+        force dut.u_soc.u_chipset.u_bus_controller.sysport_a20_en = 1'b0;
         #1;
         byte_result = dut.trace_physical_byte(32'h0010_0010);
         if (byte_result !== {1'b1, 8'hab}) begin
@@ -226,6 +226,7 @@ module emu_soc_platform_tb;
         force dut.u_soc.u_vga.vram_inst.i_addrb = 19'h00034;
         force dut.u_soc.u_vga.vram_inst.i_wdatab = 8'ha5;
         force dut.bios_we = 1'b1;
+        force dut.bios_wstrb = 4'b1111;
         force dut.bios_addr = 17'h1fffe;
         force dut.bios_wdata = 32'h8877_6655;
         @(negedge clk);
@@ -247,7 +248,17 @@ module emu_soc_platform_tb;
         release dut.u_soc.u_vga.vram_inst.i_web;
         release dut.u_soc.u_vga.vram_inst.i_addrb;
         release dut.u_soc.u_vga.vram_inst.i_wdatab;
+        // Verify byte strobes preserve the neighboring shadow byte.
+        force dut.bios_addr = 17'h00000;
+        force dut.bios_wstrb = 4'b0001;
+        force dut.bios_wdata = 32'hDEAD_BEEF;
+        @(negedge clk);
+        #1;
+        if (dut.u_bios_24lc32.shadow_mem[17'h00000] !== 8'hEF ||
+            dut.u_bios_24lc32.shadow_mem[17'h00001] !== 8'h88)
+            $fatal(1, "FAIL BIOS shadow byte strobes");
         release dut.bios_we;
+        release dut.bios_wstrb;
         release dut.bios_addr;
         release dut.bios_wdata;
         force dut.u_soc.o_sdram_en = 1'b0;
@@ -289,10 +300,10 @@ module emu_soc_platform_tb;
         release dut.u_soc.o_sdram_be_n;
         // Drive the controller's DMA master interface so arbitration and byte
         // lane selection exercise the same path as a peripheral transfer.
-        force dut.u_soc.u_bus_controller.dma_master_valid = 1'b0;
-        force dut.u_soc.u_bus_controller.dma_master_we = 1'b1;
-        force dut.u_soc.u_bus_controller.dma_master_addr = 32'h0000_0201;
-        force dut.u_soc.u_bus_controller.dma_master_wdata = 8'hc7;
+        force dut.u_soc.u_chipset.u_bus_controller.dma_master_valid = 1'b0;
+        force dut.u_soc.u_chipset.u_bus_controller.dma_master_we = 1'b1;
+        force dut.u_soc.u_chipset.u_bus_controller.dma_master_addr = 32'h0000_0201;
+        force dut.u_soc.u_chipset.u_bus_controller.dma_master_wdata = 8'hc7;
         wait_cycles = 0;
         while ((dut.u_soc.i_sdram_busy || dut.u_soc.i_sdram_ready) && (wait_cycles < 500)) begin
             @(negedge clk);
@@ -301,10 +312,10 @@ module emu_soc_platform_tb;
         if (dut.u_soc.i_sdram_busy || dut.u_soc.i_sdram_ready) begin
             $fatal(1, "FAIL DMA idle timeout");
         end
-        force dut.u_soc.u_bus_controller.dma_master_valid = 1'b1;
+        force dut.u_soc.u_chipset.u_bus_controller.dma_master_valid = 1'b1;
         @(posedge clk);
         #1;
-        force dut.u_soc.u_bus_controller.dma_master_valid = 1'b0;
+        force dut.u_soc.u_chipset.u_bus_controller.dma_master_valid = 1'b0;
         wait_cycles = 0;
         while (!dut.u_soc.i_sdram_ready && (wait_cycles < 500)) begin
             @(negedge clk);
@@ -318,10 +329,10 @@ module emu_soc_platform_tb;
         if (dut.u_soc.u_sdram.behav_mem[32'h0000_0200>>2] !== 32'h0000_c700) begin
             $fatal(1, "FAIL DMA byte lane write");
         end
-        release dut.u_soc.u_bus_controller.dma_master_valid;
-        release dut.u_soc.u_bus_controller.dma_master_we;
-        release dut.u_soc.u_bus_controller.dma_master_addr;
-        release dut.u_soc.u_bus_controller.dma_master_wdata;
+        release dut.u_soc.u_chipset.u_bus_controller.dma_master_valid;
+        release dut.u_soc.u_chipset.u_bus_controller.dma_master_we;
+        release dut.u_soc.u_chipset.u_bus_controller.dma_master_addr;
+        release dut.u_soc.u_chipset.u_bus_controller.dma_master_wdata;
         rst_n = 1'b0;
         @(negedge clk);
         #1;

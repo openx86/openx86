@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : ps2_host_phy_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-26 08:49:09 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for ps2_host_phy that applies directed stimulus,
@@ -80,24 +80,24 @@ module ps2_host_phy_tb;
     assign pin_dat_in = use_logic_model ? bus_dat : manual_dat;
 
     ps2_host_phy #(
-        .CLK_HZ ( CLK_HZ )
+        .P_CLK_HZ ( CLK_HZ )
     ) dut (
-        .clk           (clk),
-        .rst_n         (rst_n),
-        .i_ps2_clk_in  (pin_clk_in),
-        .i_ps2_dat_in  (pin_dat_in),
-        .o_ps2_clk_out (host_clk_out),
-        .o_ps2_clk_oe  (host_clk_oe),
-        .o_ps2_dat_out (host_dat_out),
-        .o_ps2_dat_oe  (host_dat_oe),
-        .i_tx_req      (tx_req),
-        .i_tx_byte     (tx_byte),
-        .o_tx_busy     (tx_busy),
-        .o_tx_done     (tx_done),
-        .o_tx_err      (tx_err),
-        .o_rx_strobe   (rx_strobe),
-        .o_rx_byte     (rx_byte),
-        .o_rx_err      (rx_err)
+        .i_ps2_host_phy_clk_in  (pin_clk_in),
+        .i_ps2_host_phy_dat_in  (pin_dat_in),
+        .o_ps2_host_phy_clk_out (host_clk_out),
+        .o_ps2_host_phy_clk_oe  (host_clk_oe),
+        .o_ps2_host_phy_dat_out (host_dat_out),
+        .o_ps2_host_phy_dat_oe  (host_dat_oe),
+        .i_tx_req               (tx_req),
+        .i_tx_byte              (tx_byte),
+        .o_tx_busy              (tx_busy),
+        .o_tx_done              (tx_done),
+        .o_tx_err               (tx_err),
+        .o_rx_strobe            (rx_strobe),
+        .o_rx_byte              (rx_byte),
+        .o_rx_err               (rx_err),
+        .clk                    (clk),
+        .rst_n                  (rst_n)
     );
 
     // single-cycle pulse capture (for inspection after the task ends)

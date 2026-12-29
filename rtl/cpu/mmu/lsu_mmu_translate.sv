@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : lsu_mmu_translate.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Load/store-unit MMU translation front-end that resolves segment and paging
@@ -68,7 +68,6 @@ module lsu_mmu_translate (
     input  logic               i_tlb_invall,
     input  logic               i_tlb_invlpg,
     input  logic [31: 0]       i_tlb_invlpg_linear,
-
     output logic               o_done,
     output logic               o_busy,
     output logic [31: 0]       o_physical_address,
@@ -78,12 +77,10 @@ module lsu_mmu_translate (
     output logic               o_page_fault,
     output logic               o_fault_present,
     output logic [31: 0]       o_fault_linear_address,
-
     output logic               o_mmu_bus_valid,
     input  logic               i_mmu_bus_ready,
     output logic [31: 0]       o_mmu_bus_addr,
     input  logic [31: 0]       i_mmu_bus_rdata,
-
     input  logic               clk,
     input  logic               rst_n
 );
@@ -99,7 +96,7 @@ module lsu_mmu_translate (
     logic [ 2: 0] latched_seg_index;
 
     mmu_core #(
-        .read_from_fetch (1'b0)
+        .P_READ_FROM_FETCH (1'b0)
     ) u_lsu_mmu (
         .i_valid                   (mmu_valid),
         .o_ready                   (mmu_ready),

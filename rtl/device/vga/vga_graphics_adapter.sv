@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_graphics_adapter.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  The adapter exposes a simplified VGA memory and I/O interface, including a
@@ -53,43 +53,40 @@ module vga_graphics_adapter (
     // =========================
     // CPU I/O port access
     // =========================
-    input  logic         io_en_w,
-    input  logic         io_en_r,
-    input  logic [15: 0] io_addr,
-    input  logic [7: 0]  io_data_w,
-    output logic [7: 0]  io_data_r,
-
+    input  logic         i_io_en_w,
+    input  logic         i_io_en_r,
+    input  logic [15: 0] i_io_addr,
+    input  logic [7: 0]  i_io_data_w,
+    output logic [7: 0]  o_io_data_r,
     // =========================
     // CPU memory access (VRAM window)
     // =========================
-    input  logic         mem_en_w,
-    input  logic         mem_en_r,
-    input  logic [19: 0] mem_addr,
-    input  logic [7: 0]  mem_data_w,
-    output logic [7: 0]  mem_data_r,
-
+    input  logic         i_mem_en_w,
+    input  logic         i_mem_en_r,
+    input  logic [19: 0] i_mem_addr,
+    input  logic [7: 0]  i_mem_data_w,
+    output logic [7: 0]  o_mem_data_r,
     // =========================
     // VGA physical signals
     // =========================
-    output logic         vga_hsync,
-    output logic         vga_vsync,
-    output logic [3: 0]  vga_r,
-    output logic [3: 0]  vga_g,
-    output logic [3: 0]  vga_b,
-
+    output logic         o_vga_graphics_adapter_phy_hsync,
+    output logic         o_vga_graphics_adapter_phy_vsync,
+    output logic [3: 0]  o_vga_graphics_adapter_phy_r,
+    output logic [3: 0]  o_vga_graphics_adapter_phy_g,
+    output logic [3: 0]  o_vga_graphics_adapter_phy_b,
     // =========================
     // clock and reset
     // =========================
-    input  logic         rst_n,
-    input  logic         clk
+    input  logic         clk,
+    input  logic         rst_n
 );
 
     // ============================================================
     // VGA VRAM: one frame 640×480 byte linear buffer
     // ============================================================
-    localparam int VRAM_SIZE_BYTES = 640 * 480;
-    localparam int VRAM_ADDR_WIDTH = $clog2(VRAM_SIZE_BYTES);
-    localparam int VRAM_DEPTH      = VRAM_SIZE_BYTES;
+    localparam int LP_VRAM_SIZE_BYTES = 640 * 480;
+    localparam int LP_VRAM_ADDR_WIDTH = $clog2(LP_VRAM_SIZE_BYTES);
+    localparam int LP_VRAM_DEPTH      = LP_VRAM_SIZE_BYTES;
 
     // ============================================================
     // simplified I/O port definitions (referencing IBM VGA ports, subset implementation)
@@ -98,15 +95,15 @@ module vga_graphics_adapter (
     //   - 0x03DA: input status register 1 (VSYNC/HSYNC status bits)
     // Other ports reserved for future expansion.
 
-    localparam logic [15: 0] PORT_MISC_OUT  = 16'h03C2;
-    localparam logic [15: 0] PORT_STATUS1   = 16'h03DA;
-    localparam logic [15: 0] PORT_MODE_REG  = 16'h03C0;  // mode select register (simplified)
+    localparam logic [15: 0] LP_PORT_MISC_OUT  = 16'h03C2;
+    localparam logic [15: 0] LP_PORT_STATUS1   = 16'h03DA;
+    localparam logic [15: 0] LP_PORT_MODE_REG  = 16'h03C0;  // mode select register (simplified)
 
     // Mode definitions
-    localparam logic [ 1: 0] MODE_GRAPHICS     = 2'b00;
-    localparam logic [ 1: 0] MODE_TEXT_COLOR   = 2'b01;
-    localparam logic [ 1: 0] MODE_TEXT_INTENSE = 2'b10;
-    localparam logic [ 1: 0] MODE_13H          = 2'b11;
+    localparam logic [ 1: 0] LP_MODE_GRAPHICS     = 2'b00;
+    localparam logic [ 1: 0] LP_MODE_TEXT_COLOR   = 2'b01;
+    localparam logic [ 1: 0] LP_MODE_TEXT_INTENSE = 2'b10;
+    localparam logic [ 1: 0] LP_MODE_13H          = 2'b11;
 
     // ============================================================
     // MISC output register (lower bits control display-related switches)
@@ -121,24 +118,24 @@ module vga_graphics_adapter (
     // ============================================================
     // VRAM: true dual-port — port A CPU R/W, port B VGA scan
     // ============================================================
-    logic [VRAM_ADDR_WIDTH-1: 0] vram_rd_addr;
+    logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_rd_addr;
     logic [ 7: 0]                 vram_rd_data;
-    logic [VRAM_ADDR_WIDTH-1: 0] vram_cpu_addr;
-    logic [VRAM_ADDR_WIDTH-1: 0] vram_scan_addr;
-    logic [VRAM_ADDR_WIDTH-1: 0] text_scan_addr;
+    logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_cpu_addr;
+    logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_scan_addr;
+    logic [LP_VRAM_ADDR_WIDTH-1: 0] text_scan_addr;
     logic [ 7: 0]                 vram_cpu_rdata;
 
-    assign vram_cpu_addr = mem_addr[VRAM_ADDR_WIDTH-1:0];
-    assign mem_data_r    = vram_cpu_rdata;
+    assign vram_cpu_addr = i_mem_addr[LP_VRAM_ADDR_WIDTH-1:0];
+    assign o_mem_data_r    = vram_cpu_rdata;
 
     true_dual_port_ram #(
         .P_DATA_WIDTH (8),
-        .P_ADDR_WIDTH (VRAM_ADDR_WIDTH),
-        .P_DEPTH      (VRAM_DEPTH)
+        .P_ADDR_WIDTH (LP_VRAM_ADDR_WIDTH),
+        .P_DEPTH      (LP_VRAM_DEPTH)
     ) vram_inst (
-        .i_wea    (mem_en_w),
+        .i_wea    (i_mem_en_w),
         .i_addra  (vram_cpu_addr),
-        .i_wdataa (mem_data_w),
+        .i_wdataa (i_mem_data_w),
         .o_rdataa (vram_cpu_rdata),
         .i_web    (1'b0),
         .i_addrb  (vram_scan_addr),
@@ -164,11 +161,11 @@ module vga_graphics_adapter (
     logic         mode13_active;
     logic         mode13_read_active;
 
-    assign mode13_active    = (vga_mode == MODE_13H) && video_active &&
+    assign mode13_active    = (vga_mode == LP_MODE_13H) && video_active &&
                               (h_count < 10'd320) && (v_count < 10'd200);
     assign mode13_vram_addr = 16'(v_count) * 16'd320 + 16'(h_count);
-    assign vram_scan_addr = (vga_mode == MODE_13H) ? VRAM_ADDR_WIDTH'(mode13_vram_addr) :
-                            ((vga_mode == MODE_TEXT_COLOR) || (vga_mode == MODE_TEXT_INTENSE)) ?
+    assign vram_scan_addr = (vga_mode == LP_MODE_13H) ? LP_VRAM_ADDR_WIDTH'(mode13_vram_addr) :
+                            ((vga_mode == LP_MODE_TEXT_COLOR) || (vga_mode == LP_MODE_TEXT_INTENSE)) ?
                             text_scan_addr : vram_rd_addr;
 
     // Functional block: Expand the 8-bit mode-13 palette index into 4-4-4 RGB outputs on the readback path.
@@ -209,9 +206,9 @@ module vga_graphics_adapter (
                           ((v_count == 10'd524) ? 10'd0 : v_count + 10'd1) : v_count;
     assign text_fetch_col = (h_count >= 10'd792) ? 7'd0 : h_count[9: 3] + 7'd1;
     assign text_cell_index = 12'(text_fetch_y[8: 4]) * 12'd80 + 12'(text_fetch_col);
-    assign text_scan_addr = VRAM_ADDR_WIDTH'(19'h18000) +
-                            (VRAM_ADDR_WIDTH'(text_cell_index) << 1) +
-                            VRAM_ADDR_WIDTH'(h_count[0]);
+    assign text_scan_addr = LP_VRAM_ADDR_WIDTH'(19'h18000) +
+                            (LP_VRAM_ADDR_WIDTH'(text_cell_index) << 1) +
+                            LP_VRAM_ADDR_WIDTH'(h_count[0]);
     assign font_row_index = text_fetch_y[3: 0];
 
     // Attribute and glyph are ready before the next cell begins; the RAM and
@@ -245,9 +242,9 @@ module vga_graphics_adapter (
     assign palette_color = h_count[2: 0] == 3'd7 ?
                            (palette_pixel_on ? text_attr_next[3: 0] : {1'b0, text_attr_next[6: 4]}) :
                            (palette_pixel_on ? text_attr[3: 0] : {1'b0, text_attr[6: 4]});
-    assign palette_intense = (io_en_w && io_addr == PORT_MODE_REG) ?
-                             (io_data_w[1: 0] == MODE_TEXT_INTENSE) :
-                             (vga_mode == MODE_TEXT_INTENSE);
+    assign palette_intense = (i_io_en_w && i_io_addr == LP_PORT_MODE_REG) ?
+                             (i_io_data_w[1: 0] == LP_MODE_TEXT_INTENSE) :
+                             (vga_mode == LP_MODE_TEXT_INTENSE);
     assign palette_addr = {palette_intense && palette_pixel_on, palette_color};
 
     single_port_rom #(
@@ -263,59 +260,59 @@ module vga_graphics_adapter (
 
     // VGA port (graphics mode)
     vga_port #(
-        .P_VRAM_ADDR_WIDTH ( VRAM_ADDR_WIDTH )
+        .P_VRAM_ADDR_WIDTH ( LP_VRAM_ADDR_WIDTH )
     ) vga_port_inst (
-        .vram_rd_addr (vram_rd_addr),
-        .vram_rd_data (vram_rd_data),
-        .vga_hsync    (vga_hsync),
-        .vga_vsync    (vga_vsync),
-        .vga_r        (vga_r_graphics),
-        .vga_g        (vga_g_graphics),
-        .vga_b        (vga_b_graphics),
-        .h_count      (h_count),
-        .v_count      (v_count),
-        .video_active (video_active),
-        .clk          (clk),
-        .rst_n        (rst_n)
+        .o_vram_rd_addr (vram_rd_addr),
+        .i_vram_rd_data (vram_rd_data),
+        .o_vga_hsync    (o_vga_graphics_adapter_phy_hsync),
+        .o_vga_vsync    (o_vga_graphics_adapter_phy_vsync),
+        .o_vga_r        (vga_r_graphics),
+        .o_vga_g        (vga_g_graphics),
+        .o_vga_b        (vga_b_graphics),
+        .o_h_count      (h_count),
+        .o_v_count      (v_count),
+        .o_video_active (video_active),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 
     // Character generator
     vga_font_rom font_rom_inst (
-        .char_code (text_char),
-        .row_index (font_row_index),
-        .font_data (font_data),
-        .clk       (clk),
-        .rst_n     (rst_n)
+        .i_char_code (text_char),
+        .i_row_index (font_row_index),
+        .o_font_data (font_data),
+        .clk         (clk),
+        .rst_n       (rst_n)
     );
 
     // Select graphics or text output according to vga_mode
     always_comb begin
         unique case (vga_mode)
-            MODE_GRAPHICS: begin
-                vga_r = vga_r_graphics;
-                vga_g = vga_g_graphics;
-                vga_b = vga_b_graphics;
+            LP_MODE_GRAPHICS: begin
+                o_vga_graphics_adapter_phy_r = vga_r_graphics;
+                o_vga_graphics_adapter_phy_g = vga_g_graphics;
+                o_vga_graphics_adapter_phy_b = vga_b_graphics;
             end
-            MODE_13H: begin
-                vga_r = vga_r_mode13;
-                vga_g = vga_g_mode13;
-                vga_b = vga_b_mode13;
+            LP_MODE_13H: begin
+                o_vga_graphics_adapter_phy_r = vga_r_mode13;
+                o_vga_graphics_adapter_phy_g = vga_g_mode13;
+                o_vga_graphics_adapter_phy_b = vga_b_mode13;
             end
-            MODE_TEXT_COLOR, MODE_TEXT_INTENSE: begin
+            LP_MODE_TEXT_COLOR, LP_MODE_TEXT_INTENSE: begin
                 if (video_active && (v_count < 10'd400)) begin
-                    vga_r = text_rgb[11: 8];
-                    vga_g = text_rgb[ 7: 4];
-                    vga_b = text_rgb[ 3: 0];
+                    o_vga_graphics_adapter_phy_r = text_rgb[11: 8];
+                    o_vga_graphics_adapter_phy_g = text_rgb[ 7: 4];
+                    o_vga_graphics_adapter_phy_b = text_rgb[ 3: 0];
                 end else begin
-                    vga_r = 4'h0;
-                    vga_g = 4'h0;
-                    vga_b = 4'h0;
+                    o_vga_graphics_adapter_phy_r = 4'h0;
+                    o_vga_graphics_adapter_phy_g = 4'h0;
+                    o_vga_graphics_adapter_phy_b = 4'h0;
                 end
             end
             default: begin // undefined mode falls back to graphics
-                vga_r = vga_r_graphics;
-                vga_g = vga_g_graphics;
-                vga_b = vga_b_graphics;
+                o_vga_graphics_adapter_phy_r = vga_r_graphics;
+                o_vga_graphics_adapter_phy_g = vga_g_graphics;
+                o_vga_graphics_adapter_phy_b = vga_b_graphics;
             end
         endcase
     end
@@ -328,15 +325,15 @@ module vga_graphics_adapter (
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             misc_out_reg <= 8'h01; // display enabled by default with standard polarity selection (see the VGA specification)
-            vga_mode     <= MODE_TEXT_COLOR; // Start in the PC text display mode
+            vga_mode     <= LP_MODE_TEXT_COLOR; // Start in the PC text display mode
         end else begin
-            if (io_en_w) begin
-                unique case (io_addr)
-                    PORT_MISC_OUT: begin // miscellaneous output
-                        misc_out_reg <= io_data_w;
+            if (i_io_en_w) begin
+                unique case (i_io_addr)
+                    LP_PORT_MISC_OUT: begin // miscellaneous output
+                        misc_out_reg <= i_io_data_w;
                     end
-                    PORT_MODE_REG: begin
-                        vga_mode <= io_data_w[ 1: 0];
+                    LP_PORT_MODE_REG: begin
+                        vga_mode <= i_io_data_w[ 1: 0];
                     end
                     default: begin
                         // other ports not yet implemented
@@ -348,27 +345,27 @@ module vga_graphics_adapter (
 
     // I/O read: combinational decode of status/MISC
     always_comb begin
-        io_data_r = 8'hFF;
+        o_io_data_r = 8'hFF;
 
-        if (io_en_r) begin
-            unique case (io_addr)
-                PORT_MISC_OUT: begin // MISC readback
-                    io_data_r = misc_out_reg;
+        if (i_io_en_r) begin
+            unique case (i_io_addr)
+                LP_PORT_MISC_OUT: begin // MISC readback
+                    o_io_data_r = misc_out_reg;
                 end
-                PORT_STATUS1: begin
+                LP_PORT_STATUS1: begin
                     // Simplified status register 1 (0x3DA):
                     // bit 3: VSYNC status
                     // bit 4: HSYNC status
-                    io_data_r = {
+                    o_io_data_r = {
                         3'b000,
-                        ~vga_hsync, // bit 4: HSYNC active low -> 1 indicates sync active
-                        ~vga_vsync, // bit 3: VSYNC active low -> 1 indicates sync active
+                        ~o_vga_graphics_adapter_phy_hsync, // bit 4: HSYNC active low -> 1 indicates sync active
+                        ~o_vga_graphics_adapter_phy_vsync, // bit 3: VSYNC active low -> 1 indicates sync active
                         3'b000
                     };
                 end
                 default: begin
                     // unimplemented ports return 0xFF
-                    io_data_r = 8'hFF;
+                    o_io_data_r = 8'hFF;
                 end
             endcase
         end

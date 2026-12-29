@@ -10,13 +10,16 @@ openx86 是一个面向 bring-up 和持续演进的 x86 SoC/CPU RTL 仓库。
 ### RTL
 
 - `rtl/openx86_soc_top.sv`：SoC 顶层
-- `rtl/bus_controller.sv`：总线整合
+- `rtl/bus/`：SoC 总线桥、地址译码及 SDRAM 请求仲裁
+- `rtl/chipset/soc_chipset.sv`：PC 芯片组、PCI/IDE/VGA 设备集成
 - `rtl/chipset/`：825x、RTC、COM、LPT、PS2 等芯片组模块
 - `rtl/common/`：ROM/RAM/边沿检测等公共模块
-- `rtl/cpu/`：Intel486 风格目录（`top/`、`biu/`、`iu/`、`eu/`、`mmu/`、`pipe/` 等）与对应 `*.sv`
-- `rtl/device/`：设备侧模块（如 `ide_controller`、`vga`、`ps2`）
+- `rtl/cpu/`：CPU 核心、BIU、MMU、流水线及架构寄存器组
+- `rtl/device/`：CPU 可见设备控制器（IDE、PCI、VGA）
 - `rtl/memory/`：内存控制器
-- `rtl/peripheral/`：外设协议/PHY 相关模块（如 SDCard）
+- `rtl/peripheral/`：Flash、PS/2 与 SD 卡协议和 PHY
+
+完整模块、端口、参数、实例关系及镜像 TB 清单见 [RTL 架构审查](docs/rtl-architecture-audit.md)。
 
 ### Testbench
 

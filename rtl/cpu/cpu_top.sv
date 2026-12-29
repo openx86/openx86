@@ -16,27 +16,16 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_top.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 13:02:32 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  80486 pin-level CPU top integrating the core, uncached request adapter, BIU
-//  arbitration and burst bus protocol wrapper.
+//  80486 pin-level CPU top connecting the core to a two-master BIU.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_data_in, i_bready_n, i_intr, i_nmi
-//  and i_inta_vector.
-//
-//  The output interface includes o_ads_n, o_address, o_data_out, o_data_oe,
-//  o_be_n, o_wr_n, among others.
-//
-//  Continuous assignments include biu_code_valid = adapter_mem_valid &
-//  adapter_mem_code; biu_code_address = adapter_mem_address; biu_data_valid =
-//  adapter_mem_valid & ~adapter_mem_code; biu_data_write_enable =
-//  adapter_mem_write; biu_data_io_access = adapter_mem_io.
-//
-//  The module instantiates cpu_core (cpu_core_0), biu_uncached_adapter
-//  (u_adapter), biu_bus_interface_unit (biu_0) and biu_burst_controller
-//  (u_burst).
+//  The core exports independent page-table, instruction, and data channels.
+//  The uncached adapter sequences fetch and data beats; the BIU arbitrates
+//  the resulting access stream against the MMU and the burst controller
+//  drives the 80486 external bus pins.
 // ============================================================================
 
 module cpu_top (
@@ -57,7 +46,6 @@ module cpu_top (
     input  logic         i_nmi,
     input  logic [7: 0]  i_inta_vector,
     output logic         o_inta,
-
     input  logic         clk,
     input  logic         rst_n
 );
@@ -85,25 +73,10 @@ module cpu_top (
     logic         adapter_mem_ready;
     logic         adapter_mem_write;
     logic         adapter_mem_io;
-    logic         adapter_mem_code;
     logic [ 1: 0] adapter_mem_size;
     logic [31: 0] adapter_mem_address;
     logic [31: 0] adapter_mem_wdata;
     logic [31: 0] adapter_mem_rdata;
-
-    logic         biu_code_valid;
-    logic         biu_code_ready;
-    logic [31: 0] biu_code_address;
-    logic [31: 0] biu_code_data_read;
-
-    logic         biu_data_valid;
-    logic         biu_data_ready;
-    logic         biu_data_write_enable;
-    logic         biu_data_io_access;
-    logic [ 1: 0] biu_data_size;
-    logic [31: 0] biu_data_address;
-    logic [31: 0] biu_data_data_read;
-    logic [31: 0] biu_data_data_write;
 
     logic         biu_bus_valid;
     logic         biu_bus_write_enable;
@@ -113,14 +86,7 @@ module cpu_top (
     logic [31: 0] biu_bus_read_data;
     logic [31: 0] biu_bus_write_data;
 
-    logic         burst_req_valid;
-    logic         burst_req_ready;
-    logic         burst_req_write;
-    logic         burst_req_io;
-    logic [ 1: 0] burst_req_size;
-    logic [31: 0] burst_req_address;
-    logic [31: 0] burst_req_wdata;
-    logic [31: 0] burst_req_rdata;
+    logic         biu_bus_ready;
 
     cpu_core cpu_core_0 (
         .o_mmu_valid         (mmu_valid),
@@ -165,7 +131,6 @@ module cpu_top (
         .i_mem_ready         (adapter_mem_ready),
         .o_mem_write         (adapter_mem_write),
         .o_mem_io            (adapter_mem_io),
-        .o_mem_code          (adapter_mem_code),
         .o_mem_size          (adapter_mem_size),
         .o_mem_address       (adapter_mem_address),
         .o_mem_wdata         (adapter_mem_wdata),
@@ -174,64 +139,40 @@ module cpu_top (
         .rst_n               (rst_n)
     );
 
-    assign biu_code_valid        = adapter_mem_valid & adapter_mem_code;
-    assign biu_code_address      = adapter_mem_address;
-    assign biu_data_valid        = adapter_mem_valid & ~adapter_mem_code;
-    assign biu_data_write_enable = adapter_mem_write;
-    assign biu_data_io_access    = adapter_mem_io;
-    assign biu_data_size         = adapter_mem_size;
-    assign biu_data_address      = adapter_mem_address;
-    assign biu_data_data_write   = adapter_mem_wdata;
-    assign adapter_mem_ready     = adapter_mem_code ? biu_code_ready : biu_data_ready;
-    assign adapter_mem_rdata     = adapter_mem_code ? biu_code_data_read : biu_data_data_read;
-
     biu_bus_interface_unit biu_0 (
-        .i_mmu_valid         (mmu_valid),
-        .o_mmu_ready         (mmu_ready),
-        .i_mmu_address       (mmu_address),
-        .o_mmu_data_read     (mmu_data_read),
-        .i_code_valid        (biu_code_valid),
-        .o_code_ready        (biu_code_ready),
-        .i_code_address      (biu_code_address),
-        .o_code_data_read    (biu_code_data_read),
-        .i_data_valid        (biu_data_valid),
-        .o_data_ready        (biu_data_ready),
-        .i_data_write_enable (biu_data_write_enable),
-        .i_data_io_access    (biu_data_io_access),
-        .i_data_size         (biu_data_size),
-        .i_data_address      (biu_data_address),
-        .o_data_data_read    (biu_data_data_read),
-        .i_data_data_write   (biu_data_data_write),
-        .o_bus_valid         (biu_bus_valid),
-        .i_bus_ready         (burst_req_ready),
-        .i_bus_busy          (1'b0),
-        .o_bus_write_enable  (biu_bus_write_enable),
-        .o_bus_io_access     (biu_bus_io_access),
-        .o_bus_size          (biu_bus_size),
-        .o_bus_address       (biu_bus_address),
-        .i_bus_data_read     (biu_bus_read_data),
-        .o_bus_data_write    (biu_bus_write_data),
-        .clk                 (clk),
-        .rst_n               (rst_n)
+        .i_mmu_valid        (mmu_valid),
+        .o_mmu_ready        (mmu_ready),
+        .i_mmu_address      (mmu_address),
+        .o_mmu_data_read    (mmu_data_read),
+        .i_access_valid     (adapter_mem_valid),
+        .o_access_ready     (adapter_mem_ready),
+        .i_access_write     (adapter_mem_write),
+        .i_access_io        (adapter_mem_io),
+        .i_access_size      (adapter_mem_size),
+        .i_access_address   (adapter_mem_address),
+        .i_access_wdata     (adapter_mem_wdata),
+        .o_access_rdata     (adapter_mem_rdata),
+        .o_bus_valid        (biu_bus_valid),
+        .i_bus_ready        (biu_bus_ready),
+        .o_bus_write_enable (biu_bus_write_enable),
+        .o_bus_io_access    (biu_bus_io_access),
+        .o_bus_size         (biu_bus_size),
+        .o_bus_address      (biu_bus_address),
+        .i_bus_data_read    (biu_bus_read_data),
+        .o_bus_data_write   (biu_bus_write_data),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
-    assign burst_req_valid   = biu_bus_valid;
-    assign biu_bus_read_data = burst_req_rdata;
-    assign burst_req_write   = biu_bus_write_enable;
-    assign burst_req_io      = biu_bus_io_access;
-    assign burst_req_size    = biu_bus_size;
-    assign burst_req_address = biu_bus_address;
-    assign burst_req_wdata   = biu_bus_write_data;
-
     biu_burst_controller u_burst (
-        .i_req_valid     (burst_req_valid),
-        .o_req_ready     (burst_req_ready),
-        .i_req_write     (burst_req_write),
-        .i_req_io        (burst_req_io),
-        .i_req_size      (burst_req_size),
-        .i_req_address   (burst_req_address),
-        .i_req_wdata     (burst_req_wdata),
-        .o_req_rdata     (burst_req_rdata),
+        .i_req_valid     (biu_bus_valid),
+        .o_req_ready     (biu_bus_ready),
+        .i_req_write     (biu_bus_write_enable),
+        .i_req_io        (biu_bus_io_access),
+        .i_req_size      (biu_bus_size),
+        .i_req_address   (biu_bus_address),
+        .i_req_wdata     (biu_bus_write_data),
+        .o_req_rdata     (biu_bus_read_data),
         .o_req_beat_addr (),
         .o_ads_n         (o_ads_n),
         .o_address       (o_address),

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : bus_controller.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2026-12-29 13:02:32 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  CPU bus decoding, peripheral response selection and SDRAM arbitration.
@@ -32,120 +32,79 @@ module bus_controller #(
     // =========================
     // Parameters
     // =========================
-    parameter bit         P_ENABLE_PCI_VGA = 1'b0
+    parameter bit P_ENABLE_PCI_VGA = 1'b0
 ) (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic [31: 0] i_bus_address,
-    input  logic [31: 0] i_bus_data_write,
-    output logic [31: 0] o_bus_data_read,
-    input  logic         i_bus_valid,
-    input  logic         i_bus_write_enable,
-    input  logic         i_bus_io_access,
-    input  logic [3: 0]  i_bus_be_n,
-    output logic         o_bus_ready,
-    output logic         o_bus_busy,
-
+    input  logic [31: 0]  i_bus_address,
+    input  logic [31: 0]  i_bus_data_write,
+    output logic [31: 0]  o_bus_data_read,
+    input  logic          i_bus_valid,
+    input  logic          i_bus_write_enable,
+    input  logic          i_bus_io_access,
+    input  logic [3: 0]   i_bus_be_n,
+    output logic          o_bus_ready,
+    output logic          o_bus_busy,
     // =========================
     // BIOS ROM interface
     // =========================
-    input  logic [31: 0] i_bios_rdata,
-    input  logic         i_bios_ready,
-    output logic [16: 0] o_bios_addr,
-    output logic         o_bios_req,
-    output logic         o_bios_we,
-    output logic [ 3: 0] o_bios_wstrb,
-    output logic [31: 0] o_bios_wdata,
-
+    input  logic [31: 0]  i_bios_rdata,
+    input  logic          i_bios_ready,
+    output logic [16: 0]  o_bios_addr,
+    output logic          o_bios_req,
+    output logic          o_bios_we,
+    output logic [ 3: 0]  o_bios_wstrb,
+    output logic [31: 0]  o_bios_wdata,
     // =========================
     // Extended BIOS ROM interface
     // =========================
-    input  logic [31: 0] i_ext_bios_rdata,
-    input  logic         i_ext_bios_ready,
-    output logic [16: 0] o_ext_bios_addr,
-    output logic         o_ext_bios_req,
-    output logic         o_ext_bios_rom,
-    output logic         o_ext_bios_we,
-    output logic [3: 0]  o_ext_bios_wstrb,
-    output logic [31: 0] o_ext_bios_wdata,
-
+    input  logic [31: 0]  i_ext_bios_rdata,
+    input  logic          i_ext_bios_ready,
+    output logic [16: 0]  o_ext_bios_addr,
+    output logic          o_ext_bios_req,
+    output logic          o_ext_bios_rom,
+    output logic          o_ext_bios_we,
+    output logic [3: 0]   o_ext_bios_wstrb,
+    output logic [31: 0]  o_ext_bios_wdata,
     // =========================
     // SDRAM interface
     // =========================
-    input  logic [31: 0] i_sdram_rdata,
-    input  logic         i_sdram_ready,
-    input  logic         i_sdram_busy,
-    output logic         o_sdram_en,
-    output logic         o_sdram_we,
-    output logic [23: 0] o_sdram_addr_off,
-    output logic [31: 0] o_sdram_wdata,
-    output logic [3: 0]  o_sdram_be_n,
-
+    input  logic [31: 0]  i_sdram_rdata,
+    input  logic          i_sdram_ready,
+    input  logic          i_sdram_busy,
+    output logic          o_sdram_en,
+    output logic          o_sdram_we,
+    output logic [23: 0]  o_sdram_addr_off,
+    output logic [31: 0]  o_sdram_wdata,
+    output logic [3: 0]   o_sdram_be_n,
     // =========================
     // VGA VRAM interface
     // =========================
-    output logic         o_vga_mem_en_w,
-    output logic         o_vga_mem_en_r,
-    output logic [19: 0] o_vga_mem_addr,
-    output logic [7: 0]  o_vga_mem_data_w,
-    input  logic [7: 0]  i_vga_mem_data_r,
-
+    output logic          o_vga_mem_en_w,
+    output logic          o_vga_mem_en_r,
+    output logic [19: 0]  o_vga_mem_addr,
+    output logic [7: 0]   o_vga_mem_data_w,
+    input  logic [7: 0]   i_vga_mem_data_r,
     // =========================
     // VGA I/O interface
     // =========================
-    output logic         o_vga_io_en_w,
-    output logic         o_vga_io_en_r,
-    output logic [15: 0] o_vga_io_addr,
-    output logic [7: 0]  o_vga_io_data_w,
-    input  logic [7: 0]  i_vga_io_data_r,
-    output logic         o_pci_vga_active,
-    output logic [23: 0] o_pci_vga_rgb,
-    output logic         o_pci_vga_hsync,
-    output logic         o_pci_vga_vsync,
-
-    // =========================
-    // PS2 keyboard/mouse interface
-    // =========================
-    output logic         o_ps2_kbd_clk_out,
-    output logic         o_ps2_kbd_clk_oe,
-    input  logic         i_ps2_kbd_clk_in,
-    output logic         o_ps2_kbd_dat_out,
-    output logic         o_ps2_kbd_dat_oe,
-    input  logic         i_ps2_kbd_dat_in,
-    output logic         o_ps2_aux_clk_out,
-    output logic         o_ps2_aux_clk_oe,
-    input  logic         i_ps2_aux_clk_in,
-    output logic         o_ps2_aux_dat_out,
-    output logic         o_ps2_aux_dat_oe,
-    input  logic         i_ps2_aux_dat_in,
-
-    // =========================
-    // SDIO interface
-    // =========================
-    output logic         o_sdio_clk,
-    output logic         o_sdio_cmd_o,
-    output logic         o_sdio_cmd_oe,
-    input  logic         i_sdio_cmd_i,
-    output logic [3: 0]  o_sdio_dat_o,
-    output logic         o_sdio_dat_oe,
-    input  logic [3: 0]  i_sdio_dat_i,
-
+    output logic          o_vga_io_en_w,
+    output logic          o_vga_io_en_r,
+    output logic [15: 0]  o_vga_io_addr,
+    output logic [7: 0]   o_vga_io_data_w,
+    input  logic [7: 0]   i_vga_io_data_r,
     // =========================
     // Interrupt output
     // =========================
-    output logic         o_pic_intr,
-    input  logic         i_pic_inta,
-
+    output logic          o_pic_intr,
+    input  logic          i_pic_inta,
     // =========================
-    // NMI / board signals (speaker, fast reset from system port A)
+    // NMI and interrupt vector
     // =========================
-    input  logic         i_nmi_ext,
-    output logic         o_nmi,
-    output logic         o_speaker,
-    output logic         o_fast_reset,
-    output logic [7: 0]  o_pic_inta_vector,
-
+    input  logic          i_nmi_ext,
+    output logic          o_nmi,
+    output logic [7: 0]   o_pic_inta_vector,
     // =========================
     // Device interfaces
     output logic [15: 0]  o_dev_chip_io_addr,
@@ -172,16 +131,6 @@ module bus_controller #(
     input  logic          i_dev_dma_master_valid,
     input  logic [ 7: 0]  i_dev_dma_master_wdata,
     input  logic          i_dev_dma_master_we,
-    output logic [3: 0]   o_dev_i_bus_be_n,
-    output logic [31: 0]  o_dev_i_bus_data_write,
-    output logic          o_dev_i_pic_inta,
-    output logic          o_dev_i_ps2_aux_clk_in,
-    output logic          o_dev_i_ps2_aux_dat_in,
-    output logic          o_dev_i_ps2_kbd_clk_in,
-    output logic          o_dev_i_ps2_kbd_dat_in,
-    output logic          o_dev_i_sdio_cmd_i,
-    output logic [3: 0]   o_dev_i_sdio_dat_i,
-    output logic [31: 0]  o_dev_i_sdram_rdata,
     input  logic          i_dev_ide_irq,
     input  logic [ 7: 0]  i_dev_inta_vector_m,
     input  logic [ 7: 0]  i_dev_inta_vector_s,
@@ -193,25 +142,7 @@ module bus_controller #(
     output logic          o_dev_mux_valid,
     output logic [31: 0]  o_dev_mux_wdata,
     output logic          o_dev_mux_we,
-    input  logic          i_dev_o_fast_reset,
-    input  logic          i_dev_o_pci_vga_active,
-    input  logic          i_dev_o_pci_vga_hsync,
-    input  logic [23: 0]  i_dev_o_pci_vga_rgb,
-    input  logic          i_dev_o_pci_vga_vsync,
-    input  logic          i_dev_o_ps2_aux_clk_oe,
-    input  logic          i_dev_o_ps2_aux_clk_out,
-    input  logic          i_dev_o_ps2_aux_dat_oe,
-    input  logic          i_dev_o_ps2_aux_dat_out,
-    input  logic          i_dev_o_ps2_kbd_clk_oe,
-    input  logic          i_dev_o_ps2_kbd_clk_out,
-    input  logic          i_dev_o_ps2_kbd_dat_oe,
-    input  logic          i_dev_o_ps2_kbd_dat_out,
-    input  logic          i_dev_o_sdio_clk,
-    input  logic          i_dev_o_sdio_cmd_o,
-    input  logic          i_dev_o_sdio_cmd_oe,
-    input  logic [3: 0]   i_dev_o_sdio_dat_o,
-    input  logic          i_dev_o_sdio_dat_oe,
-    input  logic          i_dev_o_speaker,
+    input  logic          i_dev_pci_vga_active,
     input  logic [23: 0]  i_dev_pci_cfg_addr,
     input  logic [3: 0]   i_dev_pci_cfg_be,
     output logic [31: 0]  o_dev_pci_cfg_rdata,
@@ -309,36 +240,35 @@ module bus_controller #(
     output logic          o_dev_wr_ps2_n,
     output logic          o_dev_wr_rtc_n,
     output logic          o_dev_wr_sysport_n,
-
     // Clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic          clk,
+    input  logic          rst_n
 );
 
     // ============================================================
     // memory address range definitions (32-bit address space)
     // ============================================================
-    localparam logic [31: 0] MEM_END_RAM         = 32'h0009_FFFF;
-    localparam logic [31: 0] MEM_BASE_VRAM       = 32'h000A_0000;
-    localparam logic [31: 0] MEM_END_VRAM        = 32'h000B_FFFF;
-    localparam logic [31: 0] MEM_BASE_EXT_BIOS   = 32'h000C_0000;
-    localparam logic [31: 0] MEM_END_EXT_BIOS    = 32'h000D_FFFF;
+    localparam logic [31: 0] LP_MEM_END_RAM         = 32'h0009_FFFF;
+    localparam logic [31: 0] LP_MEM_BASE_VRAM       = 32'h000A_0000;
+    localparam logic [31: 0] LP_MEM_END_VRAM        = 32'h000B_FFFF;
+    localparam logic [31: 0] LP_MEM_BASE_EXT_BIOS   = 32'h000C_0000;
+    localparam logic [31: 0] LP_MEM_END_EXT_BIOS    = 32'h000D_FFFF;
     // E0000鈥揊FFFF: 128KiB system BIOS (SeaBIOS)
-    localparam logic [31: 0] MEM_BASE_SYS_BIOS   = 32'h000E_0000;
-    localparam logic [31: 0] MEM_END_SYS_BIOS    = 32'h000F_FFFF;
+    localparam logic [31: 0] LP_MEM_BASE_SYS_BIOS   = 32'h000E_0000;
+    localparam logic [31: 0] LP_MEM_END_SYS_BIOS    = 32'h000F_FFFF;
     // SeaBIOS flash alias at top of 4GiB (BIOS_SRC_OFFSET path)
-    localparam logic [31: 0] MEM_BASE_BIOS_HI    = 32'hFFFE_0000;
+    localparam logic [31: 0] LP_MEM_BASE_BIOS_HI    = 32'hFFFE_0000;
     localparam logic [31: 0] LP_MEM_BASE_EXT_RAM = 32'h0010_0000;
     localparam logic [31: 0] LP_MEM_END_EXT_RAM  = 32'h00FF_FFFF;
-    localparam logic [31: 0] MEM_BASE_SDRAM      = 32'h0100_0000;
-    localparam logic [31: 0] MEM_END_SDRAM       = 32'h01FF_FFFF;
+    localparam logic [31: 0] LP_MEM_BASE_SDRAM      = 32'h0100_0000;
+    localparam logic [31: 0] LP_MEM_END_SDRAM       = 32'h01FF_FFFF;
 
     // ============================================================
     // I/O port address range definitions (16-bit address space)
     // ============================================================
-    localparam logic [15: 0] IO_BASE_VGA         = 16'h03B0;
-    localparam logic [15: 0] IO_END_VGA          = 16'h03DF;
+    localparam logic [15: 0] LP_IO_BASE_VGA         = 16'h03B0;
+    localparam logic [15: 0] LP_IO_END_VGA          = 16'h03DF;
 
     // ============================================================
     // address decode signals
@@ -398,7 +328,7 @@ module bus_controller #(
     logic [7: 0] pci_elcr_rdata;
     logic [15: 0] pci_irq_lines, pci_elcr;
     logic pci_dma_valid, pci_dma_write, pci_dma_ready, pci_dma_error;
-    logic pci_dma_selected, pci_dma_in_flight, pci_dma_addr_valid;
+    logic pci_dma_selected, pci_dma_addr_valid;
     logic [31: 0] pci_dma_addr, pci_dma_wdata;
     logic [3: 0] pci_dma_be;
     logic ide_irq;
@@ -429,7 +359,6 @@ module bus_controller #(
     logic         dma_master_valid;
     logic         dma_master_we;
     logic         dma_selected;
-    logic         dma_in_flight;
     logic [31: 0] dma_master_addr;
     logic [ 7: 0] dma_master_wdata;
     logic [ 7: 0] dma_master_rdata;
@@ -440,7 +369,7 @@ module bus_controller #(
     logic [31: 0] mux_addr;
     logic [31: 0] mux_wdata;
 
-    logic vga_selected, vga_in_flight, vga_valid, vga_write, vga_ready;
+    logic vga_selected, vga_valid, vga_write, vga_ready;
     logic [31: 0] vga_addr, vga_wdata, vga_cfg_rdata, vga_lfb_base;
     logic [3: 0] vga_be;
     logic [15: 0] vga_bank, vga_io_rdata;
@@ -454,37 +383,26 @@ module bus_controller #(
     logic [23: 0] vga_cpu_offset;
     localparam logic [23: 0] LP_VRAM_BASE = 24'hC0_0000;
 
-    // Retain ownership of an SDRAM request until its completion; never steal a CPU response.
-    assign dma_selected = dma_in_flight ||
-                          (dma_master_valid && !vga_in_flight && !pci_dma_in_flight && !i_sdram_busy && !i_sdram_ready);
-    assign pci_dma_selected = pci_dma_in_flight ||
-                              (pci_dma_valid && !vga_in_flight && !dma_selected && !i_sdram_busy && !i_sdram_ready);
-    assign vga_selected = vga_in_flight || (vga_valid && !dma_selected && !pci_dma_selected &&
-                           !i_sdram_busy && !i_sdram_ready);
+    sdram_request_arbiter u_sdram_arbiter (
+        .i_isa_valid      (dma_master_valid),
+        .i_pci_valid      (pci_dma_valid),
+        .i_pci_addr_valid (pci_dma_addr_valid),
+        .i_vga_valid      (vga_valid),
+        .i_sdram_busy     (i_sdram_busy),
+        .i_sdram_ready    (i_sdram_ready),
+        .o_isa_selected   (dma_selected),
+        .o_pci_selected   (pci_dma_selected),
+        .o_vga_selected   (vga_selected),
+        .clk              (clk),
+        .rst_n            (rst_n)
+    );
+
     assign vga_ready = vga_selected && i_sdram_ready;
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) vga_in_flight <= 1'b0;
-        else if (vga_selected) vga_in_flight <= !i_sdram_ready;
-    end
-    assign mux_valid    = i_bus_valid && !dma_selected && !pci_dma_selected;
-    assign mux_we       = i_bus_write_enable;
-    assign mux_io       = i_bus_io_access;
-    assign mux_addr     = i_bus_address;
-    assign mux_wdata    = i_bus_data_write;
-
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n)
-            dma_in_flight <= 1'b0;
-        else if (dma_selected)
-            dma_in_flight <= !i_sdram_ready;
-    end
-
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n)
-            pci_dma_in_flight <= 1'b0;
-        else if (pci_dma_selected)
-            pci_dma_in_flight <= pci_dma_valid && pci_dma_addr_valid && !i_sdram_ready;
-    end
+    assign mux_valid = i_bus_valid && !dma_selected && !pci_dma_selected;
+    assign mux_we    = i_bus_write_enable;
+    assign mux_io    = i_bus_io_access;
+    assign mux_addr  = i_bus_address;
+    assign mux_wdata = i_bus_data_write;
 
     // ============================================================
     // address decode logic
@@ -500,18 +418,18 @@ assign is_memory_access   = !mux_io;
 // A20 gate (system port 0x92 bit 1): when disabled, masks physical bit 20,
 // real-mode 1 MiB wraparound matches a real PC with A20 disabled.
 assign decode_addr         = sysport_a20_en ? mux_addr : (mux_addr & 32'hFFEF_FFFF);
-assign decode_ram_low_hit  = (decode_addr <= MEM_END_RAM);
+assign decode_ram_low_hit  = (decode_addr <= LP_MEM_END_RAM);
 assign decode_ext_ram_hit  = (decode_addr >= LP_MEM_BASE_EXT_RAM) &&
                              (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h00BF_FFFF : LP_MEM_END_EXT_RAM));
-assign decode_vram_hit     = (decode_addr >= MEM_BASE_VRAM) &&
-                             (decode_addr <= MEM_END_VRAM);
-assign decode_ext_bios_hit = (decode_addr >= MEM_BASE_EXT_BIOS) &&
-                             (decode_addr <= MEM_END_EXT_BIOS);
-assign decode_sys_bios_hit = (decode_addr >= MEM_BASE_SYS_BIOS) &&
-                             (decode_addr <= MEM_END_SYS_BIOS);
-assign decode_bios_hi_hit  = (decode_addr >= MEM_BASE_BIOS_HI);
-assign decode_sdram_hit    = (decode_addr >= MEM_BASE_SDRAM) &&
-                             (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h01BF_FFFF : MEM_END_SDRAM));
+assign decode_vram_hit     = (decode_addr >= LP_MEM_BASE_VRAM) &&
+                             (decode_addr <= LP_MEM_END_VRAM);
+assign decode_ext_bios_hit = (decode_addr >= LP_MEM_BASE_EXT_BIOS) &&
+                             (decode_addr <= LP_MEM_END_EXT_BIOS);
+assign decode_sys_bios_hit = (decode_addr >= LP_MEM_BASE_SYS_BIOS) &&
+                             (decode_addr <= LP_MEM_END_SYS_BIOS);
+assign decode_bios_hi_hit  = (decode_addr >= LP_MEM_BASE_BIOS_HI);
+assign decode_sdram_hit    = (decode_addr >= LP_MEM_BASE_SDRAM) &&
+                             (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h01BF_FFFF : LP_MEM_END_SDRAM));
 assign is_ram_access      = is_memory_access && (decode_ram_low_hit | decode_ext_ram_hit);
 assign is_vram_access     = is_memory_access && decode_vram_hit && !vga_bank_hit &&
                            (!P_ENABLE_PCI_VGA || vga_command[1]);
@@ -522,15 +440,15 @@ assign is_sys_bios_access = is_memory_access && (decode_sys_bios_hit | decode_bi
 assign is_sdram_access    = is_memory_access && (decode_sdram_hit || vga_lfb_hit || vga_bank_hit);
 assign vga_lfb_hit = P_ENABLE_PCI_VGA && vga_command[1] && vga_lfb_base != 0 &&
                      decode_addr[31:22] == vga_lfb_base[31:22];
-assign vga_bank_hit = P_ENABLE_PCI_VGA && o_pci_vga_active && vga_command[1] &&
+assign vga_bank_hit = P_ENABLE_PCI_VGA && i_dev_pci_vga_active && vga_command[1] &&
                       decode_addr[31:16] == 16'h000A;
 assign vga_cpu_offset = vga_bank_hit ? LP_VRAM_BASE + {2'b00, vga_bank[5:0], decode_addr[15:0]} :
                         LP_VRAM_BASE + {2'b00, decode_addr[21:0]};
 
 assign is_io_access       = mux_io;
 assign chip_io_addr       = mux_addr[15: 0];
-assign io_vga_range_hit   = (chip_io_addr >= IO_BASE_VGA) &&
-                            (chip_io_addr <= IO_END_VGA);
+assign io_vga_range_hit   = (chip_io_addr >= LP_IO_BASE_VGA) &&
+                            (chip_io_addr <= LP_IO_END_VGA);
 assign vga_dispi_hit = P_ENABLE_PCI_VGA && (chip_io_addr == 16'h01CE || chip_io_addr == 16'h01CF);
 assign is_vga_io_access   = is_io_access && (io_vga_range_hit || vga_dispi_hit) &&
                            (!P_ENABLE_PCI_VGA || vga_command[0]);
@@ -615,7 +533,7 @@ assign mux_be_act = ~i_bus_be_n;
 assign is_main_mem_access = is_ram_access | is_sdram_access;
 assign vram_write_access  = is_vram_access & mux_valid & mux_we;
 assign vram_read_access   = is_vram_access & mux_valid & ~mux_we;
-assign vram_offset        = decode_addr[19: 0] - MEM_BASE_VRAM[19: 0];
+assign vram_offset        = decode_addr[19: 0] - LP_MEM_BASE_VRAM[19: 0];
 assign vram_be_count = {2'b0, mux_be_act[0]} + {2'b0, mux_be_act[1]} +
                        {2'b0, mux_be_act[2]} + {2'b0, mux_be_act[3]};
 
@@ -815,8 +733,6 @@ assign ir_m[1]    = ps2_kbd_irq;
 assign ir_m[2]    = intr_s;
 assign ir_m[ 7: 3] = pci_irq_lines[7: 3];
 
-
-
 pci_irq_router u_pci_irq_router (
     .i_valid (chip_io_vld && pci_elcr_hit),
     .i_write (chip_io_we),
@@ -830,17 +746,6 @@ pci_irq_router u_pci_irq_router (
     .rst_n   (rst_n)
 );
 
-
-
-
-
-
-
-
-
-
-
-
 // Compatibility-mode primary IDE function. The development identity is provisional.
 pci_config_router #(
     .P_FUNCTION_COUNT (2),
@@ -852,9 +757,6 @@ pci_config_router #(
     .o_select         ({vga_cfg_select, pci_ide_select}),
     .o_rdata          (pci_cfg_rdata)
 );
-
-
-
 
     assign pci_ide_cmd_hit = pci_ide_native ?
                              (pci_ide_bars[31: 0] != 0 && chip_io_addr[15: 3] == pci_ide_bars[15: 3]) :
@@ -889,10 +791,6 @@ pci_config_router #(
                  pci_cfg_be[1] && !pci_ide_busy)
             pci_ide_native <= pci_cfg_wdata[8];
     end
-
-
-
-
 
 // Priority MUX for read data from chipset slave devices (DMA through IDE to PCI).
 always_comb begin
@@ -1029,7 +927,7 @@ assign o_sdram_addr_off = dma_selected ? dma_master_addr[23:0] :
                           vga_selected ? LP_VRAM_BASE + {2'b00, vga_addr[21:0]} :
                           (vga_lfb_hit || vga_bank_hit) ? vga_cpu_offset :
                           is_ram_access ? decode_addr[23:0] :
-                          (decode_addr[23:0] - MEM_BASE_SDRAM[23:0]);
+                          (decode_addr[23:0] - LP_MEM_BASE_SDRAM[23:0]);
 assign o_sdram_wdata = dma_selected ? ({24'h0, dma_master_wdata} << (8 * dma_master_addr[1:0])) :
                        pci_dma_selected ? pci_dma_wdata : vga_selected ? vga_wdata : mux_wdata;
 assign o_sdram_be_n = dma_selected ? ~(4'b0001 << dma_master_addr[1:0]) :
@@ -1058,7 +956,7 @@ assign io_byte_data = is_vga_io_access ? i_vga_io_data_r :
 assign io_data_selected = is_io_access ?
                           (hit_pci && chip_io_vld ? r_pci :
                            (hit_ide && chip_io_vld ? pci_ide_io_rdata :
-                            (P_ENABLE_PCI_VGA && is_vga_io_access && (vga_dispi_hit || o_pci_vga_active ||
+                            (P_ENABLE_PCI_VGA && is_vga_io_access && (vga_dispi_hit || i_dev_pci_vga_active ||
                              (chip_io_addr != 16'h03DA && chip_io_addr != 16'h03D8 && chip_io_addr != 16'h03D9)) ?
                              {16'h0000, vga_io_rdata} :
                             (is_vga_io_access || chipset_io_hit) ? {24'h0, io_byte_data} : 32'hFFFF_FFFF))) :
@@ -1141,16 +1039,6 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign dma_master_valid = i_dev_dma_master_valid;
     assign dma_master_wdata = i_dev_dma_master_wdata;
     assign dma_master_we = i_dev_dma_master_we;
-    assign o_dev_i_bus_be_n = i_bus_be_n;
-    assign o_dev_i_bus_data_write = i_bus_data_write;
-    assign o_dev_i_pic_inta = i_pic_inta;
-    assign o_dev_i_ps2_aux_clk_in = i_ps2_aux_clk_in;
-    assign o_dev_i_ps2_aux_dat_in = i_ps2_aux_dat_in;
-    assign o_dev_i_ps2_kbd_clk_in = i_ps2_kbd_clk_in;
-    assign o_dev_i_ps2_kbd_dat_in = i_ps2_kbd_dat_in;
-    assign o_dev_i_sdio_cmd_i = i_sdio_cmd_i;
-    assign o_dev_i_sdio_dat_i = i_sdio_dat_i;
-    assign o_dev_i_sdram_rdata = i_sdram_rdata;
     assign ide_irq = i_dev_ide_irq;
     assign inta_vector_m = i_dev_inta_vector_m;
     assign inta_vector_s = i_dev_inta_vector_s;
@@ -1162,25 +1050,6 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign o_dev_mux_valid = mux_valid;
     assign o_dev_mux_wdata = mux_wdata;
     assign o_dev_mux_we = mux_we;
-    assign o_fast_reset = i_dev_o_fast_reset;
-    assign o_pci_vga_active = i_dev_o_pci_vga_active;
-    assign o_pci_vga_hsync = i_dev_o_pci_vga_hsync;
-    assign o_pci_vga_rgb = i_dev_o_pci_vga_rgb;
-    assign o_pci_vga_vsync = i_dev_o_pci_vga_vsync;
-    assign o_ps2_aux_clk_oe = i_dev_o_ps2_aux_clk_oe;
-    assign o_ps2_aux_clk_out = i_dev_o_ps2_aux_clk_out;
-    assign o_ps2_aux_dat_oe = i_dev_o_ps2_aux_dat_oe;
-    assign o_ps2_aux_dat_out = i_dev_o_ps2_aux_dat_out;
-    assign o_ps2_kbd_clk_oe = i_dev_o_ps2_kbd_clk_oe;
-    assign o_ps2_kbd_clk_out = i_dev_o_ps2_kbd_clk_out;
-    assign o_ps2_kbd_dat_oe = i_dev_o_ps2_kbd_dat_oe;
-    assign o_ps2_kbd_dat_out = i_dev_o_ps2_kbd_dat_out;
-    assign o_sdio_clk = i_dev_o_sdio_clk;
-    assign o_sdio_cmd_o = i_dev_o_sdio_cmd_o;
-    assign o_sdio_cmd_oe = i_dev_o_sdio_cmd_oe;
-    assign o_sdio_dat_o = i_dev_o_sdio_dat_o;
-    assign o_sdio_dat_oe = i_dev_o_sdio_dat_oe;
-    assign o_speaker = i_dev_o_speaker;
     assign pci_cfg_addr = i_dev_pci_cfg_addr;
     assign pci_cfg_be = i_dev_pci_cfg_be;
     assign o_dev_pci_cfg_rdata = pci_cfg_rdata;

@@ -114,7 +114,7 @@ DE2-115 的 16 位、50 MHz SDRAM 理论连续带宽约 100 MB/s。1024×768、6
 
 ```sh
 ./scripts/verilator_lint.sh
-./scripts/sim_tb_verilator.sh --tb tb/device/pci/pci_ide_system_tb.sv
+./scripts/sim_tb_verilator.sh --tb tb/chipset/soc_chipset_tb.sv
 ./scripts/sim_tb_verilator.sh --tb tb/device/vga/pci_vga_display_tb.sv
 ./scripts/test_cpu.sh
 ```
@@ -139,4 +139,4 @@ DE2-115 的工程文件已列入新增 RTL。使用 Quartus Prime 打开 `fpga/b
 | 7 | 主通道原生模式和扩展 ATA 命令 | Windows 98 安装与驱动验证 |
 | 8 | 相关测试、Lint 和本记录 | 全量回归、Quartus 综合与时序分析 |
 
-新增 RTL 位于 `rtl/device/pci/` 和 `rtl/device/vga/`，主通道接入修改位于 `rtl/bus_controller.sv` 与 `rtl/device/ide_controller.sv`。对应测试在 `tb/device/`、`tb/peripheral/sdcard/` 和 `tb/system/`。板级源文件列表与测试列表分别更新在 DE2-115 QSF 和 CI 文件列表中。
+新增 RTL 位于 `rtl/device/pci/` 和 `rtl/device/vga/`，主通道接入修改位于 `rtl/bus/bus_controller.sv` 与 `rtl/device/ide/ide_controller.sv`。对应测试在 `tb/device/`、`tb/peripheral/sdcard/` 和 `tb/chipset/soc_chipset_tb.sv`。板级源文件列表与测试列表分别更新在 DE2-115 QSF 和 CI 文件列表中。

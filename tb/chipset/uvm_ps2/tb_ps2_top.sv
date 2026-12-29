@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : tb_ps2_top.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 09:40:42 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  UVM verification component: Top-level testbench for chip_i8042_ps2 UVM
@@ -75,32 +75,32 @@ module tb_ps2_top;
         .P_USE_REAL_PS2 ( 1'b0 ),
         .P_CLK_HZ       ( 50_000_000 )
     ) u_dut (
-        .i_cs_n            ( u_if.cs_n ),
-        .i_rd_n            ( u_if.rd_n ),
-        .i_wr_n            ( u_if.wr_n ),
-        .i_a0              ( u_if.addr[0] ),
-        .i_d               ( u_if.d_in ),
-        .o_d               ( u_if.d_out ),
-        .i_kbd_push        ( 1'b0 ),
-        .i_kbd_data        ( 8'h00 ),
-        .i_aux_push        ( 1'b0 ),
-        .i_aux_data        ( 8'h00 ),
-        .o_kbd_irq         ( kbd_irq ),
-        .o_aux_irq         ( aux_irq ),
-        .o_ps2_kbd_clk_out (),
-        .o_ps2_kbd_clk_oe  (),
-        .o_ps2_kbd_dat_out (),
-        .o_ps2_kbd_dat_oe  (),
-        .o_ps2_aux_clk_out (),
-        .o_ps2_aux_clk_oe  (),
-        .o_ps2_aux_dat_out (),
-        .o_ps2_aux_dat_oe  (),
-        .i_ps2_kbd_clk_in  ( 1'b1 ),
-        .i_ps2_kbd_dat_in  ( 1'b1 ),
-        .i_ps2_aux_clk_in  ( 1'b1 ),
-        .i_ps2_aux_dat_in  ( 1'b1 ),
-        .clk               ( clk ),
-        .rst_n             ( rst_n )
+        .i_cs_n                               ( u_if.cs_n ),
+        .i_rd_n                               ( u_if.rd_n ),
+        .i_wr_n                               ( u_if.wr_n ),
+        .i_a0                                 ( u_if.addr[0] ),
+        .i_d                                  ( u_if.d_in ),
+        .o_d                                  ( u_if.d_out ),
+        .i_kbd_push                           ( 1'b0 ),
+        .i_kbd_data                           ( 8'h00 ),
+        .i_aux_push                           ( 1'b0 ),
+        .i_aux_data                           ( 8'h00 ),
+        .o_kbd_irq                            ( kbd_irq ),
+        .o_aux_irq                            ( aux_irq ),
+        .o_chip_i8042_ps2_phy_ps2_kbd_clk_out (),
+        .o_chip_i8042_ps2_phy_ps2_kbd_clk_oe  (),
+        .o_chip_i8042_ps2_phy_ps2_kbd_dat_out (),
+        .o_chip_i8042_ps2_phy_ps2_kbd_dat_oe  (),
+        .o_chip_i8042_ps2_phy_ps2_aux_clk_out (),
+        .o_chip_i8042_ps2_phy_ps2_aux_clk_oe  (),
+        .o_chip_i8042_ps2_phy_ps2_aux_dat_out (),
+        .o_chip_i8042_ps2_phy_ps2_aux_dat_oe  (),
+        .i_chip_i8042_ps2_phy_ps2_kbd_clk_in  ( 1'b1 ),
+        .i_chip_i8042_ps2_phy_ps2_kbd_dat_in  ( 1'b1 ),
+        .i_chip_i8042_ps2_phy_ps2_aux_clk_in  ( 1'b1 ),
+        .i_chip_i8042_ps2_phy_ps2_aux_dat_in  ( 1'b1 ),
+        .clk                                  ( clk ),
+        .rst_n                                ( rst_n )
     );
 
     // One-time procedural initialization and stimulus block.
