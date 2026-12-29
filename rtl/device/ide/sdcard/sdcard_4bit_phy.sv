@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -13,23 +14,10 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File   : sdcard_4bit_phy.sv
-//  Author : Chang Wei <changwei1006@gmail.com>
-// ----------------------------------------------------------------------------
-//  Overview:
-//  SD card 4-bit physical-layer pad interface providing clock/command/data
-//  tri-state drivers and input sampling.
-// ----------------------------------------------------------------------------
-//  Description:
-//  The input interface includes i_sd_clk, i_host_cmd_out, i_host_cmd_oe,
-//  i_host_dat_out, i_host_dat_oe, i_sd_cmd_in and i_sd_dat_in.
-//
-//  The output interface includes o_host_cmd_in, o_host_dat_in, o_sd_clk_pin,
-//  o_sd_cmd_out, o_sd_cmd_oe, o_sd_dat_out and o_sd_dat_oe.
-//
-//  Continuous assignments include o_sd_clk_pin = i_sd_clk; o_sd_cmd_out =
-//  i_host_cmd_out; o_sd_cmd_oe = i_host_cmd_oe; o_host_cmd_in = i_sd_cmd_in;
-//  o_sd_dat_out = i_host_dat_out.
+//  File        : sdcard_4bit_phy.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Overview    : SD card four bit PHY forwarding.
+//  Description : The PHY forwards the SD clock, command and four data bits between the controller and board signals. Output enables and pad readback pass through combinationally without added latency.
 // ============================================================================
 
 module sdcard_4bit_phy (

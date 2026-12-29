@@ -164,7 +164,8 @@ rtl/cpu/register_file/rf_x87_fpu_st4.sv
 rtl/cpu/register_file/rf_x87_fpu_st5.sv
 rtl/cpu/register_file/rf_x87_fpu_st6.sv
 rtl/cpu/register_file/rf_x87_fpu_st7.sv
-rtl/device/ide_controller.sv
+rtl/device/ide/ata_controller.sv
+rtl/device/ide/ide_controller.sv
 rtl/device/floppy_flash_media.sv
 rtl/peripheral/flash/parallel_nor_flash.sv
 rtl/device/ps2/ps2_host_phy.sv
@@ -187,6 +188,6 @@ rtl/device/vga/vga_graphics_adapter.sv
 rtl/device/vga/vga_port.sv
 rtl/memory/sdram_controller.sv
 rtl/openx86_soc_top.sv
-rtl/peripheral/sdcard/sdcard_4bit_phy.sv
-rtl/peripheral/sdcard/sdcard_controller.sv
-rtl/peripheral/sdcard/sdcard_native_host_4bit.sv
+rtl/device/ide/sdcard/sdcard_4bit_phy.sv
+rtl/device/ide/sdcard/sdcard_controller.sv
+rtl/device/ide/sdcard/sdcard_native_host_4bit.sv

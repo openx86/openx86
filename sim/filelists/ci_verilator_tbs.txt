@@ -82,7 +82,7 @@ tb/chipset/bios_external_model_tb.sv
 tb/chipset/bios_flash_controller_tb.sv
 tb/chipset/chip_8259_pic_tb.sv
 tb/chipset/chip_ns16550_com_tb.sv
-tb/device/ide_controller_tb.sv
+tb/device/ide/ide_controller_tb.sv
 tb/device/ps2/ps2_host_phy_tb.sv
 tb/device/vga/vga_graphics_adapter_tb.sv
 tb/chipset/chip_8237_dma_tb.sv
@@ -910,9 +910,12 @@ tb/system/dos622_ver_tb.sv
 tb/device/vga/pci_vga_tb.sv
 tb/device/pci/ide_bus_master_dma_tb.sv
 tb/device/vga/vga_timing_tb.sv
-tb/device/ide_sd_backend_tb.sv
-tb/peripheral/sdcard/sdcard_native_host_4bit_tb.sv
+tb/device/ide/ide_sd_backend_tb.sv
+tb/device/ide/sdcard/sdcard_native_host_4bit_tb.sv
 tb/device/vga/vga_scanout_tb.sv
 tb/device/pci/pci_ide_system_tb.sv
 tb/device/vga/pci_vga_display_tb.sv
 tb/device/pci/pci_irq_router_tb.sv
+tb/device/ide/ata_controller_tb.sv
+tb/device/ide/sdcard/sdcard_controller_tb.sv
+tb/device/ide/sdcard/sdcard_4bit_phy_tb.sv

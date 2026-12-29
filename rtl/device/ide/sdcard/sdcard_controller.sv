@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -13,36 +14,10 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File   : sdcard_controller.sv
-//  Author : Chang Wei <changwei1006@gmail.com>
-// ----------------------------------------------------------------------------
-//  Overview:
-//  SD card controller implementing command/response protocol, block read/write
-//  and sector buffering.
-// ----------------------------------------------------------------------------
-//  Description:
-//  The input interface includes i_disk_raddr, i_disk_waddr, i_disk_wdata,
-//  i_disk_wdata_hi, i_disk_we, i_disk_we_hi, i_disk_sector_req, among others.
-//
-//  The output interface includes o_disk_rdata, o_disk_rdata_next,
-//  o_disk_sector_ready, o_disk_sector_error, o_sdcard_controller_phy_clk,
-//  o_sdcard_controller_phy_cmd_out, o_sdcard_controller_phy_cmd_oe, among
-//  others.
-//
-//  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates sector_loaded, hold_lba, sd_start, sd_write, sd_lba,
-//  sd_active, sector_ready_hold, sector_error_hold and sector_buf.
-//
-//  Continuous assignments include o_disk_sector_ready = 1'b0;
-//  o_disk_sector_error = 1'b0; o_sdcard_controller_phy_clk = 1'b0;
-//  o_sdcard_controller_phy_cmd_out = 1'b1; o_sdcard_controller_phy_cmd_oe =
-//  1'b0.
-//
-//  Clocked updates include sector_buf[sd_payload_addr] <= sd_payload_data;
-//  hold_lba <= sd_lba; sd_lba <= i_disk_raddr >> 9; sd_write <=
-//  i_disk_sector_write.
-//
-//  The module instantiates sdcard_native_host_4bit (u_sd_host).
+//  File        : sdcard_controller.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Overview    : SD card disk backend.
+//  Description : The backend provides direct byte access to a BRAM image or buffers one SDIO sector. In SDIO mode it holds completion and error until the sector request is released. The native host handles card transfers on the shared controller clock.
 // ============================================================================
 
 module sdcard_controller #(

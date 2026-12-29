@@ -35,24 +35,37 @@ module sd_card_ide_tb;
     assign bus_dat = host_dat_oe ? host_dat : card_dat_oe ? card_dat : 4'hf;
 
     ide_controller #(
-        .P_SECTOR_COUNT  (2),
-        .P_USE_SDIO_DISK (1'b1)
+        .P_SECTOR_COUNT                    (2),
+        .P_USE_SDIO_DISK                   (1'b1)
     ) dut (
-        .i_cs_n         (cs_n),
-        .i_rd_n         (rd_n),
-        .i_wr_n         (wr_n),
-        .i_addr         (addr),
-        .i_wdata        (wdata),
-        .o_rdata        (rdata),
-        .o_sdio_clk     (sd_clk),
-        .o_sdio_cmd_out (host_cmd),
-        .o_sdio_cmd_oe  (host_cmd_oe),
-        .i_sdio_cmd_in  (bus_cmd),
-        .o_sdio_dat_out (host_dat),
-        .o_sdio_dat_oe  (host_dat_oe),
-        .i_sdio_dat_in  (bus_dat),
-        .clk            (clk),
-        .rst_n          (rst_n)
+        .i_cs_n                            (cs_n),
+        .i_rd_n                            (rd_n),
+        .i_wr_n                            (wr_n),
+        .i_addr                            (addr),
+        .i_wdata                           (wdata),
+        .o_rdata                           (rdata),
+        .o_ide_controller_phy_sdio_clk     (sd_clk),
+        .o_ide_controller_phy_sdio_cmd_out (host_cmd),
+        .o_ide_controller_phy_sdio_cmd_oe  (host_cmd_oe),
+        .i_ide_controller_phy_sdio_cmd_in  (bus_cmd),
+        .o_ide_controller_phy_sdio_dat_out (host_dat),
+        .o_ide_controller_phy_sdio_dat_oe  (host_dat_oe),
+        .i_ide_controller_phy_sdio_dat_in  (bus_dat),
+        .o_irq                             (),
+        .o_command_busy                    (),
+        .o_dma_request                     (),
+        .o_dma_error                       (),
+        .o_dma_to_memory                   (),
+        .o_dma_bytes                       (),
+        .o_dma_disk_valid                  (),
+        .o_dma_disk_word                   (),
+        .i_dma_disk_ready                  (1'b0),
+        .i_dma_memory_valid                (1'b0),
+        .i_dma_memory_word                 (16'h0000),
+        .o_dma_memory_ready                (),
+        .i_dma_fault                       (1'b0),
+        .clk                               (clk),
+        .rst_n                             (rst_n)
     );
 
     sd_card_model #(

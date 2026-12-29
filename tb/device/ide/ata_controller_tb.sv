@@ -1,0 +1,135 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : ata_controller_tb.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Overview    : ATA backend handshake verification.
+//  Description : Self-checking simulation of the ata_controller interface.
+// ============================================================================
+
+`timescale 1ns/1ps
+
+module ata_controller_tb;
+
+    logic clk;
+    logic rst_n;
+    logic cs_n;
+    logic rd_n;
+    logic wr_n;
+    logic [15: 0] addr;
+    logic [15: 0] wdata;
+    logic sector_req;
+    logic sector_write;
+    logic sector_ready;
+    logic sector_error;
+    logic busy;
+    logic dma_error;
+
+    always #5 clk = ~clk;
+
+    ata_controller #(
+        .P_SECTOR_COUNT  (4),
+        .P_USE_SDIO_DISK (1'b1)
+    ) dut (
+        .i_cs_n                (cs_n),
+        .i_rd_n                (rd_n),
+        .i_wr_n                (wr_n),
+        .i_addr                (addr),
+        .i_wdata               (wdata),
+        .o_rdata               (),
+        .o_irq                 (),
+        .o_command_busy        (busy),
+        .o_dma_request         (),
+        .o_dma_error           (dma_error),
+        .o_dma_to_memory       (),
+        .o_dma_bytes           (),
+        .o_dma_disk_valid      (),
+        .o_dma_disk_word       (),
+        .i_dma_disk_ready      (1'b0),
+        .i_dma_memory_valid    (1'b0),
+        .i_dma_memory_word     (16'h0000),
+        .o_dma_memory_ready    (),
+        .i_dma_fault           (1'b0),
+        .o_disk_raddr          (),
+        .i_disk_rdata          (8'h00),
+        .i_disk_rdata_next     (8'h00),
+        .o_disk_waddr          (),
+        .o_disk_wdata          (),
+        .o_disk_wdata_hi       (),
+        .o_disk_we             (),
+        .o_disk_we_hi          (),
+        .o_disk_sector_req     (sector_req),
+        .o_disk_sector_write   (sector_write),
+        .i_disk_sector_ready   (sector_ready),
+        .i_disk_sector_error   (sector_error),
+        .clk                   (clk),
+        .rst_n                 (rst_n)
+    );
+
+    task automatic write_port(input logic [15: 0] port, input logic [15: 0] value);
+        @(negedge clk);
+        addr = port;
+        wdata = value;
+        cs_n = 1'b0;
+        wr_n = 1'b0;
+        @(negedge clk);
+        cs_n = 1'b1;
+        wr_n = 1'b1;
+        @(negedge clk);
+    endtask
+
+    initial begin
+        clk = 1'b0;
+        rst_n = 1'b0;
+        cs_n = 1'b1;
+        rd_n = 1'b1;
+        wr_n = 1'b1;
+        addr = '0;
+        wdata = '0;
+        sector_ready = 1'b0;
+        sector_error = 1'b0;
+        repeat (3) @(negedge clk);
+        rst_n = 1'b1;
+        write_port(16'h01F2, 16'h0001);
+        write_port(16'h01F3, 16'h0001);
+        write_port(16'h01F6, 16'h00E0);
+        write_port(16'h01F7, 16'h0020);
+        if (!sector_req || sector_write || !busy)
+            $fatal(1, "Read request missing");
+        repeat (3) @(negedge clk);
+        if (!sector_req)
+            $fatal(1, "Read request dropped before ready");
+        sector_ready = 1'b1;
+        @(negedge clk);
+        sector_ready = 1'b0;
+        if (sector_req || !busy)
+            $fatal(1, "Read did not enter data transfer");
+        rst_n = 1'b0;
+        repeat (2) @(negedge clk);
+        rst_n = 1'b1;
+        write_port(16'h01F7, 16'h0020);
+        if (!sector_req)
+            $fatal(1, "Second read request missing");
+        sector_error = 1'b1;
+        @(negedge clk);
+        sector_error = 1'b0;
+        if (busy || !dma_error)
+            $fatal(1, "Backend error was not reported");
+        $display("PASS ata_controller_tb");
+        $finish;
+    end
+
+endmodule

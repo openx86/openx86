@@ -348,8 +348,8 @@ module pci_ide_system_tb;
     initial begin
         repeat (50000) @(posedge clk);
         $fatal(1, "FAIL PCI IDE timeout stage=%0d cmd=%h native=%b ata=%0d status=%h dma=%0d start=%b req=%b mem=%b addr=%h irq=%b",
-               test_stage, dut.pci_ide_command, dut.pci_ide_native, dut.u_ide.state,
-               dut.u_ide.status_r, dut.u_pci_ide_dma.dma_state, dut.u_pci_ide_dma.start_bit,
+               test_stage, dut.pci_ide_command, dut.pci_ide_native, dut.u_ide.u_ata.ata_state,
+               dut.u_ide.u_ata.status_r, dut.u_pci_ide_dma.dma_state, dut.u_pci_ide_dma.start_bit,
                dut.ata_dma_request, dut.pci_dma_valid, dut.pci_dma_addr, dut.ide_irq);
     end
 endmodule

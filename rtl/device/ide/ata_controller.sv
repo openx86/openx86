@@ -14,48 +14,30 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File        : ide_controller.sv
+//  File        : ata_controller.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Overview    : ATA task file and PIO disk controller.
-//  Description : The controller sequences sector reads and writes through the disk backend, exposes the ATA task file and signals completion with a maskable interrupt. Data words advance after each read or write strobe. Software reset aborts the current command and restores the device signature.
+//  Overview    : ATA task file, command state machine and PIO/DMA data path.
+//  Description : The ATA state machine sequences commands and transfers words through a disk byte interface. Sector requests wait for backend completion in SDIO mode. PIO and DMA share the data path, with interrupt and software reset support.
 // ============================================================================
 
-module ide_controller #(
+module ata_controller #(
     parameter int P_SECTOR_BYTES   = 512,
     parameter int P_SECTOR_COUNT   = 2048,
     parameter bit P_USE_SDIO_DISK  = 1'b0,
     parameter bit P_ENABLE_DMA     = 1'b0
 ) (
-    // =========================
-    // ISA-style interface
-    // =========================
     input  logic         i_cs_n,
     input  logic         i_rd_n,
     input  logic         i_wr_n,
     input  logic [15: 0] i_addr,
     input  logic [15: 0] i_wdata,
     output logic [15: 0] o_rdata,
-
-    // =========================
-    // SDIO PHY interface
-    // =========================
-    output logic         o_sdio_clk,
-    output logic         o_sdio_cmd_out,
-    output logic         o_sdio_cmd_oe,
-    input  logic         i_sdio_cmd_in,
-    output logic [3: 0]  o_sdio_dat_out,
-    output logic         o_sdio_dat_oe,
-    input  logic [3: 0]  i_sdio_dat_in,
-
-    // =========================
-    // clock and reset
-    // =========================
     output logic         o_irq,
     output logic         o_command_busy,
     output logic         o_dma_request,
     output logic         o_dma_error,
     output logic         o_dma_to_memory,
-    output logic [23: 0] o_dma_bytes,
+    output logic [23: 0]  o_dma_bytes,
     output logic         o_dma_disk_valid,
     output logic [15: 0] o_dma_disk_word,
     input  logic         i_dma_disk_ready,
@@ -63,12 +45,24 @@ module ide_controller #(
     input  logic [15: 0] i_dma_memory_word,
     output logic         o_dma_memory_ready,
     input  logic         i_dma_fault,
+    output logic [31: 0] o_disk_raddr,
+    input  logic [7: 0]  i_disk_rdata,
+    input  logic [7: 0]  i_disk_rdata_next,
+    output logic [31: 0] o_disk_waddr,
+    output logic [7: 0]  o_disk_wdata,
+    output logic [7: 0]  o_disk_wdata_hi,
+    output logic         o_disk_we,
+    output logic         o_disk_we_hi,
+    output logic         o_disk_sector_req,
+    output logic         o_disk_sector_write,
+    input  logic         i_disk_sector_ready,
+    input  logic         i_disk_sector_error,
     input  logic         clk,
     input  logic         rst_n
 );
 
     // ============================================================
-    // ATA PIO read transaction state machine
+    // ATA command state machine
     // ============================================================
     typedef enum logic [ 2: 0] {
         ST_IDLE,
@@ -78,9 +72,9 @@ module ide_controller #(
         ST_COMMIT_SECTOR,
         ST_VERIFY_WAIT,
         ST_VERIFY_GAP
-    } ide_state_t;
+    } ata_state_t;
 
-    ide_state_t state;
+    ata_state_t ata_state;
 
     // ============================================================
     // ATA register mirrors
@@ -98,11 +92,6 @@ module ide_controller #(
     // ============================================================
     logic [ 8: 0] buf_ptr;
     logic [31: 0] mem_off;
-    logic [31: 0] disk_waddr;
-    logic [ 7: 0] disk_wdata;
-    logic [ 7: 0] disk_wdata_hi;
-    logic         disk_we;
-    logic         disk_we_hi;
     logic         wr_data_d;
     logic         rd_data_d;
     logic [ 8: 0] sectors_left;
@@ -110,12 +99,6 @@ module ide_controller #(
     // ============================================================
     // disk backend interface
     // ============================================================
-    logic [31: 0] disk_raddr;
-    logic [ 7: 0] disk_rdata;
-    logic [ 7: 0] disk_rdata_next;
-    logic         disk_sector_ready;
-    logic         disk_sector_error;
-    logic         disk_sector_req;
 
     // ============================================================
     // localparams and address calculation
@@ -127,7 +110,6 @@ module ide_controller #(
     localparam logic [ 7: 0] LP_ERR_IDNF = 8'h10;
     localparam logic [ 7: 0] LP_ERR_ABRT = 8'h04;
 
-    localparam int LP_DISK_BYTES = P_SECTOR_BYTES * P_SECTOR_COUNT;
     localparam int LP_CYLINDERS = ((P_SECTOR_COUNT + 1007) / 1008 > 16383) ?
                                   16383 : ((P_SECTOR_COUNT + 1007) / 1008);
 
@@ -161,24 +143,25 @@ module ide_controller #(
     assign async_on         = P_USE_SDIO_DISK;
     assign mem_bytes        = P_SECTOR_BYTES * P_SECTOR_COUNT;
     assign byte_addr        = mem_off * 32'(P_SECTOR_BYTES) + { 23'h0, buf_ptr };
-    assign disk_raddr       = byte_addr;
-    assign disk_waddr       = byte_addr;
+    assign o_disk_raddr       = byte_addr;
+    assign o_disk_waddr       = byte_addr;
     assign dma_read_step = dma_active && dma_read && state_is_drq && i_dma_disk_ready;
     assign dma_write_step = dma_active && !dma_read && state_is_write_drq && i_dma_memory_valid;
-    assign o_command_busy = state != ST_IDLE;
+    assign o_command_busy = ata_state != ST_IDLE;
     assign o_dma_request = dma_active;
     assign o_dma_error = status_r[0];
     assign o_dma_to_memory = dma_read;
     assign o_dma_bytes = dma_bytes;
     assign o_dma_disk_valid = dma_active && dma_read && state_is_drq;
-    assign o_dma_disk_word = {disk_rdata_next, disk_rdata};
+    assign o_dma_disk_word = {i_disk_rdata_next, i_disk_rdata};
     assign o_dma_memory_ready = dma_active && !dma_read && state_is_write_drq;
     assign data_write_word = dma_active ? i_dma_memory_word : i_wdata;
-    assign disk_we          = data_port_write_event || dma_write_step;
-    assign disk_we_hi       = disk_we;
-    assign disk_wdata       = data_write_word[7: 0];
-    assign disk_wdata_hi    = data_write_word[15: 8];
-    assign disk_sector_req  = async_on && (state_is_wait_sector || state_is_commit_sector);
+    assign o_disk_we          = data_port_write_event || dma_write_step;
+    assign o_disk_we_hi       = o_disk_we;
+    assign o_disk_wdata       = data_write_word[7: 0];
+    assign o_disk_wdata_hi    = data_write_word[15: 8];
+    assign o_disk_sector_write = state_is_commit_sector;
+    assign o_disk_sector_req  = async_on && (state_is_wait_sector || state_is_commit_sector);
     assign command_cylinder = {lba_hi, lba_mid};
     assign command_lba = drv_head[6] ? {4'h0, drv_head[3: 0], lba_hi, lba_mid, lba_lo} :
                          (32'(command_cylinder) * 32'd1008) +
@@ -200,10 +183,10 @@ module ide_controller #(
     assign io_write_strobe = !i_cs_n && !i_wr_n;
     assign io_read_strobe = !i_cs_n && !i_rd_n;
     assign addr_is_data_port      = (i_addr == 16'h01F0);
-    assign state_is_drq           = (state == ST_DRQ);
-    assign state_is_write_drq     = (state == ST_WRITE_DRQ);
-    assign state_is_wait_sector   = (state == ST_WAIT_SECTOR || state == ST_VERIFY_WAIT);
-    assign state_is_commit_sector = (state == ST_COMMIT_SECTOR);
+    assign state_is_drq           = (ata_state == ST_DRQ);
+    assign state_is_write_drq     = (ata_state == ST_WRITE_DRQ);
+    assign state_is_wait_sector   = (ata_state == ST_WAIT_SECTOR || ata_state == ST_VERIFY_WAIT);
+    assign state_is_commit_sector = (ata_state == ST_COMMIT_SECTOR);
     assign wdata_low              = i_wdata[ 7: 0];
     assign o_irq = irq_pending && !interrupt_disable && !software_reset;
     assign cmd_is_read = (wdata_low == 8'h20) || (wdata_low == 8'h21) ||
@@ -216,40 +199,10 @@ module ide_controller #(
     assign data_port_read_event   = io_read_strobe & addr_is_data_port & state_is_drq & !dma_active;
     assign data_port_write_event  = io_write_strobe & addr_is_data_port & state_is_write_drq & !dma_active;
 
-    // ============================================================
-    // disk backend: BRAM image or SDIO sector buffer
-    // ============================================================
-    sdcard_controller #(
-        .P_BYTE_DEPTH    (LP_DISK_BYTES),
-        .P_USE_SDIO_DISK (P_USE_SDIO_DISK)
-    ) u_disk (
-        .i_disk_raddr                    (disk_raddr),
-        .o_disk_rdata                    (disk_rdata),
-        .o_disk_rdata_next               (disk_rdata_next),
-        .i_disk_waddr                    (disk_waddr),
-        .i_disk_wdata                    (disk_wdata),
-        .i_disk_wdata_hi                 (disk_wdata_hi),
-        .i_disk_we                       (disk_we),
-        .i_disk_we_hi                    (disk_we_hi),
-        .i_disk_sector_req               (disk_sector_req),
-        .i_disk_sector_write             (state_is_commit_sector),
-        .o_disk_sector_ready             (disk_sector_ready),
-        .o_disk_sector_error             (disk_sector_error),
-        .o_sdcard_controller_phy_clk     (o_sdio_clk),
-        .o_sdcard_controller_phy_cmd_out (o_sdio_cmd_out),
-        .o_sdcard_controller_phy_cmd_oe  (o_sdio_cmd_oe),
-        .i_sdcard_controller_phy_cmd_in  (i_sdio_cmd_in),
-        .o_sdcard_controller_phy_dat_out (o_sdio_dat_out),
-        .o_sdcard_controller_phy_dat_oe  (o_sdio_dat_oe),
-        .i_sdcard_controller_phy_dat_in  (i_sdio_dat_in),
-        .clk                             (clk),
-        .rst_n                           (rst_n)
-    );
-
-    // Registers and ATA state: writes update LBA/command; data-port reads advance the buffer pointer; SDIO waits for sector readiness
+    // ATA registers and state: writes update LBA/command; data-port reads advance the buffer pointer; SDIO waits for sector readiness
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            state             <= ST_IDLE;
+            ata_state             <= ST_IDLE;
             sector_cnt        <= 8'h01;
             lba_lo            <= '0;
             lba_mid           <= '0;
@@ -280,7 +233,7 @@ module ide_controller #(
                 interrupt_disable <= wdata_low[1];
                 software_reset <= wdata_low[2];
                 if (wdata_low[2]) begin
-                    state <= ST_IDLE;
+                    ata_state <= ST_IDLE;
                     status_r <= LP_ST_BSY;
                     irq_pending <= 1'b0;
                     identify_active <= 1'b0;
@@ -290,7 +243,7 @@ module ide_controller #(
                     rd_data_d <= 1'b0;
                     wr_data_d <= 1'b0;
                 end else if (software_reset) begin
-                    state <= ST_IDLE;
+                    ata_state <= ST_IDLE;
                     status_r <= LP_ST_RDY;
                     error_r <= 8'h01;
                     sector_cnt <= 8'h01;
@@ -302,23 +255,23 @@ module ide_controller #(
                     irq_pending <= 1'b0;
                 end
             end else if (software_reset) begin
-                state <= ST_IDLE;
+                ata_state <= ST_IDLE;
                 status_r <= LP_ST_BSY;
             end else if (dma_active && i_dma_fault) begin
                 dma_active <= 1'b0;
-                state <= ST_IDLE;
+                ata_state <= ST_IDLE;
                 status_r <= LP_ST_RDY | LP_ST_ERR;
                 error_r <= LP_ERR_ABRT;
                 irq_pending <= 1'b1;
-            end else if (async_on && (state_is_wait_sector || state_is_commit_sector) && disk_sector_error) begin
-                state    <= ST_IDLE;
+            end else if (async_on && (state_is_wait_sector || state_is_commit_sector) && i_disk_sector_error) begin
+                ata_state    <= ST_IDLE;
                 status_r <= LP_ST_RDY | LP_ST_ERR;
                 error_r  <= LP_ERR_ABRT;
                 dma_active <= 1'b0;
                 irq_pending <= 1'b1;
-            end else if (state == ST_VERIFY_WAIT && disk_sector_ready) begin
+            end else if (ata_state == ST_VERIFY_WAIT && i_disk_sector_ready) begin
                 if (sectors_left <= 9'd1) begin
-                    state <= ST_IDLE;
+                    ata_state <= ST_IDLE;
                     status_r <= LP_ST_RDY;
                     sector_cnt <= 8'h00;
                     irq_pending <= 1'b1;
@@ -326,22 +279,22 @@ module ide_controller #(
                     sectors_left <= sectors_left - 9'd1;
                     sector_cnt <= sector_cnt - 8'd1;
                     mem_off <= mem_off + 32'd1;
-                    state <= ST_VERIFY_GAP;
+                    ata_state <= ST_VERIFY_GAP;
                 end
-            end else if (state == ST_VERIFY_GAP) begin
-                state <= ST_VERIFY_WAIT;
-            end else if (async_on && (state_is_wait_sector) && disk_sector_ready) begin
-                state    <= ST_DRQ;
+            end else if (ata_state == ST_VERIFY_GAP) begin
+                ata_state <= ST_VERIFY_WAIT;
+            end else if (async_on && (state_is_wait_sector) && i_disk_sector_ready) begin
+                ata_state    <= ST_DRQ;
                 buf_ptr  <= '0;
                 status_r <= LP_ST_DRQ | LP_ST_RDY;
                 if (!dma_active) irq_pending <= 1'b1;
-            end else if (async_on && state_is_commit_sector && disk_sector_ready) begin
+            end else if (async_on && state_is_commit_sector && i_disk_sector_ready) begin
                 buf_ptr <= '0;
                 if (!dma_active || sectors_left <= 9'd1) irq_pending <= 1'b1;
                 if (sectors_left <= 9'd1) begin
                     dma_active <= 1'b0;
                     sector_cnt <= 8'h00;
-                    state    <= ST_IDLE;
+                    ata_state    <= ST_IDLE;
                     status_r <= LP_ST_RDY;
                 end else begin
                     sectors_left <= sectors_left - 9'd1;
@@ -359,7 +312,7 @@ module ide_controller #(
                     end else
                         lba_lo <= lba_lo + 8'd1;
                     mem_off <= mem_off + 32'd1;
-                    state        <= ST_WRITE_DRQ;
+                    ata_state        <= ST_WRITE_DRQ;
                     status_r     <= LP_ST_DRQ | LP_ST_RDY;
                 end
             end else if (io_write_strobe) begin
@@ -380,7 +333,7 @@ module ide_controller #(
                             dma_bytes <= 24'(command_count) << 9;
                             if (!command_in_range) begin
                                 dma_active   <= 1'b0;
-                                state        <= ST_IDLE;
+                                ata_state        <= ST_IDLE;
                                 status_r     <= LP_ST_RDY | LP_ST_ERR;
                                 error_r      <= LP_ERR_IDNF;
                                 irq_pending  <= 1'b1;
@@ -390,31 +343,31 @@ module ide_controller #(
                                 sectors_left <= command_count;
                                 error_r      <= 8'h00;
                                 if (cmd_is_write) begin
-                                    state    <= ST_WRITE_DRQ;
+                                    ata_state    <= ST_WRITE_DRQ;
                                     status_r <= LP_ST_DRQ | LP_ST_RDY;
                                 end else if (async_on) begin
-                                    state    <= ST_WAIT_SECTOR;
+                                    ata_state    <= ST_WAIT_SECTOR;
                                     status_r <= LP_ST_BSY;
                                 end else begin
-                                    state    <= ST_DRQ;
+                                    ata_state    <= ST_DRQ;
                                     status_r <= LP_ST_DRQ | LP_ST_RDY;
                                     if (!(P_ENABLE_DMA && wdata_low == 8'hC8)) irq_pending <= 1'b1;
                                 end
                             end
                         end else if (wdata_low == 8'h40 || wdata_low == 8'h41) begin
                             if (!command_in_range) begin
-                                state <= ST_IDLE;
+                                ata_state <= ST_IDLE;
                                 status_r <= LP_ST_RDY | LP_ST_ERR;
                                 error_r <= LP_ERR_IDNF;
                                 irq_pending <= 1'b1;
                             end else if (async_on) begin
                                 mem_off <= command_lba;
                                 sectors_left <= command_count;
-                                state <= ST_VERIFY_WAIT;
+                                ata_state <= ST_VERIFY_WAIT;
                                 status_r <= LP_ST_BSY;
                                 error_r <= 8'h00;
                             end else begin
-                                state <= ST_IDLE;
+                                ata_state <= ST_IDLE;
                                 status_r <= LP_ST_RDY;
                                 sector_cnt <= 8'h00;
                                 error_r <= 8'h00;
@@ -423,7 +376,7 @@ module ide_controller #(
                         end else if ((wdata_low == 8'hC6 && (sector_cnt == 0 || sector_cnt == 1)) ||
                                      wdata_low == 8'h90 ||
                                      (wdata_low == 8'h91 && sector_cnt == 8'd63 && drv_head[3: 0] == 4'd15)) begin
-                            state <= ST_IDLE;
+                            ata_state <= ST_IDLE;
                             status_r <= LP_ST_RDY;
                             error_r <= wdata_low == 8'h90 ? 8'h01 : 8'h00;
                             irq_pending <= 1'b1;
@@ -435,7 +388,7 @@ module ide_controller #(
                             identify_words  <= '0;
                             identify_active <= 1'b1;
                             sectors_left    <= 9'd1;
-                            state           <= ST_DRQ;
+                            ata_state           <= ST_DRQ;
                             status_r        <= LP_ST_DRQ | LP_ST_RDY;
                             error_r         <= 8'h00;
                             irq_pending     <= 1'b1;
@@ -443,7 +396,7 @@ module ide_controller #(
                                      ((wdata_low == 8'hEF) && (features == 8'h82)) ||
                                      (P_ENABLE_DMA && wdata_low == 8'hEF && features == 8'h03 &&
                                       (sector_cnt == 8'h20 || sector_cnt == 8'h00 || sector_cnt == 8'h08))) begin
-                            state <= ST_IDLE;
+                            ata_state <= ST_IDLE;
                             status_r <= LP_ST_RDY;
                             error_r <= 8'h00;
                             irq_pending <= 1'b1;
@@ -452,7 +405,7 @@ module ide_controller #(
                             if (wdata_low == 8'hEF && features == 8'h03)
                                 dma_mode_selected <= sector_cnt == 8'h20;
                         end else begin
-                            state <= ST_IDLE;
+                            ata_state <= ST_IDLE;
                             status_r <= LP_ST_RDY | LP_ST_ERR;
                             error_r <= LP_ERR_ABRT;
                             irq_pending <= 1'b1;
@@ -470,7 +423,7 @@ module ide_controller #(
             if ((rd_data_d && !data_port_read_event) || dma_read_step) begin
                 if (identify_active) begin
                     if (identify_words >= 9'd255) begin
-                        state           <= ST_IDLE;
+                        ata_state           <= ST_IDLE;
                         status_r        <= LP_ST_RDY;
                         identify_active <= 1'b0;
                         identify_words  <= '0;
@@ -484,7 +437,7 @@ module ide_controller #(
                             irq_pending <= 1'b1;
                         end
                         sector_cnt <= 8'h00;
-                        state    <= ST_IDLE;
+                        ata_state    <= ST_IDLE;
                         status_r <= LP_ST_RDY;
                         buf_ptr  <= '0;
                     end else begin
@@ -505,10 +458,10 @@ module ide_controller #(
                         mem_off <= mem_off + 32'd1;
                         buf_ptr      <= '0;
                         if (async_on) begin
-                            state    <= ST_WAIT_SECTOR;
+                            ata_state    <= ST_WAIT_SECTOR;
                             status_r <= LP_ST_BSY;
                         end else begin
-                            state    <= ST_DRQ;
+                            ata_state    <= ST_DRQ;
                             status_r <= LP_ST_DRQ | LP_ST_RDY;
                             if (!dma_active) irq_pending <= 1'b1;
                         end
@@ -522,13 +475,13 @@ module ide_controller #(
                     if (!async_on && (!dma_active || sectors_left <= 9'd1))
                         irq_pending <= 1'b1;
                     if (async_on) begin
-                        state    <= ST_COMMIT_SECTOR;
+                        ata_state    <= ST_COMMIT_SECTOR;
                         status_r <= LP_ST_BSY;
                         buf_ptr  <= '0;
                     end else if (sectors_left <= 9'd1) begin
                         dma_active <= 1'b0;
                         sector_cnt <= 8'h00;
-                        state    <= ST_IDLE;
+                        ata_state    <= ST_IDLE;
                         status_r <= LP_ST_RDY;
                         buf_ptr  <= '0;
                     end else begin
@@ -548,7 +501,7 @@ module ide_controller #(
                             lba_lo <= lba_lo + 8'd1;
                         mem_off <= mem_off + 32'd1;
                         buf_ptr      <= '0;
-                        state        <= ST_WRITE_DRQ;
+                        ata_state        <= ST_WRITE_DRQ;
                         status_r     <= LP_ST_DRQ | LP_ST_RDY;
                     end
                 end else
@@ -630,7 +583,7 @@ module ide_controller #(
                         if (identify_active)
                             o_rdata = f_identify_word(identify_words);
                         else if (byte_addr < mem_bytes)
-                            o_rdata = {disk_rdata_next, disk_rdata};
+                            o_rdata = {i_disk_rdata_next, i_disk_rdata};
                         else
                             o_rdata = 16'h0000;
                     end else if (state_is_write_drq) begin

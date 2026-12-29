@@ -1,0 +1,139 @@
+// ============================================================================
+//  Copyright (c) 2026 Chang Wei
+//
+//  Permission is hereby granted, free of charge, to any person obtaining a copy
+//  of this software and associated documentation files (the "Software"), to deal
+//  in the Software without restriction, including without limitation the rights
+//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
+//
+//  The above copyright notice and this permission notice shall be included in
+//  all copies or substantial portions of the Software.
+//
+//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//
+// ----------------------------------------------------------------------------
+//  File        : ide_controller.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Overview    : Connects the ATA controller to the disk backend.
+//  Description : The ATA controller handles CPU, DMA and interrupt transactions. The disk backend provides synchronous BRAM or a sector handshake for SDIO. The wrapper forwards the SDIO PHY signals and shares the controller clock and reset.
+// ============================================================================
+
+module ide_controller #(
+    parameter int P_SECTOR_BYTES  = 512,
+    parameter int P_SECTOR_COUNT  = 2048,
+    parameter bit P_USE_SDIO_DISK = 1'b0,
+    parameter bit P_ENABLE_DMA    = 1'b0
+) (
+    input  logic         i_cs_n,
+    input  logic         i_rd_n,
+    input  logic         i_wr_n,
+    input  logic [15: 0]  i_addr,
+    input  logic [15: 0]  i_wdata,
+    output logic [15: 0]  o_rdata,
+    output logic         o_ide_controller_phy_sdio_clk,
+    output logic         o_ide_controller_phy_sdio_cmd_out,
+    output logic         o_ide_controller_phy_sdio_cmd_oe,
+    input  logic         i_ide_controller_phy_sdio_cmd_in,
+    output logic [3: 0]   o_ide_controller_phy_sdio_dat_out,
+    output logic         o_ide_controller_phy_sdio_dat_oe,
+    input  logic [3: 0]   i_ide_controller_phy_sdio_dat_in,
+    output logic         o_irq,
+    output logic         o_command_busy,
+    output logic         o_dma_request,
+    output logic         o_dma_error,
+    output logic         o_dma_to_memory,
+    output logic [23: 0]  o_dma_bytes,
+    output logic         o_dma_disk_valid,
+    output logic [15: 0]  o_dma_disk_word,
+    input  logic         i_dma_disk_ready,
+    input  logic         i_dma_memory_valid,
+    input  logic [15: 0]  i_dma_memory_word,
+    output logic         o_dma_memory_ready,
+    input  logic         i_dma_fault,
+    input  logic         clk,
+    input  logic         rst_n
+);
+
+    logic [31: 0]  disk_raddr;
+    logic [7: 0]   disk_rdata;
+    logic [7: 0]   disk_rdata_next;
+    logic [31: 0]  disk_waddr;
+    logic [7: 0]   disk_wdata;
+    logic [7: 0]   disk_wdata_hi;
+    logic          disk_we;
+    logic          disk_we_hi;
+    logic          disk_sector_req;
+    logic          disk_sector_write;
+    logic          disk_sector_ready;
+    logic          disk_sector_error;
+
+    ata_controller #(
+        .P_SECTOR_BYTES  (P_SECTOR_BYTES),
+        .P_SECTOR_COUNT  (P_SECTOR_COUNT),
+        .P_USE_SDIO_DISK (P_USE_SDIO_DISK),
+        .P_ENABLE_DMA    (P_ENABLE_DMA)
+    ) u_ata (
+        .i_cs_n              (i_cs_n),
+        .i_rd_n              (i_rd_n),
+        .i_wr_n              (i_wr_n),
+        .i_addr              (i_addr),
+        .i_wdata             (i_wdata),
+        .o_rdata             (o_rdata),
+        .o_irq               (o_irq),
+        .o_command_busy      (o_command_busy),
+        .o_dma_request       (o_dma_request),
+        .o_dma_error         (o_dma_error),
+        .o_dma_to_memory     (o_dma_to_memory),
+        .o_dma_bytes         (o_dma_bytes),
+        .o_dma_disk_valid    (o_dma_disk_valid),
+        .o_dma_disk_word     (o_dma_disk_word),
+        .i_dma_disk_ready    (i_dma_disk_ready),
+        .i_dma_memory_valid  (i_dma_memory_valid),
+        .i_dma_memory_word   (i_dma_memory_word),
+        .o_dma_memory_ready  (o_dma_memory_ready),
+        .i_dma_fault         (i_dma_fault),
+        .o_disk_raddr        (disk_raddr),
+        .i_disk_rdata        (disk_rdata),
+        .i_disk_rdata_next   (disk_rdata_next),
+        .o_disk_waddr        (disk_waddr),
+        .o_disk_wdata        (disk_wdata),
+        .o_disk_wdata_hi     (disk_wdata_hi),
+        .o_disk_we           (disk_we),
+        .o_disk_we_hi        (disk_we_hi),
+        .o_disk_sector_req   (disk_sector_req),
+        .o_disk_sector_write (disk_sector_write),
+        .i_disk_sector_ready (disk_sector_ready),
+        .i_disk_sector_error (disk_sector_error),
+        .clk                 (clk),
+        .rst_n               (rst_n)
+    );
+
+    sdcard_controller #(
+        .P_BYTE_DEPTH    (P_SECTOR_BYTES * P_SECTOR_COUNT),
+        .P_USE_SDIO_DISK (P_USE_SDIO_DISK)
+    ) u_disk (
+        .i_disk_raddr                    (disk_raddr),
+        .o_disk_rdata                    (disk_rdata),
+        .o_disk_rdata_next               (disk_rdata_next),
+        .i_disk_waddr                    (disk_waddr),
+        .i_disk_wdata                    (disk_wdata),
+        .i_disk_wdata_hi                 (disk_wdata_hi),
+        .i_disk_we                       (disk_we),
+        .i_disk_we_hi                    (disk_we_hi),
+        .i_disk_sector_req               (disk_sector_req),
+        .i_disk_sector_write             (disk_sector_write),
+        .o_disk_sector_ready             (disk_sector_ready),
+        .o_disk_sector_error             (disk_sector_error),
+        .o_sdcard_controller_phy_clk     (o_ide_controller_phy_sdio_clk),
+        .o_sdcard_controller_phy_cmd_out (o_ide_controller_phy_sdio_cmd_out),
+        .o_sdcard_controller_phy_cmd_oe  (o_ide_controller_phy_sdio_cmd_oe),
+        .i_sdcard_controller_phy_cmd_in  (i_ide_controller_phy_sdio_cmd_in),
+        .o_sdcard_controller_phy_dat_out (o_ide_controller_phy_sdio_dat_out),
+        .o_sdcard_controller_phy_dat_oe  (o_ide_controller_phy_sdio_dat_oe),
+        .i_sdcard_controller_phy_dat_in  (i_ide_controller_phy_sdio_dat_in),
+        .clk                             (clk),
+        .rst_n                           (rst_n)
+    );
+endmodule

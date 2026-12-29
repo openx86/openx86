@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -13,31 +14,10 @@
 //  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 //
 // ----------------------------------------------------------------------------
-//  File   : sdcard_native_host_4bit.sv
-//  Author : Chang Wei <changwei1006@gmail.com>
-// ----------------------------------------------------------------------------
-//  Overview:
-//  Native SD four-bit host controller handling card initialization, command
-//  framing, CRC-checked block reads/writes and bounded timeout error
-//  reporting.
-// ----------------------------------------------------------------------------
-//  Description:
-//  The host accepts a start request with an LBA and read/write selection. It
-//  drives the native SD command and four-bit data signals through the PHY
-//  interface. A programmable divider generates the card clock, using a slower
-//  rate during initialization and a transfer rate after initialization.
-//
-//  The state machine provides power-up clocks, prepares and sends command
-//  frames, releases the command line, and waits for and checks responses.
-//  Initialization sequences CMD0, CMD8, CMD55/ACMD41, CMD2, CMD3 and CMD7,
-//  with CMD16 when required. CMD55/ACMD6 selects the four-bit bus mode before
-//  block transfers.
-//
-//  Read transfers use CMD17 and collect data and per-lane CRC bits. Write
-//  transfers use CMD24 and transmit the start token, payload, CRC and end bits
-//  before checking the card response and busy interval. Response and data
-//  timeouts bound waits. Completion and error states report the transaction
-//  outcome to the caller.
+//  File        : sdcard_native_host_4bit.sv
+//  Author      : Chang Wei <changwei1006@gmail.com>
+//  Overview    : Native four bit SD card host.
+//  Description : The host initializes the card, sends commands and transfers CRC checked blocks through the PHY interface. A clock divider selects initialization and transfer rates. State transitions sequence command responses, data and busy checks with bounded timeouts.
 // ============================================================================
 
 module sdcard_native_host_4bit #(
