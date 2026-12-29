@@ -59,14 +59,14 @@ if [[ ! -f "$uvm_home/src/uvm_pkg.sv" ]]; then
 fi
 declare -A rtl=(
     [dma]=chip_8237_dma [fdc]=chip_82077_fdc
-    [lpt]=chip_centronics_lpt [pci]=chip_i440fx_pci_stub [sysport]=chip_pc_sysport
+    [lpt]=chip_centronics_lpt [sysport]=chip_pc_sysport
     [pic]=chip_8259_pic [pit]=chip_8254_pit [ps2]=chip_i8042_ps2
     [rtc]=chip_mc146818_rtc [uart]=chip_ns16550_com
 )
 sources=("$uvm_home/src/uvm_pkg.sv" tb/chipset/uvm_common/isa_if.sv
          tb/chipset/uvm_common/chipset_aux_if.sv tb/chipset/uvm_common/uvm_chipset_pkg.sv
          tb/chipset/uvm_common/uvm_chipset_extra_pkg.sv
-         rtl/device/ps2/ps2_host_phy.sv)
+         rtl/device/ps2/ps2_host_phy.sv rtl/device/pci/pci_host_bridge.sv)
 includes=("+incdir+$uvm_home/src" +incdir+tb/chipset/uvm_common)
 for m in "${all_modules[@]}"; do
     [[ -n "${rtl[$m]:-}" ]] && sources+=("rtl/chipset/${rtl[$m]}.sv")

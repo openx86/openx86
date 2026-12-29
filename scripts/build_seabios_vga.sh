@@ -20,6 +20,7 @@ if [ "$(git -C "$SOURCE" rev-parse HEAD)" != "$REVISION" ]; then
   exit 1
 fi
 cp "$CONFIG" "$SOURCE/.config"
+python3 "$ROOT/scripts/patch_seabios_vga_openx86.py" "$SOURCE"
 make -C "$SOURCE" olddefconfig
 for setting in CONFIG_QEMU=y CONFIG_ROM_SIZE=128 CONFIG_VGA_BOCHS=y CONFIG_VGA_BOCHS_STDVGA=y CONFIG_VGA_VBE=y CONFIG_VGA_PCI=y; do
   if ! grep -qx "$setting" "$SOURCE/.config"; then
@@ -47,3 +48,13 @@ print(f"SeaBIOS: {len(system)} bytes; SeaVGABIOS: {len(vga)} bytes")
 PY
 cp "$SOURCE/out/bios.bin" "$OUT/bios.bin"
 cp "$SOURCE/out/vgabios.bin" "$OUT/vgabios.bin"
+python3 - "$OUT" <<'PYTHON'
+from pathlib import Path
+import sys
+
+out = Path(sys.argv[1])
+vga = (out / "vgabios.bin").read_bytes()
+if len(vga) > 65536:
+    raise SystemExit("error: VGA ROM exceeds the 64 KiB flash reservation")
+(out / "flash-bios.bin").write_bytes(vga.ljust(65536, bytes([255])) + (out / "bios.bin").read_bytes())
+PYTHON

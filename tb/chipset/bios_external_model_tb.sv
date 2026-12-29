@@ -77,6 +77,7 @@ module bios_external_model_tb;
         .i_sys_bios_wdata    (sys_wdata),
         .i_ext_bios_byte_off (ext_off),
         .i_ext_bios_we       (1'b0),
+        .i_ext_bios_rom      (1'b0),
         .i_ext_bios_wstrb    (4'b0000),
         .i_ext_bios_wdata    (32'h0),
         .o_ext_bios_rdata    (ext_rdata),
@@ -98,6 +99,7 @@ module bios_external_model_tb;
         .o_ext_bios_rdata    (separate_vga_rdata),
         .o_ext_bios_ready    (),
         .i_ext_bios_we       (vga_we),
+        .i_ext_bios_rom      (1'b0),
         .i_ext_bios_wstrb    (vga_wstrb),
         .i_ext_bios_wdata    (vga_wdata),
         .o_sys_bios_ready    ()

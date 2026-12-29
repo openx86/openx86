@@ -59,7 +59,9 @@
 
 module bios_flash_controller #(
     parameter int          P_ACCESS_CYCLES    = 8,
-    parameter logic [22: 0] P_BIOS_FLASH_BASE = 23'h7E_0000
+    parameter logic [22: 0] P_BIOS_FLASH_BASE = 23'h7E_0000,
+    parameter bit          P_SEPARATE_VGA_ROM = 1'b0,
+    parameter logic [22: 0] P_VGA_FLASH_BASE = 23'h7D_0000
 ) (
     input  logic [16: 0] i_sys_bios_byte_off,
     input  logic         i_sys_bios_req,
@@ -70,6 +72,10 @@ module bios_flash_controller #(
     input  logic [31: 0] i_sys_bios_wdata,
     input  logic [16: 0] i_ext_bios_byte_off,
     input  logic         i_ext_bios_req,
+    input  logic         i_ext_bios_we,
+    input  logic         i_ext_bios_rom,
+    input  logic [3: 0]  i_ext_bios_wstrb,
+    input  logic [31: 0] i_ext_bios_wdata,
     output logic [31: 0] o_ext_bios_rdata,
     output logic         o_ext_bios_ready,
 
@@ -100,6 +106,8 @@ module bios_flash_controller #(
 
     (* ramstyle = "M9K" *)
     logic [35: 0] shadow_mem [0: LP_WORDS - 1];
+    (* ramstyle = "M9K" *)
+    logic [35: 0] vga_shadow_mem [0:(P_SEPARATE_VGA_ROM ? 16384 : 1)-1];
     logic [35: 0] shadow_read_r;
     logic [31: 0] shadow_word;
     logic [14: 0] clear_addr_r;
@@ -116,7 +124,7 @@ module bios_flash_controller #(
     logic         bios_read_req;
     logic [16: 0] req_word_addr;
 
-    // The three BIOS windows alias the same 128 KiB image.
+    // System ROM aliases its high and low windows. Optional VGA ROM has independent backing.
     assign bios_read_req = i_sys_bios_req || i_ext_bios_req;
     assign req_word_addr = i_sys_bios_req ? {i_sys_bios_byte_off[16: 2], 2'b00} :
                                            {i_ext_bios_byte_off[16: 2], 2'b00};
@@ -133,11 +141,13 @@ module bios_flash_controller #(
     assign o_flash_req = state_r == B_WAIT_GRANT || state_r == B_READ_BYTE;
     assign o_sys_bios_ready = (state_r == B_IDLE && i_sys_bios_we) ||
                               (state_r == B_DONE && req_is_sys_r);
-    assign o_ext_bios_ready = state_r == B_DONE && !req_is_sys_r;
+    assign o_ext_bios_ready = (P_SEPARATE_VGA_ROM && state_r == B_IDLE && i_ext_bios_we) ||
+                              (state_r == B_DONE && !req_is_sys_r);
     assign o_sys_bios_rdata = result_word_r;
     assign o_ext_bios_rdata = result_word_r;
 
-    assign o_bios_flash_controller_phy_addr = P_BIOS_FLASH_BASE +
+    assign o_bios_flash_controller_phy_addr = (P_SEPARATE_VGA_ROM && !req_is_sys_r ?
+                                              P_VGA_FLASH_BASE : P_BIOS_FLASH_BASE) +
                                               {6'd0, req_addr_r} + 23'(byte_idx_r);
     assign o_bios_flash_controller_phy_d = 8'h00;
     assign o_bios_flash_controller_phy_d_oe = 1'b0;
@@ -149,16 +159,31 @@ module bios_flash_controller #(
 
     // Each byte has a valid bit. Clear the RAM sequentially for block RAM inference.
     always_ff @(posedge clk) begin : ff_shadow_ram
-        if (state_r == B_CLEAR)
+        if (state_r == B_CLEAR) begin
             shadow_mem[clear_addr_r] <= 36'd0;
+            if (P_SEPARATE_VGA_ROM && !clear_addr_r[14])
+                vga_shadow_mem[clear_addr_r[13:0]] <= 36'd0;
+        end
         else if (state_r == B_IDLE && i_sys_bios_we) begin
             for (int lane = 0; lane < 4; lane++) begin
                 if (i_sys_bios_wstrb[lane])
                     shadow_mem[i_sys_bios_byte_off[16: 2]][9 * lane +: 9] <=
                         {1'b1, i_sys_bios_wdata[8 * lane +: 8]};
             end
-        end else if (state_r == B_IDLE && bios_read_req)
-            shadow_read_r <= shadow_mem[req_word_addr[16: 2]];
+        end else if (P_SEPARATE_VGA_ROM && state_r == B_IDLE && i_ext_bios_we) begin
+            if (!i_ext_bios_byte_off[16])
+                for (int lane = 0; lane < 4; lane++)
+                    if (i_ext_bios_wstrb[lane])
+                        vga_shadow_mem[i_ext_bios_byte_off[15:2]][9 * lane +: 9] <=
+                            {1'b1, i_ext_bios_wdata[8 * lane +: 8]};
+        end else if (state_r == B_IDLE && bios_read_req) begin
+            if (P_SEPARATE_VGA_ROM && !i_sys_bios_req)
+                shadow_read_r <= i_ext_bios_rom ? 36'h0 :
+                                 req_word_addr[16] ? 36'hFFFFFFFFF :
+                                 vga_shadow_mem[req_word_addr[15:2]];
+            else
+                shadow_read_r <= shadow_mem[req_word_addr[16:2]];
+        end
     end
 
     always_ff @(posedge clk or negedge rst_n) begin : ff_ready_sync
@@ -190,7 +215,7 @@ module bios_flash_controller #(
                         clear_addr_r <= clear_addr_r + 15'd1;
                 end
                 B_IDLE: begin
-                    if (bios_read_req && !i_sys_bios_we) begin
+                    if (bios_read_req && !i_sys_bios_we && !(P_SEPARATE_VGA_ROM && i_ext_bios_we)) begin
                         req_addr_r   <= req_word_addr;
                         req_is_sys_r <= i_sys_bios_req;
                         state_r      <= B_LOOKUP;

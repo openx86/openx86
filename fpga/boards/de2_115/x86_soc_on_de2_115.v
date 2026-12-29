@@ -229,26 +229,20 @@ wire        bios_ready;
 wire        bios_req;
 wire [16:0] ext_bios_addr;
 wire        ext_bios_req;
+wire        ext_bios_we;
+wire        ext_bios_rom;
+wire [3:0]  ext_bios_wstrb;
+wire [31:0] ext_bios_wdata;
 wire [31:0] ext_bios_rdata;
 wire        ext_bios_ready;
 wire        soc_vga_hs;
 wire        soc_vga_vs;
-wire [3:0]  soc_vga_r;
-wire [3:0]  soc_vga_g;
-wire [3:0]  soc_vga_b;
+wire [23:0] soc_vga_rgb;
 
 wire        ps2_kbd_clk_out, ps2_kbd_clk_oe;
 wire        ps2_kbd_dat_out, ps2_kbd_dat_oe;
 wire        ps2_aux_clk_out, ps2_aux_clk_oe;
 wire        ps2_aux_dat_out, ps2_aux_dat_oe;
-
-// Approx. 25MHz pixel clock for VGA DAC (640x480 class timing uses ~25MHz)
-reg vga_pix_clk_div;
-always @(posedge CLOCK_50 or negedge KEY[0])
-    if (!KEY[0])
-        vga_pix_clk_div <= 1'b0;
-    else
-        vga_pix_clk_div <= ~vga_pix_clk_div;
 
 // DE2-115 SD socket: SDIO CLK/CMD/DAT0..3 (USE_SDIO_DISK when the IDE disk uses SD)
 openx86_soc_top #(
@@ -279,14 +273,19 @@ openx86_soc_top #(
     .i_openx86_soc_top_bios_ready      (bios_ready),
     .o_openx86_soc_top_ext_bios_addr   (ext_bios_addr),
     .o_openx86_soc_top_ext_bios_req    (ext_bios_req),
+    .o_openx86_soc_top_ext_bios_we     (ext_bios_we),
+    .o_openx86_soc_top_ext_bios_rom    (ext_bios_rom),
+    .o_openx86_soc_top_ext_bios_wstrb  (ext_bios_wstrb),
+    .o_openx86_soc_top_ext_bios_wdata  (ext_bios_wdata),
     .i_openx86_soc_top_ext_bios_rdata  (ext_bios_rdata),
     .i_openx86_soc_top_ext_bios_ready  (ext_bios_ready),
 
     .o_vga_hsync        ( soc_vga_hs ),
     .o_vga_vsync        ( soc_vga_vs ),
-    .o_vga_r            ( soc_vga_r ),
-    .o_vga_g            ( soc_vga_g ),
-    .o_vga_b            ( soc_vga_b ),
+    .o_vga_r            ( ),
+    .o_vga_g            ( ),
+    .o_vga_b            ( ),
+    .o_vga_rgb          ( soc_vga_rgb ),
 
     .o_ps2_kbd_clk_out  ( ps2_kbd_clk_out ),
     .o_ps2_kbd_clk_oe   ( ps2_kbd_clk_oe ),
@@ -323,7 +322,8 @@ assign bios_flash_grant = bios_flash_req && soc_flash_ready;
 
 bios_flash_controller #(
     .P_ACCESS_CYCLES    (8),
-    .P_BIOS_FLASH_BASE  (23'h7E_0000)
+    .P_BIOS_FLASH_BASE  (23'h7E_0000),
+    .P_SEPARATE_VGA_ROM (1'b1)
 ) u_bios_flash (
     .i_sys_bios_byte_off                   (bios_addr),
     .i_sys_bios_req                        (bios_req),
@@ -334,6 +334,10 @@ bios_flash_controller #(
     .i_sys_bios_wdata                      (bios_wdata),
     .i_ext_bios_byte_off                   (ext_bios_addr),
     .i_ext_bios_req                        (ext_bios_req),
+    .i_ext_bios_we                         (ext_bios_we),
+    .i_ext_bios_rom                        (ext_bios_rom),
+    .i_ext_bios_wstrb                      (ext_bios_wstrb),
+    .i_ext_bios_wdata                      (ext_bios_wdata),
     .o_ext_bios_rdata                      (ext_bios_rdata),
     .o_ext_bios_ready                      (ext_bios_ready),
     .o_flash_req                           (bios_flash_req),
@@ -374,15 +378,16 @@ assign PS2_DAT2 = (ps2_aux_dat_oe && !ps2_aux_dat_out) ? 1'b0 : 1'bz;
 assign DRAM_DQM[3:2]  = 2'b11;
 assign DRAM_DQ[31:16] = {16{1'bz}};
 
-// VGA: RGB444 replicated to 8-bit DAC
+// VGA: full 8-bit RGB channels for the external DAC
 assign VGA_HS      = soc_vga_hs;
 assign VGA_VS      = soc_vga_vs;
-assign VGA_R       = { soc_vga_r, soc_vga_r };
-assign VGA_G       = { soc_vga_g, soc_vga_g };
-assign VGA_B       = { soc_vga_b, soc_vga_b };
+assign VGA_R       = soc_vga_rgb[23:16];
+assign VGA_G       = soc_vga_rgb[15:8];
+assign VGA_B       = soc_vga_rgb[7:0];
 assign VGA_BLANK_N = 1'b1;
 assign VGA_SYNC_N  = 1'b1;
-assign VGA_CLK     = vga_pix_clk_div;
+// RGB is registered in the 50 MHz domain; sample on its falling edge.
+assign VGA_CLK     = KEY[0] ? ~CLOCK_50 : 1'b0;
 
 //=======================================================
 //  Unused I/O: safe defaults (SoC does not drive these)

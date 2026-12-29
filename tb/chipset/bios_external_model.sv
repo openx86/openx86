@@ -39,6 +39,7 @@ module bios_external_model #(
     output logic [31: 0] o_ext_bios_rdata,
     output logic         o_ext_bios_ready,
     input  logic         i_ext_bios_we,
+    input  logic         i_ext_bios_rom,
     input  logic [3: 0]  i_ext_bios_wstrb,
     input  logic [31: 0] i_ext_bios_wdata,
     input  logic         clk,
@@ -67,7 +68,7 @@ module bios_external_model #(
     endfunction
 
     function automatic logic [7: 0] f_vga_byte(input logic [16: 0] a);
-        f_vga_byte = vga_shadow_valid[a] ? vga_shadow_mem[a] : vga_mem[a];
+        f_vga_byte = !i_ext_bios_rom && vga_shadow_valid[a] ? vga_shadow_mem[a] : vga_mem[a];
     endfunction
 
     assign sys_a0 = i_sys_bios_byte_off;

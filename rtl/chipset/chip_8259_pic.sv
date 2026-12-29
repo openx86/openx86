@@ -62,6 +62,7 @@ module chip_8259_pic (
     // interrupt interface
     // =========================
     input  logic [7: 0] i_ir,
+    input  logic [7: 0] i_elcr,
     input  logic        i_inta,
     output logic        o_intr,
     output logic [7: 0] o_inta_vector,
@@ -122,6 +123,7 @@ module chip_8259_pic (
     logic [ 7: 0]        isr, isr_n;
     logic [ 7: 0]        inta_vector, inta_vector_n;
     logic [ 7: 0]        ir_prev, ir_prev_n;
+    logic [ 7: 0]        level_mask;
 
     // ============================================================
     // interrupt priority and eligibility
@@ -135,6 +137,7 @@ module chip_8259_pic (
     logic [ 2: 0]        isr_idx;
     logic                irq_eligible;
 
+    assign level_mask = i_elcr | {8{ltim}};
     assign io_write_strobe          = !i_cs_n && !i_wr_n;
     assign io_read_strobe          = !i_cs_n && !i_rd_n;
 
@@ -172,10 +175,8 @@ module chip_8259_pic (
         isr_n        = isr;
         ir_prev_n    = ir_prev;
 
-        if (ltim)
-            irr_n = i_ir;
-        else
-            irr_n = irr | ((~ir_prev) & i_ir);
+        irr_n = ((irr | ((~ir_prev) & i_ir)) & ~level_mask) |
+                (i_ir & level_mask);
 
         ir_prev_n = i_ir;
 

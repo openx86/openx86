@@ -30,14 +30,14 @@ def main():
         raise SystemExit("error: unexpected SeaVGABIOS mode table layout")
     if rom[:2] != b"\x55\xaa" or rom[2] * 512 != len(rom) or sum(rom) & 255:
         raise SystemExit("error: invalid input VGA ROM")
-    if not {0x101, 0x111}.issubset(modes):
+    if not {0x101, 0x105, 0x111}.issubset(modes):
         raise SystemExit("error: required VBE modes missing")
     for index, mode in enumerate(modes):
         actual = struct.unpack_from("<H", rom, offset + index * 14)[0]
         if actual != mode:
             raise SystemExit(f"error: mode table mismatch at entry {index}")
     for index, mode in enumerate(modes):
-        if mode not in (0x101, 0x111):
+        if mode not in (0x101, 0x105, 0x111):
             struct.pack_into("<H", rom, offset + index * 14, 0xffff)
     rom[6] = 0
     rom[6] = -sum(rom) & 255

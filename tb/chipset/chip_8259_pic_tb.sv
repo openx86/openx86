@@ -65,6 +65,7 @@ module chip_8259_pic_tb;
         .i_a0          ( addr[0] ),
         .i_d           ( wdata ),
         .o_d           ( rdata ),
+        .i_elcr        ( 8'h00 ),
         .i_ir          ( ir ),
         .i_inta        (inta),
         .o_intr        ( intr ),

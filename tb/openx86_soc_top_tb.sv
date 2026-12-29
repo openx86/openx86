@@ -63,6 +63,7 @@ module openx86_soc_top_tb;
     logic         ext_bios_ready;
     logic         ext_bios_req;
     logic         ext_bios_we;
+    logic         ext_bios_rom;
     logic [3: 0]  ext_bios_wstrb;
     logic [31: 0] ext_bios_wdata;
     bit           use_vga_rom;
@@ -81,6 +82,13 @@ module openx86_soc_top_tb;
         end
     end
 
+    always @(posedge clk) begin
+        if ($test$plusargs("VGA_BOOT_DEBUG") && rst_n && dut.bus_valid &&
+            dut.bus_ready && dut.bus_io && dut.bus_we &&
+            (dut.bus_addr[15:0] == 16'h0402 || dut.bus_addr[15:0] == 16'h03F8))
+            $write("%c", dut.bus_wdata[7:0]);
+    end
+
     openx86_soc_top #(
         .P_USE_SDIO_DISK ( 1'b0 )
     ) dut (
@@ -91,6 +99,7 @@ module openx86_soc_top_tb;
         .o_vga_r                           ( o_vga_r     ),
         .o_vga_g                           ( o_vga_g     ),
         .o_vga_b                           ( o_vga_b     ),
+        .o_vga_rgb                         (),
         .o_ps2_kbd_clk_out                 ( ),
         .o_ps2_kbd_clk_oe                  ( ),
         .i_ps2_kbd_clk_in                  ( 1'b1 ),
@@ -126,6 +135,7 @@ module openx86_soc_top_tb;
         .o_openx86_soc_top_ext_bios_addr   ( ext_bios_addr ),
         .o_openx86_soc_top_ext_bios_req    ( ext_bios_req ),
         .o_openx86_soc_top_ext_bios_we     ( ext_bios_we ),
+        .o_openx86_soc_top_ext_bios_rom    ( ext_bios_rom ),
         .o_openx86_soc_top_ext_bios_wstrb  ( ext_bios_wstrb ),
         .o_openx86_soc_top_ext_bios_wdata  ( ext_bios_wdata ),
         .i_openx86_soc_top_ext_bios_rdata  ( ext_bios_rdata ),
@@ -157,6 +167,7 @@ module openx86_soc_top_tb;
         .o_ext_bios_rdata    ( ext_bios_rdata ),
         .o_ext_bios_ready    ( ext_bios_ready ),
         .i_ext_bios_we       ( ext_bios_we ),
+        .i_ext_bios_rom      ( ext_bios_rom ),
         .i_ext_bios_wstrb    ( ext_bios_wstrb ),
         .i_ext_bios_wdata    ( ext_bios_wdata ),
         .clk                 ( clk ),
@@ -332,11 +343,45 @@ module openx86_soc_top_tb;
         while (c < max_cycles) begin
             @(posedge clk);
             c++;
+            if ($test$plusargs("VGA_REQUIRE_VBE") &&
+                (dut.u_sdram.behav_mem[32'h600 >> 2] == 32'h56474150 ||
+                 dut.u_sdram.behav_mem[32'h600 >> 2] == 32'h56474146))
+                break;
+            if ($test$plusargs("VGA_REQUIRE_POST") && saw_vga_rom_read && saw_vga_io_write &&
+                dut.u_sdram.behav_mem[32'h40 >> 2][31:16] == 16'hC000)
+                break;
         end
 
-        if (use_vga_rom && (!saw_vga_rom_read || !saw_vga_io_write))
+        if ($test$plusargs("VGA_REQUIRE_VBE") &&
+            dut.u_sdram.behav_mem[32'h600 >> 2] !== 32'h56474150)
+            $fatal(1, "FAIL VBE probe marker=%h PC=%h:%h",
+                   dut.u_sdram.behav_mem[32'h600 >> 2],
+                   dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
+                   dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip);
+        if ($test$plusargs("VGA_REQUIRE_VBE") &&
+            (!dut.pci_vga_active ||
+             dut.u_bus_controller.g_pci_vga.u_display.xres != 16'd1024 ||
+             dut.u_bus_controller.g_pci_vga.u_display.yres != 16'd768 ||
+             dut.u_bus_controller.g_pci_vga.u_display.bpp != 16'd8))
+            $fatal(1, "FAIL VBE mode 105h not active");
+        if ($test$plusargs("VGA_REQUIRE_POST") &&
+            dut.u_sdram.behav_mem[32'h40 >> 2][31:16] !== 16'hC000)
+            $fatal(1, "FAIL SeaVGABIOS INT10 vector=%h PC=%h:%h EAX=%h EDX=%h",
+                   dut.u_sdram.behav_mem[32'h40 >> 2],
+                   dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
+                   dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                   dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX,
+                   dut.u_cpu.cpu_core_0.u_rf_gpr_edx.o_EDX);
+        if (use_vga_rom && (!saw_vga_rom_read || !saw_vga_io_write)) begin
+            $display("VGA boot PC=%h:%h PCI cfg=%h VGA BAR=%h ROM BAR=%h",
+                     dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
+                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                     dut.u_bus_controller.pci_cfg_addr,
+                     dut.u_bus_controller.vga_lfb_base,
+                     dut.u_bus_controller.vga_rom_base);
             $fatal(1, "FAIL VGA initialization not observed: rom_read=%b io_write=%b",
                    saw_vga_rom_read, saw_vga_io_write);
+        end
         $display("PASS openx86_soc_top_tb (ran %0d cycles)", c);
         $finish;
     end

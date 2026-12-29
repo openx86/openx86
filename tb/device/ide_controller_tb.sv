@@ -5,7 +5,8 @@
 //  of this software and associated documentation files (the "Software"), to deal
 //  in the Software without restriction, including without limitation the rights
 //  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  copies of the Software, and to permit persons to whom the Software is
+//  furnished to do so, subject to the following conditions:
 //
 //  The above copyright notice and this permission notice shall be included in
 //  all copies or substantial portions of the Software.
@@ -15,25 +16,10 @@
 // ----------------------------------------------------------------------------
 //  File        : ide_controller_tb.sv
 //  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : ide_controller_tb module
-// ----------------------------------------------------------------------------
-//  Module Overview:
-//  Self-checking testbench for ide_controller that applies directed stimulus,
-//  checks expected behavior and reports PASS/FAIL.
-// ----------------------------------------------------------------------------
-//  Test Objectives:
-//    - Verify IDE controller sector reads and LBA addressing
-//    - Verify out-of-range, zero-count, and recovery after a rejected command
-//  Test Flow:
-//    1. Configure LBA and sector count and issue read commands via wr/rd
-//    2. Check the first word and that the high LBA nibble is not aliased
-//    3. Verify out-of-range errors, zero count treated as 256 sectors, and recovery after rejection
-//  Key Checkpoints:
-//    - Sector data is correct and LBA addressing has no aliasing
-//    - Abnormal commands report errors and recover correctly
+//  Overview    : Self-checking ATA PIO and interrupt test.
+//  Description : Drives command and data strobes against a small disk image and checks addressing, error reporting, software reset and interrupt masking and acknowledgement.
 // ============================================================================
 
-// ============================================================================
 
 `timescale 1ns/1ps
 
@@ -47,6 +33,7 @@ module ide_controller_tb;
     logic [15: 0] io_wdata;
     logic [15: 0] io_rdata;
 
+    logic irq;
     logic ide_hit;
     logic cs_n;
     logic wr_n;
@@ -72,6 +59,19 @@ module ide_controller_tb;
         .i_addr         (io_addr),
         .i_wdata        (io_wdata),
         .o_rdata        (io_rdata),
+        .o_irq          (irq),
+        .o_command_busy (),
+        .o_dma_request (),
+        .o_dma_error (),
+        .o_dma_to_memory (),
+        .o_dma_bytes (),
+        .o_dma_disk_valid (),
+        .o_dma_disk_word (),
+        .i_dma_disk_ready (1'b0),
+        .i_dma_memory_valid (1'b0),
+        .i_dma_memory_word (16'h0000),
+        .o_dma_memory_ready (),
+        .i_dma_fault (1'b0),
         .o_sdio_clk     (),
         .o_sdio_cmd_out (),
         .o_sdio_cmd_oe  (),
@@ -109,6 +109,16 @@ module ide_controller_tb;
         io_addr  = a;
         @(negedge clk);
         d        = io_rdata;
+        io_valid = 1'b0;
+    endtask
+
+    task automatic wr_word(input logic [15: 0] d);
+        @(negedge clk);
+        io_valid = 1'b1;
+        io_we = 1'b1;
+        io_addr = 16'h01F0;
+        io_wdata = d;
+        @(negedge clk);
         io_valid = 1'b0;
     endtask
 
@@ -176,6 +186,94 @@ module ide_controller_tb;
         if (rb[ 7: 0] !== 8'h48)
             $fatal(1, "FAIL IDE did not recover after a rejected command, status %h", rb[ 7: 0]);
 
+        wr(16'h03F6, 8'h04);
+        rd(16'h03F6, rb);
+        if (rb[7] !== 1'b1 || irq !== 1'b0)
+            $fatal(1, "FAIL IDE software reset assertion");
+        wr(16'h03F6, 8'h00);
+        rd(16'h03F6, rb);
+        if (rb[7: 0] !== 8'h40)
+            $fatal(1, "FAIL IDE software reset release");
+        wr(16'h01F7, 8'hEC);
+        if (!irq)
+            $fatal(1, "FAIL IDE identify IRQ missing");
+        rd(16'h03F6, rb);
+        if (!irq)
+            $fatal(1, "FAIL alternate status cleared IRQ");
+        rd(16'h01F7, rb);
+        if (irq)
+            $fatal(1, "FAIL status did not clear IRQ");
+        wr(16'h03F6, 8'h02);
+        wr(16'h01F7, 8'hFF);
+        if (irq)
+            $fatal(1, "FAIL IDE nIEN did not mask IRQ");
+        rd(16'h01F1, rb);
+        if (rb[7: 0] !== 8'h04)
+            $fatal(1, "FAIL IDE unsupported command error");
+        wr(16'h03F6, 8'h00);
+        if (!irq)
+            $fatal(1, "FAIL IDE pending IRQ not unmasked");
+        rd(16'h01F7, rb);
+        wr(16'h01F6, 8'hA0);
+        wr(16'h01F3, 8'h02);
+        wr(16'h01F4, 8'h00);
+        wr(16'h01F5, 8'h00);
+        wr(16'h01F2, 8'h02);
+        wr(16'h01F7, 8'h30);
+        for (int word_index = 0; word_index < 256; word_index++)
+            wr_word(16'hA500 + 16'(word_index));
+        for (int word_index = 0; word_index < 256; word_index++)
+            wr_word(16'h5A00 + 16'(word_index));
+        rd(16'h01F2, rb);
+        if (rb[7: 0] !== 8'h00)
+            $fatal(1, "FAIL multi-sector count did not complete");
+        wr(16'h01F3, 8'h02);
+        wr(16'h01F2, 8'h02);
+        wr(16'h01F7, 8'h20);
+        for (int word_index = 0; word_index < 256; word_index++) begin
+            rd(16'h01F0, rb);
+            if (rb !== (16'hA500 + 16'(word_index)))
+                $fatal(1, "FAIL CHS first sector word %0d %h", word_index, rb);
+        end
+        for (int word_index = 0; word_index < 256; word_index++) begin
+            rd(16'h01F0, rb);
+            if (rb !== (16'h5A00 + 16'(word_index)))
+                $fatal(1, "FAIL CHS second sector word %0d %h", word_index, rb);
+        end
+        wr(16'h01F3, 8'h00);
+        wr(16'h01F7, 8'h20);
+        rd(16'h01F1, rb);
+        if (rb[7: 0] !== 8'h10)
+            $fatal(1, "FAIL invalid CHS sector accepted");
+        wr(16'h01F6, 8'hE0);
+        wr(16'h01F7, 8'hEC);
+        for (int word_index = 0; word_index <= 10; word_index++) begin
+            rd(16'h01F0, rb);
+            if (word_index == 0 && rb !== 16'h0040)
+                $fatal(1, "FAIL identify general configuration %h", rb);
+            if (word_index == 10 && rb !== 16'h4F50)
+                $fatal(1, "FAIL identify serial byte order %h", rb);
+        end
+
+        wr(16'h01F2, 8'h01);
+        wr(16'h01F7, 8'hC6);
+        rd(16'h01F7, rb);
+        if (rb[7: 0] !== 8'h40) $fatal(1, "FAIL set multiple");
+        wr(16'h01F3, 8'h01);
+        wr(16'h01F4, 8'h00);
+        wr(16'h01F5, 8'h00);
+        wr(16'h01F6, 8'hE0);
+        wr(16'h01F7, 8'h40);
+        rd(16'h01F7, rb);
+        if (rb[7: 0] !== 8'h40) $fatal(1, "FAIL read verify");
+        wr(16'h01F2, 8'h01);
+        wr(16'h01F7, 8'hC4);
+        rd(16'h01F0, rb);
+        if (rb !== 16'hA500) $fatal(1, "FAIL read multiple %h", rb);
+        wr(16'h01F2, 8'h02);
+        wr(16'h01F7, 8'hC6);
+        rd(16'h01F1, rb);
+        if (rb[7: 0] !== 8'h04) $fatal(1, "FAIL unsupported multiple size");
         $display("PASS ide_controller_tb");
         $finish;
     end

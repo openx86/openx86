@@ -69,6 +69,7 @@ module openx86_soc_top #(
     output logic [3: 0]  o_vga_r,
     output logic [3: 0]  o_vga_g,
     output logic [3: 0]  o_vga_b,
+    output logic [23: 0] o_vga_rgb,
 
     // =========================
     // PS/2: open-drain; each line has (output data, output enable, bus readback)
@@ -133,6 +134,7 @@ module openx86_soc_top #(
     output logic [16: 0] o_openx86_soc_top_ext_bios_addr,
     output logic         o_openx86_soc_top_ext_bios_req,
     output logic         o_openx86_soc_top_ext_bios_we,
+    output logic         o_openx86_soc_top_ext_bios_rom,
     output logic [3: 0]  o_openx86_soc_top_ext_bios_wstrb,
     output logic [31: 0] o_openx86_soc_top_ext_bios_wdata,
     input  logic [31: 0] i_openx86_soc_top_ext_bios_rdata,
@@ -161,6 +163,16 @@ module openx86_soc_top #(
     // ============================================================
     // VGA memory interface
     // ============================================================
+    logic pci_vga_active, pci_vga_hsync, pci_vga_vsync;
+    logic [23: 0] pci_vga_rgb;
+    logic legacy_hsync, legacy_vsync;
+    logic [3: 0] legacy_r, legacy_g, legacy_b;
+    assign o_vga_hsync = pci_vga_active ? pci_vga_hsync : legacy_hsync;
+    assign o_vga_vsync = pci_vga_active ? pci_vga_vsync : legacy_vsync;
+    assign o_vga_rgb = pci_vga_active ? pci_vga_rgb : {legacy_r, legacy_r, legacy_g, legacy_g, legacy_b, legacy_b};
+    assign o_vga_r = o_vga_rgb[23:20];
+    assign o_vga_g = o_vga_rgb[15:12];
+    assign o_vga_b = o_vga_rgb[7:4];
     logic        vga_mem_en_w;
     logic        vga_mem_en_r;
     logic [19: 0] vga_mem_addr;
@@ -308,7 +320,8 @@ module openx86_soc_top #(
         .USE_SDIO_DISK       (P_USE_SDIO_DISK),
         .USE_REAL_PS2        (P_USE_PS2_PHY),
         .P_DISK_SECTOR_COUNT (P_DISK_SECTOR_COUNT),
-        .P_ENABLE_FLOPPY     (P_ENABLE_FLOPPY)
+        .P_ENABLE_FLOPPY     (P_ENABLE_FLOPPY),
+        .P_ENABLE_PCI_VGA    (1'b1)
     ) u_bus_controller (
         .i_bus_valid        (bus_valid),
         .o_bus_ready        (bus_ready),
@@ -329,6 +342,10 @@ module openx86_soc_top #(
         .o_vga_io_addr      (vga_io_addr),
         .o_vga_io_data_w    (vga_io_data_w),
         .i_vga_io_data_r    (vga_io_data_r),
+        .o_pci_vga_active   (pci_vga_active),
+        .o_pci_vga_rgb      (pci_vga_rgb),
+        .o_pci_vga_hsync    (pci_vga_hsync),
+        .o_pci_vga_vsync    (pci_vga_vsync),
         .o_bios_addr        (o_openx86_soc_top_bios_addr),
         .o_bios_req         (o_openx86_soc_top_bios_req),
         .i_bios_rdata       (i_openx86_soc_top_bios_rdata),
@@ -339,6 +356,7 @@ module openx86_soc_top #(
         .o_ext_bios_addr    (o_openx86_soc_top_ext_bios_addr),
         .o_ext_bios_req     (o_openx86_soc_top_ext_bios_req),
         .o_ext_bios_we      (o_openx86_soc_top_ext_bios_we),
+        .o_ext_bios_rom     (o_openx86_soc_top_ext_bios_rom),
         .o_ext_bios_wstrb   (o_openx86_soc_top_ext_bios_wstrb),
         .o_ext_bios_wdata   (o_openx86_soc_top_ext_bios_wdata),
         .i_ext_bios_rdata   (i_openx86_soc_top_ext_bios_rdata),
@@ -548,11 +566,11 @@ module openx86_soc_top #(
         .mem_addr   (vga_mem_addr),
         .mem_data_w (vga_mem_data_w),
         .mem_data_r (vga_mem_data_r),
-        .vga_hsync  (o_vga_hsync),
-        .vga_vsync  (o_vga_vsync),
-        .vga_r      (o_vga_r),
-        .vga_g      (o_vga_g),
-        .vga_b      (o_vga_b),
+        .vga_hsync  (legacy_hsync),
+        .vga_vsync  (legacy_vsync),
+        .vga_r      (legacy_r),
+        .vga_g      (legacy_g),
+        .vga_b      (legacy_b),
         .clk        (clk),
         .rst_n      (rst_n)
     );

@@ -91,6 +91,7 @@
 
 module chip_mc146818_rtc #(
     parameter logic [ 7: 0] P_FLOPPY_TYPES = 8'h00,
+    parameter logic [15: 0] P_EXT_MEMORY_KB = 16'h0000,
     parameter int P_CLK_HZ = 8_192  // Reference frequency for calendar advance and divider (may be lowered for simulation)
 ) (
     // =========================
@@ -457,6 +458,10 @@ module chip_mc146818_rtc #(
             cmos_ram[10] <= 8'h26;
             cmos_ram[11] <= 8'h02;
             cmos_ram[16] <= P_FLOPPY_TYPES;
+            cmos_ram[23] <= P_EXT_MEMORY_KB[7:0];
+            cmos_ram[24] <= P_EXT_MEMORY_KB[15:8];
+            cmos_ram[48] <= P_EXT_MEMORY_KB[7:0];
+            cmos_ram[49] <= P_EXT_MEMORY_KB[15:8];
             cmos_ram[50] <= 8'h19;
         end else begin
             alarm_check_pending <= 1'b0;

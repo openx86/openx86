@@ -34,13 +34,15 @@ module bios_flash_controller_tb;
     logic flash_req, grant, idle;
     logic [22: 0] flash_addr;
     logic [7: 0] flash_data, flash_out;
+    logic ext_we, ext_rom;
     logic flash_oe, ce_n, oe_n, we_n, flash_rst_n, wp_n;
 
     always #5 clk = ~clk;
-    assign flash_data = flash_addr[7: 0] ^ 8'hA5;
+    assign flash_data = flash_addr[7: 0] ^ 8'hA5 ^ (flash_addr[16] ? 8'h40 : 8'h00);
 
     bios_flash_controller #(
-        .P_ACCESS_CYCLES (2)
+        .P_ACCESS_CYCLES (2),
+        .P_SEPARATE_VGA_ROM (1'b1)
     ) dut (
         .i_sys_bios_byte_off                   (sys_addr),
         .i_sys_bios_req                        (sys_req),
@@ -51,6 +53,10 @@ module bios_flash_controller_tb;
         .i_sys_bios_wdata                      (sys_wdata),
         .i_ext_bios_byte_off                   (ext_addr),
         .i_ext_bios_req                        (ext_req),
+        .i_ext_bios_we                         (ext_we),
+        .i_ext_bios_rom                        (ext_rom),
+        .i_ext_bios_wstrb                      (4'hF),
+        .i_ext_bios_wdata                      (32'h89AB_CDEF),
         .o_ext_bios_rdata                      (ext_rdata),
         .o_ext_bios_ready                      (ext_ready),
         .o_flash_req                           (flash_req),
@@ -102,6 +108,8 @@ module bios_flash_controller_tb;
         ext_addr = 17'd0;
         sys_req = 1'b0;
         ext_req = 1'b0;
+        ext_we = 1'b0;
+        ext_rom = 1'b0;
         sys_we = 1'b0;
         sys_wstrb = 4'b1111;
         sys_wdata = 32'd0;
@@ -118,7 +126,19 @@ module bios_flash_controller_tb;
         @(negedge clk);
         sys_we = 1'b0;
         read_word(1'b0, 17'h01234, 32'h12345678);
-        read_word(1'b1, 17'h01234, 32'h12345678);
+        grant = 1'b1;
+        idle = 1'b1;
+        read_word(1'b1, 17'h01234, 32'hD2D3D0D1);
+        @(negedge clk);
+        ext_addr = 17'h01234;
+        ext_we = 1'b1;
+        @(negedge clk);
+        ext_we = 1'b0;
+        read_word(1'b1, 17'h01234, 32'h89ABCDEF);
+        ext_rom = 1'b1;
+        read_word(1'b1, 17'h01234, 32'hD2D3D0D1);
+        ext_rom = 1'b0;
+        read_word(1'b0, 17'h01234, 32'h12345678);
         @(negedge clk);
         sys_addr = 17'h00020;
         sys_wdata = 32'h00001200;
@@ -132,7 +152,7 @@ module bios_flash_controller_tb;
         grant = 1'b0;
         idle = 1'b0;
         fork
-            read_word(1'b1, 17'h00024, 32'h82838081);
+            read_word(1'b1, 17'h00024, 32'hC2C3C0C1);
             begin
                 wait (flash_req);
                 repeat (3) @(negedge clk);

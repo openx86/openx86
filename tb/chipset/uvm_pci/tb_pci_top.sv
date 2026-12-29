@@ -19,7 +19,7 @@
 //  Description : UVM top for the pci controller
 // ----------------------------------------------------------------------------
 //  Module Overview:
-//  UVM testbench top binding chip_i440fx_pci_stub to pci_cfg_if and starting
+//  UVM testbench top binding pci_host_bridge to pci_cfg_if and starting
 //  the chipset PCI tests when selected by plusarg.
 // ============================================================================
 
@@ -30,15 +30,22 @@ module tb_pci_top;
     import uvm_chipset_extra_pkg::*;
     logic clk, rst_n;
     pci_cfg_if u_if (.*);
-    chip_i440fx_pci_stub u_dut (
-        .i_cs_n   (u_if.cs_n),
-        .i_rd_n   (u_if.rd_n),
-        .i_wr_n   (u_if.wr_n),
-        .i_addr_n (u_if.addr_n),
-        .i_d      (u_if.wdata),
-        .o_d      (u_if.rdata),
-        .clk      (clk),
-        .rst_n    (rst_n)
+    pci_host_bridge u_dut (
+        .i_cs_n      (u_if.cs_n),
+        .i_rd_n      (u_if.rd_n),
+        .i_wr_n      (u_if.wr_n),
+        .i_port      ({u_if.addr_n, 2'b00}),
+        .i_be_n      (4'h0),
+        .i_wdata     (u_if.wdata),
+        .o_rdata     (u_if.rdata),
+        .o_cfg_valid (),
+        .o_cfg_write (),
+        .o_cfg_addr  (),
+        .o_cfg_be    (),
+        .o_cfg_wdata (),
+        .i_cfg_rdata (32'hFFFF_FFFF),
+        .clk         (clk),
+        .rst_n       (rst_n)
     );
     initial begin
         if ($test$plusargs("CHIPSET_UVM_PCI")) begin

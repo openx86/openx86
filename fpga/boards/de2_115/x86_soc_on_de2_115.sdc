@@ -15,6 +15,7 @@ create_clock -period 20 [get_ports CLOCK3_50]
 # Create Generated Clock
 #**************************************************************
 derive_pll_clocks
+create_generated_clock -name VGA_DAC_CLK -source [get_ports CLOCK_50] -invert [get_ports VGA_CLK]
 
 
 

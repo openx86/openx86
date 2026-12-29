@@ -71,6 +71,7 @@ module tb_pic_top;
         .i_a0          (u_if.addr[0]),
         .i_d           (u_if.d_in),
         .o_d           (u_if.d_out),
+        .i_elcr        ( 8'h00 ),
         .i_ir          (u_if.irq_in),
         .i_inta        (u_if.irq_ack),
         .o_intr        (u_if.irq_out),

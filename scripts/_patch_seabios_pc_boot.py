@@ -77,7 +77,7 @@ startBoot(void)
     set_equipment_flags(0xc1, floppy_type ? 0x01 : 0);
 
     /* Match the SoC RAM decoder, leaving the EBDA and the PC memory hole out. */
-    LegacyRamSize = 16 * 1024 * 1024;
+    LegacyRamSize = 12 * 1024 * 1024;
     e820_list[0].start = 0;
     e820_list[0].size = (u32)GET_BDA(mem_size_kb) * 1024;
     e820_list[0].type = E820_RAM;
