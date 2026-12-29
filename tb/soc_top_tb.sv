@@ -14,12 +14,12 @@
 //  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File       : openx86_soc_top_tb.sv
+//  File       : soc_top_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 12:34:43 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Self-checking testbench for openx86_soc_top that applies directed
+//  Self-checking testbench for soc_top that applies directed
 //  stimulus, checks expected behavior and reports PASS/FAIL.
 // ----------------------------------------------------------------------------
 //  Description:
@@ -39,10 +39,10 @@
 // ============================================================================
 
 // ============================================================================
-// openx86_soc_top smoke test -- run a fixed number of cycles after reset (cpu_top + bus_controller + SDRAM window)
+// soc_top smoke test -- run a fixed number of cycles after reset (cpu_top + bus_controller + SDRAM window)
 // ============================================================================
 
-module openx86_soc_top_tb;
+module soc_top_tb;
 
     logic clk;
     logic rst_n;
@@ -93,57 +93,57 @@ module openx86_soc_top_tb;
             $write("%c", dut.bus_wdata[7:0]);
     end
 
-    openx86_soc_top #(
+    soc_top #(
         .P_USE_SDIO_DISK (1'b0),
         .P_RTC_CLK_HZ    (8192),
         .P_PIT_TICK_DIV  (1)
     ) dut (
-        .o_openx86_soc_top_phy_vga_hsync       ( o_vga_hsync ),
-        .o_openx86_soc_top_phy_vga_vsync       ( o_vga_vsync ),
-        .o_openx86_soc_top_phy_vga_r           ( o_vga_r     ),
-        .o_openx86_soc_top_phy_vga_g           ( o_vga_g     ),
-        .o_openx86_soc_top_phy_vga_b           ( o_vga_b     ),
-        .o_openx86_soc_top_phy_vga_rgb         (),
-        .o_openx86_soc_top_phy_ps2_kbd_clk_out ( ),
-        .o_openx86_soc_top_phy_ps2_kbd_clk_oe  ( ),
-        .i_openx86_soc_top_phy_ps2_kbd_clk_in  ( 1'b1 ),
-        .o_openx86_soc_top_phy_ps2_kbd_dat_out ( ),
-        .o_openx86_soc_top_phy_ps2_kbd_dat_oe  ( ),
-        .i_openx86_soc_top_phy_ps2_kbd_dat_in  ( 1'b1 ),
-        .o_openx86_soc_top_phy_ps2_aux_clk_out ( ),
-        .o_openx86_soc_top_phy_ps2_aux_clk_oe  ( ),
-        .i_openx86_soc_top_phy_ps2_aux_clk_in  ( 1'b1 ),
-        .o_openx86_soc_top_phy_ps2_aux_dat_out ( ),
-        .o_openx86_soc_top_phy_ps2_aux_dat_oe  ( ),
-        .i_openx86_soc_top_phy_ps2_aux_dat_in  ( 1'b1 ),
-        .o_openx86_soc_top_phy_sdio_clk        ( ),
-        .o_openx86_soc_top_bios_addr           ( bios_addr ),
-        .o_openx86_soc_top_bios_req            (),
-        .o_openx86_soc_top_bios_we             ( bios_we ),
-        .o_openx86_soc_top_bios_wstrb          ( bios_wstrb ),
-        .o_openx86_soc_top_bios_wdata          ( bios_wdata ),
-        .i_openx86_soc_top_bios_rdata          ( bios_rdata ),
-        .i_openx86_soc_top_bios_ready          ( bios_ready ),
-        .o_openx86_soc_top_ext_bios_addr       ( ext_bios_addr ),
-        .o_openx86_soc_top_ext_bios_req        ( ext_bios_req ),
-        .o_openx86_soc_top_ext_bios_we         ( ext_bios_we ),
-        .o_openx86_soc_top_ext_bios_rom        ( ext_bios_rom ),
-        .o_openx86_soc_top_ext_bios_wstrb      ( ext_bios_wstrb ),
-        .o_openx86_soc_top_ext_bios_wdata      ( ext_bios_wdata ),
-        .i_openx86_soc_top_ext_bios_rdata      ( ext_bios_rdata ),
-        .i_openx86_soc_top_ext_bios_ready      ( ext_bios_ready ),
-        .b_openx86_soc_top_phy_sdio_cmd        ( io_sdio_cmd ),
-        .b_openx86_soc_top_phy_sdio_dat        ( io_sdio_dat ),
-        .o_openx86_soc_top_phy_sdram_clk       ( ),
-        .o_openx86_soc_top_phy_sdram_cke       ( ),
-        .o_openx86_soc_top_phy_sdram_cs_n      ( ),
-        .o_openx86_soc_top_phy_sdram_ras_n     ( ),
-        .o_openx86_soc_top_phy_sdram_cas_n     ( ),
-        .o_openx86_soc_top_phy_sdram_we_n      ( ),
-        .o_openx86_soc_top_phy_sdram_ba        ( ),
-        .o_openx86_soc_top_phy_sdram_a         ( ),
-        .o_openx86_soc_top_phy_sdram_dqm       ( ),
-        .b_openx86_soc_top_phy_sdram_dq        ( sdram_dq ),
+        .o_soc_top_phy_vga_hsync       ( o_vga_hsync ),
+        .o_soc_top_phy_vga_vsync       ( o_vga_vsync ),
+        .o_soc_top_phy_vga_r           ( o_vga_r     ),
+        .o_soc_top_phy_vga_g           ( o_vga_g     ),
+        .o_soc_top_phy_vga_b           ( o_vga_b     ),
+        .o_soc_top_phy_vga_rgb         (),
+        .o_soc_top_phy_ps2_kbd_clk_out ( ),
+        .o_soc_top_phy_ps2_kbd_clk_oe  ( ),
+        .i_soc_top_phy_ps2_kbd_clk_in  ( 1'b1 ),
+        .o_soc_top_phy_ps2_kbd_dat_out ( ),
+        .o_soc_top_phy_ps2_kbd_dat_oe  ( ),
+        .i_soc_top_phy_ps2_kbd_dat_in  ( 1'b1 ),
+        .o_soc_top_phy_ps2_aux_clk_out ( ),
+        .o_soc_top_phy_ps2_aux_clk_oe  ( ),
+        .i_soc_top_phy_ps2_aux_clk_in  ( 1'b1 ),
+        .o_soc_top_phy_ps2_aux_dat_out ( ),
+        .o_soc_top_phy_ps2_aux_dat_oe  ( ),
+        .i_soc_top_phy_ps2_aux_dat_in  ( 1'b1 ),
+        .o_soc_top_phy_sdio_clk        ( ),
+        .o_soc_top_bios_addr           ( bios_addr ),
+        .o_soc_top_bios_req            (),
+        .o_soc_top_bios_we             ( bios_we ),
+        .o_soc_top_bios_wstrb          ( bios_wstrb ),
+        .o_soc_top_bios_wdata          ( bios_wdata ),
+        .i_soc_top_bios_rdata          ( bios_rdata ),
+        .i_soc_top_bios_ready          ( bios_ready ),
+        .o_soc_top_ext_bios_addr       ( ext_bios_addr ),
+        .o_soc_top_ext_bios_req        ( ext_bios_req ),
+        .o_soc_top_ext_bios_we         ( ext_bios_we ),
+        .o_soc_top_ext_bios_rom        ( ext_bios_rom ),
+        .o_soc_top_ext_bios_wstrb      ( ext_bios_wstrb ),
+        .o_soc_top_ext_bios_wdata      ( ext_bios_wdata ),
+        .i_soc_top_ext_bios_rdata      ( ext_bios_rdata ),
+        .i_soc_top_ext_bios_ready      ( ext_bios_ready ),
+        .b_soc_top_phy_sdio_cmd        ( io_sdio_cmd ),
+        .b_soc_top_phy_sdio_dat        ( io_sdio_dat ),
+        .o_soc_top_phy_sdram_clk       ( ),
+        .o_soc_top_phy_sdram_cke       ( ),
+        .o_soc_top_phy_sdram_cs_n      ( ),
+        .o_soc_top_phy_sdram_ras_n     ( ),
+        .o_soc_top_phy_sdram_cas_n     ( ),
+        .o_soc_top_phy_sdram_we_n      ( ),
+        .o_soc_top_phy_sdram_ba        ( ),
+        .o_soc_top_phy_sdram_a         ( ),
+        .o_soc_top_phy_sdram_dqm       ( ),
+        .b_soc_top_phy_sdram_dq        ( sdram_dq ),
         .clk                                   ( clk ),
         .rst_n                                 ( rst_n )
     );
@@ -209,7 +209,7 @@ module openx86_soc_top_tb;
         if ((checksum & 255) != 0)
             $fatal(1, "FAIL invalid VGA ROM checksum %s", path);
         use_vga_rom = 1'b1;
-        $display("openx86_soc_top_tb: VGABIOS_BIN loaded %0d bytes", n);
+        $display("soc_top_tb: VGABIOS_BIN loaded %0d bytes", n);
     endtask
 
     // Load a binary disk image into the IDE model's BRAM.
@@ -376,7 +376,7 @@ module openx86_soc_top_tb;
             $fatal(1, "FAIL VGA initialization not observed: rom_read=%b io_write=%b",
                    saw_vga_rom_read, saw_vga_io_write);
         end
-        $display("PASS openx86_soc_top_tb (ran %0d cycles)", c);
+        $display("PASS soc_top_tb (ran %0d cycles)", c);
         $finish;
     end
 

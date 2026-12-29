@@ -1,5 +1,5 @@
 {
-  "DESIGN_NAME": "openx86_soc_top",
+  "DESIGN_NAME": "soc_top",
   "PDK": "sky130A",
   "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
   "RUN_LINTER": false,

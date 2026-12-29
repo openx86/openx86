@@ -6,7 +6,7 @@ tb/cpu/isa/isa_test_bound_dword_protected_tb.sv,passed
 tb/cpu/isa/isa_test_bound_register_real_tb.sv,passed
 tb/cpu/isa/isa_test_bound_register_protected_tb.sv,passed
 tb/common/fifo_tb.sv,passed
-tb/openx86_soc_top_tb.sv,passed
+tb/soc_top_tb.sv,passed
 tb/x86_soc_on_de2_115_tb.sv,passed
 tb/cpu/biu/biu_bus_interface_unit_tb.sv,passed
 tb/cpu/biu/biu_uncached_adapter_tb.sv,passed

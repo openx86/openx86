@@ -9,7 +9,7 @@ openx86 是一个面向 bring-up 和持续演进的 x86 SoC/CPU RTL 仓库。
 
 ### RTL
 
-- `rtl/openx86_soc_top.sv`：SoC 顶层
+- `rtl/soc_top.sv`：SoC 顶层
 - `rtl/bus/`：SoC 总线桥、地址译码及 SDRAM 请求仲裁
 - `rtl/chipset/soc_chipset.sv`：PC 芯片组、PCI/IDE/VGA 设备集成
 - `rtl/chipset/`：825x、RTC、COM、LPT、PS2 等芯片组模块

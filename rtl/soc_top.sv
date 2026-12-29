@@ -14,9 +14,9 @@
 //  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File       : openx86_soc_top.sv
+//  File       : soc_top.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 13:02:32 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  OpenX86 SoC integration and bus device instantiation.
@@ -29,7 +29,7 @@
 //  and SDIO signals are connected to the board ports here.
 // ============================================================================
 
-module openx86_soc_top #(
+module soc_top #(
     parameter bit P_USE_SDIO_DISK     = 1'b0,
     parameter bit P_USE_PS2_PHY       = 1'b1,
     parameter bit P_BEHAVIORAL_MEM    = 1'b1,
@@ -43,64 +43,64 @@ module openx86_soc_top #(
     // =========================
     // VGA: RGB444 + sync
     // =========================
-    output logic         o_openx86_soc_top_phy_vga_hsync,
-    output logic         o_openx86_soc_top_phy_vga_vsync,
-    output logic [3: 0]  o_openx86_soc_top_phy_vga_r,
-    output logic [3: 0]  o_openx86_soc_top_phy_vga_g,
-    output logic [3: 0]  o_openx86_soc_top_phy_vga_b,
-    output logic [23: 0] o_openx86_soc_top_phy_vga_rgb,
+    output logic         o_soc_top_phy_vga_hsync,
+    output logic         o_soc_top_phy_vga_vsync,
+    output logic [3: 0]  o_soc_top_phy_vga_r,
+    output logic [3: 0]  o_soc_top_phy_vga_g,
+    output logic [3: 0]  o_soc_top_phy_vga_b,
+    output logic [23: 0] o_soc_top_phy_vga_rgb,
     // =========================
     // PS/2: open-drain; each line has (output data, output enable, bus readback)
     // =========================
-    output logic         o_openx86_soc_top_phy_ps2_kbd_clk_out,
-    output logic         o_openx86_soc_top_phy_ps2_kbd_clk_oe,
-    input  logic         i_openx86_soc_top_phy_ps2_kbd_clk_in,
-    output logic         o_openx86_soc_top_phy_ps2_kbd_dat_out,
-    output logic         o_openx86_soc_top_phy_ps2_kbd_dat_oe,
-    input  logic         i_openx86_soc_top_phy_ps2_kbd_dat_in,
-    output logic         o_openx86_soc_top_phy_ps2_aux_clk_out,
-    output logic         o_openx86_soc_top_phy_ps2_aux_clk_oe,
-    input  logic         i_openx86_soc_top_phy_ps2_aux_clk_in,
-    output logic         o_openx86_soc_top_phy_ps2_aux_dat_out,
-    output logic         o_openx86_soc_top_phy_ps2_aux_dat_oe,
-    input  logic         i_openx86_soc_top_phy_ps2_aux_dat_in,
+    output logic         o_soc_top_phy_ps2_kbd_clk_out,
+    output logic         o_soc_top_phy_ps2_kbd_clk_oe,
+    input  logic         i_soc_top_phy_ps2_kbd_clk_in,
+    output logic         o_soc_top_phy_ps2_kbd_dat_out,
+    output logic         o_soc_top_phy_ps2_kbd_dat_oe,
+    input  logic         i_soc_top_phy_ps2_kbd_dat_in,
+    output logic         o_soc_top_phy_ps2_aux_clk_out,
+    output logic         o_soc_top_phy_ps2_aux_clk_oe,
+    input  logic         i_soc_top_phy_ps2_aux_clk_in,
+    output logic         o_soc_top_phy_ps2_aux_dat_out,
+    output logic         o_soc_top_phy_ps2_aux_dat_oe,
+    input  logic         i_soc_top_phy_ps2_aux_dat_in,
     // =========================
     // SDIO / SD 4-bit (IDE channel; PHY on-chip)
     // =========================
-    output logic         o_openx86_soc_top_phy_sdio_clk,
-    inout  logic         b_openx86_soc_top_phy_sdio_cmd,
-    inout  logic [3: 0]  b_openx86_soc_top_phy_sdio_dat,
+    output logic         o_soc_top_phy_sdio_clk,
+    inout  logic         b_soc_top_phy_sdio_cmd,
+    inout  logic [3: 0]  b_soc_top_phy_sdio_dat,
     // =========================
     // SDRAM physical interface (x16 device)
     // =========================
-    output logic         o_openx86_soc_top_phy_sdram_clk,
-    output logic         o_openx86_soc_top_phy_sdram_cke,
-    output logic         o_openx86_soc_top_phy_sdram_cs_n,
-    output logic         o_openx86_soc_top_phy_sdram_ras_n,
-    output logic         o_openx86_soc_top_phy_sdram_cas_n,
-    output logic         o_openx86_soc_top_phy_sdram_we_n,
-    output logic [1: 0]  o_openx86_soc_top_phy_sdram_ba,
-    output logic [12: 0] o_openx86_soc_top_phy_sdram_a,
-    output logic [1: 0]  o_openx86_soc_top_phy_sdram_dqm,
-    inout  logic [15: 0] b_openx86_soc_top_phy_sdram_dq,
+    output logic         o_soc_top_phy_sdram_clk,
+    output logic         o_soc_top_phy_sdram_cke,
+    output logic         o_soc_top_phy_sdram_cs_n,
+    output logic         o_soc_top_phy_sdram_ras_n,
+    output logic         o_soc_top_phy_sdram_cas_n,
+    output logic         o_soc_top_phy_sdram_we_n,
+    output logic [1: 0]  o_soc_top_phy_sdram_ba,
+    output logic [12: 0] o_soc_top_phy_sdram_a,
+    output logic [1: 0]  o_soc_top_phy_sdram_dqm,
+    inout  logic [15: 0] b_soc_top_phy_sdram_dq,
     // =========================
     // external system BIOS and VGA option ROM shadow interfaces
     // =========================
-    output logic [16: 0] o_openx86_soc_top_bios_addr,
-    output logic         o_openx86_soc_top_bios_req,
-    output logic         o_openx86_soc_top_bios_we,
-    output logic [3: 0]  o_openx86_soc_top_bios_wstrb,
-    output logic [31: 0] o_openx86_soc_top_bios_wdata,
-    input  logic [31: 0] i_openx86_soc_top_bios_rdata,
-    input  logic         i_openx86_soc_top_bios_ready,
-    output logic [16: 0] o_openx86_soc_top_ext_bios_addr,
-    output logic         o_openx86_soc_top_ext_bios_req,
-    output logic         o_openx86_soc_top_ext_bios_we,
-    output logic         o_openx86_soc_top_ext_bios_rom,
-    output logic [3: 0]  o_openx86_soc_top_ext_bios_wstrb,
-    output logic [31: 0] o_openx86_soc_top_ext_bios_wdata,
-    input  logic [31: 0] i_openx86_soc_top_ext_bios_rdata,
-    input  logic         i_openx86_soc_top_ext_bios_ready,
+    output logic [16: 0] o_soc_top_bios_addr,
+    output logic         o_soc_top_bios_req,
+    output logic         o_soc_top_bios_we,
+    output logic [3: 0]  o_soc_top_bios_wstrb,
+    output logic [31: 0] o_soc_top_bios_wdata,
+    input  logic [31: 0] i_soc_top_bios_rdata,
+    input  logic         i_soc_top_bios_ready,
+    output logic [16: 0] o_soc_top_ext_bios_addr,
+    output logic         o_soc_top_ext_bios_req,
+    output logic         o_soc_top_ext_bios_we,
+    output logic         o_soc_top_ext_bios_rom,
+    output logic [3: 0]  o_soc_top_ext_bios_wstrb,
+    output logic [31: 0] o_soc_top_ext_bios_wdata,
+    input  logic [31: 0] i_soc_top_ext_bios_rdata,
+    input  logic         i_soc_top_ext_bios_ready,
     // =========================
     // board-level clock and reset
     // =========================
@@ -128,12 +128,12 @@ module openx86_soc_top #(
     logic [23: 0] pci_vga_rgb;
     logic legacy_hsync, legacy_vsync;
     logic [3: 0] legacy_r, legacy_g, legacy_b;
-    assign o_openx86_soc_top_phy_vga_hsync = pci_vga_active ? pci_vga_hsync : legacy_hsync;
-    assign o_openx86_soc_top_phy_vga_vsync = pci_vga_active ? pci_vga_vsync : legacy_vsync;
-    assign o_openx86_soc_top_phy_vga_rgb = pci_vga_active ? pci_vga_rgb : {legacy_r, legacy_r, legacy_g, legacy_g, legacy_b, legacy_b};
-    assign o_openx86_soc_top_phy_vga_r = o_openx86_soc_top_phy_vga_rgb[23:20];
-    assign o_openx86_soc_top_phy_vga_g = o_openx86_soc_top_phy_vga_rgb[15:12];
-    assign o_openx86_soc_top_phy_vga_b = o_openx86_soc_top_phy_vga_rgb[7:4];
+    assign o_soc_top_phy_vga_hsync = pci_vga_active ? pci_vga_hsync : legacy_hsync;
+    assign o_soc_top_phy_vga_vsync = pci_vga_active ? pci_vga_vsync : legacy_vsync;
+    assign o_soc_top_phy_vga_rgb = pci_vga_active ? pci_vga_rgb : {legacy_r, legacy_r, legacy_g, legacy_g, legacy_b, legacy_b};
+    assign o_soc_top_phy_vga_r = o_soc_top_phy_vga_rgb[23:20];
+    assign o_soc_top_phy_vga_g = o_soc_top_phy_vga_rgb[15:12];
+    assign o_soc_top_phy_vga_b = o_soc_top_phy_vga_rgb[7:4];
     logic        vga_mem_en_w;
     logic        vga_mem_en_r;
     logic [19: 0] vga_mem_addr;
@@ -242,24 +242,24 @@ module openx86_soc_top #(
     logic [ 3: 0]  sdio_dat_in;
 
     // SDRAM DQ: driven only when the controller asserts OE; otherwise high-impedance.
-    assign b_openx86_soc_top_phy_sdram_dq = sdram_phy_dq_oe ? sdram_phy_dq_out : 16'hZZZZ;
+    assign b_soc_top_phy_sdram_dq = sdram_phy_dq_oe ? sdram_phy_dq_out : 16'hZZZZ;
 
     // SDRAM command/address pins connect directly to the board-level package
-    assign o_openx86_soc_top_phy_sdram_clk   = sdram_phy_clk;
-    assign o_openx86_soc_top_phy_sdram_cke   = sdram_phy_cke;
-    assign o_openx86_soc_top_phy_sdram_cs_n  = sdram_phy_cs_n;
-    assign o_openx86_soc_top_phy_sdram_ras_n = sdram_phy_ras_n;
-    assign o_openx86_soc_top_phy_sdram_cas_n = sdram_phy_cas_n;
-    assign o_openx86_soc_top_phy_sdram_we_n  = sdram_phy_we_n;
-    assign o_openx86_soc_top_phy_sdram_ba    = sdram_phy_ba;
-    assign o_openx86_soc_top_phy_sdram_a     = sdram_phy_a;
-    assign o_openx86_soc_top_phy_sdram_dqm   = sdram_phy_dqm;
+    assign o_soc_top_phy_sdram_clk   = sdram_phy_clk;
+    assign o_soc_top_phy_sdram_cke   = sdram_phy_cke;
+    assign o_soc_top_phy_sdram_cs_n  = sdram_phy_cs_n;
+    assign o_soc_top_phy_sdram_ras_n = sdram_phy_ras_n;
+    assign o_soc_top_phy_sdram_cas_n = sdram_phy_cas_n;
+    assign o_soc_top_phy_sdram_we_n  = sdram_phy_we_n;
+    assign o_soc_top_phy_sdram_ba    = sdram_phy_ba;
+    assign o_soc_top_phy_sdram_a     = sdram_phy_a;
+    assign o_soc_top_phy_sdram_dqm   = sdram_phy_dqm;
 
     // SDIO CMD/DAT: tri-stated at the top level to meet synthesis structural requirements for inout ports
-    assign b_openx86_soc_top_phy_sdio_cmd = sdio_cmd_oe ? sdio_cmd_out : 1'bz;
-    assign sdio_cmd_in = b_openx86_soc_top_phy_sdio_cmd;
-    assign b_openx86_soc_top_phy_sdio_dat = sdio_dat_oe ? sdio_dat_out : 4'bzzzz;
-    assign sdio_dat_in = b_openx86_soc_top_phy_sdio_dat;
+    assign b_soc_top_phy_sdio_cmd = sdio_cmd_oe ? sdio_cmd_out : 1'bz;
+    assign sdio_cmd_in = b_soc_top_phy_sdio_cmd;
+    assign b_soc_top_phy_sdio_dat = sdio_dat_oe ? sdio_dat_out : 4'bzzzz;
+    assign sdio_dat_in = b_soc_top_phy_sdio_dat;
 
     soc_chipset #(
         .P_USE_SDIO_DISK     (P_USE_SDIO_DISK),
@@ -280,21 +280,21 @@ module openx86_soc_top #(
         .i_bus_be_n                        (bus_be_n),
         .o_bus_ready                       (bus_ready),
         .o_bus_busy                        (bus_busy),
-        .i_bios_rdata                      (i_openx86_soc_top_bios_rdata),
-        .i_bios_ready                      (i_openx86_soc_top_bios_ready),
-        .o_bios_addr                       (o_openx86_soc_top_bios_addr),
-        .o_bios_req                        (o_openx86_soc_top_bios_req),
-        .o_bios_we                         (o_openx86_soc_top_bios_we),
-        .o_bios_wstrb                      (o_openx86_soc_top_bios_wstrb),
-        .o_bios_wdata                      (o_openx86_soc_top_bios_wdata),
-        .i_ext_bios_rdata                  (i_openx86_soc_top_ext_bios_rdata),
-        .i_ext_bios_ready                  (i_openx86_soc_top_ext_bios_ready),
-        .o_ext_bios_addr                   (o_openx86_soc_top_ext_bios_addr),
-        .o_ext_bios_req                    (o_openx86_soc_top_ext_bios_req),
-        .o_ext_bios_rom                    (o_openx86_soc_top_ext_bios_rom),
-        .o_ext_bios_we                     (o_openx86_soc_top_ext_bios_we),
-        .o_ext_bios_wstrb                  (o_openx86_soc_top_ext_bios_wstrb),
-        .o_ext_bios_wdata                  (o_openx86_soc_top_ext_bios_wdata),
+        .i_bios_rdata                      (i_soc_top_bios_rdata),
+        .i_bios_ready                      (i_soc_top_bios_ready),
+        .o_bios_addr                       (o_soc_top_bios_addr),
+        .o_bios_req                        (o_soc_top_bios_req),
+        .o_bios_we                         (o_soc_top_bios_we),
+        .o_bios_wstrb                      (o_soc_top_bios_wstrb),
+        .o_bios_wdata                      (o_soc_top_bios_wdata),
+        .i_ext_bios_rdata                  (i_soc_top_ext_bios_rdata),
+        .i_ext_bios_ready                  (i_soc_top_ext_bios_ready),
+        .o_ext_bios_addr                   (o_soc_top_ext_bios_addr),
+        .o_ext_bios_req                    (o_soc_top_ext_bios_req),
+        .o_ext_bios_rom                    (o_soc_top_ext_bios_rom),
+        .o_ext_bios_we                     (o_soc_top_ext_bios_we),
+        .o_ext_bios_wstrb                  (o_soc_top_ext_bios_wstrb),
+        .o_ext_bios_wdata                  (o_soc_top_ext_bios_wdata),
         .i_sdram_rdata                     (i_sdram_rdata),
         .i_sdram_ready                     (i_sdram_ready),
         .i_sdram_busy                      (i_sdram_busy),
@@ -317,18 +317,18 @@ module openx86_soc_top #(
         .o_soc_chipset_phy_pci_vga_rgb     (pci_vga_rgb),
         .o_soc_chipset_phy_pci_vga_hsync   (pci_vga_hsync),
         .o_soc_chipset_phy_pci_vga_vsync   (pci_vga_vsync),
-        .o_soc_chipset_phy_ps2_kbd_clk_out (o_openx86_soc_top_phy_ps2_kbd_clk_out),
-        .o_soc_chipset_phy_ps2_kbd_clk_oe  (o_openx86_soc_top_phy_ps2_kbd_clk_oe),
-        .i_soc_chipset_phy_ps2_kbd_clk_in  (i_openx86_soc_top_phy_ps2_kbd_clk_in),
-        .o_soc_chipset_phy_ps2_kbd_dat_out (o_openx86_soc_top_phy_ps2_kbd_dat_out),
-        .o_soc_chipset_phy_ps2_kbd_dat_oe  (o_openx86_soc_top_phy_ps2_kbd_dat_oe),
-        .i_soc_chipset_phy_ps2_kbd_dat_in  (i_openx86_soc_top_phy_ps2_kbd_dat_in),
-        .o_soc_chipset_phy_ps2_aux_clk_out (o_openx86_soc_top_phy_ps2_aux_clk_out),
-        .o_soc_chipset_phy_ps2_aux_clk_oe  (o_openx86_soc_top_phy_ps2_aux_clk_oe),
-        .i_soc_chipset_phy_ps2_aux_clk_in  (i_openx86_soc_top_phy_ps2_aux_clk_in),
-        .o_soc_chipset_phy_ps2_aux_dat_out (o_openx86_soc_top_phy_ps2_aux_dat_out),
-        .o_soc_chipset_phy_ps2_aux_dat_oe  (o_openx86_soc_top_phy_ps2_aux_dat_oe),
-        .i_soc_chipset_phy_ps2_aux_dat_in  (i_openx86_soc_top_phy_ps2_aux_dat_in),
+        .o_soc_chipset_phy_ps2_kbd_clk_out (o_soc_top_phy_ps2_kbd_clk_out),
+        .o_soc_chipset_phy_ps2_kbd_clk_oe  (o_soc_top_phy_ps2_kbd_clk_oe),
+        .i_soc_chipset_phy_ps2_kbd_clk_in  (i_soc_top_phy_ps2_kbd_clk_in),
+        .o_soc_chipset_phy_ps2_kbd_dat_out (o_soc_top_phy_ps2_kbd_dat_out),
+        .o_soc_chipset_phy_ps2_kbd_dat_oe  (o_soc_top_phy_ps2_kbd_dat_oe),
+        .i_soc_chipset_phy_ps2_kbd_dat_in  (i_soc_top_phy_ps2_kbd_dat_in),
+        .o_soc_chipset_phy_ps2_aux_clk_out (o_soc_top_phy_ps2_aux_clk_out),
+        .o_soc_chipset_phy_ps2_aux_clk_oe  (o_soc_top_phy_ps2_aux_clk_oe),
+        .i_soc_chipset_phy_ps2_aux_clk_in  (i_soc_top_phy_ps2_aux_clk_in),
+        .o_soc_chipset_phy_ps2_aux_dat_out (o_soc_top_phy_ps2_aux_dat_out),
+        .o_soc_chipset_phy_ps2_aux_dat_oe  (o_soc_top_phy_ps2_aux_dat_oe),
+        .i_soc_chipset_phy_ps2_aux_dat_in  (i_soc_top_phy_ps2_aux_dat_in),
         .o_soc_chipset_phy_clk             (b_sd_nat_clk),
         .o_soc_chipset_phy_cmd_o           (b_sd_cmd_o),
         .o_soc_chipset_phy_cmd_oe          (b_sd_cmd_oe),
@@ -355,7 +355,7 @@ module openx86_soc_top #(
         .i_host_dat_out            (b_sd_dat_o),
         .i_host_dat_oe             (b_sd_dat_oe),
         .o_host_dat_in             (b_nat_dat_i),
-        .o_sdcard_4bit_phy_clk     (o_openx86_soc_top_phy_sdio_clk),
+        .o_sdcard_4bit_phy_clk     (o_soc_top_phy_sdio_clk),
         .o_sdcard_4bit_phy_cmd_out (sdio_cmd_out),
         .o_sdcard_4bit_phy_cmd_oe  (sdio_cmd_oe),
         .i_sdcard_4bit_phy_cmd_in  (sdio_cmd_in),
@@ -388,7 +388,7 @@ module openx86_soc_top #(
         .o_sdram_controller_phy_dqm    (sdram_phy_dqm),
         .o_sdram_controller_phy_dq_out (sdram_phy_dq_out),
         .o_sdram_controller_phy_dq_oe  (sdram_phy_dq_oe),
-        .i_sdram_controller_phy_dq_in  (b_openx86_soc_top_phy_sdram_dq),
+        .i_sdram_controller_phy_dq_in  (b_soc_top_phy_sdram_dq),
         .clk                           (clk),
         .rst_n                         (rst_n)
     );

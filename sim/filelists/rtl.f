@@ -434,7 +434,7 @@ rtl/device/vga/vga_scanout.sv
 rtl/device/vga/vga_timing.sv
 rtl/device/vga/vga_vbe_dispi.sv
 rtl/memory/sdram_controller.sv
-rtl/openx86_soc_top.sv
+rtl/soc_top.sv
 rtl/peripheral/flash/parallel_nor_flash.sv
 rtl/peripheral/ps2/ps2_host_phy.sv
 rtl/peripheral/sdcard/sdcard_4bit_phy.sv

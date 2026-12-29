@@ -1617,7 +1617,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/vga/vga_font_
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/vga/vga_graphics_adapter.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/vga/vga_port.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/memory/sdram_controller.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/openx86_soc_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/soc_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_4bit_phy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/ide/sdcard/sdcard_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/sdcard/sdcard_native_host_4bit.sv

@@ -37,7 +37,7 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
 ```
 ├── include/                  全局宏与类型定义（openx86_defs.h.sv）
 ├── rtl/                      可综合 RTL
-│   ├── openx86_soc_top.sv    SoC 顶层（CPU + 总线控制器 + 外设集合）
+│   ├── soc_top.sv    SoC 顶层（CPU + 总线控制器 + 外设集合）
 │   ├── bus_controller.sv     CPU 地址空间 → 外设译码中枢
 │   ├── cpu/                  CPU 内核（cpu_top/cpu_core/soc_bus_bridge）
 │   │   ├── biu/              总线接口单元、突发控制器、无缓存直连适配器
@@ -139,7 +139,7 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 
 | 文件 | 说明 |
 | ---- | ---- |
-| `rtl/openx86_soc_top.sv` | SoC 顶层：实例化 CPU、总线桥、芯片组、SDRAM、VGA 与 SDIO PHY，选择行为级内存或真实 SDRAM，SD 卡磁盘模式由 `P_USE_SDIO_DISK` 控制。 |
+| `rtl/soc_top.sv` | SoC 顶层：实例化 CPU、总线桥、芯片组、SDRAM、VGA 与 SDIO PHY，选择行为级内存或真实 SDRAM，SD 卡磁盘模式由 `P_USE_SDIO_DISK` 控制。 |
 | `rtl/chipset/soc_chipset.sv` | 生产芯片组和 PCI/IDE/VGA 子系统，直接连接 PS/2、SDIO 信号及各设备访问接口。 |
 | `rtl/bus/bus_controller.sv` | CPU 总线译码中枢：RAM/ROM/芯片组/IDE/VGA 地址窗口分配、读写应答编排。 |
 | `rtl/bus/sdram_request_arbiter.sv` | ISA DMA、PCI DMA、VGA 和 CPU 的 SDRAM 请求所有权。 |

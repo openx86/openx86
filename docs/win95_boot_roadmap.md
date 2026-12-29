@@ -1,6 +1,6 @@
 # OpenX86 — 80486DX ISA + Windows 95 Desktop Roadmap
 
-Acceptance environment: **Verilator + full SoC** (`openx86_soc_top`).
+Acceptance environment: **Verilator + full SoC** (`soc_top`).
 Architectural target: **Intel 80486DX** (CPUID family=4, on-chip FPU).
 Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_IMG=`.
 

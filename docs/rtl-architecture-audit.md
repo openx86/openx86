@@ -20,7 +20,7 @@ python3 scripts/audit_rtl_structure.py --csv docs/rtl-module-inventory.csv
 ## 主要架构
 
 ```text
-openx86_soc_top
+soc_top
 ├── cpu_top
 │   ├── cpu_core
 │   │   ├── rf_x86_gpr_bank
@@ -50,7 +50,7 @@ openx86_soc_top
 
 | 模块 | 基线 | 当前 | 变化 |
 | --- | ---: | ---: | --- |
-| `openx86_soc_top` | 1147 行 | 417 行 | 芯片组与物理接口分层 |
+| `soc_top` | 1147 行 | 417 行 | 芯片组与物理接口分层 |
 | `bus_controller` | 235 端口 | 182 端口 | 移除纯转接端口，单独管理 SDRAM 所有权 |
 | `cpu_core` | 1256 行 | 858 行 | GPR、x87 状态与 MMU 子系统独立 |
 | `cpu_pipeline` | 179 端口 | 111 端口 | 按架构映射合并同构寄存器读写通道 |

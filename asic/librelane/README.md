@@ -1,6 +1,6 @@
-# LibreLane design bundle (openx86_soc_top)
+# LibreLane design bundle (soc_top)
 
-This directory holds a **LibreLane** configuration for `openx86_soc_top`.
+This directory holds a **LibreLane** configuration for `soc_top`.
 
 - `config.base.json`: stable flow/PDK parameters (includes `RUN_LINTER: false` so the Classic flow skips the built-in Verilator lint pass; this repo already runs Verilator in CI).
 - `generated.config.json`: produced by `scripts/gen_librelane_config.py` from `sim/filelists/rtl.f` and the RTL tree (Verilog list + include dirs). It is gitignored.

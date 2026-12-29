@@ -62,7 +62,7 @@ verilator \
   -Wno-UNUSEDPARAM \
   -Wno-SYNCASYNCNET \
   -Wno-fatal \
-  --top-module openx86_soc_top \
+  --top-module soc_top \
   -Mdir "$LINT_OBJDIR" \
   -f "$CMDFILE" \
   ${VERILATOR_EXTRA_ARGS:-}

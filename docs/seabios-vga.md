@@ -42,7 +42,7 @@ renderer remains in service for non-VBE modes. The boot probe checks initial
 SeaVGABIOS activity:
 
 ```sh
-make test-tb TB=tb/openx86_soc_top_tb.sv \
+make test-tb TB=tb/soc_top_tb.sv \
   TB_ARGS='+SEABIOS_BIN=artifacts/seabios-vga/bios.bin +VGABIOS_BIN=artifacts/seabios-vga/vgabios.bin +VGA_REQUIRE_POST +VGA_BOOT_DEBUG +MAX_CYCLES=40000000'
 ```
 
@@ -56,7 +56,7 @@ INT 10h AX=4F02h, reads the mode with AX=4F03h, and checks the RTL mode state.
 
 ```sh
 python3 scripts/build_vga_probe_bios.py
-./scripts/sim_tb_verilator.sh --tb tb/openx86_soc_top_tb.sv -- \
+./scripts/sim_tb_verilator.sh --tb tb/soc_top_tb.sv -- \
   +SEABIOS_BIN=artifacts/seabios-vga/vga-probe.bin \
   +VGABIOS_BIN=artifacts/seabios-vga/vgabios.bin \
   +VGA_REQUIRE_VBE +MAX_CYCLES=20000000

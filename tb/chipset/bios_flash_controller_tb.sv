@@ -19,7 +19,7 @@
 //  Updated at : 2026-12-29 03:07:46 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Implements the external BIOS chip interface of openx86_soc_top using a
+//  Implements the external BIOS chip interface of soc_top using a
 //  shared 8-bit parallel NOR flash plus on-chip PAM shadow RAM. BIOS reads
 //  fetch 4 consecutive bytes from the top of the flash when the shadow bytes
 //  are invalid; writes from the CPU update only the shadow bytes.

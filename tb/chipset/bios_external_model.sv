@@ -19,7 +19,7 @@
 //  Updated at : 2026-12-29 03:07:46 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Simulation model of the external BIOS chip connected to openx86_soc_top.
+//  Simulation model of the external BIOS chip connected to soc_top.
 //  The system BIOS window E0000-FFFFF and the C0000-DFFFF extended window
 //  alias into the same 128-KiB image; PAM shadow writes are kept per byte.
 // ----------------------------------------------------------------------------

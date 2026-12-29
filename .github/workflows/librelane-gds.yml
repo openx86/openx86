@@ -21,7 +21,7 @@ permissions:
 jobs:
   # PAUSED: the RTL-to-GDSII flow is not run; remove the if: false on the next line to re-enable it.
   librelane-classic:
-    name: LibreLane Classic (openx86_soc_top)
+    name: LibreLane Classic (soc_top)
     if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 360

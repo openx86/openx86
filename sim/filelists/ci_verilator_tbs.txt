@@ -7,7 +7,7 @@ tb/cpu/isa/isa_test_bound_register_real_tb.sv
 tb/cpu/isa/isa_test_bound_register_protected_tb.sv
 # Full regression locally: ./scripts/test_cpu.sh
 tb/common/fifo_tb.sv
-tb/openx86_soc_top_tb.sv
+tb/soc_top_tb.sv
 tb/x86_soc_on_de2_115_tb.sv
 tb/cpu/biu/biu_bus_interface_unit_tb.sv
 tb/cpu/biu/biu_uncached_adapter_tb.sv
