@@ -242,7 +242,7 @@ module pci_ide_system_tb;
         out8(16'hC100, 8'h09);
         if (!dut.u_pci_ide_dma.start_bit)
             $fatal(1, "FAIL BM start hit=%b bar=%h status=%b fault=%b", dut.u_bus_controller.pci_ide_bm_hit,
-                   dut.u_bus_controller.pci_ide_bars[159:128], dut.u_pci_ide_dma.error_status, dut.u_bus_controller.ata_dma_fault);
+                   dut.u_bus_controller.pci_ide_bars[159:128], dut.u_pci_ide_dma.error_status, dut.dev_ata_dma_fault);
         test_stage = 1;
         wait (dut.u_bus_controller.ide_irq);
         test_stage = 2;
@@ -325,7 +325,7 @@ module pci_ide_system_tb;
         $fatal(1, "FAIL PCI IDE timeout stage=%0d cmd=%h native=%b ata=%0d status=%h dma=%0d start=%b req=%b mem=%b addr=%h irq=%b",
                test_stage, dut.u_bus_controller.pci_ide_command, dut.u_bus_controller.pci_ide_native, dut.u_ide.u_ata.ata_state,
                dut.u_ide.u_ata.status_r, dut.u_pci_ide_dma.dma_state, dut.u_pci_ide_dma.start_bit,
-               dut.u_bus_controller.ata_dma_request, dut.u_bus_controller.pci_dma_valid, dut.u_bus_controller.pci_dma_addr, dut.u_bus_controller.ide_irq);
+               dut.dev_ata_dma_request, dut.u_bus_controller.pci_dma_valid, dut.u_bus_controller.pci_dma_addr, dut.u_bus_controller.ide_irq);
     end
 endmodule
 
@@ -561,7 +561,6 @@ module pci_ide_bus_harness #(
     logic dev_pic_cascade_selected;
     logic [ 7: 0] dev_pic_slave_ir_merged;
     logic dev_pit_out0;
-    logic dev_pit_out1_unused;
     logic dev_pit_out2;
     logic dev_ps2_aux_irq;
     logic dev_ps2_kbd_irq;
@@ -636,17 +635,6 @@ module pci_ide_bus_harness #(
         .P_ENABLE_PCI_VGA (P_ENABLE_PCI_VGA)
     ) u_bus_controller (
 
-        .i_dev_ata_dma_bytes (dev_ata_dma_bytes),
-        .i_dev_ata_dma_disk_ready (dev_ata_dma_disk_ready),
-        .i_dev_ata_dma_disk_valid (dev_ata_dma_disk_valid),
-        .i_dev_ata_dma_disk_word (dev_ata_dma_disk_word),
-        .i_dev_ata_dma_error (dev_ata_dma_error),
-        .i_dev_ata_dma_fault (dev_ata_dma_fault),
-        .i_dev_ata_dma_memory_ready (dev_ata_dma_memory_ready),
-        .i_dev_ata_dma_memory_valid (dev_ata_dma_memory_valid),
-        .i_dev_ata_dma_memory_word (dev_ata_dma_memory_word),
-        .i_dev_ata_dma_request (dev_ata_dma_request),
-        .i_dev_ata_dma_to_memory (dev_ata_dma_to_memory),
         .o_dev_chip_io_addr (dev_chip_io_addr),
         .o_dev_chip_io_vld (dev_chip_io_vld),
         .o_dev_chip_io_we (dev_chip_io_we),
@@ -740,8 +728,6 @@ module pci_ide_bus_harness #(
         .o_dev_pic_cascade_selected (dev_pic_cascade_selected),
         .o_dev_pic_slave_ir_merged (dev_pic_slave_ir_merged),
         .i_dev_pit_out0 (dev_pit_out0),
-        .i_dev_pit_out1_unused (dev_pit_out1_unused),
-        .i_dev_pit_out2 (dev_pit_out2),
         .i_dev_ps2_aux_irq (dev_ps2_aux_irq),
         .i_dev_ps2_kbd_irq (dev_ps2_kbd_irq),
         .i_dev_r_com (dev_r_com),
@@ -880,7 +866,6 @@ chip_8254_pit #(
     .i_d    (dev_i_bus_data_write[ 7: 0]),
     .o_d    (dev_r_pit),
     .o_out0 (dev_pit_out0),
-    .o_out1 (dev_pit_out1_unused),
     .o_out2 (dev_pit_out2)
 );
 

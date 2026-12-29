@@ -23,11 +23,11 @@
 //  arbitration and burst bus protocol wrapper.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_data_in, i_bready_n, i_hold, i_intr, i_nmi
+//  The input interface includes i_data_in, i_bready_n, i_intr, i_nmi
 //  and i_inta_vector.
 //
 //  The output interface includes o_ads_n, o_address, o_data_out, o_data_oe,
-//  o_be_n, o_wr_n, o_dc_n, among others.
+//  o_be_n, o_wr_n, among others.
 //
 //  Continuous assignments include biu_code_valid = adapter_mem_valid &
 //  adapter_mem_code; biu_code_address = adapter_mem_address; biu_data_valid =
@@ -50,17 +50,13 @@ module cpu_top (
     input  logic [31: 0] i_data_in,
     output logic [3: 0]  o_be_n,
     output logic         o_wr_n,
-    output logic         o_dc_n,
     output logic         o_mio_n,
     output logic         o_blast_n,
     input  logic         i_bready_n,
-    input  logic         i_hold,
-    output logic         o_hlda,
     input  logic         i_intr,
     input  logic         i_nmi,
     input  logic [7: 0]  i_inta_vector,
     output logic         o_inta,
-    output logic         o_ferr_n,
 
     input  logic         clk,
     input  logic         rst_n
@@ -121,7 +117,6 @@ module cpu_top (
     logic         burst_req_ready;
     logic         burst_req_write;
     logic         burst_req_io;
-    logic         burst_req_code;
     logic [ 1: 0] burst_req_size;
     logic [31: 0] burst_req_address;
     logic [31: 0] burst_req_wdata;
@@ -148,7 +143,6 @@ module cpu_top (
         .i_nmi               (i_nmi),
         .i_inta_vector       (i_inta_vector),
         .o_inta              (o_inta),
-        .o_ferr_n            (o_ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)
     );
@@ -228,14 +222,12 @@ module cpu_top (
     assign burst_req_size    = biu_bus_size;
     assign burst_req_address = biu_bus_address;
     assign burst_req_wdata   = biu_bus_write_data;
-    assign burst_req_code    = biu_code_valid;
 
     biu_burst_controller u_burst (
         .i_req_valid     (burst_req_valid),
         .o_req_ready     (burst_req_ready),
         .i_req_write     (burst_req_write),
         .i_req_io        (burst_req_io),
-        .i_req_code      (burst_req_code),
         .i_req_size      (burst_req_size),
         .i_req_address   (burst_req_address),
         .i_req_wdata     (burst_req_wdata),
@@ -248,12 +240,9 @@ module cpu_top (
         .i_data_in       (i_data_in),
         .o_be_n          (o_be_n),
         .o_wr_n          (o_wr_n),
-        .o_dc_n          (o_dc_n),
         .o_mio_n         (o_mio_n),
         .o_blast_n       (o_blast_n),
         .i_bready_n      (i_bready_n),
-        .i_hold          (i_hold),
-        .o_hlda          (o_hlda),
         .clk             (clk),
         .rst_n           (rst_n)
     );

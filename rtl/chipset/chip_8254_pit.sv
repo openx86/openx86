@@ -80,7 +80,6 @@ module chip_8254_pit #(
     // counter outputs
     // =========================
     output logic        o_out0,
-    output logic        o_out1,
     output logic        o_out2,
 
     // =========================
@@ -150,7 +149,6 @@ module chip_8254_pit #(
     assign io_read_strobe     = (!i_cs_n) && (!i_rd_n);
 
     assign o_out0 = out_r[0];
-    assign o_out1 = out_r[1];
     assign o_out2 = out_r[2];
 
     // Functional block: Map the 3-bit programming mode to the internal mode encoding, folding legacy aliases onto modes 2 and 3.

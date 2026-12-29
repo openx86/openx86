@@ -68,7 +68,6 @@ module wbu_pipeline_tb;
     logic        [15: 0]                i_exu_seg_selector;
     logic                               i_exu_seg_ss;
     logic                               i_exu_valid;
-    logic                               i_fpu_exception_r;
     logic                               i_protected_mode;
     logic                               i_page_fault_event;
     logic        [31: 0]                i_pf_cr2_addr;
@@ -80,7 +79,6 @@ module wbu_pipeline_tb;
     logic                               i_slu_seg_write_enable;
     logic        [ 2: 0]                i_slu_seg_write_index;
     logic        [15: 0]                i_slu_seg_write_selector;
-    logic                               o_fpu_exception;
     logic        [31: 0]                o_wrb_FLAGS_write_data;
     logic                               o_wrb_FLAGS_write_enable;
     logic        [31: 0]                o_wrb_IP_write_data;
@@ -150,7 +148,6 @@ module wbu_pipeline_tb;
         .i_exu_seg_selector         (i_exu_seg_selector),
         .i_exu_seg_ss               (i_exu_seg_ss),
         .i_exu_valid                (i_exu_valid),
-        .i_fpu_exception_r          (i_fpu_exception_r),
         .i_protected_mode           (i_protected_mode),
         .i_page_fault_event         (i_page_fault_event),
         .i_pf_cr2_addr              (i_pf_cr2_addr),
@@ -162,7 +159,6 @@ module wbu_pipeline_tb;
         .i_slu_seg_write_enable     (i_slu_seg_write_enable),
         .i_slu_seg_write_index      (i_slu_seg_write_index),
         .i_slu_seg_write_selector   (i_slu_seg_write_selector),
-        .o_fpu_exception            (o_fpu_exception),
         .o_wrb_FLAGS_write_data     (o_wrb_FLAGS_write_data),
         .o_wrb_FLAGS_write_enable   (o_wrb_FLAGS_write_enable),
         .o_wrb_IP_write_data        (o_wrb_IP_write_data),
@@ -236,7 +232,6 @@ module wbu_pipeline_tb;
         i_exu_seg_selector = '0;
         i_exu_seg_ss = '0;
         i_exu_valid = '0;
-        i_fpu_exception_r = '0;
         i_protected_mode = '0;
         i_page_fault_event = '0;
         i_pf_cr2_addr = '0;

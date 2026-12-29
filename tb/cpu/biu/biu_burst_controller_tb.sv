@@ -88,7 +88,6 @@ module biu_burst_controller_tb;
         .o_req_ready     (req_ready),
         .i_req_write     (1'b0),
         .i_req_io        (1'b1),
-        .i_req_code      (1'b0),
         .i_req_size      (2'b00),
         .i_req_address   (32'h0000_0060),
         .i_req_wdata     (32'h0),
@@ -101,12 +100,9 @@ module biu_burst_controller_tb;
         .i_data_in       (data_in),
         .o_be_n          (be_n),
         .o_wr_n          (wr_n),
-        .o_dc_n          (),
         .o_mio_n         (mio_n),
         .o_blast_n       (blast_n),
         .i_bready_n      (bready_n),
-        .i_hold          (1'b0),
-        .o_hlda          (),
         .clk             (clk),
         .rst_n           (rst_n)
     );

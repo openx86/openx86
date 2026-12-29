@@ -148,17 +148,6 @@ module bus_controller #(
 
     // =========================
     // Device interfaces
-    input  logic [23: 0]  i_dev_ata_dma_bytes,
-    input  logic          i_dev_ata_dma_disk_ready,
-    input  logic          i_dev_ata_dma_disk_valid,
-    input  logic [15: 0]  i_dev_ata_dma_disk_word,
-    input  logic          i_dev_ata_dma_error,
-    input  logic          i_dev_ata_dma_fault,
-    input  logic          i_dev_ata_dma_memory_ready,
-    input  logic          i_dev_ata_dma_memory_valid,
-    input  logic [15: 0]  i_dev_ata_dma_memory_word,
-    input  logic          i_dev_ata_dma_request,
-    input  logic          i_dev_ata_dma_to_memory,
     output logic [15: 0]  o_dev_chip_io_addr,
     output logic          o_dev_chip_io_vld,
     output logic          o_dev_chip_io_we,
@@ -252,8 +241,6 @@ module bus_controller #(
     output logic          o_dev_pic_cascade_selected,
     output logic [ 7: 0]  o_dev_pic_slave_ir_merged,
     input  logic          i_dev_pit_out0,
-    input  logic          i_dev_pit_out1_unused,
-    input  logic          i_dev_pit_out2,
     input  logic          i_dev_ps2_aux_irq,
     input  logic          i_dev_ps2_kbd_irq,
     input  logic [ 7: 0]  i_dev_r_com,
@@ -410,11 +397,6 @@ module bus_controller #(
     logic pci_elcr_hit;
     logic [7: 0] pci_elcr_rdata;
     logic [15: 0] pci_irq_lines, pci_elcr;
-    logic ata_dma_error;
-    logic ata_dma_request, ata_dma_to_memory, ata_dma_disk_valid, ata_dma_disk_ready;
-    logic ata_dma_memory_valid, ata_dma_memory_ready, ata_dma_fault;
-    logic [23: 0] ata_dma_bytes;
-    logic [15: 0] ata_dma_disk_word, ata_dma_memory_word;
     logic pci_dma_valid, pci_dma_write, pci_dma_ready, pci_dma_error;
     logic pci_dma_selected, pci_dma_in_flight, pci_dma_addr_valid;
     logic [31: 0] pci_dma_addr, pci_dma_wdata;
@@ -808,29 +790,9 @@ assign cs_pci_n = !(chip_sel_gate & hit_pci);
 assign rd_pci_n = !(chip_rd_gate & hit_pci);
 assign wr_pci_n = !(chip_wr_gate & hit_pci);
 
-// ISA debug console (port 0x402): sink for SeaBIOS/QEMU debugcon output.
-// Writes complete immediately (io_ready_internal covers all non-VGA I/O), and data is latched for simulation observation;
-// each transaction generates a single pulse (edge-qualified by hit_r to deduplicate multi-cycle valid).
-logic         dbgcon_write_pulse_r;
-logic [ 7: 0] dbgcon_write_data_r;
-logic         dbgcon_hit_r;
-
-// Functional block: Detect a fresh debug-control port write and latch the captured data byte.
-always_ff @(posedge clk or negedge rst_n) begin : ff_debugcon
-    if (~rst_n) begin
-        dbgcon_write_pulse_r <= 1'b0;
-        dbgcon_write_data_r  <= 8'h00;
-        dbgcon_hit_r         <= 1'b0;
-    end else begin
-        dbgcon_write_pulse_r <= 1'b0;
-        dbgcon_hit_r         <= chip_wr_gate & io_chipset_dbgcon_hit;
-        if (chip_wr_gate & io_chipset_dbgcon_hit & ~dbgcon_hit_r)
-            dbgcon_write_data_r <= i_bus_data_write[ 7: 0];
-    end
-end
+// Writes to the ISA debug console port complete as ordinary I/O.
 
 logic pit_out0;   // PIT channel 0 OUT to IRQ0
-logic pit_out2;   // PIT channel 2 OUT to PC speaker (system port 0x61)
 logic       intr_m, intr_s;  // master/slave PIC INTR
 logic [ 7: 0] inta_vector_m;
 logic [ 7: 0] inta_vector_s;
@@ -867,25 +829,6 @@ pci_irq_router u_pci_irq_router (
     .clk     (clk),
     .rst_n   (rst_n)
 );
-
-
-
-
-
-logic pit_out1_unused;
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1174,17 +1117,6 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
                     ((is_main_mem_access) && (i_sdram_busy || vga_selected));
 
     // Connect external device responses and controls.
-    assign ata_dma_bytes = i_dev_ata_dma_bytes;
-    assign ata_dma_disk_ready = i_dev_ata_dma_disk_ready;
-    assign ata_dma_disk_valid = i_dev_ata_dma_disk_valid;
-    assign ata_dma_disk_word = i_dev_ata_dma_disk_word;
-    assign ata_dma_error = i_dev_ata_dma_error;
-    assign ata_dma_fault = i_dev_ata_dma_fault;
-    assign ata_dma_memory_ready = i_dev_ata_dma_memory_ready;
-    assign ata_dma_memory_valid = i_dev_ata_dma_memory_valid;
-    assign ata_dma_memory_word = i_dev_ata_dma_memory_word;
-    assign ata_dma_request = i_dev_ata_dma_request;
-    assign ata_dma_to_memory = i_dev_ata_dma_to_memory;
     assign o_dev_chip_io_addr = chip_io_addr;
     assign o_dev_chip_io_vld = chip_io_vld;
     assign o_dev_chip_io_we = chip_io_we;
@@ -1278,8 +1210,6 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign o_dev_pic_cascade_selected = pic_cascade_selected;
     assign o_dev_pic_slave_ir_merged = pic_slave_ir_merged;
     assign pit_out0 = i_dev_pit_out0;
-    assign pit_out1_unused = i_dev_pit_out1_unused;
-    assign pit_out2 = i_dev_pit_out2;
     assign ps2_aux_irq = i_dev_ps2_aux_irq;
     assign ps2_kbd_irq = i_dev_ps2_kbd_irq;
     assign r_com = i_dev_r_com;

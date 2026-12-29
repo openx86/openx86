@@ -53,7 +53,7 @@ module chip_8254_pit_tb;
     logic [15: 0] addr;
     logic [ 7: 0] wdata;
     logic [ 7: 0] rdata;
-    logic        out0, out1, out2;
+    logic        out0, out2;
 
     logic hit;
     logic cs_n;
@@ -85,7 +85,6 @@ module chip_8254_pit_tb;
         .i_d    ( wdata ),
         .o_d    ( rdata ),
         .o_out0 ( out0 ),
-        .o_out1 ( out1 ),
         .o_out2 ( out2 )
     );
 

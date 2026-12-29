@@ -58,7 +58,6 @@ module cpu_core_tb;
     logic [ 1: 0] data_size;
     logic [31: 0] data_data_read;
     logic [31: 0] data_data_write;
-    logic         ferr_n;
 
     logic [31: 0] mmu_mem [0: 4095];
     logic         mmu_ready_r;
@@ -221,7 +220,6 @@ module cpu_core_tb;
         .i_nmi               (1'b0),
         .i_inta_vector       (8'h00),
         .o_inta              (),
-        .o_ferr_n            (ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)
     );

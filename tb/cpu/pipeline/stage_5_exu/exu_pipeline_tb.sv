@@ -128,7 +128,6 @@ module exu_pipeline_tb;
     logic        [ 7: 0]                o_exu_software_int_vector;
     logic                               o_exu_stage_ready;
     logic                               o_exu_valid;
-    logic                               o_fpu_exception_r;
     logic                               o_mem_busy;
     logic                               o_mmx_nm;
     logic                               o_mmx_ud;
@@ -332,7 +331,6 @@ module exu_pipeline_tb;
         .o_exu_software_int_vector   (o_exu_software_int_vector),
         .o_exu_stage_ready           (o_exu_stage_ready),
         .o_exu_valid                 (o_exu_valid),
-        .o_fpu_exception_r           (o_fpu_exception_r),
         .o_mem_busy                  (o_mem_busy),
         .o_mmx_nm                    (o_mmx_nm),
         .o_mmx_ud                    (o_mmx_ud),

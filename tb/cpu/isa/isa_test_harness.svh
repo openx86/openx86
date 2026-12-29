@@ -32,7 +32,6 @@
     logic [31: 0] data_address;
     logic [31: 0] data_data_read;
     logic [31: 0] data_data_write;
-    logic         ferr_n;
     logic [ 7: 0] code_mem [0: 4095];
     logic [31: 0] data_mem [0: 1023];
     integer       code_pos;
@@ -142,7 +141,6 @@
         .i_nmi               (1'b0),
         .i_inta_vector       (8'h20),
         .o_inta              (irq_ack),
-        .o_ferr_n            (ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)
     );

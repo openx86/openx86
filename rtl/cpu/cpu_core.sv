@@ -92,7 +92,6 @@ module cpu_core (
     input  logic         i_nmi,
     input  logic [7: 0]  i_inta_vector,
     output logic         o_inta,
-    output logic         o_ferr_n,
 
     // =========================
     // clock and reset
@@ -859,7 +858,6 @@ module cpu_core (
     logic [15: 0] pipe_fpu_fsw_wdata;
     logic         pipe_fpu_fcw_we;
     logic [15: 0] pipe_fpu_fcw_wdata;
-    logic         pipe_fpu_exception;
 
     // ============================================================
     // MMU subsystem signals (shared by IFU and LSU paths)
@@ -1135,7 +1133,6 @@ module cpu_core (
         .i_nmi                          (i_nmi),
         .i_inta_vector                  (i_inta_vector),
         .o_inta                         (o_inta),
-        .o_ferr_n                       (o_ferr_n),
         .o_wrb_gdtr_write_enable        (pipe_gdtr_write_enable),
         .o_wrb_gdtr_write_limit         (pipe_gdtr_write_limit),
         .o_wrb_gdtr_write_base          (pipe_gdtr_write_base),
@@ -1172,7 +1169,6 @@ module cpu_core (
         .o_fpu_fsw_wdata                (pipe_fpu_fsw_wdata),
         .o_fpu_fcw_we                   (pipe_fpu_fcw_we),
         .o_fpu_fcw_wdata                (pipe_fpu_fcw_wdata),
-        .o_fpu_exception                (pipe_fpu_exception),
         .clk                            (clk),
         .rst_n                          (rst_n)
     );
@@ -1256,8 +1252,5 @@ module cpu_core (
         .clk            (clk),
         .rst_n          (rst_n)
     );
-
-    logic unused_fpu_exception;
-    assign unused_fpu_exception = pipe_fpu_exception;
 
 endmodule

@@ -179,13 +179,9 @@ module openx86_soc_top #(
     logic [31: 0] cpu_data_in;
     logic [ 3: 0] cpu_be_n;
     logic        cpu_wr_n;
-    logic        cpu_dc_n;
     logic        cpu_mio_n;
     logic        cpu_blast_n;
     logic        cpu_bready_n;
-    logic        cpu_hold;
-    logic        cpu_hlda;
-    logic        cpu_ferr_n;
 
     logic [ 7: 0] pic_inta_vector;
     logic         pic_inta;
@@ -197,22 +193,16 @@ module openx86_soc_top #(
         .i_data_in     (cpu_data_in),
         .o_be_n        (cpu_be_n),
         .o_wr_n        (cpu_wr_n),
-        .o_dc_n        (cpu_dc_n),
         .o_mio_n       (cpu_mio_n),
         .o_blast_n     (cpu_blast_n),
         .i_bready_n    (cpu_bready_n),
-        .i_hold        (cpu_hold),
-        .o_hlda        (cpu_hlda),
         .i_intr        (pic_intr),
         .i_inta_vector (pic_inta_vector),
         .o_inta        (pic_inta),
         .i_nmi         (nmi_cpu),
-        .o_ferr_n      (cpu_ferr_n),
         .clk           (clk),
         .rst_n         (rst_n)
     );
-
-    assign cpu_hold = 1'b0;
 
     soc_bus_bridge u_cpu_bridge (
         .i_ads_n            (cpu_ads_n),
@@ -378,7 +368,6 @@ module openx86_soc_top #(
     logic dev_pic_cascade_selected;
     logic [ 7: 0] dev_pic_slave_ir_merged;
     logic dev_pit_out0;
-    logic dev_pit_out1_unused;
     logic dev_pit_out2;
     logic dev_ps2_aux_irq;
     logic dev_ps2_kbd_irq;
@@ -452,17 +441,6 @@ module openx86_soc_top #(
     bus_controller #(
         .P_ENABLE_PCI_VGA (1'b1)
     ) u_bus_controller (
-        .i_dev_ata_dma_bytes        (dev_ata_dma_bytes),
-        .i_dev_ata_dma_disk_ready   (dev_ata_dma_disk_ready),
-        .i_dev_ata_dma_disk_valid   (dev_ata_dma_disk_valid),
-        .i_dev_ata_dma_disk_word    (dev_ata_dma_disk_word),
-        .i_dev_ata_dma_error        (dev_ata_dma_error),
-        .i_dev_ata_dma_fault        (dev_ata_dma_fault),
-        .i_dev_ata_dma_memory_ready (dev_ata_dma_memory_ready),
-        .i_dev_ata_dma_memory_valid (dev_ata_dma_memory_valid),
-        .i_dev_ata_dma_memory_word  (dev_ata_dma_memory_word),
-        .i_dev_ata_dma_request      (dev_ata_dma_request),
-        .i_dev_ata_dma_to_memory    (dev_ata_dma_to_memory),
         .o_dev_chip_io_addr         (dev_chip_io_addr),
         .o_dev_chip_io_vld          (dev_chip_io_vld),
         .o_dev_chip_io_we           (dev_chip_io_we),
@@ -556,8 +534,6 @@ module openx86_soc_top #(
         .o_dev_pic_cascade_selected (dev_pic_cascade_selected),
         .o_dev_pic_slave_ir_merged  (dev_pic_slave_ir_merged),
         .i_dev_pit_out0             (dev_pit_out0),
-        .i_dev_pit_out1_unused      (dev_pit_out1_unused),
-        .i_dev_pit_out2             (dev_pit_out2),
         .i_dev_ps2_aux_irq          (dev_ps2_aux_irq),
         .i_dev_ps2_kbd_irq          (dev_ps2_kbd_irq),
         .i_dev_r_com                (dev_r_com),
@@ -843,7 +819,6 @@ module openx86_soc_top #(
         .i_d    (dev_i_bus_data_write[ 7: 0]),
         .o_d    (dev_r_pit),
         .o_out0 (dev_pit_out0),
-        .o_out1 (dev_pit_out1_unused),
         .o_out2 (dev_pit_out2)
     );
 

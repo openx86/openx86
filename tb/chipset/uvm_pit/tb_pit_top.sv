@@ -47,7 +47,7 @@ module tb_pit_top;
 
     logic clk;
     logic rst_n;
-    logic out0, out1, out2;
+    logic out0, out2;
 
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
@@ -79,7 +79,6 @@ module tb_pit_top;
         .i_d    ( u_if.d_in ),
         .o_d    ( u_if.d_out ),
         .o_out0 ( out0 ),
-        .o_out1 ( out1 ),
         .o_out2 ( out2 ),
         .clk    ( clk ),
         .rst_n  ( rst_n )

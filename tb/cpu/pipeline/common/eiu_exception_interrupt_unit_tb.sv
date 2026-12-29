@@ -49,7 +49,6 @@ module eiu_exception_interrupt_unit_tb;
     logic [ 7: 0] vector;
     logic         error_code_valid;
     logic [31: 0] error_code;
-    logic         ferr_n;
     logic         idu_busy;
     logic         mem_valid;
     logic         mem_ready;
@@ -196,8 +195,6 @@ module eiu_exception_interrupt_unit_tb;
         .o_mem_address         (mem_address),
         .o_mem_write_data      (mem_write_data),
         .i_mem_rdata           (mem_rdata),
-        .o_ferr_n              (ferr_n),
-        .i_fpu_exception       (1'b0),
         .clk                   (clk),
         .rst_n                 (rst_n)
     );

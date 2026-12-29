@@ -47,11 +47,9 @@ module eiu_pipeline_tb;
     logic                               i_af;
     logic                               i_cf;
     logic        [ 1: 0]                i_cpl;
-    logic        [31: 0]                i_cr0_data;
     logic        [31: 0]                i_data_data_read;
     logic                               i_data_ready;
     logic                               i_df;
-    logic        [15: 0]                i_fpu_fsw;
     logic        [31: 0]                i_gpr_esp;
     logic        [31: 0]                i_idtr_base;
     logic        [15: 0]                i_idtr_limit;
@@ -86,8 +84,6 @@ module eiu_pipeline_tb;
     logic                               i_mmx_nm;
     logic                               i_mmx_ud;
     logic                               i_multicycle_stall;
-    logic        [15: 0]                i_fpu_fsw_wdata;
-    logic                               i_fpu_fsw_we;
     micro_op_t                          i_reg_uop;
     logic                               i_slu_busy;
     logic                               i_slu_seg_gp_fault;
@@ -116,7 +112,6 @@ module eiu_pipeline_tb;
     logic                               o_eiu_mem_we;
     logic        [31: 0]                o_eiu_new_eip;
     logic                               o_idu_busy;
-    logic                               o_ferr_n;
     logic                               o_inta;
     logic                               o_page_fault_event;
     logic        [31: 0]                o_pf_cr2_addr;
@@ -141,11 +136,9 @@ module eiu_pipeline_tb;
         .i_af                           (i_af),
         .i_cf                           (i_cf),
         .i_cpl                          (i_cpl),
-        .i_cr0_data                     (i_cr0_data),
         .i_data_data_read               (i_data_data_read),
         .i_data_ready                   (i_data_ready),
         .i_df                           (i_df),
-        .i_fpu_fsw                      (i_fpu_fsw),
         .i_gpr_esp                      (i_gpr_esp),
         .i_idtr_base                    (i_idtr_base),
         .i_idtr_limit                   (i_idtr_limit),
@@ -180,8 +173,6 @@ module eiu_pipeline_tb;
         .i_mmx_nm                       (i_mmx_nm),
         .i_mmx_ud                       (i_mmx_ud),
         .i_multicycle_stall             (i_multicycle_stall),
-        .i_fpu_fsw_wdata                (i_fpu_fsw_wdata),
-        .i_fpu_fsw_we                   (i_fpu_fsw_we),
         .i_reg_uop                      (i_reg_uop),
         .i_slu_busy                     (i_slu_busy),
         .i_slu_seg_gp_fault             (i_slu_seg_gp_fault),
@@ -210,7 +201,6 @@ module eiu_pipeline_tb;
         .o_eiu_mem_we                   (o_eiu_mem_we),
         .o_eiu_new_eip                  (o_eiu_new_eip),
         .o_idu_busy                     (o_idu_busy),
-        .o_ferr_n                       (o_ferr_n),
         .o_inta                         (o_inta),
         .o_page_fault_event             (o_page_fault_event),
         .o_pf_cr2_addr                  (o_pf_cr2_addr),
@@ -239,11 +229,9 @@ module eiu_pipeline_tb;
         i_af = '0;
         i_cf = '0;
         i_cpl = '0;
-        i_cr0_data = '0;
         i_data_data_read = '0;
         i_data_ready = '0;
         i_df = '0;
-        i_fpu_fsw = '0;
         i_gpr_esp = '0;
         i_idtr_base = '0;
         i_idtr_limit = '0;
@@ -278,8 +266,6 @@ module eiu_pipeline_tb;
         i_mmx_nm = '0;
         i_mmx_ud = '0;
         i_multicycle_stall = '0;
-        i_fpu_fsw_wdata = '0;
-        i_fpu_fsw_we = '0;
         i_reg_uop = '0;
         i_slu_busy = '0;
         i_slu_seg_gp_fault = '0;

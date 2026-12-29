@@ -122,8 +122,6 @@ module eiu_exception_interrupt_unit (
     output logic [31: 0] o_mem_address,
     output logic [31: 0] o_mem_write_data,
     input  logic [31: 0] i_mem_rdata,
-    output logic         o_ferr_n,
-    input  logic         i_fpu_exception,
     input  logic         clk,
     input  logic         rst_n
 );
@@ -396,6 +394,5 @@ module eiu_exception_interrupt_unit (
     assign o_vector           = pending_vector;
     assign o_error_code_valid = pending_has_ec & pending_intr;
     assign o_error_code       = pending_error_code;
-    assign o_ferr_n           = ~i_fpu_exception;
 
 endmodule

@@ -26,7 +26,7 @@
 //  i_eiu_cs_selector, i_eiu_cs_valid, i_eiu_eflags_data, i_eiu_eflags_we,
 //  i_eiu_esp_data, among others.
 //
-//  The output interface includes o_fpu_exception, o_wrb_FLAGS_write_data,
+//  The output interface includes o_wrb_FLAGS_write_data,
 //  o_wrb_FLAGS_write_enable, o_wrb_IP_write_data, o_wrb_IP_write_enable,
 //  o_wrb_cr0_write_enable, o_wrb_cr2_write_enable, among others.
 //
@@ -80,7 +80,6 @@ module wbu_pipeline (
     input  logic [15: 0] i_exu_seg_selector,
     input  logic         i_exu_seg_ss,
     input  logic         i_exu_valid,
-    input  logic         i_fpu_exception_r,
     input  logic         i_protected_mode,
     input  logic         i_page_fault_event,
     input  logic [31: 0] i_pf_cr2_addr,
@@ -92,7 +91,6 @@ module wbu_pipeline (
     input  logic         i_slu_seg_write_enable,
     input  logic [2: 0]  i_slu_seg_write_index,
     input  logic [15: 0] i_slu_seg_write_selector,
-    output logic         o_fpu_exception,
     output logic [31: 0] o_wrb_FLAGS_write_data,
     output logic         o_wrb_FLAGS_write_enable,
     output logic [31: 0] o_wrb_IP_write_data,
@@ -275,6 +273,5 @@ module wbu_pipeline (
     assign o_wrb_seg_ds_write_enable  = (i_exu_seg_ds & ~i_protected_mode) | slu_seg_write_ds;
     assign o_wrb_seg_fs_write_enable  = (i_exu_seg_fs & ~i_protected_mode) | slu_seg_write_fs;
     assign o_wrb_seg_gs_write_enable  = (i_exu_seg_gs & ~i_protected_mode) | slu_seg_write_gs;
-    assign o_fpu_exception            = i_fpu_exception_r;
 
 endmodule

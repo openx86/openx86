@@ -59,7 +59,6 @@ module isa_alu_stack_tb;
     logic [31: 0] data_address;
     logic [31: 0] data_data_read;
     logic [31: 0] data_data_write;
-    logic         ferr_n;
 
     logic [31: 0] code_mem [ 0: 255];
     logic [31: 0] data_mem [ 0: 1023];
@@ -289,7 +288,6 @@ module isa_alu_stack_tb;
         .i_nmi               (1'b0),
         .i_inta_vector       (8'h00),
         .o_inta              (),
-        .o_ferr_n            (ferr_n),
         .clk                 (clk),
         .rst_n               (rst_n)
     );

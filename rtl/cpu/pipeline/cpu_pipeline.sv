@@ -221,7 +221,6 @@ module cpu_pipeline (
     input  logic               i_nmi,
     input  logic [7: 0]        i_inta_vector,
     output logic               o_inta,
-    output logic               o_ferr_n,
     output logic               o_wrb_gdtr_write_enable,
     output logic [15: 0]       o_wrb_gdtr_write_limit,
     output logic [31: 0]       o_wrb_gdtr_write_base,
@@ -259,7 +258,6 @@ module cpu_pipeline (
     output logic [15: 0]       o_fpu_fsw_wdata,
     output logic               o_fpu_fcw_we,
     output logic [15: 0]       o_fpu_fcw_wdata,
-    output logic               o_fpu_exception,
 
     input  logic               clk,
     input  logic               rst_n
@@ -411,7 +409,6 @@ module cpu_pipeline (
 
     logic [31: 0]        pf_cr2_addr;
 
-    logic                fpu_exception_r;
     logic                stall_ifu;
     logic                stall_dec;
     logic                stall_reg;
@@ -655,7 +652,6 @@ module cpu_pipeline (
         .o_exu_software_int_vector   (exu_software_int_vector),
         .o_exu_stage_ready           (exu_stage_ready),
         .o_exu_valid                 (exu_valid),
-        .o_fpu_exception_r           (fpu_exception_r),
         .o_mem_busy                  (mem_busy),
         .o_mmx_nm                    (mmx_nm),
         .o_mmx_ud                    (mmx_ud),
@@ -781,11 +777,9 @@ module cpu_pipeline (
         .i_af                           (i_af),
         .i_cf                           (i_cf),
         .i_cpl                          (i_cpl),
-        .i_cr0_data                     (i_cr0_data),
         .i_data_data_read               (i_data_data_read),
         .i_data_ready                   (i_data_ready),
         .i_df                           (i_df),
-        .i_fpu_fsw                      (i_fpu_fsw),
         .i_gpr_esp                      (i_gpr_esp),
         .i_idtr_base                    (i_idtr_base),
         .i_idtr_limit                   (i_idtr_limit),
@@ -820,8 +814,6 @@ module cpu_pipeline (
         .i_mmx_nm                       (mmx_nm),
         .i_mmx_ud                       (mmx_ud),
         .i_multicycle_stall             (multicycle_stall),
-        .i_fpu_fsw_wdata                (o_fpu_fsw_wdata),
-        .i_fpu_fsw_we                   (o_fpu_fsw_we),
         .i_reg_uop                      (reg_uop),
         .i_slu_busy                     (slu_busy),
         .i_slu_seg_gp_fault             (slu_seg_gp_fault),
@@ -850,7 +842,6 @@ module cpu_pipeline (
         .o_eiu_mem_we                   (eiu_mem_we),
         .o_eiu_new_eip                  (eiu_new_eip),
         .o_idu_busy                     (idu_busy),
-        .o_ferr_n                       (o_ferr_n),
         .o_inta                         (o_inta),
         .o_page_fault_event             (page_fault_event),
         .o_pf_cr2_addr                  (pf_cr2_addr),
@@ -925,7 +916,6 @@ module cpu_pipeline (
         .i_exu_seg_selector         (exu_seg_selector),
         .i_exu_seg_ss               (exu_seg_ss),
         .i_exu_valid                (exu_valid),
-        .i_fpu_exception_r          (fpu_exception_r),
         .i_protected_mode           (i_protected_mode),
         .i_page_fault_event         (page_fault_event),
         .i_pf_cr2_addr              (pf_cr2_addr),
@@ -937,7 +927,6 @@ module cpu_pipeline (
         .i_slu_seg_write_enable     (slu_seg_write_enable),
         .i_slu_seg_write_index      (slu_seg_write_index),
         .i_slu_seg_write_selector   (slu_seg_write_selector),
-        .o_fpu_exception            (o_fpu_exception),
         .o_wrb_FLAGS_write_data     (o_wrb_FLAGS_write_data),
         .o_wrb_FLAGS_write_enable   (o_wrb_FLAGS_write_enable),
         .o_wrb_IP_write_data        (o_wrb_IP_write_data),

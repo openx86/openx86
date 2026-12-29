@@ -135,7 +135,6 @@ module exu_pipeline (
     output logic      [7: 0]        o_exu_software_int_vector,
     output logic                    o_exu_stage_ready,
     output logic                    o_exu_valid,
-    output logic                    o_fpu_exception_r,
     output logic                    o_mem_busy,
     output logic                    o_mmx_nm,
     output logic                    o_mmx_ud,
@@ -252,6 +251,7 @@ module exu_pipeline (
     logic [15: 0]             exu_seg_load_selector;
     logic [ 2: 0]             exu_seg_load_target_index;
     logic                     exu_seg_load_valid;
+    logic                     fpu_exception_r;
     logic                     mem_done;
     logic [31: 0]             mem_rdata;
     logic                     reg_uop_is_misc;
@@ -426,7 +426,7 @@ module exu_pipeline (
         .o_fpu_fsw_wdata         (o_fpu_fsw_wdata),
         .o_fpu_fcw_we            (o_fpu_fcw_we),
         .o_fpu_fcw_wdata         (o_fpu_fcw_wdata),
-        .o_fpu_exception         (o_fpu_exception_r),
+        .o_fpu_exception         (fpu_exception_r),
         .o_software_int_valid    (o_exu_software_int_valid),
         .o_software_int_vector   (o_exu_software_int_vector),
         .o_software_int_eip      (o_exu_software_int_eip),
@@ -506,7 +506,7 @@ module exu_pipeline (
     );
 
     exu_issue_control u_exu_issue_control (
-        .i_fpu_exception_r    (o_fpu_exception_r),
+        .i_fpu_exception_r    (fpu_exception_r),
         .i_cr0_data           (i_cr0_data),
         .i_fpu_fsw            (i_fpu_fsw),
         .i_iopl               (i_iopl),
