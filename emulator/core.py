@@ -64,7 +64,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "cycle": 0,
     "geometry": None,
     "window_maximized": False,
-    "auto_open_recording": True,
+    "review_split_sizes": None,
+    "workspace_split_sizes": None,
+    "inspector_split_sizes": None,
     "open_outputs_with_windows_apps": True,
     "recent_run_dir": "",
     "favorites": [],
@@ -364,6 +366,21 @@ class FrameCache:
         self._pixmaps.clear()
         self._images.clear()
 
+    def cached_image(self, rec_id: str, rel: str):
+        key = (rec_id, rel)
+        image = self._images.get(key)
+        if image is not None:
+            self._images.move_to_end(key)
+        return image
+
+    def store_image(self, rec_id: str, rel: str, image) -> None:
+        if image is None or image.isNull():
+            return
+        self._images[(rec_id, rel)] = image
+        self._images.move_to_end((rec_id, rel))
+        if len(self._images) > self.limit:
+            self._images.popitem(last=False)
+
     def _load_image(self, rec_id: str, rel: str):
         QtGui = import_qt()[1]
         key = (rec_id, rel)
@@ -615,17 +632,18 @@ class QueuedJob:
         delegate = self._delegate
         if delegate is None:
             failed = self._local_status == "failed"
+            preparing = self._local_status == "running"
             snap: dict[str, Any] = {
                 "job_id": self.queue_id,
                 "queue_id": self.queue_id,
                 "status": self._local_status,
-                "stage": "Failed" if failed else "Queued",
+                "stage": "Failed" if failed else "Prepare" if preparing else "Queued",
                 "stage_index": 0,
                 "error": self._local_error,
                 "recording_id": self.req.get("recording_id"),
                 "requested_recording_id": self.req.get("recording_id"),
                 "created_at": self.created_iso,
-                "elapsed_seconds": round(max(0.0, time.time() - self._created), 2) if failed else 0.0,
+                "elapsed_seconds": round(max(0.0, time.time() - self._created), 2) if failed or preparing else 0.0,
                 "returncode": None,
                 "log_tail": [],
                 "recording": None,
@@ -764,27 +782,35 @@ class JobQueue:
 
     # -- internals ----------------------------------------------------------
     def _start_next_locked(self) -> None:
-        while self._active is None:
-            entry = next(
-                (item for item in self._entries if item._delegate is None and item.status == "queued"),
-                None,
-            )
-            if entry is None:
-                return
-            try:
-                job = self._runner.start_job(entry.raw_req)
-            except EmulatorError as exc:
-                entry.fail_local(str(exc))
-                continue
-            entry.attach(job)
-            self._active = entry
-            threading.Thread(
-                target=self._watch,
-                args=(entry,),
-                name=f"openx86-jobs-{entry.queue_id}",
-                daemon=True,
-            ).start()
+        if self._active is not None:
             return
+        entry = next(
+            (item for item in self._entries if item._delegate is None and item.status == "queued"),
+            None,
+        )
+        if entry is None:
+            return
+        self._active = entry
+        entry._local_status = "running"
+        threading.Thread(
+            target=self._launch_and_watch,
+            args=(entry,),
+            name=f"openx86-jobs-{entry.queue_id}",
+            daemon=True,
+        ).start()
+
+    def _launch_and_watch(self, entry: QueuedJob) -> None:
+        try:
+            job = self._runner.start_job(entry.raw_req)
+            entry.attach(job)
+        except Exception as exc:
+            entry.fail_local(str(exc))
+            with self._lock:
+                if self._active is entry:
+                    self._active = None
+                    self._start_next_locked()
+            return
+        self._watch(entry)
 
     def _watch(self, entry: QueuedJob) -> None:
         job = entry._delegate

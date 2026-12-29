@@ -4,23 +4,20 @@
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 from typing import Any
 
-from PyQt5 import QtCore, QtGui, QtWidgets
+from PyQt5 import QtWidgets
 from PyQt5.QtCore import Qt, pyqtSignal
 
 from .. import core
-from .theme import apply_dialog_theme, current_theme, palette
-from .widgets import LogHighlighter
+from .theme import apply_dialog_theme
 
 
 class RunTestbenchDialog(QtWidgets.QDialog):
-    """Launch a Verilator testbench with live progress, log tail and VGA preview."""
+    """Collect a simulation request for the background queue."""
 
-    job_finished = pyqtSignal(dict)
-    recording_ready = pyqtSignal(str)
+    run_requested = pyqtSignal(object)
 
     def __init__(self, runner, settings: core.Settings, parent=None):
         super().__init__(parent)
@@ -28,13 +25,6 @@ class RunTestbenchDialog(QtWidgets.QDialog):
         self.runner = runner
         self.settings = settings
         self.registry = self.backend.load_registry()
-        self._job = None
-        self._last_frame_key = ""
-        self._last_frame_check = 0.0
-        self._last_log_lines: list[str] = []
-        self._timer = QtCore.QTimer(self)
-        self._timer.setInterval(350)
-        self._timer.timeout.connect(self._poll)
         self.setWindowTitle("运行测试台 · OpenX86 Emulator")
         apply_dialog_theme(self, settings)
         self.resize(880, 800)
@@ -42,18 +32,12 @@ class RunTestbenchDialog(QtWidgets.QDialog):
         self._build()
         self._load_preset(0)
 
-    def done(self, result: int) -> None:
-        if hasattr(self, "_timer"):
-            self._timer.stop()
-        super().done(result)
-
     def _build(self) -> None:
         root = QtWidgets.QVBoxLayout(self)
         root.setSpacing(10)
         self.stack = QtWidgets.QStackedWidget()
         root.addWidget(self.stack, 1)
         self.stack.addWidget(self._build_form())
-        self.stack.addWidget(self._build_progress())
 
     def _build_form(self) -> QtWidgets.QWidget:
         page = QtWidgets.QWidget()
@@ -143,11 +127,8 @@ class RunTestbenchDialog(QtWidgets.QDialog):
         form.addRow(self.pa_table)
 
         self.overwrite_check = QtWidgets.QCheckBox("覆盖同名录像")
-        self.bg_check = QtWidgets.QCheckBox("后台运行（关闭对话框后继续）")
-        self.bg_check.setChecked(True)
         opts = QtWidgets.QHBoxLayout()
         opts.addWidget(self.overwrite_check)
-        opts.addWidget(self.bg_check)
         opts.addStretch(1)
         form.addRow(self._wrap(opts))
 
@@ -166,70 +147,6 @@ class RunTestbenchDialog(QtWidgets.QDialog):
         buttons.addWidget(cancel)
         buttons.addWidget(self.launch_btn)
         form.addRow(self._wrap(buttons))
-        return page
-
-    def _build_progress(self) -> QtWidgets.QWidget:
-        page = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(page)
-        layout.setSpacing(9)
-        head = QtWidgets.QHBoxLayout()
-        self.stage_label = QtWidgets.QLabel("准备中…")
-        self.stage_label.setObjectName("SectionTitle")
-        self.elapsed_label = QtWidgets.QLabel("0.0 s")
-        self.elapsed_label.setObjectName("Muted")
-        head.addWidget(self.stage_label, 1)
-        head.addWidget(self.elapsed_label)
-        layout.addLayout(head)
-        self.progress = QtWidgets.QProgressBar()
-        self.progress.setRange(0, 100)
-        self.progress.setTextVisible(True)
-        layout.addWidget(self.progress)
-        stages = QtWidgets.QLabel("Prepare → Compile → Simulate → Generate Recording → Complete")
-        stages.setObjectName("Hint")
-        layout.addWidget(stages)
-
-        split = QtWidgets.QSplitter(Qt.Horizontal)
-        self.log_view = QtWidgets.QPlainTextEdit()
-        self.log_view.setReadOnly(True)
-        self.log_view.setMaximumBlockCount(500)
-        self.highlighter = LogHighlighter(self.log_view.document())
-        split.addWidget(self.log_view)
-        preview_box = QtWidgets.QWidget()
-        pv = QtWidgets.QVBoxLayout(preview_box)
-        pv.setContentsMargins(0, 0, 0, 0)
-        pv.addWidget(QtWidgets.QLabel("最新 VGA 帧"))
-        self.live_frame = QtWidgets.QLabel("等待仿真输出…")
-        self.live_frame.setAlignment(Qt.AlignCenter)
-        self.live_frame.setMinimumSize(280, 210)
-        c = palette(current_theme())
-        self.live_frame.setStyleSheet(
-            f"background: {c['monitor']}; border: 1px solid {c['border_strong']}; color: {c['dim']};"
-        )
-        pv.addWidget(self.live_frame, 1)
-        split.addWidget(preview_box)
-        split.setStretchFactor(0, 3)
-        split.setStretchFactor(1, 1)
-        layout.addWidget(split, 1)
-
-        self.progress_error = QtWidgets.QLabel("")
-        self.progress_error.setObjectName("ErrorText")
-        self.progress_error.setWordWrap(True)
-        layout.addWidget(self.progress_error)
-
-        buttons = QtWidgets.QHBoxLayout()
-        buttons.addStretch(1)
-        self.back_btn = QtWidgets.QPushButton("返回修改")
-        self.back_btn.clicked.connect(self._back_to_form)
-        self.bg_close_btn = QtWidgets.QPushButton("后台运行")
-        self.bg_close_btn.clicked.connect(self.accept)
-        self.open_rec_btn = QtWidgets.QPushButton("打开回放")
-        self.open_rec_btn.setObjectName("Primary")
-        self.open_rec_btn.setVisible(False)
-        self.open_rec_btn.clicked.connect(self._open_recording)
-        buttons.addWidget(self.back_btn)
-        buttons.addWidget(self.bg_close_btn)
-        buttons.addWidget(self.open_rec_btn)
-        layout.addLayout(buttons)
         return page
 
     @staticmethod
@@ -318,134 +235,17 @@ class RunTestbenchDialog(QtWidgets.QDialog):
     def _start(self) -> None:
         self.form_error.setText("")
         req = self._collect_request()
-        try:
-            normalized = self.backend.prepare_run_request(req)
-        except core.EmulatorError as exc:
-            self.form_error.setText(str(exc))
+        if not req["tb"]:
+            self.form_error.setText("请选择 Testbench。")
             return
-        try:
-            self._job = self.runner.start_job(req)
-        except core.EmulatorError as exc:
-            self.form_error.setText(str(exc))
-            return
-        self.live_frame.setText("等待仿真输出…")
-        self.log_view.clear()
-        self._last_log_lines = []
-        self._last_frame_key = ""
-        self._last_frame_check = 0.0
-        self.progress_error.setText("")
-        self.stack.setCurrentIndex(1)
-        self._timer.stop()
-        self._timer.start(350)
-        self._poll()
-
-    def attach_job(self, job) -> None:
-        """Attach to an already-running background job and show its live progress."""
-        if job is None:
-            return
-        self._job = job
-        self._last_log_lines = []
-        self._last_frame_key = ""
-        self._last_frame_check = 0.0
-        self.stack.setCurrentIndex(1)
-        self.log_view.clear()
-        self.progress_error.setText("")
-        self.open_rec_btn.setVisible(False)
-        self.bg_close_btn.setText("后台关闭")
-        self.bg_check.setChecked(True)
-        self._timer.stop()
-        self._timer.start(350)
-        self._poll()
-
-    def _poll(self) -> None:
-        if self._job is None:
-            return
-        snap = self._job.snapshot()
-        stage = snap["stage"]
-        progress = snap.get("progress") or {}
-        label = progress.get("label") or stage
-        self.stage_label.setText(f"{label}  ·  {snap['request']['tb']}")
-        self.stage_label.setToolTip(str(progress.get("detail", "")))
-        self.elapsed_label.setText(f"{snap['elapsed_seconds']:.1f} s")
-        self.progress.setValue(int(progress.get("percent", min(100, snap["stage_index"] * 25))))
-        tail = snap["log_tail"]
-        if tail:
-            if tail[:len(self._last_log_lines)] == self._last_log_lines and len(tail) > len(self._last_log_lines):
-                new_lines = tail[len(self._last_log_lines):]
-            else:
-                new_lines = tail
-            if new_lines:
-                self.log_view.appendPlainText("\n".join(new_lines))
-                self.log_view.verticalScrollBar().setValue(self.log_view.verticalScrollBar().maximum())
-            self._last_log_lines = list(tail)
-        self._update_live_frame(snap)
-        if snap["status"] in ("success", "failed"):
-            self._timer.stop()
-            self.job_finished.emit(snap)
-            if snap["status"] == "success":
-                rec_id = snap["recording"]["id"]
-                self.progress.setValue(100)
-                self.stage_label.setText(f"完成 · {rec_id}")
-                self.open_rec_btn.setVisible(True)
-                self.bg_close_btn.setText("关闭")
-                self.recording_ready.emit(rec_id)
-                if not self.bg_check.isChecked():
-                    self.accept()
-            else:
-                self.progress_error.setText(snap.get("error") or "仿真失败")
-                self.open_rec_btn.setVisible(False)
-                self.bg_close_btn.setText("后台关闭")
-
-    def _update_live_frame(self, snap: dict[str, Any]) -> None:
-        if snap["stage_index"] < 2:
-            return
-        now = time.time()
-        if now - self._last_frame_check < 0.9:
-            return
-        self._last_frame_check = now
-        run_dir = self._job.run_dir
-        frames_log = run_dir / "frames.log"
-        if not frames_log.is_file():
-            return
-        key = f"{frames_log.stat().st_size}:{frames_log.stat().st_mtime_ns}"
-        if key == self._last_frame_key:
-            return
-        self._last_frame_key = key
-        try:
-            frames = self.backend.parse_frames_log(run_dir)
-            frame = next((item for item in reversed(frames) if item["changed"]), None)
-            if frame is None:
-                return
-            source = self.backend._resolve_frame_file(run_dir, frame["raw_file"])
-            if not source.is_file():
-                return
-            pixels = self.backend.read_hex_frame(source, 640, 480)
-            image = core.frame_image_bytes_to_qimage(pixels, 640, 480)
-            pixmap = QtGui.QPixmap.fromImage(image).scaled(
-                max(1, self.live_frame.width() - 8), max(1, self.live_frame.height() - 8),
-                Qt.KeepAspectRatio, Qt.FastTransformation,
-            )
-            self.live_frame.setPixmap(pixmap)
-        except (OSError, ValueError, core.EmulatorError):
-            pass
-
-    def _back_to_form(self) -> None:
-        if self._job and self._job.snapshot()["status"] in ("queued", "running"):
-            self.accept()
-            return
-        self.stack.setCurrentIndex(0)
-
-    def _open_recording(self) -> None:
-        if self._job:
-            snap = self._job.snapshot()
-            if snap.get("recording"):
-                self.accept()
+        self.run_requested.emit(req)
+        self.accept()
 
 
 class RebuildDialog(QtWidgets.QDialog):
     """Rebuild PNG/GIF/MP4/manifest from an existing simulation run directory."""
 
-    rebuild_done = pyqtSignal(str)
+    rebuild_requested = pyqtSignal(object)
 
     def __init__(self, settings: core.Settings, parent=None):
         super().__init__(parent)
@@ -505,26 +305,7 @@ class RebuildDialog(QtWidgets.QDialog):
             if not self.name_edit.text():
                 self.name_edit.setText(Path(path).name)
 
-    def _is_running(self) -> bool:
-        thread = getattr(self, "_thread", None)
-        return bool(thread is not None and thread.isRunning())
-
-    def reject(self) -> None:
-        if self._is_running():
-            self.error_label.setText("正在重建 PNG / GIF / MP4，请等待完成…")
-            return
-        super().reject()
-
-    def closeEvent(self, event) -> None:
-        if self._is_running():
-            self.error_label.setText("正在重建 PNG / GIF / MP4，请等待完成…")
-            event.ignore()
-            return
-        super().closeEvent(event)
-
     def _run(self) -> None:
-        if self._is_running():
-            return
         raw = self.dir_edit.text().strip()
         if not raw:
             self.error_label.setText("请选择运行目录。")
@@ -534,40 +315,8 @@ class RebuildDialog(QtWidgets.QDialog):
             run_dir = core.ROOT / run_dir
         rec_id = self.name_edit.text().strip() or run_dir.name
         self.settings.set("recent_run_dir", str(run_dir))
-        self.go_btn.setEnabled(False)
-        self.error_label.setText("正在重建 PNG / GIF / MP4 …")
-        self._thread = QtCore.QThread(self)
-        self._worker = _RebuildWorker(run_dir, rec_id, self.cps_spin.value(), self.fps_spin.value())
-        self._worker.moveToThread(self._thread)
-        self._thread.started.connect(self._worker.run)
-        self._worker.result.connect(self._on_done)
-        self._thread.finished.connect(self._worker.deleteLater)
-        self._thread.start()
-
-    def _on_done(self, ok: bool, message: str) -> None:
-        self._thread.quit()
-        self._thread.wait(2000)
-        self.go_btn.setEnabled(True)
-        if ok:
-            self.accept()
-            self.rebuild_done.emit(message)
-        else:
-            self.error_label.setText(message)
-
-
-class _RebuildWorker(QtCore.QObject):
-    result = pyqtSignal(bool, str)
-
-    def __init__(self, run_dir: Path, rec_id: str, cps: int, fps: int):
-        super().__init__()
-        self.run_dir, self.rec_id, self.cps, self.fps = run_dir, rec_id, cps, fps
-
-    def run(self) -> None:
-        try:
-            manifest = core.backend.rebuild_recording(self.run_dir, self.rec_id, self.cps, self.fps)
-            self.result.emit(True, manifest["id"])
-        except Exception as exc:
-            self.result.emit(False, str(exc))
+        self.rebuild_requested.emit((run_dir, rec_id, self.cps_spin.value(), self.fps_spin.value()))
+        self.accept()
 
 
 class RenameRecordingDialog(QtWidgets.QDialog):
@@ -673,9 +422,6 @@ class PreferencesDialog(QtWidgets.QDialog):
         self.snap = QtWidgets.QCheckBox("点击时间轴吸附整秒（拖动连续定位）")
         self.snap.setChecked(bool(settings.get("snap_to_second", True)))
         layout.addRow("时间轴", self.snap)
-        self.auto_open = QtWidgets.QCheckBox("仿真成功后自动打开回放")
-        self.auto_open.setChecked(bool(settings.get("auto_open_recording", True)))
-        layout.addRow("仿真", self.auto_open)
         self.win_apps = QtWidgets.QCheckBox("在 WSL 中用 Windows 默认程序打开 MP4 / GIF / 目录")
         self.win_apps.setChecked(bool(settings.get("open_outputs_with_windows_apps", True)))
         self.win_apps.setEnabled(core.is_wsl())
@@ -720,7 +466,6 @@ class PreferencesDialog(QtWidgets.QDialog):
             scanlines=self.scanlines.isChecked(),
             monitor_zoom=self.zoom.currentData(),
             snap_to_second=self.snap.isChecked(),
-            auto_open_recording=self.auto_open.isChecked(),
             open_outputs_with_windows_apps=self.win_apps.isChecked(),
             font_size=self.font_spin.value(),
             records_dir=records_raw,

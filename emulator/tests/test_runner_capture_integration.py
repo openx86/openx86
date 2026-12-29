@@ -3,6 +3,7 @@
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -26,6 +27,13 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def _wait_for_recording(self, window, rec_id):
+        deadline = time.monotonic() + 10
+        while window.rec_id != rec_id and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(window.rec_id, rec_id, "recording did not finish loading")
 
     def test_vga_job_builds_and_opens_cycle_recording(self):
         backend = core.backend
@@ -59,6 +67,7 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
                 gui_runner = type("Runner", (), {"snapshots": lambda self: [], "active_job": lambda self: None})()
                 window = MainWindow(settings, gui_runner, {"python": "test", "toolchain_ok": True},
                                     initial_recording="cycle_capture_e2e")
+                self._wait_for_recording(window, "cycle_capture_e2e")
                 window.tabs.setCurrentWidget(window.memory_widget)
                 window.memory_widget.address.setText("A0000")
                 window.memory_widget._jump()
@@ -100,6 +109,7 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
                 gui_runner = type("Runner", (), {"snapshots": lambda self: [], "active_job": lambda self: None})()
                 window = MainWindow(settings, gui_runner, {"python": "test", "toolchain_ok": True},
                                     initial_recording="soc_capture_e2e")
+                self._wait_for_recording(window, "soc_capture_e2e")
                 window.tabs.setCurrentWidget(window.memory_widget)
                 window.memory_widget.address.setText("FFFF0")
                 window.memory_widget._jump()

@@ -98,29 +98,31 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"[emulator] job {job.job_id}: tb={job.req['tb']} top={job.req['top']}", flush=True)
     last_stage = ""
     last_heartbeat = time.time()
-    last_log_count = 0
-    while True:
-        snapshot = job.snapshot()
-        stage = snapshot["stage"]
-        if stage != last_stage:
-            print(f"[{snapshot['elapsed_seconds']:6.1f}s] {stage}", flush=True)
-            last_stage = stage
-        now = time.time()
-        tail = snapshot["log_tail"]
-        if now - last_heartbeat >= 5.0 and snapshot["status"] == "running":
-            if snapshot.get("stage_index") == 2:
-                last_line = next((line for line in reversed(tail) if line.strip()), "")
-                if last_line:
-                    print(f"[{snapshot['elapsed_seconds']:6.1f}s]   {last_line[:150]}", flush=True)
-            elif snapshot.get("stage_index") == 1:
-                print(f"[{snapshot['elapsed_seconds']:6.1f}s] Compilation in progress (Verilator / g++ building the simulation model)...", flush=True)
-            else:
-                print(f"[{snapshot['elapsed_seconds']:6.1f}s] {stage} in progress ...", flush=True)
-            last_heartbeat = now
-        last_log_count = len(tail)
-        if snapshot["status"] in ("success", "failed"):
-            break
-        time.sleep(0.3)
+    try:
+        while True:
+            snapshot = job.snapshot()
+            stage = snapshot["stage"]
+            if stage != last_stage:
+                print(f"[{snapshot['elapsed_seconds']:6.1f}s] {stage}", flush=True)
+                last_stage = stage
+            now = time.time()
+            tail = snapshot["log_tail"]
+            if now - last_heartbeat >= 5.0 and snapshot["status"] == "running":
+                if snapshot.get("stage_index") == 2:
+                    last_line = next((line for line in reversed(tail) if line.strip()), "")
+                    if last_line:
+                        print(f"[{snapshot['elapsed_seconds']:6.1f}s]   {last_line[:150]}", flush=True)
+                elif snapshot.get("stage_index") == 1:
+                    print(f"[{snapshot['elapsed_seconds']:6.1f}s] Compilation in progress (Verilator / g++ building the simulation model)...", flush=True)
+                else:
+                    print(f"[{snapshot['elapsed_seconds']:6.1f}s] {stage} in progress ...", flush=True)
+                last_heartbeat = now
+            if snapshot["status"] in ("success", "failed"):
+                break
+            time.sleep(0.3)
+    except KeyboardInterrupt:
+        runner.cancel_job(job.job_id)
+        raise
     if snapshot["status"] == "failed":
         print(f"[emulator] FAILED: {snapshot.get('error')}", file=sys.stderr, flush=True)
         for line in snapshot["log_tail"][-25:]:

@@ -186,10 +186,7 @@ def _forward_cli_command(argv: list[str]) -> int:
     """Translate subcommands that share the native CLI implementation."""
     core.Settings()  # apply config.ini records_dir before the backend runs
     cli = _native_cli()
-    cli._ensure_utf8_stdout()
-    parser = cli.build_parser()
-    args = parser.parse_args(argv)
-    return int(args.func(args))
+    return int(cli.main(argv))
 
 
 def build_parser() -> argparse.ArgumentParser:

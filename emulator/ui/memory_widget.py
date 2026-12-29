@@ -61,15 +61,18 @@ class MemoryWidget(QtWidgets.QWidget):
         row.addWidget(self.binary)
         layout.addLayout(row)
         self.status = QtWidgets.QLabel("当前没有可查看的内存数据")
+        self.status.setObjectName("MonoLabel")
         layout.addWidget(self.status)
         self.table = QtWidgets.QTableWidget(16, 18)
+        self.table.setObjectName("MonoTable")
         self.table.setHorizontalHeaderLabels(["地址"] + [f"{i:X}" for i in range(16)] + ["ASCII"])
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Interactive)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
         self.selected = QtWidgets.QLabel("选中字节：—")
+        self.selected.setObjectName("MonoLabel")
         layout.addWidget(self.selected)
         jump.clicked.connect(self._jump)
         self.address.returnPressed.connect(self._jump)
@@ -78,7 +81,7 @@ class MemoryWidget(QtWidgets.QWidget):
         self.table.cellClicked.connect(self._select)
         self.refresh()
 
-    def set_snapshot(self, cycle: int, fields: dict, regions: dict[str, bytes]) -> None:
+    def set_snapshot(self, cycle: int, fields: dict, regions: dict[str, bytes], *, refresh: bool = True) -> None:
         self._resolved_mode = None
         mapped = []
         for name, data in regions.items():
@@ -94,10 +97,11 @@ class MemoryWidget(QtWidgets.QWidget):
         self.view = MemoryView(mapped, a20_enabled=a20_enabled)
         self.fields = fields
         self.status.setText(f"周期 {cycle:,} · {len(mapped)} 个内存区域" if mapped else "当前没有可查看的内存数据")
-        self.refresh()
+        if refresh:
+            self.refresh()
 
     def set_resolved_window(self, cycle: int, mode: str, regions: dict[str, bytes]) -> None:
-        self.set_snapshot(cycle, {"cpu.a20": "1"}, regions)
+        self.set_snapshot(cycle, {"cpu.a20": "1"}, regions, refresh=False)
         self._resolved_mode = mode
         self.refresh()
 
@@ -134,23 +138,45 @@ class MemoryWidget(QtWidgets.QWidget):
     def refresh(self, *_args) -> None:
         self.values.clear()
         self.selected.setText("选中字节：—")
-        for row in range(16):
-            start = self.base + row * 16
-            self.table.setItem(row, 0, QtWidgets.QTableWidgetItem(f"{start:08X}"))
-            chars = []
-            for col in range(16):
-                try:
-                    value = self._read(start + col)
-                    self.values[(row, col + 1)] = value
-                    text = f"{value:08b}" if self.binary.isChecked() else f"{value:02X}"
-                    chars.append(chr(value) if 32 <= value <= 126 else ".")
-                except (MemoryUnavailable, ValueError, OverflowError):
-                    text = "????????" if self.binary.isChecked() else "??"
-                    chars.append("·")
+        binary = self.binary.isChecked()
+        header = self.table.horizontalHeader()
+        metrics = self.table.fontMetrics()
+        width = metrics.horizontalAdvance("00000000" if binary else "00") + 14
+        if self.table.property("byteWidth") != width:
+            self.table.setProperty("byteWidth", width)
+            header.resizeSection(0, metrics.horizontalAdvance("00000000") + 16)
+            for col in range(1, 17):
+                header.resizeSection(col, width)
+
+        def set_text(row, col, text):
+            item = self.table.item(row, col)
+            if item is None:
                 item = QtWidgets.QTableWidgetItem(text)
-                item.setTextAlignment(QtCore.Qt.AlignCenter)
-                self.table.setItem(row, col + 1, item)
-            self.table.setItem(row, 17, QtWidgets.QTableWidgetItem("".join(chars)))
+                if 1 <= col <= 16:
+                    item.setTextAlignment(QtCore.Qt.AlignCenter)
+                self.table.setItem(row, col, item)
+            elif item.text() != text:
+                item.setText(text)
+
+        self.table.setUpdatesEnabled(False)
+        try:
+            for row in range(16):
+                start = self.base + row * 16
+                set_text(row, 0, f"{start:08X}")
+                chars = []
+                for col in range(16):
+                    try:
+                        value = self._read(start + col)
+                        self.values[(row, col + 1)] = value
+                        text = f"{value:08b}" if binary else f"{value:02X}"
+                        chars.append(chr(value) if 32 <= value <= 126 else ".")
+                    except (MemoryUnavailable, ValueError, OverflowError):
+                        text = "????????" if binary else "??"
+                        chars.append("·")
+                    set_text(row, col + 1, text)
+                set_text(row, 17, "".join(chars))
+        finally:
+            self.table.setUpdatesEnabled(True)
 
     def _select(self, row: int, col: int) -> None:
         value = self.values.get((row, col))

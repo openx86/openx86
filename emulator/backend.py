@@ -736,8 +736,6 @@ def export_media(
     height: int,
     warnings: list[str],
 ) -> dict[str, str | None]:
-    from PIL import Image
-
     outputs: dict[str, str | None] = {"mp4": None, "gif": None, "poster": None}
     if not frames:
         return outputs
@@ -1243,6 +1241,7 @@ class Job:
         self.log_tail: deque[str] = deque(maxlen=80)
         self.manifest_summary: dict[str, Any] | None = None
         self._lock = threading.Lock()
+        self.cancel_requested = threading.Event()
 
     def set(self, **kwargs: Any) -> None:
         with self._lock:
@@ -1294,6 +1293,7 @@ class Runner:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._jobs: dict[str, Job] = {}
+        self._processes: dict[str, subprocess.Popen[str]] = {}
         self._active_id: str | None = None
 
     def active_job(self) -> Job | None:
@@ -1305,6 +1305,17 @@ class Runner:
     def get_job(self, job_id: str) -> Job | None:
         with self._lock:
             return self._jobs.get(job_id)
+
+    def cancel_job(self, job_id: str) -> bool:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None or job.status in ("success", "failed"):
+                return False
+            job.cancel_requested.set()
+            proc = self._processes.get(job_id)
+        if proc is not None:
+            _terminate_process(proc)
+        return True
 
     def start_job(self, req: dict[str, Any]) -> Job:
         with self._lock:
@@ -1352,6 +1363,9 @@ class Runner:
         sim_log = None
         proc: subprocess.Popen[str] | None = None
         try:
+            if job.cancel_requested.is_set():
+                job.set(status="failed", stage="Interrupted", error="Interrupted by user.")
+                return
             cmd = _toolchain_command(tokens)
             popen_kwargs: dict[str, Any] = {}
             if os.name == "nt":
@@ -1370,6 +1384,10 @@ class Runner:
                 bufsize=1,
                 **popen_kwargs,
             )
+            with self._lock:
+                self._processes[job.job_id] = proc
+            if job.cancel_requested.is_set():
+                _terminate_process(proc)
             job.add_log(f"[emulator] verilator script pid={proc.pid}")
             assert proc.stdout is not None
             with proc.stdout as stdout:
@@ -1387,6 +1405,9 @@ class Runner:
             job.set(returncode=returncode)
             sim_log.close()
             sim_log = None
+            if job.cancel_requested.is_set():
+                job.set(status="failed", stage="Interrupted", error="Interrupted by user.")
+                return
             log_text = sim_log_path.read_text(encoding="utf-8", errors="replace")
             passed = (
                 returncode == 0
@@ -1432,32 +1453,40 @@ class Runner:
             job.add_log(f"[emulator] unexpected error: {exc}")
         finally:
             if proc is not None and proc.poll() is None:
-                try:
-                    if os.name == "nt":
-                        proc.terminate()
-                    else:
-                        os.killpg(proc.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
-                try:
-                    proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    try:
-                        if os.name == "nt":
-                            proc.kill()
-                        else:
-                            os.killpg(proc.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    proc.wait()
+                _terminate_process(proc)
             if sim_log is not None:
                 sim_log.close()
             with self._lock:
+                self._processes.pop(job.job_id, None)
                 if self._active_id == job.job_id:
                     self._active_id = None
                 job.set(finished_at=time.time())
                 if job.started_at and job.finished_at:
                     pass
+
+
+def _terminate_process(proc: subprocess.Popen[str]) -> None:
+    """Terminate a simulation process and its POSIX process group, escalating if needed."""
+    try:
+        if proc.poll() is not None:
+            return
+        if os.name == "nt":
+            proc.terminate()
+        else:
+            os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        proc.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        try:
+            if os.name == "nt":
+                proc.kill()
+            else:
+                os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
 
 
 def wait_for_job(runner: Runner, job: Job, poll_interval: float = 0.4, on_tick=None) -> dict[str, Any]:

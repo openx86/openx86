@@ -203,10 +203,14 @@ def current_font_size() -> int:
 
 def apply_dialog_theme(widget, settings=None) -> None:
     """Apply the application stylesheet explicitly for standalone dialog use."""
+    from PyQt5 import QtWidgets
     theme = settings.get("theme", "light") if settings is not None else "light"
     font_size = int(settings.get("font_size", 13)) if settings is not None else 13
     widget.setStyleSheet(stylesheet(theme, font_size))
     widget.setFont(ui_font(font_size))
+    for spinbox_type in (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox):
+        for spinbox in widget.findChildren(spinbox_type):
+            spinbox.setFont(ui_font(font_size, mono=True))
 
 
 def stylesheet(theme: str = "light", font_size: int = 13) -> str:
@@ -243,6 +247,13 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         font-weight: 700;
         background: transparent;
     }}
+    QLabel#MonoSectionTitle {{
+        color: {c['text']};
+        font-family: {MONO_FONT_STACK};
+        font-size: {fs + 1}pt;
+        font-weight: 700;
+        background: transparent;
+    }}
     QLabel#PanelTitle {{
         color: {c['text']};
         font-size: {fs}pt;
@@ -270,8 +281,27 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         color: {c['text']};
         padding: 0;
     }}
+    QFrame#CPURegisterCard {{
+        background: {c['alt']};
+        border: 1px solid {c['border']};
+        border-left: 2px solid {c['accent']};
+    }}
+    QLabel#CPURegisterName {{
+        color: {c['muted']};
+        font-family: {MONO_FONT_STACK};
+        font-size: {fs - 3}pt;
+        font-weight: 700;
+        background: transparent;
+    }}
+    QLabel#CPURegisterValue {{
+        color: {c['accent']};
+        font-family: {MONO_FONT_STACK};
+        font-size: {fs - 2}pt;
+        font-weight: 700;
+        background: transparent;
+    }}
     QLabel#BigNumber {{
-        font-family: "Noto Sans CJK SC", "DejaVu Sans", sans-serif;
+        font-family: {MONO_FONT_STACK};
         font-size: {fs + 8}pt;
         font-weight: 800;
         color: {c['accent']};
@@ -285,6 +315,7 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         color: {c['ok']};
         border: 1px solid {c['ok']};
         padding: 1px 8px;
+        font-family: {MONO_FONT_STACK};
         font-weight: 700;
         font-size: {fs - 2}pt;
     }}
@@ -293,6 +324,7 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         color: {c['err']};
         border: 1px solid {c['err']};
         padding: 1px 8px;
+        font-family: {MONO_FONT_STACK};
         font-weight: 700;
         font-size: {fs - 2}pt;
     }}
@@ -301,6 +333,7 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         color: {c['warn']};
         border: 1px solid {c['warn']};
         padding: 1px 8px;
+        font-family: {MONO_FONT_STACK};
         font-weight: 700;
         font-size: {fs - 2}pt;
     }}
@@ -345,6 +378,7 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
     }}
     QLabel#ErrorText {{
         color: {c['err']};
+        font-family: {MONO_FONT_STACK};
         font-size: {fs - 1}pt;
         background: transparent;
     }}
@@ -488,6 +522,7 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         color: {c['text']};
         border: 1px solid {c['border_strong']};
         padding: 4px 6px;
+        font-family: {MONO_FONT_STACK};
         selection-background-color: {c['selection']};
         selection-color: {c['text']};
     }}
@@ -545,6 +580,7 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         border: 1px solid {c['border_strong']};
         height: 10px;
         text-align: center;
+        font-family: {MONO_FONT_STACK};
     }}
     QProgressBar::chunk {{ background: {c['accent']}; }}
     QSlider::groove:horizontal {{ background: {c['bg3']}; height: 5px; border: 1px solid {c['border']}; }}
@@ -565,7 +601,9 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
     QSplitter::handle {{ background: {c['bg0']}; }}
     QSplitter::handle:hover {{ background: {c['accent']}; }}
     QSplitter::handle:horizontal {{ width: 4px; }}
-    QSplitter::handle:vertical {{ height: 4px; }}
+    QSplitter::handle:vertical {{ height: 8px; }}
+    QSplitter#InspectorSplitter::handle:vertical {{ background: {c['border_strong']}; height: 7px; }}
+    QSplitter#InspectorSplitter::handle:vertical:hover {{ background: {c['accent']}; }}
     QDockWidget::title {{
         background: {c['bg2']};
         padding: 5px 8px;

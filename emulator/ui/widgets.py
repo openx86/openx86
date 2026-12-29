@@ -546,9 +546,14 @@ class FilmStrip(QtWidgets.QScrollArea):
         self._thumb_token = 0
         self._thumb_index = 0
         self._thumb_manifest: dict[str, Any] | None = None
+        self._thumbnail_loader = None
+        self._thumb_pending = False
         self._thumb_timer = QtCore.QTimer(self)
         self._thumb_timer.setInterval(0)
         self._thumb_timer.timeout.connect(self._load_thumb_batch)
+
+    def set_thumbnail_loader(self, loader) -> None:
+        self._thumbnail_loader = loader
 
     def set_theme(self, theme: str) -> None:
         self._colors = palette(theme)
@@ -628,6 +633,29 @@ class FilmStrip(QtWidgets.QScrollArea):
             self._thumb_timer.stop()
             return
         end = min(len(self._entries), self._thumb_index + self.THUMB_BATCH)
+        if self._thumbnail_loader is not None:
+            if self._thumb_pending:
+                return
+            self._thumb_timer.stop()
+            self._thumb_pending = True
+            token, start = self._thumb_token, self._thumb_index
+
+            def finish(images) -> None:
+                self._thumb_pending = False
+                if token != self._thumb_token:
+                    if self._thumb_manifest is not None:
+                        self._thumb_timer.start()
+                    return
+                for index, image in enumerate(images, start):
+                    if image is not None and not image.isNull():
+                        self._buttons[index].setIcon(QtGui.QIcon(QtGui.QPixmap.fromImage(image)))
+                        self._buttons[index].setIconSize(QtCore.QSize(self.THUMB_W, self.THUMB_H))
+                self._thumb_index = end
+                if end < len(self._entries):
+                    self._thumb_timer.start()
+
+            self._thumbnail_loader(manifest, self._entries[start:end], finish)
+            return
         for index in range(self._thumb_index, end):
             frame = self._entries[index]
             btn = self._buttons[index]

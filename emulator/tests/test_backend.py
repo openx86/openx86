@@ -1,11 +1,12 @@
 """Unit tests for the self-contained Emulator backend."""
 
 import sys
+import subprocess
 import tempfile
 import unittest
 import json
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 NATIVE_DIR = Path(__file__).resolve().parent.parent
 if str(NATIVE_DIR) not in sys.path:
@@ -118,6 +119,32 @@ class JobStageTest(unittest.TestCase):
             (run_dir / "frames.log").touch()
             self.assertEqual(job.snapshot()["stage_index"], 2)
             self.assertEqual(job.snapshot()["stage"], "Simulate")
+
+    def test_cancel_job_requests_cancellation_and_terminates_process(self):
+        request = {"recording_id": "sample", "tb": "tb.sv", "top": "tb",
+                   "cycles_per_second": 1, "video_fps": 1, "plusargs": {}}
+        runner = backend.Runner()
+        job = backend.Job("job", Path("run"), request)
+        proc = Mock()
+        runner._jobs[job.job_id] = job
+        runner._processes[job.job_id] = proc
+        with patch.object(backend, "_terminate_process") as terminate:
+            self.assertTrue(runner.cancel_job(job.job_id))
+        self.assertTrue(job.cancel_requested.is_set())
+        terminate.assert_called_once_with(proc)
+        self.assertFalse(runner.cancel_job("missing"))
+
+    def test_process_termination_escalates_after_timeout(self):
+        proc = Mock()
+        proc.pid = 42
+        proc.poll.return_value = None
+        proc.wait.side_effect = [subprocess.TimeoutExpired("sim", 3), 0]
+        with patch.object(backend.os, "name", "posix"), patch.object(backend.os, "killpg") as killpg:
+            backend._terminate_process(proc)
+        self.assertEqual(
+            [call.args for call in killpg.call_args_list],
+            [(42, backend.signal.SIGTERM), (42, backend.signal.SIGKILL)],
+        )
 
 
 if __name__ == "__main__":

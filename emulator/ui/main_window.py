@@ -7,7 +7,7 @@ import bisect
 import os
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import Qt
@@ -16,7 +16,7 @@ from .. import core
 from ..cycle_recording import CycleReader, RecordingError
 from . import dialogs
 from .memory_widget import MemoryWidget
-from .theme import apply_qt_theme, current_theme, palette, ui_font
+from .theme import apply_qt_theme, current_theme, palette
 from .widgets import (
     ElidedLabel,
     FilmStrip,
@@ -61,6 +61,96 @@ def _make_table(headers: list[str], stretch_col: int | None = None, mono: bool =
     if mono:
         table.setObjectName("MonoTable")
     return table
+
+
+class _FlowLayout(QtWidgets.QLayout):
+    """Lay out fixed-size register cards left-to-right, wrapping to new rows."""
+
+    def __init__(self, parent=None, horizontal_spacing: int = 4, vertical_spacing: int = 4):
+        super().__init__(parent)
+        self._items: list[QtWidgets.QLayoutItem] = []
+        self._horizontal_spacing = horizontal_spacing
+        self._vertical_spacing = vertical_spacing
+
+    def addItem(self, item: QtWidgets.QLayoutItem) -> None:
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int) -> QtWidgets.QLayoutItem | None:
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index: int) -> QtWidgets.QLayoutItem | None:
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientations(Qt.Horizontal)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._do_layout(QtCore.QRect(0, 0, width, 0), True)
+
+    def setGeometry(self, rect: QtCore.QRect) -> None:
+        super().setGeometry(rect)
+        self._do_layout(rect, False)
+
+    def sizeHint(self) -> QtCore.QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QtCore.QSize:
+        size = QtCore.QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        margins = self.contentsMargins()
+        return size + QtCore.QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
+
+    def _do_layout(self, rect: QtCore.QRect, test_only: bool) -> int:
+        margins = self.contentsMargins()
+        effective = rect.adjusted(
+            margins.left(), margins.top(), -margins.right(), -margins.bottom()
+        )
+        x = effective.x()
+        y = effective.y()
+        row_height = 0
+        for item in self._items:
+            size = item.sizeHint()
+            next_x = x + size.width() + self._horizontal_spacing
+            if row_height and next_x - self._horizontal_spacing > effective.right() + 1:
+                x = effective.x()
+                y += row_height + self._vertical_spacing
+                next_x = x + size.width() + self._horizontal_spacing
+                row_height = 0
+            if not test_only:
+                item.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), size))
+            x = next_x
+            row_height = max(row_height, size.height())
+        return y + row_height - rect.y() + margins.bottom()
+
+
+class _BackgroundTaskSignals(QtCore.QObject):
+    succeeded = QtCore.pyqtSignal(int, object)
+    failed = QtCore.pyqtSignal(int, str)
+    finished = QtCore.pyqtSignal(int)
+
+
+class _BackgroundTask(QtCore.QRunnable):
+    def __init__(self, task_id: int, operation: Callable[[], Any]):
+        super().__init__()
+        self.task_id = task_id
+        self.operation = operation
+        self.signals = _BackgroundTaskSignals()
+        self.setAutoDelete(False)
+
+    def run(self) -> None:
+        try:
+            self.signals.succeeded.emit(self.task_id, self.operation())
+        except Exception as exc:
+            self.signals.failed.emit(self.task_id, f"{type(exc).__name__}: {exc}")
+        finally:
+            self.signals.finished.emit(self.task_id)
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -114,6 +204,54 @@ class MainWindow(QtWidgets.QMainWindow):
         self._last_state_idx = -2
         self._state_full_dirty = False
         self._state_fields: dict[str, Any] = {}
+        self._register_card_keys: tuple[str, ...] | None = None
+        self._register_value_labels: dict[str, QtWidgets.QLabel] = {}
+        self._register_group_flows: dict[str, _FlowLayout] = {}
+        self._register_key_groups: dict[str, str] = {}
+        self._snapshot_tree_keys: tuple[str, ...] | None = None
+        self._snapshot_tree_values: dict[str, QtWidgets.QTreeWidgetItem] = {}
+        self._background_pool = QtCore.QThreadPool(self)
+        self._background_pool.setMaxThreadCount(2)
+        self._playback_pool = QtCore.QThreadPool(self)
+        self._playback_pool.setMaxThreadCount(2)
+        self._live_pool = QtCore.QThreadPool(self)
+        self._live_pool.setMaxThreadCount(2)
+        self._submit_pool = QtCore.QThreadPool(self)
+        self._submit_pool.setMaxThreadCount(1)
+        self._rebuild_pool = QtCore.QThreadPool(self)
+        self._rebuild_pool.setMaxThreadCount(1)
+        self._rebuild_count = 0
+        self._closing_when_idle = False
+        self._job_poll_pending = False
+        self._inspected_job_key = ""
+        self._recorded_log_text = ""
+        self._log_render_id = 0
+        self._frame_read_pending = False
+        self._frame_target = None
+        self._state_read_pending = False
+        self._state_read_target = None
+        self._state_read_epoch = 0
+        self._state_read_memory = False
+        self._live_state_read_pending = False
+        self._live_frame_read_pending = False
+        self._live_memory_read_pending = False
+        self._live_memory_written_key = None
+        self._background_tasks: dict[int, _BackgroundTask] = {}
+        self._background_callbacks: dict[
+            int, tuple[Callable[[Any], None], Callable[[str], None]]
+        ] = {}
+        self._background_task_id = 0
+        self._recordings_refresh_id = 0
+        self._recording_load_id = 0
+        self._pending_recording_id = ""
+        self._ui_batch_id = 0
+        self._ui_batches: list[tuple[list[Any], Callable[[int, Any], None]]] = []
+        self._event_batch_id = 0
+        self._event_filter_id = 0
+        self._library_filter_timer = QtCore.QTimer(self)
+        self._library_filter_timer.setSingleShot(True)
+        self._library_filter_timer.setInterval(100)
+        self._library_filter_timer.timeout.connect(self._filter_library)
         self._cycle_reader: CycleReader | None = None
         self._cycle_snapshot: tuple[dict, dict] | None = None
         self._cycle_snapshot_cycle = -1
@@ -146,8 +284,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.play_timer = QtCore.QTimer(self)
         self.play_timer.setInterval(16)
         self.play_timer.timeout.connect(self._on_play_tick)
+        self._event_filter_timer = QtCore.QTimer(self)
+        self._event_filter_timer.setSingleShot(True)
+        self._event_filter_timer.setInterval(80)
+        self._event_filter_timer.timeout.connect(self._start_event_filter)
         self.job_timer = QtCore.QTimer(self)
-        self.job_timer.setInterval(250)
+        self.job_timer.setInterval(1000)
         self.job_timer.timeout.connect(self._poll_job)
         self.job_timer.start()
         self.anim_timer = QtCore.QTimer(self)
@@ -303,7 +445,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lib_search = QtWidgets.QLineEdit()
         self.lib_search.setPlaceholderText("搜索标题 / ID / Testbench…")
         self.lib_search.setClearButtonEnabled(True)
-        self.lib_search.textChanged.connect(lambda _text: self._filter_library())
+        self.lib_search.textChanged.connect(lambda _text: self._library_filter_timer.start())
         lib.addWidget(self.lib_search)
 
         tools = QtWidgets.QHBoxLayout()
@@ -376,17 +518,13 @@ class MainWindow(QtWidgets.QMainWindow):
         lib.addWidget(self.env_chip)
         root_layout.addWidget(self.library_panel)
 
-        # Center workspace: monitor + inspector row, timeline, frame browser, details tabs.
-        right = QtWidgets.QWidget()
-        right_layout = QtWidgets.QVBoxLayout(right)
-        right_layout.setContentsMargins(0, 0, 0, 0)
-        right_layout.setSpacing(4)
-        top_split = QtWidgets.QSplitter(Qt.Horizontal)
-        top_split.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
-        top_split.setMinimumHeight(320)
+        # The inspector spans the full height beside the playback workspace.
+        self.review_splitter = QtWidgets.QSplitter(Qt.Horizontal)
+        self.review_splitter.setObjectName("ReviewSplitter")
+        self.review_splitter.setChildrenCollapsible(False)
 
         self.monitor_host, mbody, mhead, self.monitor_meta = self._make_panel("VGA 监视器", "—")
-        self.monitor_host.setMinimumHeight(280)
+        self.monitor_host.setMinimumHeight(180)
         mbody.setContentsMargins(6, 6, 6, 6)
         self.monitor = VgaMonitor(
             scanlines=bool(self.settings.get("scanlines", True)),
@@ -395,11 +533,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.monitor.double_clicked.connect(self.toggle_fullscreen)
         mbody.addWidget(self.monitor, 1)
         self.monitor_body_layout = mbody
-        top_split.addWidget(self.monitor_host)
 
-        info_panel, iv, ihead, self.info_meta = self._make_panel("回放检查器", "")
-        info_panel.setMinimumWidth(404)
-        info_panel.setMinimumHeight(280)
+        self.info_panel, iv, ihead, self.info_meta = self._make_panel("回放检查器", "")
+        self.info_panel.setMinimumWidth(300)
         iv.setContentsMargins(10, 6, 10, 6)
         iv.setSpacing(3)
         rec_head = QtWidgets.QHBoxLayout()
@@ -418,7 +554,7 @@ class MainWindow(QtWidgets.QMainWindow):
         rec_head.addWidget(self.verdict_badge)
         iv.addLayout(rec_head)
         self.rec_subtitle = QtWidgets.QLabel("")
-        self.rec_subtitle.setObjectName("Hint")
+        self.rec_subtitle.setObjectName("MonoLabel")
         iv.addWidget(self.rec_subtitle)
         iv.addWidget(self._hsep())
 
@@ -438,14 +574,45 @@ class MainWindow(QtWidgets.QMainWindow):
             self.moment_lines[key] = lbl
             iv.addWidget(lbl)
         iv.addWidget(self._hsep())
-        iv.addWidget(self._section_label("状态快照 / STATE SNAPSHOT"))
-        self.state_table = _make_table(["字段", "值"], stretch_col=1, mono=True)
-        self.state_table.setColumnWidth(0, 108)
-        self.state_table.setMinimumHeight(48)
-        iv.addWidget(self.state_table, 1)
-        top_split.addWidget(info_panel)
-        top_split.setStretchFactor(0, 1)
-        top_split.setStretchFactor(1, 1)
+        self.inspector_splitter = QtWidgets.QSplitter(Qt.Vertical)
+        self.inspector_splitter.setObjectName("InspectorSplitter")
+        self.inspector_splitter.setChildrenCollapsible(False)
+        self.inspector_splitter.setHandleWidth(7)
+        registers_panel = QtWidgets.QWidget()
+        registers_layout = QtWidgets.QVBoxLayout(registers_panel)
+        registers_layout.setContentsMargins(0, 0, 0, 0)
+        registers_layout.setSpacing(3)
+        registers_layout.addWidget(self._section_label("CPU 寄存器 / CPU REGISTERS"))
+        self.register_scroll = QtWidgets.QScrollArea()
+        self.register_scroll.setWidgetResizable(True)
+        self.register_scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        self.register_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.register_scroll.setMinimumHeight(48)
+        self.register_grid_host = QtWidgets.QWidget()
+        self.register_groups_layout = QtWidgets.QVBoxLayout(self.register_grid_host)
+        self.register_groups_layout.setContentsMargins(2, 2, 2, 2)
+        self.register_groups_layout.setSpacing(4)
+        self.register_groups_layout.setAlignment(Qt.AlignTop)
+        self.register_scroll.setWidget(self.register_grid_host)
+        registers_layout.addWidget(self.register_scroll, 1)
+        state_panel = QtWidgets.QWidget()
+        state_layout = QtWidgets.QVBoxLayout(state_panel)
+        state_layout.setContentsMargins(0, 0, 0, 0)
+        state_layout.setSpacing(3)
+        state_layout.addWidget(self._section_label("其他状态 / SNAPSHOT"))
+        self.state_tree = QtWidgets.QTreeWidget()
+        self.state_tree.setObjectName("MonoTree")
+        self.state_tree.setHeaderLabels(["字段", "值"])
+        self.state_tree.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeToContents)
+        self.state_tree.header().setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
+        self.state_tree.setUniformRowHeights(True)
+        self.state_tree.setAlternatingRowColors(True)
+        state_layout.addWidget(self.state_tree, 1)
+        self.inspector_splitter.addWidget(registers_panel)
+        self.inspector_splitter.addWidget(state_panel)
+        self.inspector_splitter.setStretchFactor(0, 1)
+        self.inspector_splitter.setStretchFactor(1, 3)
+        iv.addWidget(self.inspector_splitter, 1)
 
         # Timeline panel: transport controls in the header directly above the cursor track.
         self.timeline_panel = QtWidgets.QFrame()
@@ -493,12 +660,13 @@ class MainWindow(QtWidgets.QMainWindow):
         fbody.setContentsMargins(0, 0, 0, 0)
         fbody.setSpacing(0)
         self.filmstrip = FilmStrip(self.cache, self.settings.get("theme", "light"))
+        self.filmstrip.set_thumbnail_loader(self._load_thumbnails)
         self.filmstrip.frame_selected.connect(self.set_cycle)
         fbody.addWidget(self.filmstrip)
         self.filmstrip_panel.setFixedHeight(36 + 112)
 
         self.tabs = QtWidgets.QTabWidget()
-        self.tabs.setMinimumHeight(254)
+        self.tabs.setMinimumHeight(120)
         self.tabs.addTab(self._build_overview_tab(), TAB_NAMES[0])
         self.tabs.addTab(self._build_events_tab(), TAB_NAMES[1])
         self.tabs.addTab(self._build_uart_tab(), TAB_NAMES[2])
@@ -509,11 +677,27 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(self.memory_widget, "内存")
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
-        right_layout.addWidget(top_split)
-        right_layout.addWidget(self.timeline_panel)
-        right_layout.addWidget(self.filmstrip_panel)
-        right_layout.addWidget(self.tabs)
-        root_layout.addWidget(right, 1)
+        playback_workspace = QtWidgets.QWidget()
+        playback_layout = QtWidgets.QVBoxLayout(playback_workspace)
+        playback_layout.setContentsMargins(0, 0, 0, 0)
+        playback_layout.setSpacing(4)
+        playback_layout.addWidget(self.monitor_host, 1)
+        playback_layout.addWidget(self.timeline_panel)
+        playback_layout.addWidget(self.filmstrip_panel)
+
+        self.workspace_splitter = QtWidgets.QSplitter(Qt.Vertical)
+        self.workspace_splitter.setObjectName("WorkspaceSplitter")
+        self.workspace_splitter.setChildrenCollapsible(False)
+        self.workspace_splitter.addWidget(playback_workspace)
+        self.workspace_splitter.addWidget(self.tabs)
+        self.workspace_splitter.setStretchFactor(0, 4)
+        self.workspace_splitter.setStretchFactor(1, 1)
+        self.workspace_splitter.setSizes([670, 270])
+        self.review_splitter.addWidget(self.workspace_splitter)
+        self.review_splitter.addWidget(self.info_panel)
+        self.review_splitter.setStretchFactor(0, 1)
+        self.review_splitter.setStretchFactor(1, 0)
+        root_layout.addWidget(self.review_splitter, 1)
         self.setCentralWidget(root)
 
     def _transport_button(self, text: str, tip: str, slot) -> QtWidgets.QPushButton:
@@ -543,12 +727,14 @@ class MainWindow(QtWidgets.QMainWindow):
             QtCore.QTimer.singleShot(0, self._balance_workspace)
 
     def _balance_workspace(self) -> None:
-        splitter = self.monitor_host.parentWidget()
-        if isinstance(splitter, QtWidgets.QSplitter):
-            total = splitter.width() - splitter.handleWidth()
-            if total > 0:
-                left = max(360, int(total * 0.55))
-                splitter.setSizes([left, total - left])
+        for splitter, key, default in (
+            (self.review_splitter, "review_split_sizes", [750, 404]),
+            (self.workspace_splitter, "workspace_split_sizes", [670, 270]),
+            (self.inspector_splitter, "inspector_split_sizes", [180, 500]),
+        ):
+            sizes = self.settings.get(key)
+            splitter.setSizes(sizes if isinstance(sizes, list) and len(sizes) == 2
+                              and all(isinstance(n, int) and n > 0 for n in sizes) else default)
         self._update_timeline_meta_visibility()
 
     def _add_transport_controls(self, row: QtWidgets.QHBoxLayout) -> None:
@@ -648,7 +834,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.event_kind = QtWidgets.QComboBox()
         self.event_kind.addItem("全部类型", "")
         self.event_count = QtWidgets.QLabel("0 条")
-        self.event_count.setObjectName("Hint")
+        self.event_count.setObjectName("MonoLabel")
         bar.addWidget(self.event_search, 1)
         bar.addWidget(self.event_kind)
         bar.addWidget(self.event_count)
@@ -975,21 +1161,83 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pause()
         self.job_timer.stop()
         self.anim_timer.stop()
+        self._library_filter_timer.stop()
+        self._event_filter_timer.stop()
+        if self._background_tasks:
+            self._closing_when_idle = True
+            self.centralWidget().setEnabled(False)
+            self.statusBar().showMessage("正在完成后台操作，完成后自动关闭")
+            event.ignore()
+            return
         self.settings.update(
             geometry=list(bytes(self.saveGeometry())),
             window_maximized=self.isMaximized(),
             speed=self.speed,
             recording=self.rec_id,
             cycle=int(self.cycle),
+            review_split_sizes=self.review_splitter.sizes(),
+            workspace_split_sizes=self.workspace_splitter.sizes(),
+            inspector_split_sizes=self.inspector_splitter.sizes(),
         )
         self.settings.save()
         super().closeEvent(event)
 
     # ------------------------------------------------------------------ library
-    def refresh_recordings(self, prefer: str | None = None) -> None:
-        rows = core.backend.list_recordings()
+    def refresh_recordings(self, prefer: str | None = None, *, auto_select: bool = True) -> None:
+        self._recordings_refresh_id += 1
+        request_id = self._recordings_refresh_id
+        self._run_background(
+            core.backend.list_recordings,
+            lambda rows: self._finish_recordings_refresh(request_id, prefer, rows, auto_select),
+            lambda error: self._fail_recordings_refresh(request_id, error),
+        )
+
+    def _run_background(
+        self,
+        operation: Callable[[], Any],
+        on_success: Callable[[Any], None],
+        on_error: Callable[[str], None],
+        pool: QtCore.QThreadPool | None = None,
+    ) -> None:
+        self._background_task_id += 1
+        task_id = self._background_task_id
+        task = _BackgroundTask(task_id, operation)
+        self._background_tasks[task_id] = task
+        self._background_callbacks[task_id] = (on_success, on_error)
+        task.signals.succeeded.connect(self._receive_background_result, Qt.QueuedConnection)
+        task.signals.failed.connect(self._receive_background_error, Qt.QueuedConnection)
+        task.signals.finished.connect(self._receive_background_finished, Qt.QueuedConnection)
+        (pool if pool is not None else self._background_pool).start(task)
+
+    @QtCore.pyqtSlot(int, object)
+    def _receive_background_result(self, task_id: int, result: Any) -> None:
+        callbacks = self._background_callbacks.pop(task_id, None)
+        if callbacks is not None:
+            callbacks[0](result)
+
+    @QtCore.pyqtSlot(int, str)
+    def _receive_background_error(self, task_id: int, error: str) -> None:
+        callbacks = self._background_callbacks.pop(task_id, None)
+        if callbacks is not None:
+            callbacks[1](error)
+
+    @QtCore.pyqtSlot(int)
+    def _receive_background_finished(self, task_id: int) -> None:
+        self._background_tasks.pop(task_id, None)
+        if self._closing_when_idle and not self._background_tasks:
+            QtCore.QTimer.singleShot(0, self.close)
+
+    def _finish_recordings_refresh(
+        self, request_id: int, prefer: str | None, rows: list[dict[str, Any]], auto_select: bool = True
+    ) -> None:
+        if request_id != self._recordings_refresh_id:
+            return
         self._all_recordings = rows
-        self._filter_library(prefer=prefer)
+        self._filter_library(prefer=prefer, auto_select=auto_select)
+
+    def _fail_recordings_refresh(self, request_id: int, error: str) -> None:
+        if request_id == self._recordings_refresh_id:
+            self.toast.show_message(f"无法刷新录像列表：{error}", "error")
 
     def _recording_sort_key(self, row: dict[str, Any]):
         key = self.settings.get("library_sort", "created")
@@ -1125,71 +1373,80 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self.delete_btn.setToolTip("删除所选录像或取消排队 / 移除失败任务 (Del)")
 
-    def _filter_library(self, prefer: str | None = None) -> None:
-        prefer = prefer or None
+    def _filter_library(self, prefer: str | None = None, *, auto_select: bool = False) -> None:
         rows = self._filtered_sorted_recordings()
         if prefer and self.lib_search.text().strip() and not any(row["id"] == prefer for row in rows):
-            # A newly built / renamed recording must stay visible even with a search filter.
             self.lib_search.blockSignals(True)
             self.lib_search.clear()
             self.lib_search.blockSignals(False)
             rows = self._filtered_sorted_recordings()
         jobs = self._filtered_job_snaps()
-        selected_ids = {prefer} if prefer else self._selected_library_ids()
-        current_id = prefer or (self.rec_id if self.manifest else None)
-        if current_id and current_id not in selected_ids and not self.manifest:
-            selected_ids.add(current_id)
+        selected_ids = self._selected_library_ids()
+        current = self.lib_list.currentItem()
+        current_id = prefer or (self._rec_item_id(current) or self._job_item_key(current)
+                                if current is not None else None) or self.rec_id
+        entries = [("job", self._job_key(snap), snap) for snap in jobs]
+        entries.extend(("recording", str(row["id"]), row) for row in rows)
+        wanted = {(kind, key) for kind, key, _ in entries}
         self.lib_list.blockSignals(True)
-        self.lib_list.clear()
-        self._job_items = {}
-        self._rec_items = {}
-        for snap in jobs:
-            key = self._job_key(snap)
-            item = QtWidgets.QListWidgetItem()
-            item.setData(Qt.UserRole, self._job_item_data(snap))
-            item.setToolTip(self._job_tooltip(snap))
-            self.lib_list.addItem(item)
-            self._job_items[key] = item
-        for row in rows:
-            item = QtWidgets.QListWidgetItem()
-            item.setData(Qt.UserRole, dict(row, _kind="recording"))
-            item.setToolTip(self._recording_tooltip(row))
-            self.lib_list.addItem(item)
-            self._rec_items[row["id"]] = item
-        current_item = None
-        if current_id:
+        try:
+            for index in range(self.lib_list.count() - 1, -1, -1):
+                item = self.lib_list.item(index)
+                key = ("job", self._job_item_key(item)) if self._job_item_key(item) else ("recording", self._rec_item_id(item))
+                if key not in wanted:
+                    self.lib_list.takeItem(index)
+            old_jobs, old_recs = self._job_items, self._rec_items
+            self._job_items, self._rec_items = {}, {}
+            for index, (kind, key, data) in enumerate(entries):
+                item = (old_jobs if kind == "job" else old_recs).get(key)
+                is_new = item is None
+                if item is None:
+                    item = QtWidgets.QListWidgetItem()
+                if kind == "job":
+                    payload = self._job_item_data(data)
+                    tooltip = self._job_tooltip(data)
+                    self._job_items[key] = item
+                else:
+                    payload = dict(data, _kind="recording")
+                    tooltip = self._recording_tooltip(data)
+                    self._rec_items[key] = item
+                if item.data(Qt.UserRole) != payload:
+                    item.setData(Qt.UserRole, payload)
+                if item.toolTip() != tooltip:
+                    item.setToolTip(tooltip)
+                if self.lib_list.item(index) is not item:
+                    old_index = -1 if is_new else self.lib_list.row(item)
+                    if old_index >= 0:
+                        self.lib_list.takeItem(old_index)
+                    self.lib_list.insertItem(index, item)
             current_item = self._rec_items.get(current_id) or self._job_items.get(current_id)
-        if current_item is None and not self.manifest and rows:
-            current_item = self._rec_items.get(rows[0]["id"])
-        if current_item is not None:
-            self.lib_list.setCurrentItem(current_item)
-            if not selected_ids:
-                selected_ids = {self._rec_item_id(current_item) or self._job_item_key(current_item)}
-        else:
-            self.lib_list.setCurrentRow(-1)
+            if current_item is None and auto_select and not self.manifest and not self._pending_recording_id and rows:
+                current_item = self._rec_items.get(str(rows[0]["id"]))
             self.lib_list.clearSelection()
-        for key in selected_ids:
-            target = self._rec_items.get(key) or self._job_items.get(key)
-            if target is not None:
-                target.setSelected(True)
-        self.lib_list.blockSignals(False)
-        jobs_shown = len(jobs)
+            if current_item is not None:
+                self.lib_list.setCurrentItem(current_item)
+                if prefer or not selected_ids:
+                    current_item.setSelected(True)
+                else:
+                    for key in selected_ids:
+                        item = self._rec_items.get(key) or self._job_items.get(key)
+                        if item is not None:
+                            item.setSelected(True)
+            else:
+                self.lib_list.setCurrentRow(-1)
+        finally:
+            self.lib_list.blockSignals(False)
         self.lib_count.setText(
-            f"{len(rows)} / {len(getattr(self, '_all_recordings', []))}" + (f" +{jobs_shown}" if jobs_shown else "")
+            f"{len(rows)} / {len(self._all_recordings)}" + (f" +{len(jobs)}" if jobs else "")
         )
-        self._refresh_library_visuals()
         self._update_library_actions()
-        if prefer is not None:
-            if prefer in self._rec_items:
-                self.load_recording(prefer)
-        elif current_item is not None and not self.manifest:
+        if prefer and prefer in self._rec_items:
+            self.load_recording(prefer)
+        elif auto_select and current_item is not None and not self.manifest and not self._pending_recording_id:
             rec_id = self._rec_item_id(current_item)
             if rec_id:
                 self.load_recording(rec_id)
-        if jobs:
-            # Job rows stay pinned at the top of the library; keep them in view after rebuilds.
-            QtCore.QTimer.singleShot(0, self.lib_list.scrollToTop)
-        elif prefer is not None or not self.manifest:
+        if prefer or not self.manifest:
             QtCore.QTimer.singleShot(0, self._scroll_library_to_current)
 
     def _on_sort_changed(self, _index: int = -1) -> None:
@@ -1221,7 +1478,13 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         row = current.data(Qt.UserRole) or {}
         if row.get("_kind") == "job":
+            if self._pending_recording_id:
+                self._recording_load_id += 1
+                self._pending_recording_id = ""
             return
+        if self._inspected_job_key:
+            self._inspected_job_key = ""
+            self._render_recorded_log()
         if row.get("id") and row["id"] != self.rec_id:
             self.load_recording(row["id"])
 
@@ -1229,9 +1492,7 @@ class MainWindow(QtWidgets.QMainWindow):
         data = item.data(Qt.UserRole) or {}
         if data.get("_kind") != "job":
             return
-        key = self._job_key(data.get("snapshot") or {})
-        job = self.runner.get_job(key) if hasattr(self.runner, "get_job") else None
-        self._open_job_dialog(job)
+        self._show_job_log(data.get("snapshot") or {})
 
     def _library_menu(self, pos) -> None:
         viewport = self.lib_list.viewport()
@@ -1279,7 +1540,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 key = self._job_key(job_snaps[0])
                 menu.addAction(
                     "查看进度 / 日志",
-                    lambda k=key: self._open_job_dialog(self.runner.get_job(k) if hasattr(self.runner, "get_job") else None),
+                    lambda k=key: self._show_job_log(next((s for s in self._job_snaps if self._job_key(s) == k), {})),
                 )
             queued = [snap for snap in job_snaps if snap.get("status") == "queued"]
             failed = [snap for snap in job_snaps if snap.get("status") == "failed"]
@@ -1326,44 +1587,33 @@ class MainWindow(QtWidgets.QMainWindow):
         if len(rec_rows) != 1 or job_snaps:
             return
         old_id = str(rec_rows[0]["id"])
-        try:
-            manifest = core.backend.load_manifest(old_id)
-        except core.EmulatorError as exc:
-            self.toast.show_message(str(exc), "error")
-            return
-        was_loaded = self.rec_id == old_id
-        old_title = str(manifest.get("title", old_id))
+        old_title = str(rec_rows[0].get("title") or old_id)
         dlg = dialogs.RenameRecordingDialog(old_id, old_title, self.settings, self)
         if dlg.exec_() != QtWidgets.QDialog.Accepted:
             return
         title, new_id = dlg.values()
         if title == old_title and new_id == old_id:
             return
-        saved_cycle = self.cycle
-        try:
-            manifest = core.rename_recording(old_id, title, new_id)
-        except core.EmulatorError as exc:
-            self.toast.show_message(str(exc), "error", 6000)
-            return
-        renamed_id = str(manifest["id"])
-        if renamed_id != old_id:
-            favs = [renamed_id if item == old_id else item for item in self.settings.get("favorites", [])]
-            self.settings.set("favorites", favs)
-            if self.settings.get("recording") == old_id:
+        def renamed(manifest) -> None:
+            renamed_id = str(manifest["id"])
+            if renamed_id != old_id:
+                favs = [renamed_id if item == old_id else item for item in self.settings.get("favorites", [])]
+                self.settings.set("favorites", favs)
+            reload_current = self.rec_id == old_id
+            if reload_current:
+                self.pause()
+                self.settings.set("cycle", int(self.cycle))
                 self.settings.set("recording", renamed_id)
+                self.rec_id = ""
+                self.manifest = None
             self.settings.save()
-        if was_loaded:
-            self.rec_id = renamed_id
-            self.manifest = None
-            self.refresh_recordings(prefer=renamed_id)
-            self.set_cycle(saved_cycle)
-        else:
-            self.refresh_recordings()
-        if renamed_id != old_id:
-            message = f"已重命名录像：{old_id} → {renamed_id}"
-        else:
-            message = f"已更新录像标题：{title}"
-        self.toast.show_message(message, "success")
+            self.refresh_recordings(prefer=renamed_id if reload_current else None)
+            self.toast.show_message(f"已更新录像：{renamed_id}", "success")
+
+        self._run_background(
+            lambda: core.rename_recording(old_id, title, new_id), renamed,
+            lambda error: self.toast.show_message(f"重命名失败：{error}", "error", 6000),
+        )
 
     def delete_selected(self) -> None:
         rec_rows, job_snaps = self._selection_partition()
@@ -1397,10 +1647,6 @@ class MainWindow(QtWidgets.QMainWindow):
         box.exec_()
         if box.clickedButton() is not delete_button:
             return
-        deleted: list[str] = []
-        errors: dict[str, str] = {}
-        if rec_rows:
-            deleted, errors = core.delete_recordings([str(row["id"]) for row in rec_rows])
         removed_jobs = 0
         if removable and hasattr(self.runner, "cancel_or_dismiss"):
             for snap in removable:
@@ -1408,6 +1654,17 @@ class MainWindow(QtWidgets.QMainWindow):
                     removed_jobs += 1
             if removed_jobs:
                 self._job_done.difference_update(self._job_key(snap) for snap in removable)
+        if rec_rows:
+            ids = [str(row["id"]) for row in rec_rows]
+            self._run_background(
+                lambda: core.delete_recordings(ids),
+                lambda result: self._finish_delete(*result, removed_jobs),
+                lambda error: self.toast.show_message(f"删除失败：{error}", "error", 8000),
+            )
+        else:
+            self._finish_delete([], {}, removed_jobs)
+
+    def _finish_delete(self, deleted: list[str], errors: dict[str, str], removed_jobs: int) -> None:
         if deleted:
             deleted_set = set(deleted)
             favs = [item for item in self.settings.get("favorites", []) if item not in deleted_set]
@@ -1437,6 +1694,13 @@ class MainWindow(QtWidgets.QMainWindow):
     def _clear_loaded_recording(self) -> None:
         """Reset playback state after the currently loaded recording is deleted."""
         self.pause()
+        self._recording_load_id += 1
+        self._pending_recording_id = ""
+        self._ui_batch_id += 1
+        self._ui_batches = []
+        self._event_batch_id += 1
+        self._event_filter_id += 1
+        self._event_filter_timer.stop()
         self.manifest = None
         self.rec_id = ""
         self.cycle = 0.0
@@ -1473,7 +1737,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.sec_big.setText("第 0 秒")
         for label in self.moment_lines.values():
             label.setText("—")
-        self.state_table.setRowCount(0)
+        self._fill_state_table({})
         self.state_full.setRowCount(0)
         self.overview_text.clear()
         self.milestone_list.clear()
@@ -1488,6 +1752,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.uart_view.clear()
         self.uart_lines.clear()
         self.state_list.clear()
+        self._log_render_id += 1
+        self._recorded_log_text = ""
         self.log_view.clear()
         self.poster_label.setPixmap(QtGui.QPixmap())
         self.poster_label.setText("无海报")
@@ -1509,23 +1775,73 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ------------------------------------------------------------------ recording
     def load_recording(self, rec_id: str) -> None:
-        try:
-            manifest = core.backend.load_manifest(rec_id)
-        except core.EmulatorError as exc:
-            self.toast.show_message(str(exc), "error")
+        if self._pending_recording_id == rec_id or (self.rec_id == rec_id and self.manifest is not None):
             return
+        self._recording_load_id += 1
+        request_id = self._recording_load_id
+        self._pending_recording_id = rec_id
+
+        def read_recording() -> tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage]:
+            manifest = core.backend.load_manifest(rec_id)
+            cycle_reader = None
+            cycle_error = None
+            if manifest.get("outputs", {}).get("cycle_recording") == "cycles.dat":
+                try:
+                    cycle_reader = CycleReader(core.backend.RECORDINGS_DIR / rec_id / "cycles.dat")
+                except (OSError, RecordingError) as exc:
+                    cycle_error = str(exc)
+            outputs = manifest.get("outputs", {})
+            recording_dir = core.backend.RECORDINGS_DIR / rec_id
+            log_path = recording_dir / "sim.log" if outputs.get("sim_log") else None
+            log_text = (
+                log_path.read_text(encoding="utf-8", errors="replace")
+                if log_path and log_path.is_file()
+                else ""
+            )
+            poster_path = recording_dir / outputs["poster"] if outputs.get("poster") else None
+            poster_image = QtGui.QImage()
+            if poster_path and poster_path.is_file():
+                source_image = QtGui.QImage(str(poster_path))
+                if not source_image.isNull():
+                    poster_image = source_image.scaled(
+                        198, 148, Qt.KeepAspectRatio, Qt.FastTransformation
+                    )
+            return manifest, cycle_reader, cycle_error, log_text, poster_image
+
+        def on_loaded(
+            data: tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage]
+        ) -> None:
+            if request_id != self._recording_load_id:
+                return
+            self._pending_recording_id = ""
+            self._apply_loaded_recording(rec_id, *data)
+
+        def on_error(error: str) -> None:
+            if request_id != self._recording_load_id:
+                return
+            self._pending_recording_id = ""
+            self.toast.show_message(f"无法读取录像：{error}", "error")
+
+        self._run_background(read_recording, on_loaded, on_error)
+
+    def _apply_loaded_recording(
+        self,
+        rec_id: str,
+        manifest: dict[str, Any],
+        cycle_reader: CycleReader | None,
+        cycle_error: str | None,
+        log_text: str,
+        poster_image: QtGui.QImage,
+    ) -> None:
         self.pause()
         self.manifest = manifest
         self.rec_id = rec_id
-        self._cycle_reader = None
+        self._cycle_reader = cycle_reader
         self._cycle_snapshot = None
         self._cycle_snapshot_cycle = -1
         self.memory_widget.clear_snapshot()
-        if manifest.get("outputs", {}).get("cycle_recording") == "cycles.dat":
-            try:
-                self._cycle_reader = CycleReader(core.backend.RECORDINGS_DIR / rec_id / "cycles.dat")
-            except (OSError, RecordingError) as exc:
-                self.toast.show_message(f"无法读取逐周期录像: {exc}", "error")
+        if cycle_error:
+            self.toast.show_message(f"无法读取逐周期录像: {cycle_error}", "error")
         self.cache.clear()
         frames = manifest.get("frames", [])
         self._frames = frames
@@ -1568,7 +1884,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.monitor.set_source_size(int(width), int(height))
         self.timeline.set_manifest(manifest)
         self.filmstrip.set_manifest(manifest)
-        self._populate_tabs(manifest)
+        self._populate_tabs(manifest, log_text, poster_image)
         saved_cycle = int(self.settings.get("cycle", 0)) if self.settings.get("recording") == rec_id else 0
         self.set_cycle(max(0, min(self._total_cycles(), saved_cycle)))
         self.settings.set("recording", rec_id)
@@ -1586,7 +1902,9 @@ class MainWindow(QtWidgets.QMainWindow):
             f"{manifest['stats']['frames_changed']} 画面",
         )
 
-    def _populate_tabs(self, m: dict[str, Any]) -> None:
+    def _populate_tabs(
+        self, m: dict[str, Any], log_text: str = "", poster_image: QtGui.QImage | None = None
+    ) -> None:
         tb = m.get("testbench", {})
         run = m.get("run", {})
         hw = m.get("hardware", {})
@@ -1615,31 +1933,24 @@ class MainWindow(QtWidgets.QMainWindow):
             summary_lines.append(f"说明：{m['description']}")
         self.overview_text.setPlainText("\n".join(summary_lines))
 
-        self.milestone_list.clear()
-        for ev in m.get("events", []):
-            if ev.get("source") == "vga" and ev.get("kind") == "vga_frame":
-                continue
-            item = QtWidgets.QListWidgetItem(
+        milestone_rows = [
+            (
                 f"T+{ev['cycle'] / max(1, timebase.get('cycles_per_second', 1)):.3f}s · "
-                f"{ev.get('title', '')}  [{ev.get('kind', '')}]"
+                f"{ev.get('title', '')}  [{ev.get('kind', '')}]",
+                ev.get("cycle", 0),
+                ev.get("detail", ""),
             )
-            item.setData(Qt.UserRole, ev.get("cycle", 0))
-            item.setToolTip(ev.get("detail", ""))
-            self.milestone_list.addItem(item)
+            for ev in m.get("events", [])
+            if not (ev.get("source") == "vga" and ev.get("kind") == "vga_frame")
+        ]
+        self.milestone_list.clear()
 
-        self.frame_table.setRowCount(0)
         frames = m.get("frames", [])
         self.frame_table.setRowCount(len(frames))
-        for row, frame in enumerate(frames):
-            self.frame_table.setItem(row, 0, QtWidgets.QTableWidgetItem(f"#{frame['no']}"))
-            self.frame_table.setItem(row, 1, QtWidgets.QTableWidgetItem(_fmt_cycles(frame["end_cycle"])))
-            self.frame_table.setItem(row, 2, QtWidgets.QTableWidgetItem("变化" if frame["changed"] else "重复"))
-            self.frame_table.setItem(row, 3, QtWidgets.QTableWidgetItem(frame["image"]))
-            self.frame_table.item(row, 1).setData(Qt.UserRole, frame["start_cycle"])
+        self.frame_table.clearContents()
 
         self.warning_list.clear()
-        for warning in m.get("warnings", []):
-            self.warning_list.addItem(warning)
+        warning_rows = list(m.get("warnings", []))
 
         # Events.
         kinds = sorted({str(e.get("kind", "note")) for e in m.get("events", [])})
@@ -1649,42 +1960,42 @@ class MainWindow(QtWidgets.QMainWindow):
         for kind in kinds:
             self.event_kind.addItem(kind, kind)
         self.event_kind.blockSignals(False)
+        self.event_table.setRowCount(0)
+        self._event_cycles = []
+        self.event_count.setText(f"0 / {len(m.get('events', []))} 条")
         self._filter_events()
 
         # UART lines.
         self.uart_lines.clear()
         cps = max(1, timebase.get("cycles_per_second", 1))
         line_cycles: list[int] = []
+        uart_rows = []
         for line in m.get("uart", {}).get("lines", []):
             cycle = int(line.get("cycle", 0))
             line_cycles.append(cycle)
-            item = QtWidgets.QListWidgetItem(f"T+{cycle / cps:.3f}s · {line.get('text', '')[:80]}")
-            item.setData(Qt.UserRole, cycle)
-            self.uart_lines.addItem(item)
+            uart_rows.append((f"T+{cycle / cps:.3f}s · {line.get('text', '')[:80]}", cycle))
         self._uart_line_cycles = sorted(line_cycles)
         self._uart_lines_active = -1
 
         # State list.
         self.state_list.clear()
+        state_rows = []
         for state in m.get("states", []):
             fields = state.get("fields", {})
             reason = fields.get("reason") or ",".join(list(fields.keys())[:2]) or "sample"
-            item = QtWidgets.QListWidgetItem(
-                f"cycle {_fmt_cycles(state['cycle'])} · T+{state['cycle'] / cps:.3f}s · {reason}"
-            )
-            item.setData(Qt.UserRole, state["cycle"])
-            self.state_list.addItem(item)
+            state_rows.append((
+                f"cycle {_fmt_cycles(state['cycle'])} · T+{state['cycle'] / cps:.3f}s · {reason}",
+                state["cycle"],
+            ))
 
         # Log.
-        log_path = core.backend.RECORDINGS_DIR / m["id"] / "sim.log" if outputs.get("sim_log") else None
-        log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path and log_path.is_file() else ""
-        self.log_view.setPlainText(log_text)
+        self._inspected_job_key = ""
+        self._recorded_log_text = log_text
+        self._render_recorded_log()
 
         # Outputs & poster.
-        poster = core.backend.RECORDINGS_DIR / m["id"] / outputs["poster"] if outputs.get("poster") else None
-        if poster and poster.is_file():
-            pix = QtGui.QPixmap(str(poster)).scaled(198, 148, Qt.KeepAspectRatio, Qt.FastTransformation)
-            self.poster_label.setPixmap(pix)
+        if poster_image is not None and not poster_image.isNull():
+            self.poster_label.setPixmap(QtGui.QPixmap.fromImage(poster_image))
             self.poster_label.setText("")
         else:
             self.poster_label.setPixmap(QtGui.QPixmap())
@@ -1707,9 +2018,92 @@ class MainWindow(QtWidgets.QMainWindow):
         ]
         self.meta_table.setRowCount(0)
         self.meta_table.setRowCount(len(meta_rows))
-        for row, (key, value) in enumerate(meta_rows):
-            self.meta_table.setItem(row, 0, QtWidgets.QTableWidgetItem(key))
-            self.meta_table.setItem(row, 1, QtWidgets.QTableWidgetItem(str(value)))
+        self._start_ui_batches([
+            (milestone_rows, self._add_milestone_row),
+            (frames, self._add_frame_row),
+            (warning_rows, self._add_warning_row),
+            (uart_rows, self._add_uart_row),
+            (state_rows, self._add_state_row),
+            (meta_rows, self._add_meta_row),
+        ])
+
+    def _start_ui_batches(
+        self, batches: list[tuple[list[Any], Callable[[int, Any], None]]]
+    ) -> None:
+        self._ui_batch_id += 1
+        self._ui_batches = [batch for batch in batches if batch[0]]
+        if self._ui_batches:
+            self._fill_ui_batch(self._ui_batch_id, 0, 0)
+
+    def _render_recorded_log(self) -> None:
+        self._log_render_id += 1
+        generation = self._log_render_id
+        text = self._recorded_log_text
+        self.log_view.clear()
+
+        def append(offset: int = 0) -> None:
+            if generation != self._log_render_id or self._inspected_job_key:
+                return
+            end = min(len(text), offset + 32768)
+            cursor = self.log_view.textCursor()
+            cursor.movePosition(QtGui.QTextCursor.End)
+            cursor.insertText(text[offset:end])
+            if end < len(text):
+                QtCore.QTimer.singleShot(0, lambda: append(end))
+
+        if text:
+            append()
+
+    def _fill_ui_batch(self, generation: int, batch_index: int, item_index: int) -> None:
+        if generation != self._ui_batch_id:
+            return
+        remaining = 100
+        while batch_index < len(self._ui_batches) and remaining:
+            rows, add_row = self._ui_batches[batch_index]
+            stop = min(item_index + remaining, len(rows))
+            for index in range(item_index, stop):
+                add_row(index, rows[index])
+            remaining -= stop - item_index
+            item_index = stop
+            if item_index == len(rows):
+                batch_index += 1
+                item_index = 0
+        if batch_index < len(self._ui_batches):
+            QtCore.QTimer.singleShot(
+                0, lambda: self._fill_ui_batch(generation, batch_index, item_index)
+            )
+        else:
+            self._ui_batches = []
+
+    def _add_milestone_row(self, _index: int, row: tuple[str, int, str]) -> None:
+        item = QtWidgets.QListWidgetItem(row[0])
+        item.setData(Qt.UserRole, row[1])
+        item.setToolTip(row[2])
+        self.milestone_list.addItem(item)
+
+    def _add_frame_row(self, row: int, frame: dict[str, Any]) -> None:
+        self.frame_table.setItem(row, 0, QtWidgets.QTableWidgetItem(f"#{frame['no']}"))
+        self.frame_table.setItem(row, 1, QtWidgets.QTableWidgetItem(_fmt_cycles(frame["end_cycle"])))
+        self.frame_table.setItem(row, 2, QtWidgets.QTableWidgetItem("变化" if frame["changed"] else "重复"))
+        self.frame_table.setItem(row, 3, QtWidgets.QTableWidgetItem(frame["image"]))
+        self.frame_table.item(row, 1).setData(Qt.UserRole, frame["start_cycle"])
+
+    def _add_warning_row(self, _index: int, warning: str) -> None:
+        self.warning_list.addItem(warning)
+
+    def _add_uart_row(self, _index: int, row: tuple[str, int]) -> None:
+        item = QtWidgets.QListWidgetItem(row[0])
+        item.setData(Qt.UserRole, row[1])
+        self.uart_lines.addItem(item)
+
+    def _add_state_row(self, _index: int, row: tuple[str, int]) -> None:
+        item = QtWidgets.QListWidgetItem(row[0])
+        item.setData(Qt.UserRole, row[1])
+        self.state_list.addItem(item)
+
+    def _add_meta_row(self, row: int, item: tuple[str, Any]) -> None:
+        self.meta_table.setItem(row, 0, QtWidgets.QTableWidgetItem(item[0]))
+        self.meta_table.setItem(row, 1, QtWidgets.QTableWidgetItem(str(item[1])))
 
     def _build_output_buttons(self, m: dict[str, Any]) -> None:
         while self.output_buttons.count():
@@ -1825,6 +2219,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def set_cycle(self, cycle: float) -> None:
         if not self.manifest:
             return
+        self._state_read_epoch += 1
+        self._state_read_target = None
         self.cycle = max(0.0, min(float(self._total_cycles()), float(cycle)))
         self._refresh_current()
 
@@ -1844,9 +2240,9 @@ class MainWindow(QtWidgets.QMainWindow):
         # Binary-search the active frame; skip the image swap when the frame is unchanged.
         f_idx = bisect.bisect_right(self._frame_starts, cycle) - 1
         frame = self._frames[f_idx] if f_idx >= 0 else None
-        if frame is not self._last_frame:
+        if frame is not self._last_frame or (self._frame_target and self._frame_target[2] != self._state_read_epoch):
             self._last_frame = frame
-            self.monitor.set_frame(self.cache.image_for_frame(m, frame))
+            self._request_frame(m, frame)
         frame_no = frame["no"] if frame else 0
         time_sec = self.cycle / cps
         self._set_label(self.monitor_meta, f"{width}×{height} {fmt}  ·  FRAME {frame_no:04d}")
@@ -1871,25 +2267,99 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self._set_label(self.status_cycle, f"CYCLE {cycle:,} / {total:,}")
 
+    def _load_thumbnails(self, manifest, frames, done) -> None:
+        root = core.backend.RECORDINGS_DIR / manifest["id"]
+        size = QtCore.QSize(self.filmstrip.THUMB_W, self.filmstrip.THUMB_H)
+
+        def read():
+            images = []
+            for frame in frames:
+                image = QtGui.QImage(str(root / frame["image"]))
+                images.append(image.scaled(size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            return images
+
+        self._run_background(read, done, lambda _error: done([]))
+
+    def _request_frame(self, manifest, frame) -> None:
+        self._frame_target = (manifest, frame, self._state_read_epoch)
+        if frame is None:
+            self.monitor.set_frame(None)
+            return
+        image = self.cache.cached_image(manifest["id"], frame["image"])
+        if image is not None:
+            self.monitor.set_frame(image)
+            return
+        self._start_frame_read()
+
+    def _start_frame_read(self) -> None:
+        target = self._frame_target
+        if self._frame_read_pending or not target:
+            return
+        manifest, frame, epoch = target
+        if frame is None or manifest is not self.manifest:
+            return
+        rel = frame["image"]
+        image = self.cache.cached_image(manifest["id"], rel)
+        if image is not None:
+            self.monitor.set_frame(image)
+            return
+        path = core.backend.RECORDINGS_DIR / manifest["id"] / rel
+        self._frame_read_pending = True
+
+        def finish(image) -> None:
+            self._frame_read_pending = False
+            current = self._frame_target
+            if self.manifest is manifest and current and current[2] == epoch:
+                self.cache.store_image(manifest["id"], rel, image)
+                if current[1] is frame or self.playing:
+                    self.monitor.set_frame(image if image is not None and not image.isNull() else None)
+            if current is not target:
+                self._start_frame_read()
+
+        self._run_background(lambda: QtGui.QImage(str(path)), finish, lambda _error: finish(None),
+                             pool=self._playback_pool)
+
+    def _start_state_read(self) -> None:
+        target = self._state_read_target
+        if self._state_read_pending or not target:
+            return
+        reader, cycle, memory, epoch = target
+        self._state_read_pending = True
+
+        def read():
+            # Copy memory for the UI because the reader may advance after this call.
+            return reader.snapshot(cycle) if memory else (reader.fields_at(cycle), {})
+
+        def finish(snapshot=None, error=None) -> None:
+            self._state_read_pending = False
+            current = self._state_read_target
+            valid = (reader is self._cycle_reader and current and current[0] is reader
+                     and current[2] == memory and current[3] == epoch)
+            if valid and (current[1] == cycle or self.playing):
+                self._cycle_snapshot_cycle = cycle
+                self._state_read_memory = memory
+                self._cycle_snapshot = snapshot
+                self._state_fields = snapshot[0] if snapshot else {}
+                self._fill_state_table(self._state_fields)
+                if memory:
+                    if snapshot:
+                        self.memory_widget.set_snapshot(cycle, *snapshot)
+                    else:
+                        self.memory_widget.clear_snapshot()
+                        self.memory_widget.status.setText(f"该周期的数据不可用: {error}")
+            if current != target:
+                self._start_state_read()
+
+        self._run_background(read, finish, lambda error: finish(error=error), pool=self._playback_pool)
+
     def _refresh_state(self, cycle: int) -> None:
         if self._cycle_reader is not None:
-            if cycle != self._cycle_snapshot_cycle:
-                try:
-                    if self.tabs.currentWidget() is self.memory_widget:
-                        self._cycle_snapshot = self._cycle_reader.snapshot_view(cycle)
-                    else:
-                        self._cycle_snapshot = (self._cycle_reader.fields_at(cycle), {})
-                    self._cycle_snapshot_cycle = cycle
-                    self._state_fields = self._cycle_snapshot[0]
-                    self._fill_state_table(self._state_fields)
-                    if self.tabs.currentWidget() is self.memory_widget:
-                        self.memory_widget.set_snapshot(cycle, *self._cycle_snapshot)
-                except (OSError, RecordingError) as exc:
-                    self._cycle_snapshot = None
-                    self._state_fields = {}
-                    self._fill_state_table({})
-                    self.memory_widget.clear_snapshot()
-                    self.memory_widget.status.setText(f"该周期的数据不可用: {exc}")
+            memory = self.tabs.currentWidget() is self.memory_widget
+            if cycle == self._cycle_snapshot_cycle and (not memory or self._state_read_memory):
+                self._state_read_target = None
+                return
+            self._state_read_target = (self._cycle_reader, cycle, memory, self._state_read_epoch)
+            self._start_state_read()
             return
         if not self._state_cycles:
             if self._last_state_idx != -1:
@@ -1920,7 +2390,8 @@ class MainWindow(QtWidgets.QMainWindow):
             table.setItem(row, 1, QtWidgets.QTableWidgetItem(text))
 
     def _fill_state_table(self, fields: dict[str, Any]) -> None:
-        self._fill_table(self.state_table, fields)
+        self._fill_register_cards(fields)
+        self._fill_snapshot_tree(fields)
         # The full snapshot table only renders when its tab is visible.
         if self.tabs.currentIndex() == 3:
             self._fill_table(self.state_full, fields)
@@ -1928,20 +2399,158 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self._state_full_dirty = True
 
+    def _fill_register_cards(self, fields: dict[str, Any]) -> None:
+        registers = {key: value for key, value in fields.items() if key.startswith("cpu.")}
+        keys = tuple(sorted(registers, key=self._register_sort_key))
+        if keys != self._register_card_keys:
+            while self.register_groups_layout.count():
+                item = self.register_groups_layout.takeAt(0)
+                widget = item.widget()
+                if widget is not None:
+                    widget.deleteLater()
+            self._register_value_labels.clear()
+            self._register_group_flows.clear()
+            self._register_key_groups.clear()
+            self._register_card_keys = keys
+            if not keys:
+                empty = QtWidgets.QLabel("暂无 CPU 状态采样")
+                empty.setObjectName("Hint")
+                self.register_groups_layout.addWidget(empty)
+            else:
+                grouped: dict[str, list[str]] = {}
+                for key in keys:
+                    group, _ = self._register_group(key)
+                    grouped.setdefault(group, []).append(key)
+                for group, group_keys in grouped.items():
+                    group_widget = QtWidgets.QWidget()
+                    group_layout = QtWidgets.QVBoxLayout(group_widget)
+                    group_layout.setContentsMargins(0, 0, 0, 0)
+                    group_layout.setSpacing(2)
+                    _, group_title = self._register_group(group_keys[0])
+                    group_layout.addWidget(self._section_label(group_title))
+                    flow = _FlowLayout(horizontal_spacing=4, vertical_spacing=4)
+                    group_layout.addLayout(flow)
+                    self._register_group_flows[group] = flow
+                    self.register_groups_layout.addWidget(group_widget)
+                    for key in group_keys:
+                        card = QtWidgets.QFrame()
+                        card.setObjectName("CPURegisterCard")
+                        card_layout = QtWidgets.QHBoxLayout(card)
+                        card_layout.setContentsMargins(5, 2, 5, 2)
+                        card_layout.setSpacing(6)
+                        name = QtWidgets.QLabel(key[4:].upper())
+                        name.setObjectName("CPURegisterName")
+                        value = QtWidgets.QLabel()
+                        value.setObjectName("CPURegisterValue")
+                        value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                        value.setText(self._format_register_value(registers[key]))
+                        card.setToolTip(key)
+                        card_layout.addWidget(name)
+                        card_layout.addWidget(value)
+                        self._register_value_labels[key] = value
+                        self._register_key_groups[key] = group
+                        value.setFixedWidth(value.fontMetrics().horizontalAdvance(value.text()) + 2)
+                        flow.addWidget(card)
+                        card.adjustSize()
+                        card.setFixedWidth(card.sizeHint().width())
+        for key, value in registers.items():
+            label = self._register_value_labels.get(key)
+            if label is not None:
+                text = self._format_register_value(value)
+                label.setText(text)
+                label.setFixedWidth(label.fontMetrics().horizontalAdvance(text) + 2)
+                label.setToolTip(f"{key}: {text}")
+                card = label.parentWidget()
+                old_width = card.width()
+                card.adjustSize()
+                card.setFixedWidth(card.sizeHint().width())
+                if card.width() != old_width:
+                    self._register_group_flows[self._register_key_groups[key]].invalidate()
+                    self.register_grid_host.updateGeometry()
+
+    @staticmethod
+    def _register_group(key: str) -> tuple[str, str]:
+        name = key[4:].lower()
+        if name in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "eip", "eflags"):
+            return "general", "通用寄存器 / GENERAL"
+        if name.startswith(("cs.", "ds.", "es.", "fs.", "gs.", "ss.")):
+            return "segment", "段寄存器 / SEGMENT"
+        if name.startswith("cr"):
+            return "control", "控制与系统寄存器 / CONTROL & SYSTEM"
+        if name.startswith("dr"):
+            return "debug", "调试寄存器 / DEBUG"
+        if name.startswith("tr"):
+            return "test", "测试寄存器 / TEST"
+        if name.startswith(("gdtr.", "idtr.")) or name == "a20":
+            return "control", "控制与系统寄存器 / CONTROL & SYSTEM"
+        if name.startswith("st") or name in ("fcw", "fsw"):
+            return "fpu", "x87 浮点寄存器 / X87 FPU"
+        return "other", "其他 CPU 状态 / OTHER"
+
+    @staticmethod
+    def _register_sort_key(key: str) -> tuple[int, str]:
+        name = key[4:].lower()
+        group_order = {
+            "general": 0,
+            "segment": 1,
+            "control": 2,
+            "debug": 3,
+            "test": 4,
+            "fpu": 5,
+            "other": 6,
+        }
+        group, _ = MainWindow._register_group(key)
+        if group == "general":
+            core_registers = (
+                "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "eip", "eflags",
+            )
+            return group_order[group], f"{core_registers.index(name):02d}"
+        return group_order[group], name
+
+    @staticmethod
+    def _format_register_value(value: Any) -> str:
+        text = str(value).strip().removeprefix("0x").removeprefix("0X").upper()
+        groups = [text[max(0, index - 2):index] for index in range(len(text), 0, -2)]
+        return " ".join(reversed(groups))
+
+    def _fill_snapshot_tree(self, fields: dict[str, Any]) -> None:
+        other_fields = {key: value for key, value in fields.items() if not key.startswith("cpu.")}
+        keys = tuple(sorted(other_fields))
+        if keys != self._snapshot_tree_keys:
+            self.state_tree.clear()
+            self._snapshot_tree_values.clear()
+            self._snapshot_tree_keys = keys
+            if not keys:
+                self.state_tree.addTopLevelItem(QtWidgets.QTreeWidgetItem(["暂无其他状态字段", ""]))
+                return
+            nodes: dict[tuple[str, ...], QtWidgets.QTreeWidgetItem] = {}
+            for key in keys:
+                parts = tuple(key.split("."))
+                for depth, part in enumerate(parts):
+                    path = parts[: depth + 1]
+                    item = nodes.get(path)
+                    if item is None:
+                        item = QtWidgets.QTreeWidgetItem([part, ""])
+                        parent = nodes.get(path[:-1])
+                        if parent is None:
+                            self.state_tree.addTopLevelItem(item)
+                        else:
+                            parent.addChild(item)
+                        nodes[path] = item
+                self._snapshot_tree_values[key] = nodes[parts]
+            self.state_tree.expandToDepth(0)
+        for key, value in other_fields.items():
+            item = self._snapshot_tree_values.get(key)
+            if item is not None:
+                text = str(value)
+                item.setText(1, text if len(text) <= 240 else text[:237] + "...")
+
     def _on_tab_changed(self, index: int) -> None:
         if index == 3 and self._state_full_dirty:
             self._fill_table(self.state_full, self._state_fields)
             self._state_full_dirty = False
-        if self.tabs.currentWidget() is self.memory_widget and self._cycle_snapshot is not None:
-            if not self._live_state_job:
-                if self._cycle_reader is not None:
-                    try:
-                        self._cycle_snapshot = self._cycle_reader.snapshot_view(self._cycle_snapshot_cycle)
-                    except (OSError, RecordingError) as exc:
-                        self.memory_widget.clear_snapshot()
-                        self.memory_widget.status.setText(f"该周期的数据不可用: {exc}")
-                        return
-                self.memory_widget.set_snapshot(self._cycle_snapshot_cycle, *self._cycle_snapshot)
+        if self._cycle_reader is not None and not self._live_state_job:
+            self._refresh_state(int(self.cycle))
 
     def _refresh_uart(self, cycle: int, cps: int) -> None:
         m = self.manifest
@@ -1995,30 +2604,76 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ------------------------------------------------------------------ tab helpers
     def _filter_events(self) -> None:
+        self._event_filter_id += 1
+        if not self.manifest:
+            self._event_filter_timer.stop()
+            return
+        self._event_filter_timer.start()
+
+    def _start_event_filter(self) -> None:
         m = self.manifest
         if not m:
             return
+        request_id = self._event_filter_id
+        events = m.get("events", [])
         query = self.event_search.text().strip().lower()
         kind = self.event_kind.currentData()
-        rows = [
-            ev for ev in m.get("events", [])
-            if (not kind or ev.get("kind") == kind)
-            and (not query or query in f"{ev.get('title', '')} {ev.get('detail', '')}".lower())
-        ]
-        rows.sort(key=lambda ev: int(ev.get("cycle", 0)))
-        self.event_table.setRowCount(0)
+
+        def filter_rows() -> list[dict[str, Any]]:
+            rows = [
+                ev for ev in events
+                if (not kind or ev.get("kind") == kind)
+                and (not query or query in f"{ev.get('title', '')} {ev.get('detail', '')}".lower())
+            ]
+            rows.sort(key=lambda ev: int(ev.get("cycle", 0)))
+            return rows
+
+        self._run_background(
+            filter_rows,
+            lambda rows: self._apply_event_filter(request_id, len(events), rows),
+            lambda error: self._fail_event_filter(request_id, error),
+        )
+
+    def _fail_event_filter(self, request_id: int, error: str) -> None:
+        if request_id == self._event_filter_id and self.manifest is not None:
+            self.toast.show_message(f"无法筛选事件：{error}", "error")
+
+    def _apply_event_filter(
+        self, request_id: int, total_events: int, rows: list[dict[str, Any]]
+    ) -> None:
+        if request_id != self._event_filter_id or self.manifest is None:
+            return
         self.event_table.setRowCount(len(rows))
-        for row, ev in enumerate(rows):
+        self.event_table.clearContents()
+        self._event_batch_id += 1
+        generation = self._event_batch_id
+        self._event_cycles = [int(ev["cycle"]) for ev in rows]
+        self._event_past_count = -1
+        if rows:
+            self._fill_event_batch(generation, rows, 0)
+        else:
+            self._refresh_event_past(int(self.cycle))
+        self.event_count.setText(f"{len(rows)} / {total_events} 条")
+
+    def _fill_event_batch(self, generation: int, rows: list[dict[str, Any]], start: int) -> None:
+        if generation != self._event_batch_id:
+            return
+        stop = min(start + 100, len(rows))
+        for row in range(start, stop):
+            ev = rows[row]
             self.event_table.setItem(row, 0, QtWidgets.QTableWidgetItem(_fmt_cycles(ev["cycle"])))
             self.event_table.setItem(row, 1, QtWidgets.QTableWidgetItem(f"{ev.get('second', 0)}"))
             self.event_table.setItem(row, 2, QtWidgets.QTableWidgetItem(str(ev.get("kind", ""))))
             self.event_table.setItem(row, 3, QtWidgets.QTableWidgetItem(str(ev.get("title", ""))))
             self.event_table.setItem(row, 4, QtWidgets.QTableWidgetItem(str(ev.get("detail", ""))))
             self.event_table.item(row, 0).setData(Qt.UserRole, ev["cycle"])
-        self._event_cycles = [int(ev["cycle"]) for ev in rows]
-        self._event_past_count = -1
-        self._refresh_event_past(int(self.cycle))
-        self.event_count.setText(f"{len(rows)} / {len(m.get('events', []))} 条")
+        if stop < len(rows):
+            QtCore.QTimer.singleShot(
+                0, lambda: self._fill_event_batch(generation, rows, stop)
+            )
+        else:
+            self._event_past_count = -1
+            self._refresh_event_past(int(self.cycle))
 
     def _refresh_event_past(self, cycle: int) -> None:
         rows = self.event_table.rowCount()
@@ -2133,9 +2788,22 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ------------------------------------------------------------------ jobs & dialogs
     def _poll_job(self) -> None:
-        snaps = self.runner.snapshots() if hasattr(self.runner, "snapshots") else []
+        if self._job_poll_pending or not hasattr(self.runner, "snapshots"):
+            return
+        self._job_poll_pending = True
+        self._run_background(self.runner.snapshots, self._apply_job_snapshots, self._job_poll_failed,
+                             pool=self._live_pool)
+
+    def _job_poll_failed(self, _error: str) -> None:
+        self._job_poll_pending = False
+
+    def _apply_job_snapshots(self, snaps: list[dict[str, Any]]) -> None:
+        self._job_poll_pending = False
         running = [snap for snap in snaps if snap.get("status") == "running"]
         queued = [snap for snap in snaps if snap.get("status") == "queued"]
+        interval = 250 if running or queued else 1000
+        if self.job_timer.interval() != interval:
+            self.job_timer.setInterval(interval)
         if running:
             snap = running[0]
             self._set_label(
@@ -2160,12 +2828,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 rec_id = str(rec.get("id") or snap.get("recording_id") or "")
                 if hasattr(self.runner, "acknowledge"):
                     self.runner.acknowledge(key)
-                auto_open = bool(self.settings.get("auto_open_recording", True))
-                self.refresh_recordings(prefer=rec_id if (auto_open and rec_id) else None)
+                self.refresh_recordings(auto_select=False)
                 if rec_id:
                     self.toast.show_message(f"仿真完成：{rec_id}", "success", 5000)
-                snaps = self.runner.snapshots() if hasattr(self.runner, "snapshots") else []
-                self._job_snaps = snaps
             elif status == "failed" and key not in self._job_done:
                 self._job_done.add(key)
                 self._stop_live_monitor()
@@ -2174,7 +2839,8 @@ class MainWindow(QtWidgets.QMainWindow):
         active = self.runner.active_job() if hasattr(self.runner, "active_job") else None
         live_now = False
         if active is not None and self._follow_live:
-            active_snap = active.snapshot()
+            active_key = str(getattr(active, "queue_id", getattr(active, "job_id", "")))
+            active_snap = next((s for s in snaps if self._job_key(s) == active_key), {})
             if active_snap.get("status") == "running" and int(active_snap.get("stage_index", 0) or 0) >= 2:
                 live_now = True
                 self._show_live_frame(active)
@@ -2214,6 +2880,13 @@ class MainWindow(QtWidgets.QMainWindow):
             self.anim_timer.stop()
         alive = {self._job_key(snap) for snap in snaps}
         self._job_done.intersection_update(alive)
+        if self._inspected_job_key:
+            snap = next((s for s in snaps if self._job_key(s) == self._inspected_job_key), None)
+            if snap is not None:
+                self._update_job_log(snap)
+            else:
+                self._inspected_job_key = ""
+                self._render_recorded_log()
 
     def _tick_animation(self) -> None:
         if not self._job_items:
@@ -2235,10 +2908,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._live_memory_key is not None and hasattr(self.runner, "active_job"):
             active = self.runner.active_job()
             if active is not None and active.job_id == self._live_memory_key[0]:
-                try:
-                    (active.run_dir / "memory_request.txt").unlink(missing_ok=True)
-                except OSError:
-                    pass
+                path = active.run_dir / "memory_request.txt"
+                self._run_background(lambda: path.unlink(missing_ok=True),
+                                     lambda _result: None, lambda _error: None)
         self._monitor_live = False
         self._live_state_job = ""
         self._live_state_tail = None
@@ -2270,108 +2942,164 @@ class MainWindow(QtWidgets.QMainWindow):
             self._fill_state_table(self._state_fields)
             self.memory_widget.clear_snapshot()
         self._show_live_memory(job)
-        snapshot = self._live_state_tail.poll()
-        if snapshot is None:
+        if self._live_state_read_pending:
             return
-        cycle, fields = snapshot
-        fields["capture.cycle"] = str(cycle)
-        fields["capture.precision"] = "实时周期采样，非逐周期录像"
-        self._state_fields = fields
-        self._fill_state_table(fields)
+        tail = self._live_state_tail
+        key = job.job_id
+        self._live_state_read_pending = True
+
+        def finish(snapshot=None) -> None:
+            self._live_state_read_pending = False
+            if snapshot is None or self._live_state_job != key:
+                return
+            cycle, fields = snapshot
+            fields["capture.cycle"] = str(cycle)
+            fields["capture.precision"] = "实时周期采样，非逐周期录像"
+            self._state_fields = fields
+            self._fill_state_table(fields)
+
+        self._run_background(tail.poll, finish, lambda _error: finish(), pool=self._live_pool)
 
     def _show_live_memory(self, job) -> None:
         if self.tabs.currentWidget() is not self.memory_widget:
             if self._live_memory_key is not None:
-                try:
-                    (job.run_dir / "memory_request.txt").unlink(missing_ok=True)
-                except OSError:
-                    pass
                 self._live_memory_key = None
+                self._live_memory_written_key = None
+                self._run_background(
+                    lambda: (job.run_dir / "memory_request.txt").unlink(missing_ok=True),
+                    lambda _result: None, lambda _error: None,
+                )
             return
         start = self.memory_widget.base
         mode = self.memory_widget.space.currentData()
         mode_number = {"physical": 0, "linear": 1, "CS": 2, "DS": 3,
                        "ES": 4, "FS": 5, "GS": 6, "SS": 7}[mode]
         key = (job.job_id, mode, start)
-        request = job.run_dir / "memory_request.txt"
         if key != self._live_memory_key:
             self._live_memory_request_id = (self._live_memory_request_id + 1) & 0xFFFFFFFF
-            try:
-                temporary = job.run_dir / "memory_request.tmp"
-                temporary.write_text(f"{self._live_memory_request_id:08X} {start:08X} {mode_number:X}\n", encoding="ascii")
-                os.replace(temporary, request)
-            except OSError as exc:
-                self.memory_widget.status.setText(f"实时内存请求失败: {exc}")
-                return
             self._live_memory_key = key
+            self._live_memory_written_key = None
             self._live_memory_response_key = None
             self.memory_widget.clear_snapshot()
             self.memory_widget.status.setText("等待实时内存采样")
-        response = job.run_dir / "memory_response.txt"
-        try:
-            stat = response.stat()
+        if self._live_memory_read_pending:
+            return
+        request_id = self._live_memory_request_id
+        write_request = self._live_memory_written_key != key
+        previous = self._live_memory_response_key
+        run_dir = job.run_dir
+        self._live_memory_read_pending = True
+
+        def read():
+            if write_request:
+                temporary = run_dir / "memory_request.tmp"
+                temporary.write_text(f"{request_id:08X} {start:08X} {mode_number:X}\n", encoding="ascii")
+                os.replace(temporary, run_dir / "memory_request.txt")
+            response = run_dir / "memory_response.txt"
+            try:
+                stat = response.stat()
+            except OSError:
+                return None, None
             response_key = (stat.st_mtime_ns, stat.st_size)
-        except OSError:
-            return
-        if response_key == self._live_memory_response_key:
-            return
-        sample = core.backend.read_live_memory_response(response, self._live_memory_request_id, start)
-        if sample is not None:
-            self._live_memory_response_key = response_key
-            cycle, regions = sample
-            self.memory_widget.set_resolved_window(cycle, mode, regions)
-            label = self.memory_widget.space.currentText()
-            self.memory_widget.status.setText(f"实时{label} · 周期 {cycle:,}")
+            if response_key == previous:
+                return response_key, None
+            return response_key, core.backend.read_live_memory_response(response, request_id, start)
+
+        def finish(result=None, error=None) -> None:
+            try:
+                if self._live_memory_key != key:
+                    if self._live_memory_key is None or self._live_memory_key[0] != key[0]:
+                        self._run_background(lambda: (run_dir / "memory_request.txt").unlink(missing_ok=True),
+                                             lambda _result: None, lambda _error: None)
+                    return
+                if error:
+                    self.memory_widget.status.setText(f"实时内存请求失败: {error}")
+                    return
+                self._live_memory_written_key = key
+                response_key, sample = result
+                if sample is not None:
+                    cycle, regions = sample
+                    self.memory_widget.set_resolved_window(cycle, mode, regions)
+                    label = self.memory_widget.space.currentText()
+                    self.memory_widget.status.setText(f"实时{label} · 周期 {cycle:,}")
+                    self._live_memory_response_key = response_key
+            finally:
+                self._live_memory_read_pending = False
+
+        self._run_background(read, finish, lambda error: finish(error=error), pool=self._live_pool)
 
     def _show_live_frame(self, job) -> None:
         now = time.time()
-        if now - self._live_frame_time < 1.0:
+        if self._live_frame_read_pending or now - self._live_frame_time < 1.0:
             return
         self._live_frame_time = now
-        frames_log = job.run_dir / "frames.log"
-        if not frames_log.is_file():
-            return
-        stat = frames_log.stat()
-        key = f"{stat.st_size}:{stat.st_mtime_ns}"
-        if key == self._live_frame_key:
-            return
-        self._live_frame_key = key
-        try:
-            frames = core.backend.parse_frames_log(job.run_dir)
+        run_dir, job_id = job.run_dir, job.job_id
+        previous = self._live_frame_key
+        self._live_frame_read_pending = True
+
+        def read():
+            stat = (run_dir / "frames.log").stat()
+            key = f"{job_id}:{stat.st_size}:{stat.st_mtime_ns}"
+            if key == previous:
+                return None
+            frames = core.backend.parse_frames_log(run_dir)
             frame = next((item for item in reversed(frames) if item["changed"]), None)
             if frame is None:
-                return
-            source = core.backend._resolve_frame_file(job.run_dir, frame["raw_file"])
-            if not source.is_file():
-                return
+                return None
+            source = core.backend._resolve_frame_file(run_dir, frame["raw_file"])
             pixels = core.backend.read_hex_frame(source, 640, 480)
             image = core.frame_image_bytes_to_qimage(pixels, 640, 480)
+            return key, frame["no"], image
+
+        def finish(result=None) -> None:
+            self._live_frame_read_pending = False
+            active = self.runner.active_job() if hasattr(self.runner, "active_job") else None
+            if result is None or not self._follow_live or active is None or active.job_id != job_id:
+                return
+            key, number, image = result
+            self._live_frame_key = key
             self._last_frame = _NO_FRAME
             self._monitor_live = True
             self.monitor.set_frame(image)
             self.monitor.set_live(True)
             self.live_badge.setVisible(True)
-            self._set_label(self.monitor_meta, f"640×480 RGB444  ·  LIVE FRAME {frame['no']:04d}")
-        except (OSError, ValueError, core.EmulatorError):
-            pass
+            self._set_label(self.monitor_meta, f"640×480 RGB444  ·  LIVE FRAME {number:04d}")
 
-    def _open_job_dialog(self, job) -> None:
-        dlg = dialogs.RunTestbenchDialog(self.runner, self.settings, self)
-        dlg.recording_ready.connect(lambda _rid: self._poll_job())
-        self.dialog = dlg
-        if job is not None:
-            dlg.attach_job(job)
-        dlg.exec_()
-        self.dialog = None
-        self._poll_job()
+        self._run_background(read, finish, lambda _error: finish(), pool=self._live_pool)
 
-    def _open_active_job(self) -> None:
-        active = self.runner.active_job() if hasattr(self.runner, "active_job") else None
-        self._open_job_dialog(active)
+    def _show_job_log(self, snap: dict[str, Any]) -> None:
+        key = self._job_key(snap)
+        if not key:
+            return
+        self._inspected_job_key = key
+        self._update_job_log(snap)
+        self.tabs.setCurrentIndex(4)
+
+    def _update_job_log(self, snap: dict[str, Any]) -> None:
+        lines = list(snap.get("log_tail") or [])
+        if snap.get("error"):
+            lines.append(str(snap["error"]))
+        text = "\n".join(lines) or "等待任务输出…"
+        if self.log_view.toPlainText() != text:
+            self._log_render_id += 1
+            self.log_view.setPlainText(text)
+            bar = self.log_view.verticalScrollBar()
+            bar.setValue(bar.maximum())
+
+    def _submit_run(self, req: dict[str, Any]) -> None:
+        def submitted(_job) -> None:
+            self.toast.show_message("任务已提交到后台", "success")
+            self._poll_job()
+
+        self._run_background(
+            lambda: self.runner.start_job(req), submitted,
+            lambda error: self.toast.show_message(f"任务提交失败：{error}", "error", 8000),
+            pool=self._submit_pool,
+        )
 
     def open_run_dialog(self) -> None:
         dlg = dialogs.RunTestbenchDialog(self.runner, self.settings, self)
-        dlg.recording_ready.connect(lambda _rid: self._poll_job())
+        dlg.run_requested.connect(self._submit_run)
         self.dialog = dlg
         dlg.exec_()
         self.dialog = None
@@ -2379,10 +3107,31 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def open_rebuild_dialog(self) -> None:
         dlg = dialogs.RebuildDialog(self.settings, self)
-        dlg.rebuild_done.connect(lambda rec_id: (self.refresh_recordings(prefer=rec_id), self.toast.show_message(f"已重建录像：{rec_id}", "success")))
+        dlg.rebuild_requested.connect(self._submit_rebuild)
         self.dialog = dlg
         dlg.exec_()
         self.dialog = None
+
+    def _submit_rebuild(self, request) -> None:
+        self._rebuild_count += 1
+        self.statusBar().showMessage(f"后台重建任务：{self._rebuild_count} 个")
+
+        def finished(message, failed=False) -> None:
+            self._rebuild_count -= 1
+            if self._rebuild_count:
+                self.statusBar().showMessage(f"后台重建任务：{self._rebuild_count} 个")
+            else:
+                self.statusBar().clearMessage()
+            if failed:
+                self.toast.show_message(f"重建失败：{message}", "error", 8000)
+            else:
+                self.refresh_recordings()
+                self.toast.show_message(f"已重建录像：{message}", "success")
+
+        self._run_background(
+            lambda: core.backend.rebuild_recording(*request)["id"], finished,
+            lambda error: finished(error, True), pool=self._rebuild_pool,
+        )
 
     def open_preferences(self) -> None:
         before = self.settings.records_dir_path()
