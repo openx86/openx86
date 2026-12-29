@@ -1,23 +1,33 @@
 // ============================================================================
-//  Copyright (c) 2026 Chang Wei
+//  Copyright (c) 2026 OpenX86
 //
-//  Permission is hereby granted, free of charge, to any person obtaining a copy
-//  of this software and associated documentation files (the "Software"), to deal
-//  in the Software without restriction, including without limitation the rights
-//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, and to permit persons to whom the Software is
-//  furnished to do so, subject to the following conditions:
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
 //
-//  The above copyright notice and this permission notice shall be included in
-//  all copies or substantial portions of the Software.
+//      http://www.apache.org/licenses/LICENSE-2.0
 //
-//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File        : ide_bus_master_dma.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Overview    : PCI IDE bus master and physical region descriptor engine.
-//  Description : The register interface implements the command, status and PRDT registers. An ATA request and the start bit launch descriptor fetches. Aligned memory transactions and 16-bit ATA transfers use independent ready handshakes. Each descriptor is checked for alignment, 64 KiB boundaries and agreement with the requested transfer length. The caller connects memory to a coherent system RAM path.
+//  File       : ide_bus_master_dma.sv
+//  Author     : Chang Wei <changwei1006@gmail.com>
+//  Updated at : 2026-12-29 03:07:46 (UTC+0)
+// ----------------------------------------------------------------------------
+//  Overview:
+//  PCI IDE bus master and physical region descriptor engine.
+// ----------------------------------------------------------------------------
+//  Description:
+//  The register interface implements the command, status and PRDT registers.
+//  An ATA request and the start bit launch descriptor fetches. Aligned memory
+//  transactions and 16-bit ATA transfers use independent ready handshakes.
+//  Each descriptor is checked for alignment, 64 KiB boundaries and agreement
+//  with the requested transfer length. The caller connects memory to a
+//  coherent system RAM path.
 // ============================================================================
 
 module ide_bus_master_dma (

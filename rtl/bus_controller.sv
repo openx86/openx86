@@ -1,23 +1,31 @@
 // ============================================================================
-//  Copyright (c) 2026 Chang Wei
+//  Copyright (c) 2026 OpenX86
 //
-//  Permission is hereby granted, free of charge, to any person obtaining a copy
-//  of this software and associated documentation files (the "Software"), to deal
-//  in the Software without restriction, including without limitation the rights
-//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, and to permit persons to whom the Software is
-//  furnished to do so, subject to the following conditions:
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
 //
-//  The above copyright notice and this permission notice shall be included in
-//  all copies or substantial portions of the Software.
+//      http://www.apache.org/licenses/LICENSE-2.0
 //
-//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File        : bus_controller.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Overview    : CPU bus routing and platform peripheral integration.
-//  Description : Decodes memory and I/O transactions, selects peripheral responses and coordinates SDRAM ownership. PCI configuration cycles are routed to the host bridge and the primary IDE function. Interrupts are routed through the cascaded PIC. Ready signals reflect the selected target.
+//  File       : bus_controller.sv
+//  Author     : Chang Wei <changwei1006@gmail.com>
+//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+// ----------------------------------------------------------------------------
+//  Overview:
+//  CPU bus routing and platform peripheral integration.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Decodes memory and I/O transactions, selects peripheral responses and
+//  coordinates SDRAM ownership. PCI configuration cycles are routed to the
+//  host bridge and the primary IDE function. Interrupts are routed through
+//  the cascaded PIC. Ready signals reflect the selected target.
 // ============================================================================
 
 

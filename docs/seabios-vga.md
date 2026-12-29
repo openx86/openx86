@@ -1,8 +1,8 @@
 # SeaBIOS and SeaVGABIOS
 
-The OpenX86 firmware configuration is stored in `bios/config/openx86-seabios.config`.
-The build script copies it to `artifacts/seabios-vga/src/.config` and builds both images
-from the pinned SeaBIOS checkout. The checkout is local and is ignored by Git.
+The build script initializes the configuration from a minimal set of options,
+then runs `olddefconfig` in the pinned SeaBIOS checkout. Set `SEABIOS_VGA_CONFIG`
+to use a custom configuration file. The local checkout is ignored by Git.
 The OpenX86 configuration omits MP and ACPI tables for the current single-CPU
 platform. The build applies an aligned dword clear for the option ROM region
 to reduce byte transactions on the FPGA memory bus, and limits option ROM

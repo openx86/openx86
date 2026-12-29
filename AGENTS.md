@@ -2,31 +2,38 @@
 
 **Scope:** synthesizable `rtl/**/*.sv` and testbenches `tb/**/*.sv`.
 
-**SystemVerilog header:** begin every `*.sv` with this license and metadata.
+**SystemVerilog header:** begin every project-owned `*.sv` in the formal source tree with the Apache License 2.0 notice and metadata below. Exclude generated files, third-party files and `_todo/`. Preserve third-party notices.
 
 ```systemverilog
 // ============================================================================
-//  Copyright (c) 2026 Chang Wei
+//  Copyright (c) 2026 OpenX86
 //
-//  Permission is hereby granted, free of charge, to any person obtaining a copy
-//  of this software and associated documentation files (the "Software"), to deal
-//  in the Software without restriction, including without limitation the rights
-//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, and to permit persons to whom the Software is
-//  furnished to do so, subject to the following conditions:
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
 //
-//  The above copyright notice and this permission notice shall be included in
-//  all copies or substantial portions of the Software.
+//      http://www.apache.org/licenses/LICENSE-2.0
 //
-//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File        : <filename>.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Overview    : <concise module description>
-//  Description : <detail function, internal logic, datapath, FSM (states/transitions/reset), protocol (handshake/backpressure/arbitration), and timing (latency/throughput/pipeline/CDC). For execution units, explain semantics using the corresponding Intel Intrinsics Guide entry (operand layout, element width, rounding/saturation/masking, exception flags, equivalent intrinsic).>
+//  File       : <filename>.sv
+//  Author     : <author name and email>
+//  Updated at : YYYY-MM-DD HH:MM:SS (UTC+0)
+// ----------------------------------------------------------------------------
+//  Overview:
+//  <concise module description>
+// ----------------------------------------------------------------------------
+//  Description:
+//  <detail function, internal logic, datapath, FSM (states/transitions/reset), protocol (handshake/backpressure/arbitration), and timing (latency/throughput/pipeline/CDC). For execution units, explain semantics using the corresponding Intel Intrinsics Guide entry (operand layout, element width, rounding/saturation/masking, exception flags, equivalent intrinsic).>
 // ============================================================================
 ```
+
+Use the latest Git commit timestamp for the file, converted to UTC+0. For a confirmed move, use the history of the original path. For files without history, use the current UTC time.
 
 **Ports and formatting:** use `logic` ports with `i_`/`o_`/`b_` prefixes. PHY ports use `{dir}_{module}_phy_{name}`. Place `clk`, `rst_n` last. Use one port or connection per line, align declaration columns and related assignment operators, and use widths such as `[31: 0]`. Format connections as `.port_name (signal)` and align opening parentheses within each instantiation.
 

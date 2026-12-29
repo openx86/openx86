@@ -4,14 +4,14 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/artifacts/seabios-vga"
 SOURCE="$OUT/src"
-CONFIG="${SEABIOS_VGA_CONFIG:-$ROOT/bios/config/openx86-seabios.config}"
+CONFIG="${SEABIOS_VGA_CONFIG:-}"
 REVISION=28aa46349b97ef0ebf742ae4fb9f9fad03578670
 mkdir -p "$OUT"
 if [ ! -e "$SOURCE" ]; then
   git clone --no-checkout https://github.com/coreboot/seabios.git "$SOURCE"
   git -C "$SOURCE" checkout --detach "$REVISION"
 fi
-if [ ! -f "$SOURCE/Makefile" ] || [ ! -f "$CONFIG" ]; then
+if [ ! -f "$SOURCE/Makefile" ] || { [ -n "$CONFIG" ] && [ ! -f "$CONFIG" ]; }; then
   echo "error: missing SeaBIOS source or OpenX86 configuration" >&2
   exit 1
 fi
@@ -19,7 +19,40 @@ if [ "$(git -C "$SOURCE" rev-parse HEAD)" != "$REVISION" ]; then
   echo "error: SeaBIOS source must be at $REVISION" >&2
   exit 1
 fi
-cp "$CONFIG" "$SOURCE/.config"
+# Minimal configuration for the pinned SeaBIOS revision. olddefconfig fills defaults.
+if [ -n "$CONFIG" ]; then
+  cp "$CONFIG" "$SOURCE/.config"
+else
+  cat >"$SOURCE/.config" <<'EOF'
+# CONFIG_XEN is not set
+# CONFIG_THREADS is not set
+# CONFIG_BOOTMENU is not set
+# CONFIG_BOOTORDER is not set
+# CONFIG_HOST_BIOS_GEOMETRY is not set
+# CONFIG_ENTRY_EXTRASTACK is not set
+CONFIG_ROM_SIZE=128
+# CONFIG_AHCI is not set
+# CONFIG_SDCARD is not set
+# CONFIG_VIRTIO_BLK is not set
+# CONFIG_VIRTIO_SCSI is not set
+# CONFIG_PVSCSI is not set
+# CONFIG_ESP_SCSI is not set
+# CONFIG_LSI_SCSI is not set
+# CONFIG_MEGASAS is not set
+# CONFIG_MPT_SCSI is not set
+# CONFIG_FLOPPY is not set
+# CONFIG_FLASH_FLOPPY is not set
+# CONFIG_NVME is not set
+# CONFIG_USB is not set
+# CONFIG_USE_SMM is not set
+# CONFIG_TCGBIOS is not set
+# CONFIG_MPTABLE is not set
+# CONFIG_ACPI is not set
+# CONFIG_ACPI_PARSE is not set
+CONFIG_VGA_BOCHS=y
+CONFIG_DEBUG_SERIAL=y
+EOF
+fi
 python3 "$ROOT/scripts/patch_seabios_vga_openx86.py" "$SOURCE"
 make -C "$SOURCE" olddefconfig
 for setting in CONFIG_QEMU=y CONFIG_ROM_SIZE=128 CONFIG_VGA_BOCHS=y CONFIG_VGA_BOCHS_STDVGA=y CONFIG_VGA_VBE=y CONFIG_VGA_PCI=y; do

@@ -1,27 +1,31 @@
 // ============================================================================
-//  Copyright (c) 2026 Chang Wei
+//  Copyright (c) 2026 OpenX86
 //
-//  Permission is hereby granted, free of charge, to any person obtaining a copy
-//  of this software and associated documentation files (the "Software"), to deal
-//  in the Software without restriction, including without limitation the rights
-//  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-//  copies of the Software, subject to the following conditions:
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
 //
-//  The above copyright notice and this permission notice shall be included in
-//  all copies or substantial portions of the Software.
+//      http://www.apache.org/licenses/LICENSE-2.0
 //
-//  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File        : exu_alu_core_tb.sv
-//  Author      : Chang Wei <changwei1006@gmail.com>
-//  Description : Core ALU execution unit coverage testbench
+//  File       : exu_alu_core_tb.sv
+//  Author     : Chang Wei <changwei1006@gmail.com>
+//  Updated at : 2026-12-27 09:40:42 (UTC+0)
 // ----------------------------------------------------------------------------
-//  Module Overview:
+//  Overview:
 //  Self-checking testbench for the core combinational ALU execution units
 //  (AND, OR, XOR, NOR, NOT, ADD, ADC, SUB, SBB, INC, DEC, NEG, CMP, TEST,
 //  MUL, IMUL, DIV, IDIV and the shift/rotate units), validating datapath
 //  results and status flags against x86 reference behavior.
+// ----------------------------------------------------------------------------
+//  Description:
+//  Core ALU execution unit coverage testbench
 // ----------------------------------------------------------------------------
 //  Test Objectives:
 //    - Verify combinational ALU units: bitwise logic, add/sub, increment/decrement, negate, compare, test
