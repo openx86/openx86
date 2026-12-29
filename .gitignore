@@ -96,6 +96,7 @@ work/
 
 # Emulator working directories (demo recordings under emulator/records/ are kept)
 emulator/records/
+emulator/runs/
 emulator/config.ini
 
 # Local deferred work
