@@ -57,6 +57,6 @@ Use the latest Git commit timestamp for the file, converted to UTC+0. For a conf
 - Run one TB with `./scripts/sim_tb_verilator.sh --tb tb/<path>/<name>_tb.sv [--top MODULE] [-- +PLUSARGS...]`.
 - Run regressions with `./scripts/test_cpu.sh` and register new TBs in `sim/filelists/ci_verilator_tbs.txt`.
 - Print `PASS` at the start of a line or `<name>_tb PASS`, then call `$finish`. The runner rejects FAIL, %Error, %Fatal and Assertion failed.
-- SoC boot TBs require SeaBIOS and FreeDOS artifacts. See `scripts/fetch_build_seabios.sh`, `scripts/build_openx86_dos_bios.py` and `scripts/fetch_freedos_img.sh`. FreeDOS is active; Win95 boot is paused.
+- SoC boot TBs require SeaBIOS artifacts. See `scripts/fetch_build_seabios.sh` and `scripts/build_openx86_dos_bios.py`. Win95 boot is paused.
 
 **Source hygiene:** use LF for `*.sh`; keep at most one blank line between logical sections and one trailing newline. Do not insert blank lines within port lists, assignments or case items. Chinese is allowed in comments only in `*.sv` and `*.sh`. Keep identifiers, strings, directives, commands and paths in English.

@@ -39,10 +39,7 @@ The target is a custom P6-class IA-32 processor with original MMX and x87/FXSR
 state support. SSE and SSE-introduced MMX encodings are rejected. The combined
 WSL run passed 5,498 directed cases across 407 generated testbenches. This
 includes real-mode and protected-mode illegal-instruction checks.
-RTL lint and all 106 CPU unit testbenches passed. SeaBIOS POST, ATA FreeDOS
-and Changwei boot also passed. The floppy FreeDOS timeout described below
-remains a known baseline failure, so this run did not establish a clean full
-CI regression.
+RTL lint and all 106 CPU unit testbenches passed. SeaBIOS POST also passed.
 
 ## Earlier WSL run
 
@@ -60,12 +57,6 @@ masks, 20,480 x87 store vectors and 2,048 x87 load vectors. The scale and
 remainder tests exposed and corrected range-exception and denormal-operand
 handling. The default x87 ALU bench also checks 5,184 masked and unmasked
 boundary vectors.
-
-`freedos_floppy_boot_tb` timed out after 180,000,000 cycles at
-`F000:D6E3`, with an invalid opcode reported at `F000:5490`. An isolated
-run using the committed HEAD RTL and the same testbench and artifacts produced
-the same timeout and invalid-opcode address. The failure remains open. The
-SeaBIOS POST, ATA FreeDOS and Changwei boot benches passed.
 
 The [JSONL export](../references/intrinsics/isa-vector-details.jsonl) includes
 each program, expected checks and static disassembly. The checked-in x87

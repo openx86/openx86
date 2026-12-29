@@ -34,7 +34,7 @@ module bios_flash_controller_tb;
     logic sys_req, ext_req, sys_we, sys_ready, ext_ready;
     logic [3: 0] sys_wstrb;
     logic [31: 0] sys_rdata, ext_rdata, sys_wdata;
-    logic flash_req, grant, idle;
+    logic flash_req, grant;
     logic [22: 0] flash_addr;
     logic [7: 0] flash_data, flash_out;
     logic ext_we, ext_rom;
@@ -64,7 +64,6 @@ module bios_flash_controller_tb;
         .o_ext_bios_ready                      (ext_ready),
         .o_flash_req                           (flash_req),
         .i_flash_grant                         (grant),
-        .i_floppy_idle                         (idle),
         .o_bios_flash_controller_phy_addr      (flash_addr),
         .o_bios_flash_controller_phy_d         (flash_out),
         .o_bios_flash_controller_phy_d_oe      (flash_oe),
@@ -117,7 +116,6 @@ module bios_flash_controller_tb;
         sys_wstrb = 4'b1111;
         sys_wdata = 32'd0;
         grant = 1'b0;
-        idle = 1'b0;
         repeat (2) @(negedge clk);
         rst_n = 1'b1;
         repeat (32770) @(negedge clk);
@@ -130,7 +128,6 @@ module bios_flash_controller_tb;
         sys_we = 1'b0;
         read_word(1'b0, 17'h01234, 32'h12345678);
         grant = 1'b1;
-        idle = 1'b1;
         read_word(1'b1, 17'h01234, 32'hD2D3D0D1);
         @(negedge clk);
         ext_addr = 17'h01234;
@@ -150,17 +147,14 @@ module bios_flash_controller_tb;
         @(negedge clk);
         sys_we = 1'b0;
         grant = 1'b1;
-        idle = 1'b1;
         read_word(1'b0, 17'h00020, 32'h86871285);
         grant = 1'b0;
-        idle = 1'b0;
         fork
             read_word(1'b1, 17'h00024, 32'hC2C3C0C1);
             begin
                 wait (flash_req);
                 repeat (3) @(negedge clk);
                 if (!ce_n) $fatal(1, "Flash accessed without grant");
-                idle = 1'b1;
                 grant = 1'b1;
             end
         join

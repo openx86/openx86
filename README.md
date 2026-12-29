@@ -75,7 +75,7 @@ make asic-route          # 详细布线
 ```
 
 FPGA 阶段使用同一工程数据库。ASIC 阶段各自从 RTL 运行至指定步骤，结果保存在 `asic/librelane/runs/`。完整 ASIC 流程包含启用的检查，当前全芯片 GDS 尚未验证。
-`make fpga-images` 可单独准备 FreeDOS 软盘和旧版 floppy BIOS。生成物位于 `artifacts/de2-115-floppy/`，烧录需要手动完成。VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
+VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 
 ## 约定
 

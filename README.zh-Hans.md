@@ -25,7 +25,7 @@ FPGA 开发板工程（见 [fpga/boards/de2_115/README.md](fpga/boards/de2_115/R
   经 BIU（总线接口单元 + 突发控制器）对接 SoC 总线桥；CPU 侧访存通过无缓存直连
   适配器（`biu_uncached_adapter`，处理未对齐拆分与 I/O 直通）。
 - **PC 芯片组**：8259 PIC、8254 PIT、8237 DMA、NS16550 COM、i8042 PS/2、
-  MC146818 RTC、82077 FDC、Centronics LPT、PC 系统端口（A20/Port 92）、
+  MC146818 RTC、Centronics LPT、PC 系统端口（A20/Port 92）、
   外部 BIOS 接口、i440fx PCI 存根。
 - **存储与设备**：SDRAM 控制器（16 位芯片两拍拼 32 位）、IDE/ATA 控制器、
   原生 SDIO 4-bit 卡控制器与 PHY、VGA 文本/图形适配器与字库 ROM。
@@ -93,7 +93,7 @@ make asic-route          # 详细布线
 ```
 
 FPGA 阶段使用同一工程数据库。ASIC 阶段各自从 RTL 运行至指定步骤，结果保存在 `asic/librelane/runs/`。完整 ASIC 流程包含启用的检查，当前全芯片 GDS 尚未验证。
-`make fpga-images` 可单独准备 FreeDOS 软盘和旧版 floppy BIOS。生成物位于 `artifacts/de2-115-floppy/`，烧录需要手动完成。VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
+VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 
 ## 架构总览
 
@@ -204,7 +204,6 @@ FPGA 阶段使用同一工程数据库。ASIC 阶段各自从 RTL 运行至指�
 | `chipset/chip_ns16550_com` | COM1 串口（THR/RBR/LSR/MSR，16550 兼容寄存器）。 |
 | `chipset/chip_i8042_ps2` | 键盘/鼠标控制器（端口 60/64）。 |
 | `chipset/chip_mc146818_rtc` | RTC/NVRAM（CMOS 0x70/0x71）。 |
-| `chipset/chip_82077_fdc` | 软盘控制器寄存器模型。 |
 | `chipset/chip_centronics_lpt` | 并口 LPT。 |
 | `chipset/chip_pc_sysport` | 系统端口 0x92（A20 快速门控）。 |
 | `chipset/bios_flash_controller` | 外部 BIOS 芯片控制器：DE2-115 U18 Flash 顶部 128 KiB 作为 BIOS，配合片上 PAM shadow RAM；CPU 写入只更新 shadow。复位时先清除 shadow 有效位，随后从 Flash 读取。 |
@@ -223,10 +222,8 @@ FPGA 阶段使用同一工程数据库。ASIC 阶段各自从 RTL 运行至指�
   每个 RTL 模块配套一个 testbench（`sim/filelists/ci_verilator_tbs.txt` 登记全部
   CI 用例，新增 TB 必须同步登记）。
 - **关键端到端 TB**：
-  - `emulator/tb/freedos_boot_tb.sv`：SeaBIOS POST → ATA/SD 引导 FreeDOS → PS/2 注入按键 →
-    VGA/UART 断言 `A:\>` 与 `DIR` 目录列表。
   - `emulator/tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
-    Hard Disk/Floppy/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
+    Hard Disk/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
   - `tb/cpu/isa/*`：指令级 ISA 覆盖（ALU/栈/串/IO/原始冒险/指令足迹）。
   - `tb/cpu/mmu/*`、`tb/cpu/pipeline/*`、`tb/cpu/biu/*` 等模块级 TB。
 - **质量门槛**：lint 0 error、回归全 PASS、无新增可综合警告、不变量断言。

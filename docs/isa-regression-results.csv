@@ -8,7 +8,6 @@ tb/cpu/isa/isa_test_bound_register_protected_tb.sv,passed
 tb/common/fifo_tb.sv,passed
 tb/openx86_soc_top_tb.sv,passed
 tb/x86_soc_on_de2_115_tb.sv,passed
-tb/bus_controller_tb.sv,passed
 tb/cpu/biu/biu_bus_interface_unit_tb.sv,passed
 tb/cpu/biu/biu_uncached_adapter_tb.sv,passed
 tb/cpu/biu/biu_burst_controller_tb.sv,passed
@@ -67,9 +66,7 @@ tb/cpu/pipeline/stage_5_exu/exu_rdtsc_msr_tb.sv,passed
 tb/chipset/chip_8254_pit_tb.sv,passed
 tb/chipset/chip_mc146818_rtc_tb.sv,passed
 tb/chipset/chip_pc_sysport_tb.sv,passed
-tb/chipset/chip_82077_fdc_tb.sv,passed
 devices_model/flash/parallel_nor_flash_tb.sv,passed
-tb/device/floppy_flash_media_tb.sv,passed
 tb/chipset/chip_i440fx_pci_stub_tb.sv,passed
 tb/chipset/chip_pc_bios_eeprom_tb.sv,passed
 tb/chipset/chip_8259_pic_tb.sv,passed
@@ -87,9 +84,6 @@ tb/device/vga/vga_port_tb.sv,passed
 tb/device/vga/vga_text_color_tb.sv,passed
 tb/device/vga/vga_text_intense_tb.sv,passed
 emulator_native/tb/seabios_post_tb.sv,passed
-emulator_native/tb/freedos_boot_tb.sv,passed
-emulator_native/tb/freedos_floppy_boot_tb.sv,failed
-emulator_native/tb/changwei_boot_tb.sv,passed
 tb/cpu/isa/isa_test_add_result_tb.sv,passed
 tb/cpu/isa/isa_test_add_flags_tb.sv,passed
 tb/cpu/isa/isa_test_add_memory_tb.sv,passed

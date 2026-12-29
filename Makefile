@@ -9,18 +9,12 @@ FPGA_PROJECT := x86_soc_on_de2_115
 FPGA_LOCK := $(CURDIR)/build/locks/quartus.lock
 ASIC_DIR := asic/librelane
 PDK_ROOT ?= $(HOME)/openx86-pdk
-FREEDOS_DISK := artifacts/freedos/disk.img
-FREEDOS_SHELL := artifacts/freedos/shell.img
-PC_BIOS := artifacts/seabios-pc/bios.bin
-FLOPPY_BIOS := artifacts/seabios-floppy/bios.bin
 POST_BIOS := artifacts/seabios/bios.bin
-FLASH_BASE := artifacts/de2-115-floppy/flash-base.bin
-FLOPPY_HEX := artifacts/de2-115-floppy/bios-floppy.hex
 QUARTUS_OK := $(shell command -v quartus_sh >/dev/null 2>&1 && echo yes)
 LIBRELANE_OK := $(shell $(PYTHON) -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("librelane") is None)' >/dev/null 2>&1 && command -v docker >/dev/null 2>&1 && echo yes)
-BIOS_INPUTS := $(wildcard scripts/_patch_seabios_*.py scripts/seabios_*.S) scripts/fetch_build_seabios.sh scripts/_gen_int13_stub.py scripts/_embed_int13_stub_rom.py scripts/build_openx86_dos_bios.py
+BIOS_INPUTS := scripts/_patch_seabios_good.py scripts/_patch_seabios_boot_output.py scripts/fetch_build_seabios.sh scripts/build_openx86_dos_bios.py
 
-.PHONY: all lint test test-images test-tb test-chipset test-uvm bios fpga asic fpga-check fpga-images fpga-synth fpga-fit fpga-asm fpga-sta asic-check asic-config asic-synth asic-floorplan asic-place asic-route skip-fpga skip-asic help
+.PHONY: all lint test test-images test-tb test-chipset test-uvm bios fpga asic fpga-check fpga-synth fpga-fit fpga-asm fpga-sta asic-check asic-config asic-synth asic-floorplan asic-place asic-route skip-fpga skip-asic help
 
 all: $(if $(QUARTUS_OK),,skip-fpga) $(if $(LIBRELANE_OK),,skip-asic) lint test bios $(if $(QUARTUS_OK),fpga) $(if $(LIBRELANE_OK),asic)
 
@@ -34,9 +28,9 @@ lint:
 	sh scripts/verilator_lint.sh
 
 test: test-images
-	CHANGWEI_DISK_IMG="$${CHANGWEI_DISK_IMG:-images/disk/changwei/changwei.bin}" sh scripts/test_cpu.sh
+	sh scripts/test_cpu.sh
 
-test-images: $(POST_BIOS) $(PC_BIOS) $(FLASH_BASE) $(FLOPPY_HEX)
+test-images: $(POST_BIOS)
 
 # Run one TB with make test-tb TB=tb/path/name_tb.sv.
 test-tb:
@@ -52,26 +46,8 @@ test-uvm:
 bios:
 	sh scripts/build_seabios_vga.sh
 
-$(FREEDOS_DISK): scripts/fetch_freedos_img.sh
-	sh scripts/fetch_freedos_img.sh
-
-$(FREEDOS_SHELL): $(FREEDOS_DISK) scripts/prepare_freedos_shell.sh
-	sh scripts/prepare_freedos_shell.sh
-
 $(POST_BIOS): $(BIOS_INPUTS)
-	SEABIOS_BOOT_PROFILE=freedos sh scripts/fetch_build_seabios.sh
-
-$(PC_BIOS): $(BIOS_INPUTS) | $(POST_BIOS)
-	SEABIOS_BOOT_PROFILE=pc sh scripts/fetch_build_seabios.sh
-
-$(FLOPPY_BIOS): $(BIOS_INPUTS) | $(POST_BIOS)
-	SEABIOS_BOOT_PROFILE=floppy sh scripts/fetch_build_seabios.sh
-
-# Grouped outputs ensure the image generator runs once for both files.
-$(FLASH_BASE) $(FLOPPY_HEX) &: $(FREEDOS_SHELL) $(FLOPPY_BIOS) scripts/prepare_de2_115_floppy.py
-	$(PYTHON) scripts/prepare_de2_115_floppy.py
-
-fpga-images: $(FLASH_BASE) $(FLOPPY_HEX)
+	SEABIOS_BOOT_PROFILE=post sh scripts/fetch_build_seabios.sh
 
 fpga-check:
 	@command -v quartus_sh >/dev/null 2>&1 || { echo 'error: quartus_sh is required' >&2; exit 127; }
@@ -79,7 +55,6 @@ fpga-check:
 	@mkdir -p "$(dir $(FPGA_LOCK))"
 
 fpga: fpga-check
-	$(MAKE) fpga-images
 	cd $(FPGA_DIR) && flock "$(FPGA_LOCK)" quartus_sh --flow compile $(FPGA_PROJECT)
 
 fpga-synth: fpga-check
@@ -118,7 +93,7 @@ $(ASIC_TARGETS): asic-check asic-config
 
 help:
 	@echo 'make [all|lint|test|bios|fpga|asic]'
-	@echo 'FPGA: fpga-images fpga-synth fpga-fit fpga-asm fpga-sta'
+	@echo 'FPGA: fpga-synth fpga-fit fpga-asm fpga-sta'
 	@echo 'ASIC: asic-config asic-synth asic-floorplan asic-place asic-route'
 	@echo 'Single TB: make test-tb TB=tb/path/name_tb.sv'
 	@echo 'Other tests: test-chipset test-uvm [UVM_ARGS="--module pic"]'

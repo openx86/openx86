@@ -199,15 +199,6 @@ module x86_soc_on_de2_115 (
 //  openx86 SoC (see rtl/openx86_soc_top.sv)
 //=======================================================
 
-wire [22:0] soc_flash_addr;
-wire [ 7:0] soc_flash_d;
-wire        soc_flash_d_oe;
-wire        soc_flash_ce_n;
-wire        soc_flash_oe_n;
-wire        soc_flash_we_n;
-wire        soc_flash_rst_n;
-wire        soc_flash_wp_n;
-wire        soc_flash_ready;
 wire [7:0]  flash_data_out;
 wire        flash_data_oe;
 wire        bios_flash_req;
@@ -253,23 +244,11 @@ always @(posedge CLOCK_50 or negedge KEY[0])
 // DE2-115 SD socket: SDIO CLK/CMD/DAT0..3 (USE_SDIO_DISK when the IDE disk uses SD)
 openx86_soc_top #(
     .P_USE_SDIO_DISK   ( 1'b1 ),
-    .P_BEHAVIORAL_MEM (1'b0),
-    .P_ENABLE_FLOPPY  (1'b1)
+    .P_BEHAVIORAL_MEM  (1'b0),
+    .P_PIT_TICK_DIV    (42)
 ) u_openx86_soc (
     .clk                ( CLOCK_50 ),
     .rst_n                          (KEY[0]),
-    .o_openx86_soc_top_phy_flash_addr  (soc_flash_addr),
-    .o_openx86_soc_top_phy_flash_d     (soc_flash_d),
-    .o_openx86_soc_top_phy_flash_d_oe  (soc_flash_d_oe),
-    .i_openx86_soc_top_phy_flash_d     (FL_DQ),
-    .i_openx86_soc_top_phy_flash_ready (FL_RY),
-    .o_openx86_soc_top_phy_flash_ce_n  (soc_flash_ce_n),
-    .o_openx86_soc_top_phy_flash_oe_n  (soc_flash_oe_n),
-    .o_openx86_soc_top_phy_flash_we_n  (soc_flash_we_n),
-    .o_openx86_soc_top_phy_flash_rst_n (soc_flash_rst_n),
-    .o_openx86_soc_top_phy_flash_wp_n  (soc_flash_wp_n),
-    .o_openx86_soc_top_flash_ready     (soc_flash_ready),
-    .i_openx86_soc_top_flash_bios_grant (bios_flash_grant),
     .o_openx86_soc_top_bios_addr       (bios_addr),
     .o_openx86_soc_top_bios_req        (bios_req),
     .o_openx86_soc_top_bios_we         (bios_we),
@@ -317,9 +296,8 @@ openx86_soc_top #(
     .io_sdram_dq        ( DRAM_DQ[15:0] )
 );
 
-// U18 top 128 KiB (0x7E0000-0x7FFFFF) holds the system BIOS image; the floppy
-// journal controller owns the flash except between its atomic operations.
-assign bios_flash_grant = bios_flash_req && soc_flash_ready;
+// U18 top 128 KiB (0x7E0000-0x7FFFFF) holds the system BIOS image.
+assign bios_flash_grant = bios_flash_req;
 
 bios_flash_controller #(
     .P_ACCESS_CYCLES    (8),
@@ -338,7 +316,6 @@ bios_flash_controller #(
     .o_ext_bios_ready                      (ext_bios_ready),
     .o_flash_req                           (bios_flash_req),
     .i_flash_grant                         (bios_flash_grant),
-    .i_floppy_idle                         (soc_flash_ready),
     .o_bios_flash_controller_phy_addr      (bios_flash_addr),
     .o_bios_flash_controller_phy_d         (bios_flash_d),
     .o_bios_flash_controller_phy_d_oe      (bios_flash_d_oe),
@@ -353,14 +330,14 @@ bios_flash_controller #(
     .rst_n                                 (KEY[0])
 );
 
-assign FL_ADDR        = bios_flash_grant ? bios_flash_addr   : soc_flash_addr;
-assign flash_data_out = bios_flash_grant ? bios_flash_d      : soc_flash_d;
-assign flash_data_oe  = bios_flash_grant ? bios_flash_d_oe   : soc_flash_d_oe;
-assign FL_CE_N        = bios_flash_grant ? bios_flash_ce_n   : soc_flash_ce_n;
-assign FL_OE_N        = bios_flash_grant ? bios_flash_oe_n   : soc_flash_oe_n;
-assign FL_WE_N        = bios_flash_grant ? bios_flash_we_n   : soc_flash_we_n;
-assign FL_RST_N       = bios_flash_grant ? bios_flash_rst_n  : soc_flash_rst_n;
-assign FL_WP_N        = bios_flash_grant ? bios_flash_wp_n   : soc_flash_wp_n;
+assign FL_ADDR        = bios_flash_addr;
+assign flash_data_out = bios_flash_d;
+assign flash_data_oe  = bios_flash_d_oe;
+assign FL_CE_N        = bios_flash_ce_n;
+assign FL_OE_N        = bios_flash_oe_n;
+assign FL_WE_N        = bios_flash_we_n;
+assign FL_RST_N       = bios_flash_rst_n;
+assign FL_WP_N        = bios_flash_wp_n;
 
 // PS/2: open-drain — drive low only when oe && !out; otherwise Hi-Z
 assign PS2_CLK  = (ps2_kbd_clk_oe && !ps2_kbd_clk_out) ? 1'b0 : 1'bz;

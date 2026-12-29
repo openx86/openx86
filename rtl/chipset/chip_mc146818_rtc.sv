@@ -58,7 +58,7 @@
 //  Encode a seconds or minutes value in binary or BCD format according to
 //  register B.
 //
-//  Clocked updates include cmos_ram[16] <= P_FLOPPY_TYPES; index_reg <= i_d;
+//  Clocked updates include cmos_ram[16] <= 8'h00; index_reg <= i_d;
 //  sec_bin <= dm_bin ? i_d[ 5: 0] : bcd_to_u6(i_d); min_bin <= dm_bin ? i_d[
 //  5: 0] : bcd_to_u6(i_d); hour_bin <= dec_hour(i_d, dm_bin, mode_24h);
 //  dow_bin <= i_d[ 2: 0].
@@ -92,7 +92,6 @@
 // ============================================================================
 
 module chip_mc146818_rtc #(
-    parameter logic [ 7: 0] P_FLOPPY_TYPES = 8'h00,
     parameter logic [15: 0] P_EXT_MEMORY_KB = 16'h0000,
     parameter int P_CLK_HZ = 8_192  // Reference frequency for calendar advance and divider (may be lowered for simulation)
 ) (
@@ -459,7 +458,7 @@ module chip_mc146818_rtc #(
             read_c_d1  <= 1'b0;
             cmos_ram[10] <= 8'h26;
             cmos_ram[11] <= 8'h02;
-            cmos_ram[16] <= P_FLOPPY_TYPES;
+            cmos_ram[16] <= 8'h00;
             cmos_ram[23] <= P_EXT_MEMORY_KB[7:0];
             cmos_ram[24] <= P_EXT_MEMORY_KB[15:8];
             cmos_ram[48] <= P_EXT_MEMORY_KB[7:0];

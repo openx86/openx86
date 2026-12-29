@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : openx86_soc_top_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:07:46 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for openx86_soc_top that applies directed
@@ -117,18 +117,6 @@ module openx86_soc_top_tb;
         .o_ps2_aux_dat_oe                  ( ),
         .i_ps2_aux_dat_in                  ( 1'b1 ),
         .o_sdio_clk                        ( ),
-        .o_openx86_soc_top_phy_flash_addr  (),
-        .o_openx86_soc_top_phy_flash_d     (),
-        .o_openx86_soc_top_phy_flash_d_oe  (),
-        .i_openx86_soc_top_phy_flash_d     (8'hFF),
-        .i_openx86_soc_top_phy_flash_ready (1'b1),
-        .o_openx86_soc_top_phy_flash_ce_n  (),
-        .o_openx86_soc_top_phy_flash_oe_n  (),
-        .o_openx86_soc_top_phy_flash_we_n  (),
-        .o_openx86_soc_top_phy_flash_rst_n (),
-        .o_openx86_soc_top_phy_flash_wp_n  (),
-        .o_openx86_soc_top_flash_ready     (),
-        .i_openx86_soc_top_flash_bios_grant ( 1'b0 ),
         .o_openx86_soc_top_bios_addr       ( bios_addr ),
         .o_openx86_soc_top_bios_req        (),
         .o_openx86_soc_top_bios_we         ( bios_we ),
@@ -180,9 +168,9 @@ module openx86_soc_top_tb;
 
     // Hierarchical image paths (P_USE_SDIO_DISK=0):
     //   External BIOS chip : u_bios_24lc32.mem
-    //   IDE disk BRAM : dut.u_bus_controller.u_ide.u_disk.g_bram_only.image
-    //   COM1 TX probe : dut.u_bus_controller.u_chip_com1.thr_shadow
-    //                   dut.u_bus_controller.u_chip_com1.thr_write_pulse
+    //   IDE disk BRAM : dut.u_ide.u_disk.g_bram_only.image
+    //   COM1 TX probe : dut.u_chip_com1.thr_shadow
+    //                   dut.u_chip_com1.thr_write_pulse
     // Verification task tb_load_bin_to_bios: perform a verification helper operation.
     // Operation:
     //   - Drive fh from $fopen(path, "rb").
@@ -234,7 +222,7 @@ module openx86_soc_top_tb;
             $display("soc_top_tb: cannot open DISK_IMG %s", path);
             return;
         end
-        n = $fread(dut.u_bus_controller.u_ide.u_disk.g_bram_only.image, fh);
+        n = $fread(dut.u_ide.u_disk.g_bram_only.image, fh);
         $fclose(fh);
         $display("soc_top_tb: DISK_IMG loaded %0d bytes into IDE BRAM", n);
     endtask
@@ -364,9 +352,9 @@ module openx86_soc_top_tb;
                    dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip);
         if ($test$plusargs("VGA_REQUIRE_VBE") &&
             (!dut.pci_vga_active ||
-             dut.u_bus_controller.g_pci_vga.u_display.xres != 16'd1024 ||
-             dut.u_bus_controller.g_pci_vga.u_display.yres != 16'd768 ||
-             dut.u_bus_controller.g_pci_vga.u_display.bpp != 16'd8))
+             dut.g_pci_vga.u_display.xres != 16'd1024 ||
+             dut.g_pci_vga.u_display.yres != 16'd768 ||
+             dut.g_pci_vga.u_display.bpp != 16'd8))
             $fatal(1, "FAIL VBE mode 105h not active");
         if ($test$plusargs("VGA_REQUIRE_POST") &&
             dut.u_sdram.behav_mem[32'h40 >> 2][31:16] !== 16'hC000)

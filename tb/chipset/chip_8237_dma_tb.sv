@@ -321,7 +321,7 @@ module chip_8237_dma_tb;
         drq = 1'b1;
         #1;
         if (!dack || !tc || master_we || device_data != 8'h6C)
-            $fatal(1, "DMA RAM-to-floppy direction failed");
+            $fatal(1, "DMA RAM-to-device direction failed");
         @(negedge clk);
         drq = 1'b0;
 

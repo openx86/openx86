@@ -20,8 +20,8 @@
 // ----------------------------------------------------------------------------
 //  Overview:
 //  PC/AT 8237-compatible DMA controller with legacy and page register decode,
-//  four-channel address/count state and channel 2 driven floppy transfers over
-//  the master bus interface.
+//  four-channel address/count state and channel 2 device transfers over the
+//  master bus interface.
 // ----------------------------------------------------------------------------
 //  Description:
 //  The input interface includes i_cs_n, i_rd_n, i_wr_n, i_addr, i_d, i_drq,
@@ -36,17 +36,16 @@
 //
 //  Selection logic uses case decoding on i_addr[3:0].
 //
-//  Continuous assignments include o_master_we = floppy_mode[3:2] == 2'b01;
-//  o_master_addr = {8'h00, page[LP_FLOPPY_PAGE], current_addr[LP_FLOPPY_CH]};
+//  Continuous assignments include o_master_we = device_mode[3:2] == 2'b01;
+//  o_master_addr = {8'h00, page[LP_DEVICE_PAGE], current_addr[LP_DEVICE_CH]};
 //  o_master_wdata = i_device_data; o_device_data = i_master_rdata; o_dack =
 //  transfer.
 //
-//  Clocked updates include i_addr[3:0] <= 4'h7) high_byte <= !high_byte;
-//  current_count[LP_FLOPPY_CH] <= base_count[LP_FLOPPY_CH];
-//  current_addr[LP_FLOPPY_CH] <= base_addr[LP_FLOPPY_CH];
-//  current_count[LP_FLOPPY_CH] <= current_count[LP_FLOPPY_CH] - 16'd1;
-//  current_addr[LP_FLOPPY_CH] <= current_addr[LP_FLOPPY_CH] + (floppy_mode[5]
-//  ? 16'hFFFF : 16'd1); floppy_done <= !floppy_mode[4].
+//  Clocked updates include current_count[LP_DEVICE_CH] <= base_count[LP_DEVICE_CH];
+//  current_addr[LP_DEVICE_CH] <= base_addr[LP_DEVICE_CH];
+//  current_count[LP_DEVICE_CH] <= current_count[LP_DEVICE_CH] - 16'd1;
+//  current_addr[LP_DEVICE_CH] <= current_addr[LP_DEVICE_CH] +
+//  (device_mode[5] ? 16'hFFFF : 16'd1); device_done <= !device_mode[4].
 // ============================================================================
 
 module chip_8237_dma (
@@ -71,8 +70,8 @@ module chip_8237_dma (
     input  logic         rst_n
 );
 
-    localparam int LP_FLOPPY_CH = 2;
-    localparam int LP_FLOPPY_PAGE = 1;
+    localparam int LP_DEVICE_CH = 2;
+    localparam int LP_DEVICE_PAGE = 1;
 
     logic [15: 0] current_addr  [ 0: 3];
     logic [15: 0] current_count [ 0: 3];
@@ -85,8 +84,8 @@ module chip_8237_dma (
     logic [ 3: 0] request, mask, status_tc;
     logic         high_byte, rd, wr, primary_hit, page_hit, secondary_hit;
     logic [ 1: 0] channel;
-    logic         count_reg, floppy_done, transfer;
-    logic [ 7: 0] floppy_mode;
+    logic         count_reg, device_done, transfer;
+    logic [ 7: 0] device_mode;
 
     assign rd            = !i_cs_n && !i_rd_n;
     assign wr            = !i_cs_n && !i_wr_n;
@@ -95,17 +94,17 @@ module chip_8237_dma (
     assign secondary_hit = i_addr >= 16'h00C0 && i_addr <= 16'h00DF;
     assign channel       = i_addr[2:1];
     assign count_reg     = i_addr[0];
-    assign floppy_mode   = mode[LP_FLOPPY_CH];
+    assign device_mode   = mode[LP_DEVICE_CH];
 
-    assign o_master_valid = i_drq && !floppy_done && !command[2] && !mask[LP_FLOPPY_CH] &&
-                           (floppy_mode[3:2] == 2'b01 || floppy_mode[3:2] == 2'b10);
-    assign o_master_we    = floppy_mode[3:2] == 2'b01;
-    assign o_master_addr  = {8'h00, page[LP_FLOPPY_PAGE], current_addr[LP_FLOPPY_CH]};
+    assign o_master_valid = i_drq && !device_done && !command[2] && !mask[LP_DEVICE_CH] &&
+                           (device_mode[3:2] == 2'b01 || device_mode[3:2] == 2'b10);
+    assign o_master_we    = device_mode[3:2] == 2'b01;
+    assign o_master_addr  = {8'h00, page[LP_DEVICE_PAGE], current_addr[LP_DEVICE_CH]};
     assign o_master_wdata = i_device_data;
     assign o_device_data  = i_master_rdata;
     assign transfer       = o_master_valid && i_master_ready;
     assign o_dack         = transfer;
-    assign o_tc           = transfer && (current_count[LP_FLOPPY_CH] == 16'd0);
+    assign o_tc           = transfer && (current_count[LP_DEVICE_CH] == 16'd0);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -126,27 +125,27 @@ module chip_8237_dma (
             mask        <= 4'hF;
             status_tc   <= 4'h0;
             high_byte   <= 1'b0;
-            floppy_done <= 1'b0;
+            device_done <= 1'b0;
         end else begin
             if (rd && primary_hit && i_addr[3:0] <= 4'h7)
                 high_byte <= !high_byte;
             if (rd && primary_hit && i_addr[3:0] == 4'h8)
                 status_tc <= 4'h0;
             if (!i_drq)
-                floppy_done <= 1'b0;
+                device_done <= 1'b0;
             if (transfer) begin
-                if (o_tc && floppy_mode[4]) begin
-                    current_count[LP_FLOPPY_CH] <= base_count[LP_FLOPPY_CH];
-                    current_addr[LP_FLOPPY_CH]  <= base_addr[LP_FLOPPY_CH];
+                if (o_tc && device_mode[4]) begin
+                    current_count[LP_DEVICE_CH] <= base_count[LP_DEVICE_CH];
+                    current_addr[LP_DEVICE_CH]  <= base_addr[LP_DEVICE_CH];
                 end else begin
-                    current_count[LP_FLOPPY_CH] <= current_count[LP_FLOPPY_CH] - 16'd1;
-                    current_addr[LP_FLOPPY_CH]  <= current_addr[LP_FLOPPY_CH] +
-                                                  (floppy_mode[5] ? 16'hFFFF : 16'd1);
+                    current_count[LP_DEVICE_CH] <= current_count[LP_DEVICE_CH] - 16'd1;
+                    current_addr[LP_DEVICE_CH]  <= current_addr[LP_DEVICE_CH] +
+                                                  (device_mode[5] ? 16'hFFFF : 16'd1);
                 end
                 if (o_tc) begin
-                    status_tc[LP_FLOPPY_CH] <= 1'b1;
-                    request[LP_FLOPPY_CH]   <= 1'b0;
-                    floppy_done            <= !floppy_mode[4];
+                    status_tc[LP_DEVICE_CH] <= 1'b1;
+                    request[LP_DEVICE_CH]   <= 1'b0;
+                    device_done             <= !device_mode[4];
                 end
             end
             if (wr) begin
@@ -182,7 +181,7 @@ module chip_8237_dma (
                             mask        <= 4'hF;
                             status_tc   <= 4'h0;
                             high_byte   <= 1'b0;
-                            floppy_done <= 1'b0;
+                            device_done <= 1'b0;
                             for (int ch = 0; ch < 4; ch++) begin
                                 current_addr[ch]  <= 16'h0000;
                                 current_count[ch] <= 16'h0000;

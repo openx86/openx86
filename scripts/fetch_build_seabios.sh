@@ -5,13 +5,12 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-PROFILE="${SEABIOS_BOOT_PROFILE:-freedos}"
-case "$PROFILE" in
-  freedos) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios" ;;
-  pc) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios-pc" ;;
-  floppy) DEFAULT_OUT_DIR="$ROOT/artifacts/seabios-floppy" ;;
-  *) echo "error: SEABIOS_BOOT_PROFILE must be freedos, pc or floppy" >&2; exit 2 ;;
-esac
+PROFILE="${SEABIOS_BOOT_PROFILE:-post}"
+if [ "$PROFILE" != post ]; then
+  echo "error: SEABIOS_BOOT_PROFILE must be post" >&2
+  exit 2
+fi
+DEFAULT_OUT_DIR="$ROOT/artifacts/seabios"
 
 OUT_DIR="${SEABIOS_OUT_DIR:-$DEFAULT_OUT_DIR}"
 SRC_DIR="${SEABIOS_SRC_DIR:-$OUT_DIR/src}"
@@ -81,24 +80,12 @@ CONFIG_ENTRY_EXTRASTACK=n
 EOF
 
 echo "Building SeaBIOS ..."
-# Known-good openx86 patches (call-in-place reloc)
-if [ "$PROFILE" = floppy ]; then
-  sed -i 's/^CONFIG_ATA=y$/CONFIG_ATA=n/; s/^CONFIG_FLOPPY=n$/CONFIG_FLOPPY=y/' "$SRC_DIR/.config"
-  python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR" --floppy
-  python3 "$ROOT/scripts/_patch_seabios_floppy_console.py" "$SRC_DIR"
-else
-  python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR"
-fi
-if [ "$PROFILE" = freedos ]; then
-  python3 "$ROOT/scripts/_patch_seabios_boot_output.py" "$SRC_DIR"
-fi
-if [ "$PROFILE" = pc ]; then
-  python3 "$ROOT/scripts/_patch_seabios_pc_boot.py" "$SRC_DIR"
-fi
+python3 "$ROOT/scripts/_patch_seabios_good.py" "$SRC_DIR"
+python3 "$ROOT/scripts/_patch_seabios_boot_output.py" "$SRC_DIR"
 
-# Keep the freedos build tree clean so SeaBIOS reports a standard version string
+# Keep the SeaBIOS build tree clean so it reports a standard version string
 # (rel-1.16.3-...), without the dirty-build timestamp suffix.
-if [ "$PROFILE" = freedos ] && [ -d "$SRC_DIR/.git" ]; then
+if [ -d "$SRC_DIR/.git" ]; then
   git -C "$SRC_DIR" add -A >/dev/null 2>&1 || true
   git -C "$SRC_DIR" -c user.name="openx86" \
     -c user.email="openx86@localhost" commit -q -m "openx86 SeaBIOS patches" >/dev/null 2>&1 || true
@@ -127,22 +114,6 @@ elif [ "$SIZE" -lt 131072 ]; then
 fi
 
 echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
-
-if [ "$PROFILE" = pc ]; then
-  # pc profile: ata_scan is patch-skipped; boot-sector int13 is serviced by the
-  # INT13 ATA stub at F000:8200 (startBoot's real-mode thunk plants IVT[0x13]).
-  python3 "$ROOT/scripts/_gen_int13_stub.py"
-  python3 "$ROOT/scripts/_embed_int13_stub_rom.py" "$OUT_DIR/bios.bin"
-  python3 "$ROOT/scripts/_patch_seabios_pc_ivt.py" "$OUT_DIR/bios.bin"
-  echo "SeaBIOS ready: $OUT_DIR/bios.bin ($(wc -c <"$OUT_DIR/bios.bin" | tr -d ' ') bytes)"
-  exit 0
-fi
-
-if [ "$PROFILE" = floppy ]; then
-  exit 0
-fi
-
-# freedos profile: standard POST/boot-failure transcript; no INT13/INT10 stubs needed.
 
 # Minimal openx86 DOS bring-up ROM (legacy standalone image).
 python3 "$ROOT/scripts/build_openx86_dos_bios.py" "$OUT_DIR/dos_bios.bin"

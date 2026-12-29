@@ -82,7 +82,6 @@ module bios_flash_controller #(
 
     output logic         o_flash_req,
     input  logic         i_flash_grant,
-    input  logic         i_floppy_idle,
 
     output logic [22: 0] o_bios_flash_controller_phy_addr,
     output logic [ 7: 0] o_bios_flash_controller_phy_d,
@@ -231,7 +230,7 @@ module bios_flash_controller #(
                         state_r <= B_WAIT_GRANT;
                 end
                 B_WAIT_GRANT: begin
-                    if (i_flash_grant && i_floppy_idle) begin
+                    if (i_flash_grant) begin
                         byte_idx_r <= 2'd0;
                         wait_count <= 32'(P_ACCESS_CYCLES - 1);
                         state_r    <= B_READ_BYTE;

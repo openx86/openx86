@@ -65,9 +65,6 @@ module x86_soc_on_de2_115_tb;
     localparam logic [24: 0] LP_KEY_BYTE  = {2'b10, 13'h0000, 10'h084};
     localparam logic [24: 0] LP_SD_WORD   = {2'b10, 13'h0000, 10'h086};
     localparam logic [24: 0] LP_SD_WRITTEN_WORD = {2'b10, 13'h0000, 10'h088};
-    localparam logic [24: 0] LP_FLASH_WORD = {2'b10, 13'h0000, 10'h08a};
-    localparam logic [24: 0] LP_FLASH_STATUS = {2'b10, 13'h0000, 10'h08c};
-    localparam logic [63: 0] LP_FLASH_MAGIC = 64'h3143_4446_3638_584f;
 
     x86_soc_on_de2_115 board (
         .CLOCK_50       (clk),
@@ -366,16 +363,10 @@ module x86_soc_on_de2_115_tb;
         flash.mem[23'h7E_0000 + 17'h1fff4] = 8'hf0;
         for (int i = 0; i < 238; i++)
             flash.mem[23'h7E_0000 + 17'h10000 + 17'(i)] = boot_program[i];
-        for (int i = 0; i < 8; i++)
-            flash.mem[23'h010000 + 23'(i)] = LP_FLASH_MAGIC[8*i +: 8];
-        for (int i = 0; i < 512; i++)
-            flash.mem[23'h010200 + 23'(i)] = 8'(i) ^ 8'ha3;
     end
 
     initial begin
         int cycles;
-        logic [24: 0] dma_address;
-        logic [15: 0] dma_expected;
         clk                 = 1'b0;
         rst_n               = 1'b0;
         keyboard_send_valid = 1'b0;
@@ -436,31 +427,6 @@ module x86_soc_on_de2_115_tb;
         for (int i = 0; i < 512; i++) begin
             if (sd_card.image[i] !== (i[0] ? 8'ha5 : 8'h5a))
                 $fatal(1, "Board SD write did not persist byte %0d", i);
-        end
-        cycles = 0;
-        while ((dram.mem.exists(LP_FLASH_WORD) == 0 || dram.mem.exists(LP_FLASH_STATUS) == 0) &&
-               cycles < 1000000) begin
-            @(negedge clk);
-            cycles = cycles + 1;
-        end
-        if (dram.mem.exists(LP_FLASH_WORD) == 0 || dram.mem.exists(LP_FLASH_STATUS) == 0)
-            $fatal(1, "Board Flash floppy transfer timed out: FDC=%0d media=%0d",
-                   board.u_openx86_soc.u_bus_controller.u_chip_fdc.fdc_state,
-                   board.u_openx86_soc.g_floppy.u_media.media_state);
-        if (dram.mem[LP_FLASH_WORD] !== 16'ha2a3 || dram.mem[LP_FLASH_STATUS][7: 0] !== 8'h00)
-            $fatal(1, "Board Flash floppy data=%h FDC status=%h present=%b media=%0d dma=%h,%h,%h,%h",
-                   dram.mem[LP_FLASH_WORD], dram.mem[LP_FLASH_STATUS][7: 0],
-                   board.u_openx86_soc.floppy_present,
-                   board.u_openx86_soc.g_floppy.u_media.media_state,
-                   dram.mem[{2'b11, 13'h0000, 10'h000}],
-                   dram.mem[{2'b11, 13'h0000, 10'h001}],
-                   dram.mem[{2'b11, 13'h0000, 10'h002}],
-                   dram.mem[{2'b11, 13'h0000, 10'h003}]);
-        for (int i = 0; i < 256; i++) begin
-            dma_address = {2'b11, 13'h0000, 10'(i)};
-            dma_expected = {(8'(2*i+1) ^ 8'ha3), (8'(2*i) ^ 8'ha3)};
-            if (dram.mem.exists(dma_address) == 0 || dram.mem[dma_address] !== dma_expected)
-                $fatal(1, "Board Flash floppy DMA mismatch at word %0d", i);
         end
         rst_n = 1'b0;
         #1;

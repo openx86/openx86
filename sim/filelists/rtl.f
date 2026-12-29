@@ -1,7 +1,6 @@
 +incdir+include
 +incdir+rtl/cpu/pipeline/stage_5_exu
 rtl/bus_controller.sv
-rtl/chipset/chip_82077_fdc.sv
 rtl/chipset/chip_8237_dma.sv
 rtl/chipset/chip_8254_pit.sv
 rtl/chipset/chip_8259_pic.sv
@@ -166,7 +165,6 @@ rtl/cpu/register_file/rf_x87_fpu_st6.sv
 rtl/cpu/register_file/rf_x87_fpu_st7.sv
 rtl/device/ide/ata_controller.sv
 rtl/device/ide/ide_controller.sv
-rtl/device/floppy_flash_media.sv
 rtl/peripheral/flash/parallel_nor_flash.sv
 rtl/device/ps2/ps2_host_phy.sv
 rtl/device/pci/ide_bus_master_dma.sv

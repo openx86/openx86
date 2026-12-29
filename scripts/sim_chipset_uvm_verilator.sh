@@ -23,7 +23,7 @@ while (($#)); do
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
-all_modules=(dma fdc lpt pci pic pit ps2 rtc sysport uart)
+all_modules=(dma lpt pci pic pit ps2 rtc sysport uart)
 modules=("${all_modules[@]}")
 if [[ "$module" != all ]]; then
     found=0
@@ -33,7 +33,7 @@ if [[ "$module" != all ]]; then
 fi
 if ((list)); then
     for m in "${modules[@]}"; do
-        if [[ "$m" == fdc || "$m" == pci || "$m" == sysport ]]; then
+        if [[ "$m" == pci || "$m" == sysport ]]; then
             echo "$m: ${m}_state_test"
         else
             echo "$m: ${m}_smoke_test"
@@ -58,7 +58,7 @@ if [[ ! -f "$uvm_home/src/uvm_pkg.sv" ]]; then
     git -C "$uvm_home" checkout -q --detach FETCH_HEAD
 fi
 declare -A rtl=(
-    [dma]=chip_8237_dma [fdc]=chip_82077_fdc
+    [dma]=chip_8237_dma
     [lpt]=chip_centronics_lpt [sysport]=chip_pc_sysport
     [pic]=chip_8259_pic [pit]=chip_8254_pit [ps2]=chip_i8042_ps2
     [rtc]=chip_mc146818_rtc [uart]=chip_ns16550_com
@@ -85,7 +85,7 @@ if ((lint)); then
 fi
 key="$({
     printf '%s\0' "$(verilator --version)|$jobs|$uvm_home|${flags[*]}"
-    find "$uvm_home/src" tb/chipset/uvm_common tb/chipset/uvm_{bios,dma,fdc,lpt,pci,pic,pit,ps2,rtc,sysport,uart} -type f \( -name '*.sv' -o -name '*.svh' \) -print0
+    find "$uvm_home/src" tb/chipset/uvm_common tb/chipset/uvm_{bios,dma,lpt,pci,pic,pit,ps2,rtc,sysport,uart} -type f \( -name '*.sv' -o -name '*.svh' \) -print0
     printf '%s\0' "${sources[@]}"
 } | python3 -c '
 import hashlib, pathlib, sys
@@ -114,7 +114,7 @@ failures=0
 for m in "${modules[@]}"; do
     mkdir -p "$build_root/$m"
     tests=("${m}_smoke_test")
-    if [[ "$m" == fdc || "$m" == pci || "$m" == sysport ]]; then tests=("${m}_state_test"); fi
+    if [[ "$m" == pci || "$m" == sysport ]]; then tests=("${m}_state_test"); fi
     if [[ "$m" == dma || "$m" == lpt ]]; then tests+=("${m}_stress_test"); fi
     for test in "${tests[@]}"; do
         log="$build_root/$m/${test}_seed${seed}.log"

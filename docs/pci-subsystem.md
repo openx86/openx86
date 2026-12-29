@@ -121,14 +121,7 @@ DE2-115 的 16 位、50 MHz SDRAM 理论连续带宽约 100 MB/s。1024×768、6
 
 单元测试覆盖配置访问、BAR、仲裁、VGA 平面及调色板、VBE 和扫描、ATA PIO、DMA 描述符以及 SD 模型。IDE 系统测试通过实际总线配置和读写 DMA。完整回归尚未完成。
 
-DOS 6.22 验证使用原始软盘镜像和软盘 BIOS 配置。先按项目脚本生成固件，再运行：
-
-```sh
-SEABIOS_BOOT_PROFILE=floppy ./scripts/fetch_build_seabios.sh
-./scripts/sim_tb_verilator.sh --tb tb/system/dos622_ver_tb.sv -- +DOS_SCREEN
-```
-
-测试通过 PS/2 输入 `ver` 并检查文本显存中的版本号。已观察到启动文字，随后 CPU 进入 0000:0003，未获得版本输出。本次接入后复测 `+DOS_TRACE`，跳转前的间接远调用指针仍为 0000:0000，尚未确定指针未初始化的原因。尚未完成从物理 SD 启动操作系统的验证。Windows 95/98/ME 和 Linux 尚未验证。
+尚未完成从物理 SD 启动操作系统的验证。Windows 95/98/ME 和 Linux 尚未验证。
 
 DE2-115 的工程文件已列入新增 RTL。使用 Quartus Prime 打开 `fpga/boards/de2_115/x86_soc_on_de2_115.qsf` 对应工程进行综合和时序分析。当前环境未发现 Quartus，尚无资源、Fmax、WNS、TNS 或实板测量结果。
 

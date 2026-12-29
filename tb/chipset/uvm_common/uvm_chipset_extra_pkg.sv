@@ -19,100 +19,16 @@
 //  Updated at : 2026-12-25 17:04:49 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  UVM verification component: self-checking FDC, PCI and system port state
+//  UVM verification component: self-checking PCI and system port state
 //  tests extending the chipset UVM agent environments.
 // ----------------------------------------------------------------------------
 //  Description:
-//  Self-checking UVM tests for FDC, PCI and system ports
+//  Self-checking UVM tests for PCI and system ports
 // ============================================================================
 
 package uvm_chipset_extra_pkg;
     import uvm_pkg::*;
     `include "uvm_macros.svh"
-
-    class fdc_state_test extends uvm_test;
-        `uvm_component_utils(fdc_state_test)
-        virtual isa_if vif;
-        virtual fdc_media_if media;
-        bit [7:0] opcode;
-        bit [2:0] media_flags;
-        covergroup cg_fdc_decode;
-            OP: coverpoint opcode { bins opcodes[] = {[0:255]}; }
-            MEDIA: coverpoint media_flags;
-            OP_X_MEDIA: cross OP, MEDIA;
-        endgroup
-
-        function new(string name, uvm_component parent);
-            super.new(name, parent);
-            cg_fdc_decode = new();
-        endfunction
-
-        function void build_phase(uvm_phase phase);
-            super.build_phase(phase);
-            if (!uvm_config_db#(virtual isa_if)::get(this, "", "vif", vif) ||
-                !uvm_config_db#(virtual fdc_media_if)::get(this, "", "media", media))
-                `uvm_fatal("NOVIF", "FDC interfaces missing")
-        endfunction
-
-        task write_port(input logic [2:0] port_num, input logic [7:0] data);
-            logic [7:0] unused_data;
-            vif.transfer(16'(port_num), 1'b0, data, unused_data);
-        endtask
-
-        task check_port(input logic [2:0] port_num, input logic [7:0] expected);
-            logic [7:0] data;
-            vif.transfer(16'(port_num), 1'b1, 8'h00, data);
-            if (data !== expected)
-                `uvm_error("FDC_READ", $sformatf("opcode=%02h media=%b port=%0d expected=%02h got=%02h",
-                           opcode, media_flags, port_num, expected, data))
-        endtask
-
-        task run_phase(uvm_phase phase);
-            phase.raise_objection(this);
-            wait (vif.rst_n);
-            media.done  = 1'b0;
-            media.error = 1'b0;
-            for (int flags = 0; flags < 8; flags++)
-                for (int op = 0; op < 256; op++) begin
-                    int nparams;
-                    logic [7:0] first_result;
-                    bit has_result;
-                    opcode = 8'(op);
-                    media_flags = 3'(flags);
-                    media.present  = media_flags[2];
-                    media.ready    = media_flags[1];
-                    media.writable = media_flags[0];
-                    case (op & 31)
-                        3, 15: nparams = 2;
-                        4, 7, 10: nparams = 1;
-                        5, 6: nparams = 8;
-                        19: nparams = 3;
-                        default: nparams = 0;
-                    endcase
-                    write_port(3'd2, 8'h00);
-                    write_port(3'd2, 8'h1C);
-                    write_port(3'd5, opcode);
-                    for (int p = 0; p < nparams; p++)
-                        write_port(3'd5, 8'h00);
-                    repeat (4) @(negedge vif.clk);
-                    has_result = 1'b1;
-                    case (op & 31)
-                        3, 7, 15, 19: begin has_result = 1'b0; first_result = 8'h00; end
-                        4: first_result = {1'b0, !media.writable, media.present, 5'b11000};
-                        5, 6: first_result = media.present ? 8'h40 : 8'h48;
-                        8: first_result = 8'hC0;
-                        10: first_result = media.present ? 8'h00 : 8'h48;
-                        16: first_result = 8'h90;
-                        default: first_result = 8'h80;
-                    endcase
-                    check_port(3'd4, has_result ? 8'hD0 : 8'h80);
-                    if (has_result)
-                        check_port(3'd5, first_result);
-                    cg_fdc_decode.sample();
-                end
-            phase.drop_objection(this);
-        endtask
-    endclass
 
     class pci_state_test extends uvm_test;
         `uvm_component_utils(pci_state_test)

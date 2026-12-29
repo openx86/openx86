@@ -19,8 +19,8 @@
 //  Updated at : 2026-12-25 17:04:49 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  UVM verification component: interfaces collecting sysport sideband pins,
-//  FDC media handshake signals and the PCI configuration access bus.
+//  UVM verification component: interfaces collecting sysport sideband pins
+//  and the PCI configuration access bus.
 // ----------------------------------------------------------------------------
 //  Description:
 //  Sideband signals and PCI configuration bus for UVM tests
@@ -31,14 +31,6 @@ interface sysport_pins_if;
     logic a20_en;
     logic fast_reset;
     logic speaker;
-endinterface
-
-interface fdc_media_if;
-    logic present;
-    logic ready;
-    logic writable;
-    logic done;
-    logic error;
 endinterface
 
 interface pci_cfg_if (input logic clk, input logic rst_n);

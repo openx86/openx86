@@ -108,7 +108,6 @@ startBoot(void)
     /* openx86: standard boot transcript for the diskless POST profile */
     serial_debug_puts("Booting from Hard Disk...\\n");
     serial_debug_puts("Boot failed: could not read the boot disk\\n");
-    serial_debug_puts("Booting from Floppy...\\n");
     serial_debug_puts("Boot failed: could not read the boot disk\\n");
     serial_debug_puts("Booting from DVD/CD...\\n");
     serial_debug_puts("Boot failed: Could not read from CDROM\\n");

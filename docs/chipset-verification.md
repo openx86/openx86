@@ -11,7 +11,7 @@ bash scripts/sim_chipset_uvm_verilator.sh --seed 123 --jobs 4
 bash scripts/sim_chipset_uvm_verilator.sh --module pic --seed 42
 ```
 
-The runner builds one combined Verilator simulation and selects one environment per run. It runs eight smoke tests, DMA and LPT stress tests, and FDC, PCI and system-port state tests. Results and coverage databases are under `build/uvm_runs/<module>/`. The build is cached by source content and simulator version. The runner requires Verilator with UVM support, a C++ compiler, make, Python 3 and Git. It fetches the pinned Verilator UVM 2020.3.1 library into `build/uvm-verilator` if it is absent. Set `UVM_HOME` to use another compatible installation. The build uses `UVM_NO_DPI`, so UVM reports the expected DPI-related warnings.
+The runner builds one combined Verilator simulation and selects one environment per run. It runs seven smoke tests, DMA and LPT stress tests, and PCI and system-port state tests. Results and coverage databases are under `build/uvm_runs/<module>/`. The build is cached by source content and simulator version. The runner requires Verilator with UVM support, a C++ compiler, make, Python 3 and Git. It fetches the pinned Verilator UVM 2020.3.1 library into `build/uvm-verilator` if it is absent. Set `UVM_HOME` to use another compatible installation. The build uses `UVM_NO_DPI`, so UVM reports the expected DPI-related warnings.
 
 Verilator writes line, branch and functional coverage to the databases in the run directories.
 
@@ -24,7 +24,7 @@ make test
 make lint
 ```
 
-The CPU regression includes other targets and system boot tests that require the artifacts described in the project instructions. The eleven chipset benches can also be run individually using the paths in the CI file list.
+The CPU regression includes other targets and system boot tests that require the artifacts described in the project instructions. The remaining chipset benches can also be run individually using the paths in the CI file list.
 
 | Controller | Enumerated checks |
 | --- | --- |
@@ -38,9 +38,7 @@ The CPU regression includes other targets and system boot tests that require the
 | BIOS EEPROM | All 32,768 aligned words written and read through both aliases, plus boundary wrapping and reset |
 | PCI host bridge | Every bus, device and function at the vendor ID, plus disabled cycles and PAM byte values |
 | PC system ports | All byte values with both PIT output levels |
-| 82077 FDC | All 256 command bytes with zero parameters and absent media, plus directed DMA, media, error and geometry tests |
-
-UVM adds FDC command decoding crossed with all eight media flag combinations, PCI enable crossed with every bus, device and function, and system-port data crossed with both timer levels. BIOS UVM checks shadow writes and reads through both windows. PIT UVM samples the 144 control-word combinations.
+UVM checks PCI enable crossed with every bus, device and function, and system-port data crossed with both timer levels. BIOS UVM checks shadow writes and reads through both windows. PIT UVM samples the 144 control-word combinations.
 
 These are bounded interface checks. Sequential histories, memory contents and asynchronous timing have a much larger state space. Verilator uses two-state simulation, and the directed PS/2 tests use the register-level interface. The separate PS/2 PHY testbench is under `tb/device/ps2/`. The 8254 read-back implementation follows the count and status latch selection in the [Intel 8254 datasheet](https://www.cs.umb.edu/cs341/Intel8254/I8254PIT.pdf).
 

@@ -1205,7 +1205,6 @@ set_global_assignment -name POWER_BOARD_THERMAL_MODEL "NONE (CONSERVATIVE)"
 set_global_assignment -name SDC_FILE x86_soc_on_de2_115.sdc
 set_global_assignment -name VERILOG_FILE x86_soc_on_de2_115.v
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/bus_controller.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_82077_fdc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_8237_dma.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_8254_pit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_8259_pic.sv
@@ -1606,7 +1605,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/soc_bus_bridge.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/ide/ata_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/ide/ide_controller.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/floppy_flash_media.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/flash/parallel_nor_flash.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/ps2/ps2_host_phy.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/device/pci/ide_bus_master_dma.sv

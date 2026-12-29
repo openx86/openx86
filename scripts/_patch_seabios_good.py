@@ -1,23 +1,13 @@
 #!/usr/bin/env python3
 """Apply known-good openx86 SeaBIOS patches (call-in-place reloc)."""
 from pathlib import Path
+import re
 import sys
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/seabios/src")
-floppy = "--floppy" in sys.argv[2:]
-floppy_native = {
-    "openx86: direct ATA INT13",
-    "openx86: minimal block_setup",
-    "openx86: direct ATA startBoot",
-}
 
 
 def patch(path, old, new, name):
-    if floppy and name in floppy_native:
-        return
-    if floppy and name == "openx86: minimal maininit":
-        new = new.replace("/* openx86: skip clock_setup (IRQ0) */",
-                          "clock_setup();\n    kbd_init();")
     p = src / path
     t = p.read_text()
     if name in t:
@@ -667,47 +657,29 @@ patch(
     "openx86: block serialio include",
 )
 
-patch(
-    "src/block.c",
-    """block_setup(void)
+block_path = src / "src/block.c"
+block_text = block_path.read_text()
+if "openx86: minimal block_setup" in block_text:
+    print("already: openx86: minimal block_setup")
+else:
+    block_text, count = re.subn(
+        r"block_setup\(void\)\s*\{.*?\n\}",
+        """block_setup(void)
 {
-    floppy_setup();
-    ata_setup();
-    ahci_setup();
-    sdcard_setup();
-    ramdisk_setup();
-    virtio_blk_setup();
-    virtio_scsi_setup();
-    lsi_scsi_setup();
-    esp_scsi_setup();
-    megasas_setup();
-    pvscsi_setup();
-    mpt_scsi_setup();
-    nvme_setup();
-}""",
-    """block_setup(void)
-{
-    /* openx86: only minimal ATA IRQ; skip PCI/SCSI/virtio probes */
+    /* openx86: only minimal ATA IRQ; skip PCI/SCSI probes */
     serial_debug_putc('B');
     ata_setup();
     serial_debug_putc('C');
-    return;
-    floppy_setup();
-    ata_setup();
-    ahci_setup();
-    sdcard_setup();
-    ramdisk_setup();
-    virtio_blk_setup();
-    virtio_scsi_setup();
-    lsi_scsi_setup();
-    esp_scsi_setup();
-    megasas_setup();
-    pvscsi_setup();
-    mpt_scsi_setup();
-    nvme_setup();
 }""",
-    "openx86: minimal block_setup",
-)
+        block_text,
+        count=1,
+        flags=re.S,
+    )
+    if count:
+        block_path.write_text(block_text)
+        print("patched: openx86: minimal block_setup")
+    else:
+        print("skip (missing pattern): openx86: minimal block_setup")
 
 patch(
     "src/post.c",
@@ -945,27 +917,5 @@ startBoot(void)
 }""",
     "openx86: direct ATA startBoot",
 )
-
-if floppy:
-    patch(
-        "src/hw/floppy.c",
-        """    SET_IVT(0x1E, SEGOFF(SEG_BIOS
-                         , (u32)&diskette_param_table2 - BUILD_BIOS_ADDR));""",
-        """    SET_IVT(0x1E, FUNC16(openx86_floppy_dpt)); /* openx86: A: parameter table */""",
-        "openx86: A: parameter table",
-    )
-    patch(
-        "src/hw/floppy.c",
-        """        if (type & 0xf0)
-            addFloppy(0, type >> 4);
-        if (type & 0x0f)
-            addFloppy(1, type & 0x0f);""",
-        """        /* openx86: fixed 1.44 MiB A: configured by CMOS. */
-        if ((type >> 4) == 4) {
-            set_equipment_flags(0x00c1, 0x0001);
-            SET_BDA(floppy_media_state[0], FMS_MEDIA_DRIVE_ESTABLISHED | 0x07);
-        }""",
-        "openx86: fixed 1.44 MiB A:",
-    )
 
 print("all patches applied")

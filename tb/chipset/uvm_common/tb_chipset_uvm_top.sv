@@ -28,7 +28,6 @@
 
 module tb_chipset_uvm_top;
     tb_dma_top  u_dma  ();
-    tb_fdc_top  u_fdc  ();
     tb_lpt_top  u_lpt  ();
     tb_pic_top  u_pic  ();
     tb_pci_top  u_pci  ();

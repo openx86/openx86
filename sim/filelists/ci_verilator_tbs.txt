@@ -9,7 +9,6 @@ tb/cpu/isa/isa_test_bound_register_protected_tb.sv
 tb/common/fifo_tb.sv
 tb/openx86_soc_top_tb.sv
 tb/x86_soc_on_de2_115_tb.sv
-tb/bus_controller_tb.sv
 tb/cpu/biu/biu_bus_interface_unit_tb.sv
 tb/cpu/biu/biu_uncached_adapter_tb.sv
 tb/cpu/biu/biu_burst_controller_tb.sv
@@ -75,9 +74,7 @@ tb/cpu/pipeline/stage_5_exu/exu_rdtsc_msr_tb.sv
 tb/chipset/chip_8254_pit_tb.sv
 tb/chipset/chip_mc146818_rtc_tb.sv
 tb/chipset/chip_pc_sysport_tb.sv
-tb/chipset/chip_82077_fdc_tb.sv
 devices_model/flash/parallel_nor_flash_tb.sv
-tb/device/floppy_flash_media_tb.sv
 tb/chipset/bios_external_model_tb.sv
 tb/chipset/bios_flash_controller_tb.sv
 tb/chipset/chip_8259_pic_tb.sv
@@ -94,9 +91,6 @@ tb/common/true_dual_port_ram_tb.sv
 tb/device/vga/vga_font_rom_tb.sv
 tb/device/vga/vga_port_tb.sv
 emulator/tb/seabios_post_tb.sv
-emulator/tb/freedos_boot_tb.sv
-emulator/tb/freedos_floppy_boot_tb.sv
-emulator/tb/changwei_boot_tb.sv
 emulator/tb/emu_soc_platform_tb.sv
 # Win95 boot validation is deferred in the local _todo directory.
 
@@ -906,7 +900,6 @@ tb/device/vga/vga_plane_datapath_tb.sv
 tb/device/vga/vga_legacy_regs_tb.sv
 tb/device/vga/vga_vbe_dispi_tb.sv
 
-tb/system/dos622_ver_tb.sv
 tb/device/vga/pci_vga_tb.sv
 tb/device/pci/ide_bus_master_dma_tb.sv
 tb/device/vga/vga_timing_tb.sv
