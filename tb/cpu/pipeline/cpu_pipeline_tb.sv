@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_pipeline_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 17:15:11 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify instruction flow from fetch through writeback.
@@ -141,6 +141,34 @@ module cpu_pipeline_tb;
         .o_fpu_fsw_wdata                (),
         .o_fpu_fcw_we                   (),
         .o_fpu_fcw_wdata                (),
+        .i_sr_msr_tsc                 ('0),
+        .i_sr_msr_pmc                 ('0),
+        .i_sr_msr_event_select        ('0),
+        .i_sr_msr_sysenter_cs         ('0),
+        .i_sr_msr_sysenter_esp        ('0),
+        .i_sr_msr_sysenter_eip        ('0),
+        .i_sr_msr_pat                 ('0),
+        .i_sr_msr_mtrrdef             ('0),
+        .i_sr_msr_mtrr_base           ('0),
+        .i_sr_msr_mtrr_mask           ('0),
+        .i_sr_ldt_selector            ('0),
+        .i_sr_tr_selector             ('0),
+        .i_sr_dr_data                 ('0),
+        .i_sr_testreg_data            ('0),
+        .o_sr_msr_write_valid         (),
+        .o_sr_msr_address             (),
+        .o_sr_msr_wdata               (),
+        .o_sr_pmc_user                (),
+        .o_sr_ldt_we                  (),
+        .o_sr_ldt_wdata               (),
+        .o_sr_tr_sel_we               (),
+        .o_sr_tr_sel_wdata            (),
+        .o_sr_dr_we                   (),
+        .o_sr_dr_widx                 (),
+        .o_sr_dr_wdata                (),
+        .o_sr_testreg_we              (),
+        .o_sr_testreg_widx            (),
+        .o_sr_testreg_wdata           (),
         .clk                            (clk),
         .rst_n                          (rst_n)
     );

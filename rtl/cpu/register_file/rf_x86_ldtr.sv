@@ -14,44 +14,34 @@
 //  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File       : exu_rdtsc.sv
+//  File       : rf_x86_ldtr.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 12:12:33 (UTC+0)
+//  Updated at : 2026-12-30 20:04:34 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Time-stamp counter and RDTSC helper. Maintains a free-running 64-bit cycle
-//  counter (incrementing while enabled) and exposes its low/high halves as
-//  EAX/EDX values for RDTSC retirement.
+//  Architectural ldtr register.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The 64-bit counter supplies the value read by RDTSC. In this
-//  implementation, an enabled clock edge increments the counter, a write takes
-//  priority over incrementing, and active-low reset clears it.
-//
-//  Intel Intrinsics Guide reference: _rdtsc (RDTSC).
+//  Stores the register value on the rising clock edge when enabled for writing.
+//  Active-low reset loads the architectural model reset value. The output
+//  reflects the stored value continuously.
 // ============================================================================
 
-module exu_rdtsc (
-    input  logic         i_enable,
-    input  logic         i_write,
-    input  logic [63: 0] i_write_data,
-    output logic [63: 0] o_tsc,
-    input  logic         clk,
-    input  logic         rst_n
+module rf_x86_ldtr (
+    input  logic               i_write_enable,
+    input  logic [15: 0] i_write_data,
+    output logic [15: 0] o_data,
+    input  logic               clk,
+    input  logic               rst_n
 );
-
-    logic [63: 0] tsc_r;
-
-    always_ff @(posedge clk or negedge rst_n) begin : ff_tsc
-        if (~rst_n) begin
-            tsc_r <= 64'd0;
-        end else if (i_write) begin
-            tsc_r <= i_write_data;
-        end else if (i_enable) begin
-            tsc_r <= tsc_r + 64'd1;
-        end
-    end
-
-    assign o_tsc = tsc_r;
-
+    register #(
+        .P_WIDTH       (16),
+        .P_RESET_VALUE (16'h0)
+    ) u_register (
+        .i_write_enable (i_write_enable),
+        .i_write_data   (i_write_data),
+        .o_data         (o_data),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
 endmodule

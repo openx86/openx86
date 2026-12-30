@@ -4,7 +4,7 @@
 
 ## 模块清单
 
-当前有 437 个 RTL 模块，每个模块均有对应的镜像测试文件，并注册在 Verilator CI 清单中。
+当前有 464 个 RTL 模块，每个模块均有对应的镜像测试文件，并注册在 Verilator CI 清单中。
 
 - [完整模块清单](rtl-module-inventory.csv) 包含源文件、端口数量、参数、局部参数、父模块、子实例和 TB 路径。
 - [审查脚本](../scripts/audit_rtl_structure.py) 检查模块名、端口命名、参数前缀、时钟复位端口顺序、逻辑声明初始化、镜像 TB 和源文件清单。
@@ -16,6 +16,10 @@ python3 scripts/audit_rtl_structure.py --csv docs/rtl-module-inventory.csv
 ```
 
 实例关系通过静态源文件扫描得到，实际 generate 分支由各工具的 elaboration 确定。
+
+## 特殊寄存器
+
+TSC、PMC、MSR、LDTR 和任务寄存器选择子由 cpu_core 中的独立寄存器模块保存。EXU 负责指令权限检查、地址选择及写入控制。DR 和测试寄存器也使用 core 中已有的独立模块。
 
 ## 主要架构
 
@@ -78,10 +82,10 @@ Yosys 对 BIU 单元在相同通用综合流程下的逻辑单元数量由 336 �
 
 WSL Verilator lint 基线有 4 个位宽扩展警告，本次重构后通过整树 lint，且消除这 4 个警告。传统 VGA 和 PS/2 兼容配置（`P_ENABLE_PCI_VGA=0`、`P_USE_PS2_PHY=0`）也通过 lint。
 
-模块结构审查结果为 0 项问题，437 个模块全部具有镜像 TB。新增和迁移后的模块测试以及关键 CPU、芯片组、MMU、BIU、VGA、SDRAM、PS/2 与板级 SoC 测试包含在 CI 清单内。
+模块结构审查结果为 0 项问题，464 个模块全部具有镜像 TB。新增和迁移后的模块测试以及关键 CPU、芯片组、MMU、BIU、VGA、SDRAM、PS/2 与板级 SoC 测试包含在 CI 清单内。
 
 NOR Flash 定向测试及模拟器 BIOS 字节掩码写入、捕获与回放集成测试通过。芯片组 UVM 的 11 个测试（seed 1）全部通过。MMU 和 SDRAM 仲裁器均通过 Yosys 独立综合。
 
 完整 Verilator CI 清单通过 `scripts/test_cpu.sh` 分批执行，共 871 个不同测试，最终全部通过。首次执行通过 809 项，另有 59 项因 ISA 测试共用寄存器层次引用、3 项因设备模型测试仍连接旧端口而编译失败。更新这些测试引用后，62 项补跑全部通过，最终无遗漏、无未解决失败。
 
-LibreLane 配置生成成功，涵盖 437 个 RTL 模块源文件。Quartus 13.1 的分析与 elaboration 尝试因本机许可证无效而终止。完整 ASIC 综合需要可用的 LibreLane/Slang 工具链。
+LibreLane 配置生成成功，涵盖 464 个 RTL 模块源文件。Quartus 13.1 的分析与 elaboration 尝试因本机许可证无效而终止。完整 ASIC 综合需要可用的 LibreLane/Slang 工具链。

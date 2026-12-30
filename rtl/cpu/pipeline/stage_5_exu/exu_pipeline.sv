@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_pipeline.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 13:02:32 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Connect execution, translation and segment control.
@@ -236,6 +236,34 @@ module exu_pipeline (
     output logic                    o_v86_trap_gp,
     output logic                    o_x87_nm,
     output logic                    o_x87_pending,
+    input  logic [63: 0]            i_sr_msr_tsc,
+    input  logic [1: 0][39: 0]      i_sr_msr_pmc,
+    input  logic [1: 0][31: 0]      i_sr_msr_event_select,
+    input  logic [63: 0]            i_sr_msr_sysenter_cs,
+    input  logic [63: 0]            i_sr_msr_sysenter_esp,
+    input  logic [63: 0]            i_sr_msr_sysenter_eip,
+    input  logic [63: 0]            i_sr_msr_pat,
+    input  logic [63: 0]            i_sr_msr_mtrrdef,
+    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_base,
+    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_mask,
+    input  logic [15: 0]            i_sr_ldt_selector,
+    input  logic [15: 0]            i_sr_tr_selector,
+    input  logic [7: 0][31: 0]      i_sr_dr_data,
+    input  logic [7: 0][31: 0]      i_sr_testreg_data,
+    output logic                    o_sr_msr_write_valid,
+    output logic [31: 0]            o_sr_msr_address,
+    output logic [63: 0]            o_sr_msr_wdata,
+    output logic                    o_sr_pmc_user,
+    output logic                    o_sr_ldt_we,
+    output logic [15: 0]            o_sr_ldt_wdata,
+    output logic                    o_sr_tr_sel_we,
+    output logic [15: 0]            o_sr_tr_sel_wdata,
+    output logic                    o_sr_dr_we,
+    output logic [2: 0]             o_sr_dr_widx,
+    output logic [31: 0]            o_sr_dr_wdata,
+    output logic                    o_sr_testreg_we,
+    output logic [2: 0]             o_sr_testreg_widx,
+    output logic [31: 0]            o_sr_testreg_wdata,
     input  logic                    clk,
     input  logic                    rst_n
 );
@@ -431,6 +459,34 @@ module exu_pipeline (
         .o_software_int_vector   (o_exu_software_int_vector),
         .o_software_int_eip      (o_exu_software_int_eip),
         .o_iret_valid            (o_exu_iret_valid),
+        .i_sr_msr_tsc                 (i_sr_msr_tsc),
+        .i_sr_msr_pmc                 (i_sr_msr_pmc),
+        .i_sr_msr_event_select        (i_sr_msr_event_select),
+        .i_sr_msr_sysenter_cs         (i_sr_msr_sysenter_cs),
+        .i_sr_msr_sysenter_esp        (i_sr_msr_sysenter_esp),
+        .i_sr_msr_sysenter_eip        (i_sr_msr_sysenter_eip),
+        .i_sr_msr_pat                 (i_sr_msr_pat),
+        .i_sr_msr_mtrrdef             (i_sr_msr_mtrrdef),
+        .i_sr_msr_mtrr_base           (i_sr_msr_mtrr_base),
+        .i_sr_msr_mtrr_mask           (i_sr_msr_mtrr_mask),
+        .i_sr_ldt_selector            (i_sr_ldt_selector),
+        .i_sr_tr_selector             (i_sr_tr_selector),
+        .i_sr_dr_data                 (i_sr_dr_data),
+        .i_sr_testreg_data            (i_sr_testreg_data),
+        .o_sr_msr_write_valid         (o_sr_msr_write_valid),
+        .o_sr_msr_address             (o_sr_msr_address),
+        .o_sr_msr_wdata               (o_sr_msr_wdata),
+        .o_sr_pmc_user                (o_sr_pmc_user),
+        .o_sr_ldt_we                  (o_sr_ldt_we),
+        .o_sr_ldt_wdata               (o_sr_ldt_wdata),
+        .o_sr_tr_sel_we               (o_sr_tr_sel_we),
+        .o_sr_tr_sel_wdata            (o_sr_tr_sel_wdata),
+        .o_sr_dr_we                   (o_sr_dr_we),
+        .o_sr_dr_widx                 (o_sr_dr_widx),
+        .o_sr_dr_wdata                (o_sr_dr_wdata),
+        .o_sr_testreg_we              (o_sr_testreg_we),
+        .o_sr_testreg_widx            (o_sr_testreg_widx),
+        .o_sr_testreg_wdata           (o_sr_testreg_wdata),
         .clk                     (clk),
         .rst_n                   (rst_n)
     );

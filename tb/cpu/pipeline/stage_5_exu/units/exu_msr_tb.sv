@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_msr_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 09:35:26 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking exu_msr test
@@ -28,6 +28,8 @@
 `timescale 1ns/1ns
 
 `include "openx86_defs.h.sv"
+
+`include "tb/cpu/pipeline/stage_5_exu/units/msr_test_fixture.svh"
 
 module exu_msr_tb;
     logic i_valid;
@@ -48,7 +50,7 @@ module exu_msr_tb;
     logic clk;
     logic rst_n;
 
-    exu_msr u_dut (
+    msr_test_fixture u_dut (
         .i_valid         (i_valid),
         .i_write         (i_write),
         .i_address       (i_address),

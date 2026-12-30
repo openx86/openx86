@@ -14,22 +14,22 @@
 //  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File       : exu_rdtsc_tb.sv
+//  File       : rf_x86_tsc_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 09:35:26 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Self-checking exu_rdtsc test
+//  Self-checking rf_x86_tsc test
 // ----------------------------------------------------------------------------
 //  Description:
-//  Self-checking exu_rdtsc test
+//  Self-checking rf_x86_tsc test
 // ============================================================================
 
 `timescale 1ns/1ns
 
 `include "openx86_defs.h.sv"
 
-module exu_rdtsc_tb;
+module rf_x86_tsc_tb;
     logic i_enable;
     logic i_write;
     logic [63: 0] i_write_data;
@@ -37,7 +37,7 @@ module exu_rdtsc_tb;
     logic clk;
     logic rst_n;
 
-    exu_rdtsc u_dut (
+    rf_x86_tsc u_dut (
         .i_enable     (i_enable),
         .i_write      (i_write),
         .i_write_data (i_write_data),
@@ -76,7 +76,7 @@ module exu_rdtsc_tb;
         i_enable = 1'b0;
         tick_clock();
         if (o_tsc !== 64'd0) $fatal(1, "Hold mismatch");
-        $display("PASS exu_rdtsc_tb");
+        $display("PASS rf_x86_tsc_tb");
         $finish;
     end
 endmodule

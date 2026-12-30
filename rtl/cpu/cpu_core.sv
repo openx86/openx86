@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 19:08:29 (UTC+0)
+//  Updated at : 2026-12-30 18:01:26 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x86 execution core integrating architectural registers, MMU and pipeline.
@@ -25,7 +25,9 @@
 //  The pipeline consumes architectural register snapshots, issues IFU/LSU
 //  address translation requests and commits register updates. The GPR registers
 //  own register aliases and write priority; the MMU subsystem owns page
-//  walks and TLB invalidation. The external code/data/MMU channels connect
+//  walks and TLB invalidation. Special register storage resides in the core,
+//  with write controls and read values routed through the pipeline.
+//  The external code/data/MMU channels connect
 //  to the bus interface in cpu_top.
 // ============================================================================
 
@@ -73,6 +75,35 @@ module cpu_core (
     input  logic         clk,
     input  logic         rst_n
 );
+    logic [63: 0]            sr_msr_tsc;
+    logic [1: 0][39: 0]      sr_msr_pmc;
+    logic [1: 0][31: 0]      sr_msr_event_select;
+    logic [63: 0]            sr_msr_sysenter_cs;
+    logic [63: 0]            sr_msr_sysenter_esp;
+    logic [63: 0]            sr_msr_sysenter_eip;
+    logic [63: 0]            sr_msr_pat;
+    logic [63: 0]            sr_msr_mtrrdef;
+    logic [7: 0][63: 0]      sr_msr_mtrr_base;
+    logic [7: 0][63: 0]      sr_msr_mtrr_mask;
+    logic [15: 0]            sr_ldt_selector;
+    logic [15: 0]            sr_tr_selector;
+    logic [7: 0][31: 0]      sr_dr_data;
+    logic [7: 0][31: 0]      sr_testreg_data;
+    logic                    sr_msr_write_valid;
+    logic [31: 0]            sr_msr_address;
+    logic [63: 0]            sr_msr_wdata;
+    logic                    sr_pmc_user;
+    logic                    sr_ldt_we;
+    logic [15: 0]            sr_ldt_wdata;
+    logic                    sr_tr_sel_we;
+    logic [15: 0]            sr_tr_sel_wdata;
+    logic                    sr_dr_we;
+    logic [2: 0]             sr_dr_widx;
+    logic [31: 0]            sr_dr_wdata;
+    logic                    sr_testreg_we;
+    logic [2: 0]             sr_testreg_widx;
+    logic [31: 0]            sr_testreg_wdata;
+
     // GPR writeback lanes, indexed by the architectural register number.
     logic [7: 0]            gpr_write_enable_dword;
     logic [7: 0][31: 0]     gpr_write_data_dword;
@@ -139,28 +170,10 @@ module cpu_core (
     // ============================================================
     // debug registers write ports (individual write enables)
     // ============================================================
-    logic wrb_dr0_write_enable;
-    logic wrb_dr1_write_enable;
-    logic wrb_dr2_write_enable;
-    logic wrb_dr3_write_enable;
-    logic wrb_dr4_write_enable;
-    logic wrb_dr5_write_enable;
-    logic wrb_dr6_write_enable;
-    logic wrb_dr7_write_enable;
-    logic [31: 0] wrb_dr_write_data;
 
     // ============================================================
     // test registers write ports (individual write enables)
     // ============================================================
-    logic wrb_tr0_write_enable;
-    logic wrb_tr1_write_enable;
-    logic wrb_tr2_write_enable;
-    logic wrb_tr3_write_enable;
-    logic wrb_tr4_write_enable;
-    logic wrb_tr5_write_enable;
-    logic wrb_tr6_write_enable;
-    logic wrb_tr7_write_enable;
-    logic [31: 0] wrb_tr_write_data;
 
     logic [7: 0][31: 0] gpr_read_data;
 
@@ -169,24 +182,6 @@ module cpu_core (
     assign wrb_cr5_write_enable      = 1'b0;
     assign wrb_cr6_write_enable      = 1'b0;
     assign wrb_cr7_write_enable      = 1'b0;
-    assign wrb_dr0_write_enable      = 1'b0;
-    assign wrb_dr1_write_enable      = 1'b0;
-    assign wrb_dr2_write_enable      = 1'b0;
-    assign wrb_dr3_write_enable      = 1'b0;
-    assign wrb_dr4_write_enable      = 1'b0;
-    assign wrb_dr5_write_enable      = 1'b0;
-    assign wrb_dr6_write_enable      = 1'b0;
-    assign wrb_dr7_write_enable      = 1'b0;
-    assign wrb_dr_write_data         = 32'b0;
-    assign wrb_tr0_write_enable      = 1'b0;
-    assign wrb_tr1_write_enable      = 1'b0;
-    assign wrb_tr2_write_enable      = 1'b0;
-    assign wrb_tr3_write_enable      = 1'b0;
-    assign wrb_tr4_write_enable      = 1'b0;
-    assign wrb_tr5_write_enable      = 1'b0;
-    assign wrb_tr6_write_enable      = 1'b0;
-    assign wrb_tr7_write_enable      = 1'b0;
-    assign wrb_tr_write_data         = 32'b0;
 
     // ============================================================
     // segment registers (selector + descriptor cache)
@@ -246,22 +241,6 @@ module cpu_core (
     // ============================================================
     // debug and test registers
     // ============================================================
-    logic [31: 0] dr0_data;
-    logic [31: 0] dr1_data;
-    logic [31: 0] dr2_data;
-    logic [31: 0] dr3_data;
-    logic [31: 0] dr4_data;
-    logic [31: 0] dr5_data;
-    logic [31: 0] dr6_data;
-    logic [31: 0] dr7_data;
-    logic [31: 0] tr0_data;
-    logic [31: 0] tr1_data;
-    logic [31: 0] tr2_data;
-    logic [31: 0] tr3_data;
-    logic [31: 0] tr4_data;
-    logic [31: 0] tr5_data;
-    logic [31: 0] tr6_data;
-    logic [31: 0] tr7_data;
 
     // ============================================================
     // GDTR/IDTR / soft TR base
@@ -574,65 +553,65 @@ module cpu_core (
     // debug registers (individual modules)
     // ============================================================
     rf_x86_dr0 u_rf_dr0 (
-        .i_write_enable (wrb_dr0_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr0_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd0),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr1 u_rf_dr1 (
-        .i_write_enable (wrb_dr1_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr1_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd1),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr2 u_rf_dr2 (
-        .i_write_enable (wrb_dr2_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr2_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd2),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr3 u_rf_dr3 (
-        .i_write_enable (wrb_dr3_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr3_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd3),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr4 u_rf_dr4 (
-        .i_write_enable (wrb_dr4_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr4_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd4),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr5 u_rf_dr5 (
-        .i_write_enable (wrb_dr5_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr5_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd5),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr6 u_rf_dr6 (
-        .i_write_enable (wrb_dr6_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr6_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd6),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr7 u_rf_dr7 (
-        .i_write_enable (wrb_dr7_write_enable),
-        .i_write_data   (wrb_dr_write_data),
-        .o_data         (dr7_data),
+        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd7),
+        .i_write_data   (sr_dr_wdata),
+        .o_data         (sr_dr_data[7]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
@@ -641,65 +620,65 @@ module cpu_core (
     // test registers (individual modules)
     // ============================================================
     rf_x86_tr0 u_rf_tr0 (
-        .i_write_enable (wrb_tr0_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr0_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd0),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr1 u_rf_tr1 (
-        .i_write_enable (wrb_tr1_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr1_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd1),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr2 u_rf_tr2 (
-        .i_write_enable (wrb_tr2_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr2_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd2),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr3 u_rf_tr3 (
-        .i_write_enable (wrb_tr3_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr3_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd3),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr4 u_rf_tr4 (
-        .i_write_enable (wrb_tr4_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr4_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd4),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr5 u_rf_tr5 (
-        .i_write_enable (wrb_tr5_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr5_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd5),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr6 u_rf_tr6 (
-        .i_write_enable (wrb_tr6_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr6_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd6),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr7 u_rf_tr7 (
-        .i_write_enable (wrb_tr7_write_enable),
-        .i_write_data   (wrb_tr_write_data),
-        .o_data         (tr7_data),
+        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd7),
+        .i_write_data   (sr_testreg_wdata),
+        .o_data         (sr_testreg_data[7]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
@@ -822,6 +801,233 @@ module cpu_core (
         .rst_n                      (rst_n)
     );
 
+    rf_x86_tsc u_rf_tsc (
+        .i_enable     (1'b1),
+        .i_write      ((sr_msr_write_valid && (sr_msr_address == 32'h00000010))),
+        .i_write_data (sr_msr_wdata),
+        .o_tsc        (sr_msr_tsc),
+        .clk          (clk),
+        .rst_n        (rst_n)
+    );
+
+    rf_x86_pmc0 u_rf_pmc0 (
+        .i_enable       ((sr_msr_event_select[0][22] && (sr_msr_event_select[0][7: 0] == 8'h79) && (sr_pmc_user ? sr_msr_event_select[0][16] : sr_msr_event_select[0][17]))),
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h000000c1))),
+        .i_write_data   (sr_msr_wdata[31: 0]),
+        .o_data         (sr_msr_pmc[0]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_evtsel0 u_rf_evtsel0 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000186))),
+        .i_write_data   (sr_msr_wdata[31: 0]),
+        .o_data         (sr_msr_event_select[0]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_pmc1 u_rf_pmc1 (
+        .i_enable       ((sr_msr_event_select[1][22] && (sr_msr_event_select[1][7: 0] == 8'h79) && (sr_pmc_user ? sr_msr_event_select[1][16] : sr_msr_event_select[1][17]))),
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h000000c2))),
+        .i_write_data   (sr_msr_wdata[31: 0]),
+        .o_data         (sr_msr_pmc[1]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_evtsel1 u_rf_evtsel1 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000187))),
+        .i_write_data   (sr_msr_wdata[31: 0]),
+        .o_data         (sr_msr_event_select[1]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_sysenter_cs u_rf_msr_sysenter_cs (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000174))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_sysenter_cs),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_sysenter_esp u_rf_msr_sysenter_esp (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000175))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_sysenter_esp),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_sysenter_eip u_rf_msr_sysenter_eip (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000176))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_sysenter_eip),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_pat u_rf_msr_pat (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000277))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_pat),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrrdef u_rf_msr_mtrrdef (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h000002ff))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrrdef),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base0 u_rf_mtrr_base0 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000200))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[0]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask0 u_rf_mtrr_mask0 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000201))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[0]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base1 u_rf_mtrr_base1 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000202))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[1]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask1 u_rf_mtrr_mask1 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000203))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[1]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base2 u_rf_mtrr_base2 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000204))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[2]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask2 u_rf_mtrr_mask2 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000205))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[2]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base3 u_rf_mtrr_base3 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000206))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[3]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask3 u_rf_mtrr_mask3 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000207))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[3]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base4 u_rf_mtrr_base4 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000208))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[4]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask4 u_rf_mtrr_mask4 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000209))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[4]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base5 u_rf_mtrr_base5 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020a))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[5]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask5 u_rf_mtrr_mask5 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020b))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[5]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base6 u_rf_mtrr_base6 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020c))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[6]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask6 u_rf_mtrr_mask6 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020d))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[6]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_base7 u_rf_mtrr_base7 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020e))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_base[7]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_msr_mtrr_mask7 u_rf_mtrr_mask7 (
+        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020f))),
+        .i_write_data   (sr_msr_wdata),
+        .o_data         (sr_msr_mtrr_mask[7]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_ldtr u_rf_ldtr (
+        .i_write_enable (sr_ldt_we),
+        .i_write_data   (sr_ldt_wdata),
+        .o_data         (sr_ldt_selector),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x86_task_selector u_rf_task_selector (
+        .i_write_enable (sr_tr_sel_we),
+        .i_write_data   (sr_tr_sel_wdata),
+        .o_data         (sr_tr_selector),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
     cpu_pipeline u_pipeline (
         .o_ifu_mmu_valid                (ifu_mmu_valid),
         .o_ifu_mmu_effective_address    (ifu_mmu_effective_address),
@@ -932,6 +1138,34 @@ module cpu_core (
         .o_fpu_fsw_wdata                (pipe_fpu_fsw_wdata),
         .o_fpu_fcw_we                   (pipe_fpu_fcw_we),
         .o_fpu_fcw_wdata                (pipe_fpu_fcw_wdata),
+        .i_sr_msr_tsc                 (sr_msr_tsc),
+        .i_sr_msr_pmc                 (sr_msr_pmc),
+        .i_sr_msr_event_select        (sr_msr_event_select),
+        .i_sr_msr_sysenter_cs         (sr_msr_sysenter_cs),
+        .i_sr_msr_sysenter_esp        (sr_msr_sysenter_esp),
+        .i_sr_msr_sysenter_eip        (sr_msr_sysenter_eip),
+        .i_sr_msr_pat                 (sr_msr_pat),
+        .i_sr_msr_mtrrdef             (sr_msr_mtrrdef),
+        .i_sr_msr_mtrr_base           (sr_msr_mtrr_base),
+        .i_sr_msr_mtrr_mask           (sr_msr_mtrr_mask),
+        .i_sr_ldt_selector            (sr_ldt_selector),
+        .i_sr_tr_selector             (sr_tr_selector),
+        .i_sr_dr_data                 (sr_dr_data),
+        .i_sr_testreg_data            (sr_testreg_data),
+        .o_sr_msr_write_valid         (sr_msr_write_valid),
+        .o_sr_msr_address             (sr_msr_address),
+        .o_sr_msr_wdata               (sr_msr_wdata),
+        .o_sr_pmc_user                (sr_pmc_user),
+        .o_sr_ldt_we                  (sr_ldt_we),
+        .o_sr_ldt_wdata               (sr_ldt_wdata),
+        .o_sr_tr_sel_we               (sr_tr_sel_we),
+        .o_sr_tr_sel_wdata            (sr_tr_sel_wdata),
+        .o_sr_dr_we                   (sr_dr_we),
+        .o_sr_dr_widx                 (sr_dr_widx),
+        .o_sr_dr_wdata                (sr_dr_wdata),
+        .o_sr_testreg_we              (sr_testreg_we),
+        .o_sr_testreg_widx            (sr_testreg_widx),
+        .o_sr_testreg_wdata           (sr_testreg_wdata),
         .clk                            (clk),
         .rst_n                          (rst_n)
     );

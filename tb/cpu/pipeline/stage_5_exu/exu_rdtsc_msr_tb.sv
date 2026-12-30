@@ -16,10 +16,10 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_rdtsc_msr_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 09:40:42 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Self-checking testbench for exu_rdtsc and exu_msr. Verifies free-running
+//  Self-checking testbench for the TSC register and MSR selector. Verifies free-running
 //  time-stamp counter increment behavior and RDMSR/WRMSR storage for TSC,
 //  SYSENTER registers, PAT and MTRR capability/default-type registers.
 // ----------------------------------------------------------------------------
@@ -39,6 +39,8 @@
 // ============================================================================
 
 `timescale 1ns/1ns
+
+`include "tb/cpu/pipeline/stage_5_exu/units/msr_test_fixture.svh"
 
 module exu_rdtsc_msr_tb;
 
@@ -60,7 +62,7 @@ module exu_rdtsc_msr_tb;
     logic [31: 0] sysenter_esp;
     logic [31: 0] sysenter_eip;
 
-    exu_rdtsc u_rdtsc (
+    rf_x86_tsc u_rdtsc (
         .i_enable     (tsc_en),
         .i_write      (msr_valid && msr_write && (msr_addr == 32'h0000_0010)),
         .i_write_data ({msr_edx_in, msr_eax_in}),
@@ -69,7 +71,7 @@ module exu_rdtsc_msr_tb;
         .rst_n        (rst_n)
     );
 
-    exu_msr u_msr (
+    msr_test_fixture u_msr (
         .i_valid         (msr_valid),
         .i_write         (msr_write),
         .i_address       (msr_addr),

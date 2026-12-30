@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2026-12-30 09:10:38 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Top-level execute stage that receives micro-ops and operands, dispatches
@@ -250,6 +250,34 @@ module exu (
     // =========================
     // Clock and tmp_reset
     // =========================
+    input  logic [63: 0]            i_sr_msr_tsc,
+    input  logic [1: 0][39: 0]      i_sr_msr_pmc,
+    input  logic [1: 0][31: 0]      i_sr_msr_event_select,
+    input  logic [63: 0]            i_sr_msr_sysenter_cs,
+    input  logic [63: 0]            i_sr_msr_sysenter_esp,
+    input  logic [63: 0]            i_sr_msr_sysenter_eip,
+    input  logic [63: 0]            i_sr_msr_pat,
+    input  logic [63: 0]            i_sr_msr_mtrrdef,
+    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_base,
+    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_mask,
+    input  logic [15: 0]            i_sr_ldt_selector,
+    input  logic [15: 0]            i_sr_tr_selector,
+    input  logic [7: 0][31: 0]      i_sr_dr_data,
+    input  logic [7: 0][31: 0]      i_sr_testreg_data,
+    output logic                    o_sr_msr_write_valid,
+    output logic [31: 0]            o_sr_msr_address,
+    output logic [63: 0]            o_sr_msr_wdata,
+    output logic                    o_sr_pmc_user,
+    output logic                    o_sr_ldt_we,
+    output logic [15: 0]            o_sr_ldt_wdata,
+    output logic                    o_sr_tr_sel_we,
+    output logic [15: 0]            o_sr_tr_sel_wdata,
+    output logic                    o_sr_dr_we,
+    output logic [2: 0]             o_sr_dr_widx,
+    output logic [31: 0]            o_sr_dr_wdata,
+    output logic                    o_sr_testreg_we,
+    output logic [2: 0]             o_sr_testreg_widx,
+    output logic [31: 0]            o_sr_testreg_wdata,
     input  logic                    clk,
     input  logic                    rst_n
 );
@@ -937,14 +965,10 @@ module exu (
     logic [  2: 0] wide_req_beats;
     logic [ 95: 0] wide_req_wdata;
     logic         table_store;
-    logic [ 15: 0] ldt_selector_r;
-    logic [ 15: 0] tr_selector_r;
     logic          ldt_we;
     logic [ 15: 0] ldt_wdata;
     logic          tr_sel_we;
     logic [ 15: 0] tr_sel_wdata;
-    logic [ 31: 0] dr_shadow [0: 7];
-    logic [ 31: 0] testreg_shadow [0: 7];
     logic          dr_we;
     logic [  2: 0] dr_widx;
     logic [ 31: 0] dr_wdata;
@@ -3979,9 +4003,9 @@ module exu (
     logic                    [31: 0] system_exec_i_segment_word;
     assign system_exec_i_segment_word = f_seg_selector_word(immediate[10: 8]);
     logic                    [31: 0] system_exec_i_dr_read_data;
-    assign system_exec_i_dr_read_data = dr_shadow[i_uop.uop_eee[2: 0]];
+    assign system_exec_i_dr_read_data = i_sr_dr_data[i_uop.uop_eee[2: 0]];
     logic                    [31: 0] system_exec_i_testreg_read_data;
-    assign system_exec_i_testreg_read_data = testreg_shadow[i_uop.uop_eee[2: 0]];
+    assign system_exec_i_testreg_read_data = i_sr_testreg_data[i_uop.uop_eee[2: 0]];
     logic                    [ 2: 0] system_exec_i_eee;
     assign system_exec_i_eee = i_uop.uop_eee[2: 0];
     logic                    [31: 0] system_exec_i_fx_save_word;
@@ -4328,12 +4352,12 @@ module exu (
         .o_effect             (system_exec_effect_rdpmc)
     );
     exu_sys_sldt u_system_exec_sldt (
-        .i_ldt_selector_r (ldt_selector_r),
+        .i_ldt_selector_r (i_sr_ldt_selector),
         .i_zf             (i_zf),
         .o_effect         (system_exec_effect_sldt)
     );
     exu_sys_str u_system_exec_str (
-        .i_tr_selector_r (tr_selector_r),
+        .i_tr_selector_r (i_sr_tr_selector),
         .i_zf            (i_zf),
         .o_effect        (system_exec_effect_str)
     );
@@ -5987,14 +6011,21 @@ module exu (
         endcase
     end
 
-    exu_rdtsc u_rdtsc (
-        .i_enable     (1'b1),
-        .i_write      (msr_valid && msr_write && (msr_address == 32'h0000_0010)),
-        .i_write_data ({i_gpr_edx, src1_data}),
-        .o_tsc        (tsc_value),
-        .clk          (clk),
-        .rst_n        (rst_n)
-    );
+    assign o_sr_msr_write_valid = msr_valid && msr_write;
+    assign o_sr_msr_address = msr_address;
+    assign o_sr_msr_wdata = {i_gpr_edx, src1_data};
+    assign o_sr_pmc_user = i_vm || (i_cr0_data[0] && (i_cpl != 2'b00));
+    assign o_sr_ldt_we = ldt_we;
+    assign o_sr_ldt_wdata = ldt_wdata;
+    assign o_sr_tr_sel_we = tr_sel_we;
+    assign o_sr_tr_sel_wdata = tr_sel_wdata;
+    assign o_sr_dr_we = dr_we;
+    assign o_sr_dr_widx = dr_widx;
+    assign o_sr_dr_wdata = dr_wdata;
+    assign o_sr_testreg_we = testreg_we;
+    assign o_sr_testreg_widx = testreg_widx;
+    assign o_sr_testreg_wdata = testreg_wdata;
+    assign tsc_value = i_sr_msr_tsc;
 
     assign rdpmc_access_fault = !pmc_valid ||
                                 (!i_cr4_data[8] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00))));
@@ -6007,23 +6038,26 @@ module exu (
     assign msr_address = src2_data;
 
     exu_msr u_msr (
-        .i_valid         (msr_valid),
-        .i_write         (msr_write),
-        .i_address       (msr_address),
-        .i_eax           (src1_data),
-        .i_edx           (i_gpr_edx),
-        .i_tsc           (tsc_value),
-        .i_pmc_user      (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00))),
-        .o_pmc_valid     (pmc_valid),
-        .o_pmc_data      (pmc_data),
-        .o_address_valid (msr_address_valid),
-        .o_eax           (msr_eax),
-        .o_edx           (msr_edx),
-        .o_sysenter_cs   (msr_sysenter_cs),
-        .o_sysenter_esp  (msr_sysenter_esp),
-        .o_sysenter_eip  (msr_sysenter_eip),
-        .clk             (clk),
-        .rst_n           (rst_n)
+        .i_write                (msr_write),
+        .i_address              (msr_address),
+        .i_tsc                  (i_sr_msr_tsc),
+        .i_pmc                  (i_sr_msr_pmc),
+        .i_event_select         (i_sr_msr_event_select),
+        .i_sysenter_cs          (i_sr_msr_sysenter_cs),
+        .i_sysenter_esp         (i_sr_msr_sysenter_esp),
+        .i_sysenter_eip         (i_sr_msr_sysenter_eip),
+        .i_pat                  (i_sr_msr_pat),
+        .i_mtrrdef              (i_sr_msr_mtrrdef),
+        .i_mtrr_base            (i_sr_msr_mtrr_base),
+        .i_mtrr_mask            (i_sr_msr_mtrr_mask),
+        .o_pmc_valid            (pmc_valid),
+        .o_pmc_data             (pmc_data),
+        .o_address_valid        (msr_address_valid),
+        .o_eax                  (msr_eax),
+        .o_edx                  (msr_edx),
+        .o_sysenter_cs          (msr_sysenter_cs),
+        .o_sysenter_esp         (msr_sysenter_esp),
+        .o_sysenter_eip         (msr_sysenter_eip)
     );
 
     exu_cmpxchg8b u_cmpxchg8b (
@@ -6165,21 +6199,7 @@ module exu (
             wide_wdata_r            <= 96'h0;
             cmpxchg8b_store_r       <= 1'b0;
             aux_wb_done_r           <= 1'b0;
-            ldt_selector_r          <= 16'h0;
-            tr_selector_r           <= 16'h0;
-            for (int i = 0; i < 8; i++) begin
-                dr_shadow[i]        <= 32'h0;
-                testreg_shadow[i]   <= 32'h0;
-            end
         end else begin
-            if (ldt_we)
-                ldt_selector_r <= ldt_wdata;
-            if (tr_sel_we)
-                tr_selector_r <= tr_sel_wdata;
-            if (dr_we)
-                dr_shadow[dr_widx] <= dr_wdata;
-            if (testreg_we)
-                testreg_shadow[testreg_widx] <= testreg_wdata;
             if (movs_finish_r)
                 movs_finish_r <= 1'b0;
             if (pusha_finish_r)
