@@ -14,9 +14,9 @@
 //  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File       : emu_soc_platform.sv
+//  File       : tpl_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 11:55:14 (UTC+0)
+//  Updated at : 2026-12-29 19:12:23 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Reusable emulator SoC platform that instantiates the CPU, memory, chipset,
@@ -27,7 +27,13 @@
 //  Shared SoC platform for emulator boot scenarios
 // ============================================================================
 
-module emu_soc_platform #(
+`include "devices_model/sdcard/sd_card_model.svh"
+`include "devices_model/ps2/ps2_keyboard_model.svh"
+
+module tpl_tb #(
+    parameter bit P_STANDALONE = 1'b1,
+    parameter int P_SCENARIO = 0,
+    parameter string P_DEFAULT_SD = "",
     parameter bit P_USE_SDIO_DISK     = 1'b0,
     parameter bit P_USE_PS2_PHY       = 1'b1,
     parameter bit P_BEHAVIORAL_MEM    = 1'b1,
@@ -67,11 +73,19 @@ module emu_soc_platform #(
     output logic [12: 0] o_sdram_a,
     output logic [ 1: 0] o_sdram_dqm,
     inout  logic [15: 0] io_sdram_dq,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_clk,
+    input  logic         i_rst_n
 );
 
     import emu_trace_pkg::*;
+    logic clk;
+    logic rst_n;
+    logic boot_clk;
+    logic boot_rst_n;
+    logic kbd_clk_in;
+    logic kbd_dat_in;
+    assign clk = P_STANDALONE ? boot_clk : i_clk;
+    assign rst_n = P_STANDALONE ? boot_rst_n : i_rst_n;
     logic  [31:0] capture_frames;
     logic  [31:0] saved_frames;
     logic         capture_enabled;
@@ -702,7 +716,7 @@ module emu_soc_platform #(
     );
 
     soc_top #(
-        .P_USE_SDIO_DISK     (P_USE_SDIO_DISK),
+        .P_USE_SDIO_DISK     (P_STANDALONE ? 1'b1 : P_USE_SDIO_DISK),
         .P_USE_PS2_PHY       (P_USE_PS2_PHY),
         .P_BEHAVIORAL_MEM    (P_BEHAVIORAL_MEM),
         .P_DISK_SECTOR_COUNT (P_DISK_SECTOR_COUNT),
@@ -719,10 +733,10 @@ module emu_soc_platform #(
         .o_soc_top_phy_vga_rgb         (),
         .o_soc_top_phy_ps2_kbd_clk_out (o_ps2_kbd_clk_out),
         .o_soc_top_phy_ps2_kbd_clk_oe  (o_ps2_kbd_clk_oe),
-        .i_soc_top_phy_ps2_kbd_clk_in  (i_ps2_kbd_clk_in),
+        .i_soc_top_phy_ps2_kbd_clk_in  (P_STANDALONE ? kbd_clk_in : i_ps2_kbd_clk_in),
         .o_soc_top_phy_ps2_kbd_dat_out (o_ps2_kbd_dat_out),
         .o_soc_top_phy_ps2_kbd_dat_oe  (o_ps2_kbd_dat_oe),
-        .i_soc_top_phy_ps2_kbd_dat_in  (i_ps2_kbd_dat_in),
+        .i_soc_top_phy_ps2_kbd_dat_in  (P_STANDALONE ? kbd_dat_in : i_ps2_kbd_dat_in),
         .o_soc_top_phy_ps2_aux_clk_out (o_ps2_aux_clk_out),
         .o_soc_top_phy_ps2_aux_clk_oe  (o_ps2_aux_clk_oe),
         .i_soc_top_phy_ps2_aux_clk_in  (i_ps2_aux_clk_in),
@@ -761,7 +775,7 @@ module emu_soc_platform #(
         .rst_n                                 (rst_n)
     );
 
-    bios_external_model u_bios_24lc32 (
+    bios_external_model #(.P_SEPARATE_VGA_ROM(P_STANDALONE)) u_bios_24lc32 (
         .i_sys_bios_byte_off (bios_addr),
         .o_sys_bios_rdata    (bios_rdata),
         .o_sys_bios_ready    (bios_ready),
@@ -778,5 +792,7 @@ module emu_soc_platform #(
         .clk                 (clk),
         .rst_n               (rst_n)
     );
+
+    `include "tb/soc/tpl_boot.svh"
 
 endmodule

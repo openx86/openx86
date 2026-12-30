@@ -35,6 +35,8 @@
 sim/*
 !sim/filelists/
 !sim/filelists/**
+!sim/changwei/
+!sim/changwei/**
 
 *.bak
 

@@ -3,7 +3,7 @@
 
 Examples:
     python emulator/emulator.py run --preset seabios_post --name seabios_post --force
-    python emulator/emulator.py run --tb emulator/tbs/vga_testcard_emulator_tb.sv \
+    python emulator/emulator.py run --tb tb/device/vga/vga_testcard_emulator_tb.sv \
         --plusarg MAX_CYCLES=1680000 --cps 300000 --fps 12
     python emulator/emulator.py rebuild emulator/runs/test_card --name testcard --cps 300000
     python emulator/emulator.py list

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : dec_to_uop.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Translates a decoded macro-instruction into micro-ops, including opcode,
@@ -333,7 +333,6 @@ module dec_to_uop (
     logic [ 2: 0] dec_base_reg_sel;
     logic [ 2: 0] dec_index_reg_sel;
     logic [ 1: 0] dec_sib_scale_sel;
-    logic         dec_agu_base_present;
     // Relative control transfers: target = next_eip + sign_extended(rel).
     // OperandSize=16: EIP ← (EIP + Dest) AND 0000FFFFH (SDM near JMP/Jcc/CALL).
     logic [31: 0] branch_target_raw;
@@ -346,7 +345,6 @@ module dec_to_uop (
     assign dec_base_reg_sel = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
     assign dec_index_reg_sel = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
     assign dec_sib_scale_sel = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
-    assign dec_agu_base_present = i_dec_base_reg_is_present | i_dec_index_reg_is_present;
     assign branch_target_raw = i_insn_eip + {28'h0, i_insn_len} + branch_rel;
     assign branch_target_abs = i_dec_opsz_32 ? branch_target_raw
                                              : {16'h0, branch_target_raw[15: 0]};
@@ -511,7 +509,7 @@ module dec_to_uop (
                     uop_next.uop_is_store     = 1'b1;
                     uop_next.uop_has_disp     = 1'b1;
                     uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_agu_base     = dec_agu_base_present;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
                     uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
                                                (dec_index_reg_sel);
                     uop_next.uop_agu_index = i_dec_index_reg_is_present;
@@ -567,7 +565,7 @@ module dec_to_uop (
                     uop_next.uop_is_store     = 1'b1;
                     uop_next.uop_has_disp     = 1'b1;
                     uop_next.uop_displacement = i_dec_displacement;
-                    uop_next.uop_agu_base     = dec_agu_base_present;
+                    uop_next.uop_agu_base     = i_dec_base_reg_is_present;
                     uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
                                                (dec_index_reg_sel);
                     uop_next.uop_agu_index = i_dec_index_reg_is_present;
@@ -1496,6 +1494,9 @@ module dec_to_uop (
             else if (i_opcode_movs || i_opcode_cmps || i_opcode_scas ||
                      i_opcode_lods || i_opcode_stos || i_opcode_ins || i_opcode_outs) begin
                 uop_next.uop_opcode     = `UOP_STRING;
+                // String operations have no ModRM extension. Preserve the source
+                // segment override in the otherwise unused EEE field.
+                uop_next.uop_eee        = {3'b0, i_dec_segment_reg_index};
                 uop_next.uop_mem_access = 1'b1;
                 // Memory store only for STOS/MOVS; OUTS targets a port (the FSM takes the I/O path)
                 uop_next.uop_is_store   = i_opcode_stos | i_opcode_movs;

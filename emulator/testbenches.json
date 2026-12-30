@@ -2,6 +2,180 @@
   "schema": 1,
   "testbenches": [
     {
+      "id": "tpl",
+      "name": "SoC template",
+      "tagline": "SoC VGA and UART recording",
+      "description": "Run tpl_tb and record VGA output.",
+      "tb": "tb/soc/tpl_tb.sv",
+      "top": "tpl_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 1
+        }
+      },
+      "plusargs": [
+        {
+          "name": "BIOS_BIN",
+          "label": "System BIOS",
+          "default": "bios/seabios/out/bios.bin",
+          "required": true
+        },
+        {
+          "name": "VGABIOS_BIN",
+          "label": "VGA BIOS",
+          "default": "bios/seabios/out/vgabios.bin",
+          "required": true
+        },
+        {
+          "name": "SD_IMAGE",
+          "label": "SD image",
+          "default": "",
+          "required": false
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum cycles",
+          "default": "500000000",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "name": "SeaBIOS POST",
+      "tagline": "SoC VGA and UART recording",
+      "description": "Run post_tb and record VGA output.",
+      "tb": "tb/soc/post_tb.sv",
+      "top": "post_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 1
+        }
+      },
+      "plusargs": [
+        {
+          "name": "BIOS_BIN",
+          "label": "System BIOS",
+          "default": "bios/seabios/out/bios.bin",
+          "required": true
+        },
+        {
+          "name": "VGABIOS_BIN",
+          "label": "VGA BIOS",
+          "default": "bios/seabios/out/vgabios.bin",
+          "required": true
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum cycles",
+          "default": "500000000",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "changwei",
+      "name": "Changwei boot",
+      "tagline": "SoC VGA and UART recording",
+      "description": "Run changwei_tb and record VGA output.",
+      "tb": "tb/soc/changwei_tb.sv",
+      "top": "changwei_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 1
+        }
+      },
+      "plusargs": [
+        {
+          "name": "BIOS_BIN",
+          "label": "System BIOS",
+          "default": "bios/seabios/out/bios.bin",
+          "required": true
+        },
+        {
+          "name": "VGABIOS_BIN",
+          "label": "VGA BIOS",
+          "default": "bios/seabios/out/vgabios.bin",
+          "required": true
+        },
+        {
+          "name": "SD_IMAGE",
+          "label": "SD image",
+          "default": "images/disk/changwei/changwei.bin",
+          "required": true
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum cycles",
+          "default": "500000000",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "msdos622",
+      "name": "MS-DOS 6.22",
+      "tagline": "SoC VGA and UART recording",
+      "description": "Run msdos622_tb and record VGA output.",
+      "tb": "tb/soc/msdos622_tb.sv",
+      "top": "msdos622_tb",
+      "clock_hz": 100000000,
+      "defaults": {
+        "cycles_per_second": 1000000,
+        "video_fps": 12,
+        "vga_timing": {
+          "frame_cycles": 420000,
+          "hsync_falls": 525,
+          "vsync_falls": 1,
+          "min_frames": 1
+        }
+      },
+      "plusargs": [
+        {
+          "name": "BIOS_BIN",
+          "label": "System BIOS",
+          "default": "bios/seabios/out/bios.bin",
+          "required": true
+        },
+        {
+          "name": "VGABIOS_BIN",
+          "label": "VGA BIOS",
+          "default": "bios/seabios/out/vgabios.bin",
+          "required": true
+        },
+        {
+          "name": "SD_IMAGE",
+          "label": "SD image",
+          "default": "images/disk/dos622/dos-622-disk1.img",
+          "required": true
+        },
+        {
+          "name": "MAX_CYCLES",
+          "label": "Maximum cycles",
+          "default": "500000000",
+          "required": true
+        }
+      ]
+    },
+    {
       "id": "seabios_post",
       "name": "SeaBIOS POST Full Flow",
       "tagline": "Real SoC VGA output and UART recording",
@@ -48,7 +222,7 @@
       "name": "VGA Dynamic Test Card",
       "tagline": "Standalone VGA adapter, RGB332 VRAM, four-phase dynamic color cycling",
       "description": "Lightweight standalone example that does not depend on the CPU or BIOS: preload an RGB332 test card into vga_graphics_adapter VRAM, then release reset so the adapter scans it out at 640x480; each completed frame switches to a new accent-color set, verifying that any VGA testbench can use the same recording and playback pipeline. Compiles quickly, making it ideal for an initial end-to-end check.",
-      "tb": "emulator/tbs/vga_testcard_emulator_tb.sv",
+      "tb": "tb/device/vga/vga_testcard_emulator_tb.sv",
       "top": "vga_testcard_emulator_tb",
       "clock_hz": 100000000,
       "defaults": {

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Top-level execute stage that receives micro-ops and operands, dispatches
@@ -206,7 +206,7 @@ module exu (
     output logic      [1: 0]        o_mem_size,
     output logic      [31: 0]       o_mem_address,
     output logic      [31: 0]       o_mem_write_data,
-    // MOVS load phase forces DS while uop_seg_index stays ES for the store.
+    // String source loads use the decoded source segment while the destination stays ES.
     output logic                    o_lsu_seg_force,
     output logic      [2: 0]        o_lsu_seg_index,
 
@@ -5296,6 +5296,7 @@ module exu (
                     (misc_is_lgs) |
                     (misc_is_lss) |
                     (misc_is_push_seg) |
+                    (misc_subcode_r == `MISC_SUB_STORE_SEG) |
                     (misc_is_pop_seg) |
                     (misc_is_out))))) begin
                 // Cache returns aligned dword (lane-select), except:
@@ -5511,11 +5512,15 @@ module exu (
             if (misc_is_lgdt) begin
                 gdtr_we    = 1'b1;
                 gdtr_limit = far_ind_offset_r[15: 0];
-                gdtr_base  = {far_ind_hi_r[15: 0], far_ind_offset_r[31: 16]};
+                gdtr_base  = (i_uop.uop_mem_size == 2'b01) ?
+                             {8'h00, far_ind_hi_r[7: 0], far_ind_offset_r[31: 16]} :
+                             {far_ind_hi_r[15: 0], far_ind_offset_r[31: 16]};
             end else if (misc_is_lidt) begin
                 idtr_we    = 1'b1;
                 idtr_limit = far_ind_offset_r[15: 0];
-                idtr_base  = {far_ind_hi_r[15: 0], far_ind_offset_r[31: 16]};
+                idtr_base  = (i_uop.uop_mem_size == 2'b01) ?
+                             {8'h00, far_ind_hi_r[7: 0], far_ind_offset_r[31: 16]} :
+                             {far_ind_hi_r[15: 0], far_ind_offset_r[31: 16]};
             end
         end
 
@@ -7437,7 +7442,10 @@ module exu (
     assign o_mem_write_enable = load_pending_r ? mem_hold_we_r :
                                 (i_uop_valid && mem_write_enable);
     assign mem_size_far_call = far_call_op16 ? 2'b01 : 2'b10;
+    // Each table-register load beat is a dword, including at unaligned addresses.
     assign o_mem_size        =
+                               (uop_is_misc && ((immediate[7: 0] == `MISC_SUB_LGDT) ||
+                                               (immediate[7: 0] == `MISC_SUB_LIDT))) ? 2'b10 :
                                (fx_active_r && fx_env_r && !fx_env_32_r && fx_beat_r == fx_last_beat_r) ? 2'b01 :
                                (fx_op || fx_active_r) ? 2'b10 :
                                (x87_mem64 && !wide_active_r) ? 2'b10 :
@@ -7454,7 +7462,7 @@ module exu (
                                  wide_wdata_r[wide_beat_r * 32 +: 32] : mem_hold_wdata_r;
     assign o_mem_write_data = load_pending_r ? mem_write_data_hold : mem_write_data;
     assign o_data_io_access = load_pending_r ? mem_hold_io_r : data_io_access;
-    // STRING segment selection: phase0 loads of MOVS/CMPS/LODS/OUTS use DS;
+    // STRING segment selection: phase0 loads use the decoded source segment;
     // MOVS store, CMPS second load, and STOS/SCAS/INS use the uop segment (ES).
     logic str_ds_phase;
     // I/O requests in FSM hold phases (INS loop phase0 read, OUTS phase1 write):
@@ -7466,12 +7474,16 @@ module exu (
     assign str_ds_phase = movs_active_r ?
                           (f_str_kind_uses_ds(movs_kind_r) & ~movs_store_phase_r) :
                           (string_is_str & f_str_kind_uses_ds(string_kind));
-    assign stack_segment_override = far_call_pending_r ||
+    // Memory-form PUSH/CALL first reads its operand segment. POP to memory
+    // writes its operand segment after reading the stack.
+    assign stack_segment_override = far_call_pending_r || far_ret_real ||
+                                    (((uop_is_push || uop_is_call || uop_is_pop) && !mem_access) ||
+                                     uop_is_ret || (uop_is_misc && (misc_is_push_seg || misc_is_pop_seg))) ||
                                     (stack_mem_source && stack_mem_store_r) ||
                                     (pop_mem_inst && !pop_mem_store_r);
     assign str_ds_force    = str_ds_phase && (load_pending_r || mem_valid);
     assign o_lsu_seg_force = stack_segment_override || str_ds_force;
-    assign o_lsu_seg_index = stack_segment_override ? `index_reg_seg__SS : `index_reg_seg__DS;
+    assign o_lsu_seg_index = stack_segment_override ? `index_reg_seg__SS : i_uop.uop_eee[2:0];
 
     assign o_gdtr_write_enable   = gdtr_we;
     assign o_gdtr_write_limit    = gdtr_limit;

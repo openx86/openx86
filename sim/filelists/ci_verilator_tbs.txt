@@ -8,6 +8,9 @@ tb/cpu/isa/isa_test_bound_register_protected_tb.sv
 # Full regression locally: ./scripts/test_cpu.sh
 tb/common/fifo_tb.sv
 tb/soc_top_tb.sv
+tb/soc/post_tb.sv
+tb/soc/changwei_tb.sv
+tb/soc/msdos622_tb.sv
 tb/x86_soc_on_de2_115_tb.sv
 tb/cpu/biu/biu_bus_interface_unit_tb.sv
 tb/cpu/biu/biu_uncached_adapter_tb.sv
@@ -405,6 +408,10 @@ tb/cpu/isa/isa_test_ltr_task_register_tb.sv
 tb/cpu/isa/isa_test_str_task_register_tb.sv
 tb/cpu/isa/isa_test_push_segment_tb.sv
 tb/cpu/isa/isa_test_pop_segment_tb.sv
+tb/cpu/isa/isa_mov_segment_store_tb.sv
+tb/cpu/isa/isa_string_segment_override_tb.sv
+tb/cpu/isa/isa_lgdt_unaligned_tb.sv
+tb/cpu/isa/isa_stack_segment_tb.sv
 tb/cpu/isa/isa_test_mov_segment_tb.sv
 
 # Generated directed ISA testbenches.

@@ -42,7 +42,7 @@ module emu_soc_platform_tb;
     logic            [31:0] oracle_ram1;
     logic            [31:0] oracle_dma;
 
-    emu_soc_platform dut (
+    tpl_tb #(.P_STANDALONE(1'b0)) dut (
         .o_vga_hsync       (),
         .o_vga_vsync       (),
         .o_vga_r           (),
@@ -73,8 +73,8 @@ module emu_soc_platform_tb;
         .o_sdram_a         (),
         .o_sdram_dqm       (),
         .io_sdram_dq       (sdram_dq),
-        .clk               (clk),
-        .rst_n             (rst_n)
+        .i_clk               (clk),
+        .i_rst_n             (rst_n)
     );
 
     task automatic check_live_window(input logic [3:0] mode, input logic [31:0] address,

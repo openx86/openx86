@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_memory_control.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Control data translation and memory transactions.
@@ -118,6 +118,7 @@ module exu_memory_control (
                                      (lsu_seg_req != lsu_seg_hold_r));
 
     assign lsu_mmu_start               = i_exu_mem_valid & ~i_exu_data_io & ~i_lsu_mmu_busy &
+                           ~i_lsu_mmu_done &
                            (~lsu_result_hold_r | lsu_hold_addr_mismatch);
     assign o_lsu_mmu_start             = lsu_mmu_start;
     assign o_lsu_mmu_is_write          = i_exu_mem_we;
@@ -125,8 +126,11 @@ module exu_memory_control (
 
     // Latch segment for the outstanding data access so a later uop (default DS)
     // cannot change LSU translation while CMP/LGDT still holds mem_valid.
-    assign lsu_seg_index           = (i_lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
-                           lsu_seg_req;
+    // A replacement request must present its new segment on the start cycle,
+    // even while the previous translation result is still held.
+    assign lsu_seg_index           = lsu_mmu_start ? lsu_seg_req :
+                                     (i_lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
+                                     lsu_seg_req;
     assign o_lsu_mmu_segment_index = lsu_seg_index;
 
     assign mem_start     = i_exu_data_io ? i_exu_mem_valid :
@@ -143,11 +147,11 @@ module exu_memory_control (
             lsu_seg_hold_r      <= 3'b0;
         end else begin
             if (lsu_mmu_start) begin
-                lsu_seg_hold_r <= lsu_seg_req;
+                lsu_seg_hold_r      <= lsu_seg_req;
+                lsu_hold_eff_addr_r <= i_exu_mem_addr;
             end
             if (i_lsu_mmu_done) begin
-                lsu_result_hold_r   <= 1'b1;
-                lsu_hold_eff_addr_r <= i_exu_mem_addr;
+                lsu_result_hold_r <= 1'b1;
             end else if (lsu_hold_addr_mismatch |
                          (mem_start & ~i_exu_data_io & ~o_mem_busy) |
                          // Keep translate hold until EXU drops the request; clearing on

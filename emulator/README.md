@@ -67,12 +67,35 @@ python3 emulator/emulator.py doctor
 ```sh
 python3 emulator/emulator.py gui [--recording ID] [--cycle N] [--theme dark|light]
 python3 emulator/emulator.py run --preset vga_testcard --name my_run --force
-python3 emulator/emulator.py run --tb emulator/tbs/vga_testcard_emulator_tb.sv \
+python3 emulator/emulator.py run --preset changwei --name changwei_boot
+python3 emulator/emulator.py run --preset msdos622 --name dos_boot
+python3 emulator/emulator.py run --preset post --name seabios_post
+python3 emulator/emulator.py run --tb tb/device/vga/vga_testcard_emulator_tb.sv \
   --plusarg MAX_CYCLES=1680000 --cps 300000 --fps 12 --name my_card
 python3 emulator/emulator.py rebuild emulator/runs/job_... --name my_rec --cps 1000000
 python3 emulator/emulator.py list
 python3 emulator/emulator.py doctor
 python3 emulator/emulator.py wsl [--distro Ubuntu]   # Windows 主机专用
+```
+
+SoC presets load `bios/seabios/out/bios.bin` and
+`bios/seabios/out/vgabios.bin` by default. Build the SD-aware system BIOS with
+`sh scripts/build_openx86_sd_bios.sh` in WSL. This uses the local
+`bios/seabios` Git checkout and its `openx86-seabios.config`. The BIOS
+exposes a 2880-sector, 80/2/18 ATA image as drive A: for DOS boot. Other
+geometries remain hard disks. The existing VGA BIOS is retained when present.
+The template accepts `+BIOS_BIN`, `+VGABIOS_BIN` and `+SD_IMAGE` overrides.
+or override `BIOS_BIN` and `VGABIOS_BIN` in the launcher. The template accepts
+`SD_IMAGE` as an explicit path. The Changwei and DOS presets supply their
+respective disk images. Recordings include VGA frames and the UART stream.
+
+To run without the GUI, use the same testbenches with the Verilator runner
+from the repository root.
+
+```sh
+./scripts/sim_tb_verilator.sh --tb tb/soc/changwei_tb.sv
+./scripts/sim_tb_verilator.sh --tb tb/soc/msdos622_tb.sv -- +MAX_CYCLES=100000000
+./scripts/sim_tb_verilator.sh --tb tb/soc/tpl_tb.sv -- +SD_IMAGE=images/disk/changwei/changwei.bin
 ```
 
 `./emulator/launch.sh [doctor|list|run|rebuild|gui] [参数...]` 同样支持上述子命令；默认子命令为 `gui`。
@@ -114,8 +137,7 @@ emulator/
 ├── core.py                  # backend 桥接、JobQueue 任务队列与进度、录像重命名/删除、INI 设置、帧缓存、WSL/显示诊断
 ├── testbenches.json         # 预设注册表
 ├── rtl/                     # emu_trace_pkg.sv 与 emu_vga_recorder.sv
-├── tb/ / tbs/               # 系统级与独立 VGA 测试台
-├── assets/                  # changwei_boot.asm 启动扇区源码
+├── tb/                      # 兼容的系统级测试台与录制辅助文件
 ├── ui/
 │   ├── theme.py             # 浅色经典/深色经典 Fusion 调色板与克制 QSS、事件配色、任务状态配色
 │   ├── widgets.py           # VGA 监视器、时间轴、胶片条、录像库委托（含任务动画/进度条）、日志高亮、通知

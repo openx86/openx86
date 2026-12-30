@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_testcard_emulator_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 11:55:14 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Standalone emulator testbench that preloads the VGA adapter VRAM with an
@@ -96,11 +96,15 @@ module vga_testcard_emulator_tb;
         return state;
     endfunction
 
+    logic io_write;
+    logic [15: 0] io_address;
+    logic [7: 0] io_data;
+
     vga_graphics_adapter u_vga (
-        .i_io_en_w                        (1'b0),
+        .i_io_en_w                        (io_write),
         .i_io_en_r                        (1'b0),
-        .i_io_addr                        (16'h0000),
-        .i_io_data_w                      (8'h00),
+        .i_io_addr                        (io_address),
+        .i_io_data_w                      (io_data),
         .o_io_data_r                      (),
         .i_mem_en_w                       (1'b0),
         .i_mem_en_r                       (1'b0),
@@ -115,6 +119,15 @@ module vga_testcard_emulator_tb;
         .clk                              (clk),
         .rst_n                            (rst_n)
     );
+
+    task automatic write_vga_port(input logic [15: 0] addr, input logic [7: 0] data);
+        @(negedge clk);
+        io_write   = 1'b1;
+        io_address = addr;
+        io_data    = data;
+        @(negedge clk);
+        io_write = 1'b0;
+    endtask
 
     // VGA pixel stream and frame-end pulse are sampled by the reusable recorder.
     assign rec_pix_valid = u_vga.video_active;
@@ -337,6 +350,9 @@ module vga_testcard_emulator_tb;
     initial begin
         int phase;
         rst_n               = 1'b0;
+        io_write            = 1'b0;
+        io_address          = 16'h0000;
+        io_data             = 8'h00;
         c                   = 0;
         last_snap_cycle     = 0;
         last_rec_frames     = 0;
@@ -352,6 +368,8 @@ module vga_testcard_emulator_tb;
         rst_n = 1'b0;
         #27;
         rst_n = 1'b1;
+        write_vga_port(16'h03CE, 8'h06);
+        write_vga_port(16'h03CF, 8'h01);
         if ($test$plusargs("EMU_CYCLE_RECORD")) begin
             if (!emu_cycle_begin_vga(
                     {g_run_dir, "/cycles.dat"}, LP_CYCLE_SCHEMA, cycle_state(), u_vga.vram_inst.mem

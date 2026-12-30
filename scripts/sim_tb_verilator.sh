@@ -96,9 +96,9 @@ CYCLE_CAPTURE_LINK_ARGS=""
 {
   printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/pipeline/stage_5_exu"
   cat "$RTL_LIST"
-  # Emulator testbenches reuse trace packages and VGA recorder helpers under emulator/rtl.
+  # System and emulator testbenches share the trace and VGA recorder sources.
   case "$TB" in
-    emulator/*)
+    emulator/*|tb/soc/*|tb/device/vga/vga_testcard_emulator_tb.sv)
       if [ -d emulator/rtl ]; then
         find emulator/rtl -type f -name '*_pkg.sv' | LC_ALL=C sort
         find emulator/rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort
@@ -108,10 +108,14 @@ CYCLE_CAPTURE_LINK_ARGS=""
       ;;
   esac
   case "$TB" in
-    emulator/tb/*) printf '%s\n' emulator/tb/emu_soc_platform.sv ;;
+    emulator/tb/*|tb/soc/*)
+      if [ "$TB" != "tb/soc/tpl_tb.sv" ]; then
+        printf '%s\n' tb/soc/tpl_tb.sv
+      fi
+      ;;
   esac
   case "$TB" in
-    tb/soc_top_tb.sv|tb/chipset/bios_external_model_tb.sv|emulator/*)
+    tb/soc_top_tb.sv|tb/chipset/bios_external_model_tb.sv|emulator/*|tb/soc/*)
       printf '%s\n' tb/chipset/bios_external_model.sv ;;
   esac
   printf '%s\n' "$TB"
@@ -217,6 +221,20 @@ if [ "$CACHE_ENABLED" -eq 1 ]; then
   cp "$CACHE_ENTRY/sim" "$OBJDIR/cached_sim"
   SIM_BINARY="$OBJDIR/cached_sim"
   flock -u 9
+fi
+
+# The standalone VGA card also writes trace files when run outside the emulator.
+if [ "$TB" = "tb/device/vga/vga_testcard_emulator_tb.sv" ]; then
+  HAS_RUN_DIR=0
+  for arg in "$@"; do
+    case "$arg" in
+      +EMU_RUN_DIR=*) HAS_RUN_DIR=1 ;;
+    esac
+  done
+  if [ "$HAS_RUN_DIR" -eq 0 ]; then
+    mkdir -p "$OBJDIR/emu/frames"
+    set -- "$@" "+EMU_RUN_DIR=$OBJDIR/emu"
+  fi
 fi
 
 # Run the simulation, capture its log, and print it for CI visibility.

@@ -48,7 +48,7 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
             with patch.object(backend, "RECORDINGS_DIR", records), patch.object(backend, "RUNS_DIR", runs):
                 runner = backend.Runner()
                 job = runner.start_job({
-                    "tb": "emulator/tbs/vga_testcard_emulator_tb.sv",
+                    "tb": "tb/device/vga/vga_testcard_emulator_tb.sv",
                     "top": "vga_testcard_emulator_tb",
                     "name": "cycle_capture_e2e",
                     "cycles_per_second": 300000,

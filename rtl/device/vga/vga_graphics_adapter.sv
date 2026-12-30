@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_graphics_adapter.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  The adapter exposes a simplified VGA memory and I/O interface, including a
@@ -97,7 +97,11 @@ module vga_graphics_adapter (
 
     localparam logic [15: 0] LP_PORT_MISC_OUT  = 16'h03C2;
     localparam logic [15: 0] LP_PORT_STATUS1   = 16'h03DA;
-    localparam logic [15: 0] LP_PORT_MODE_REG  = 16'h03C0;  // mode select register (simplified)
+    localparam logic [15: 0] LP_PORT_ATTR      = 16'h03C0;
+    localparam logic [15: 0] LP_PORT_SEQ_INDEX = 16'h03C4;
+    localparam logic [15: 0] LP_PORT_SEQ_DATA  = 16'h03C5;
+    localparam logic [15: 0] LP_PORT_GC_INDEX  = 16'h03CE;
+    localparam logic [15: 0] LP_PORT_GC_DATA   = 16'h03CF;
 
     // Mode definitions
     localparam logic [ 1: 0] LP_MODE_GRAPHICS     = 2'b00;
@@ -114,6 +118,17 @@ module vga_graphics_adapter (
     // current display mode: graphics / color text / intense text
     // ============================================================
     logic [ 1: 0] vga_mode;
+    logic [ 4: 0] attr_index;
+    logic         attr_data_phase;
+    logic         display_enable;
+    logic [ 7: 0] attr_mode;
+    logic [ 7: 0] seq_index;
+    logic [ 7: 0] seq_memory_mode;
+    logic [ 7: 0] gc_index;
+    logic [ 7: 0] gc_misc;
+
+    assign vga_mode = gc_misc[0] ? (seq_memory_mode[3] ? LP_MODE_13H : LP_MODE_GRAPHICS) :
+                      (attr_mode[3] ? LP_MODE_TEXT_COLOR : LP_MODE_TEXT_INTENSE);
 
     // ============================================================
     // VRAM: true dual-port — port A CPU R/W, port B VGA scan
@@ -242,9 +257,7 @@ module vga_graphics_adapter (
     assign palette_color = h_count[2: 0] == 3'd7 ?
                            (palette_pixel_on ? text_attr_next[3: 0] : {1'b0, text_attr_next[6: 4]}) :
                            (palette_pixel_on ? text_attr[3: 0] : {1'b0, text_attr[6: 4]});
-    assign palette_intense = (i_io_en_w && i_io_addr == LP_PORT_MODE_REG) ?
-                             (i_io_data_w[1: 0] == LP_MODE_TEXT_INTENSE) :
-                             (vga_mode == LP_MODE_TEXT_INTENSE);
+    assign palette_intense = vga_mode == LP_MODE_TEXT_INTENSE;
     assign palette_addr = {palette_intense && palette_pixel_on, palette_color};
 
     single_port_rom #(
@@ -315,6 +328,11 @@ module vga_graphics_adapter (
                 o_vga_graphics_adapter_phy_b = vga_b_graphics;
             end
         endcase
+        if (!display_enable) begin
+            o_vga_graphics_adapter_phy_r = 4'h0;
+            o_vga_graphics_adapter_phy_g = 4'h0;
+            o_vga_graphics_adapter_phy_b = 4'h0;
+        end
     end
 
     // ------------------------------------------------------------------------
@@ -324,17 +342,35 @@ module vga_graphics_adapter (
     // Latch writable registers such as MISC/mode
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
-            misc_out_reg <= 8'h01; // display enabled by default with standard polarity selection (see the VGA specification)
-            vga_mode     <= LP_MODE_TEXT_COLOR; // Start in the PC text display mode
+            misc_out_reg    <= 8'h01;
+            attr_index      <= 5'h00;
+            attr_data_phase <= 1'b0;
+            display_enable  <= 1'b1;
+            attr_mode       <= 8'h08;
+            seq_index       <= 8'h00;
+            seq_memory_mode <= 8'h00;
+            gc_index        <= 8'h00;
+            gc_misc         <= 8'h00;
         end else begin
+            if (i_io_en_r && i_io_addr == LP_PORT_STATUS1)
+                attr_data_phase <= 1'b0;
             if (i_io_en_w) begin
                 unique case (i_io_addr)
                     LP_PORT_MISC_OUT: begin // miscellaneous output
                         misc_out_reg <= i_io_data_w;
                     end
-                    LP_PORT_MODE_REG: begin
-                        vga_mode <= i_io_data_w[ 1: 0];
+                    LP_PORT_ATTR: begin
+                        if (!attr_data_phase) begin
+                            attr_index     <= i_io_data_w[4: 0];
+                            display_enable <= i_io_data_w[5];
+                        end else if (attr_index == 5'h10)
+                            attr_mode <= i_io_data_w;
+                        attr_data_phase <= !attr_data_phase;
                     end
+                    LP_PORT_SEQ_INDEX: seq_index <= i_io_data_w;
+                    LP_PORT_SEQ_DATA: if (seq_index == 8'h04) seq_memory_mode <= i_io_data_w;
+                    LP_PORT_GC_INDEX: gc_index <= i_io_data_w;
+                    LP_PORT_GC_DATA: if (gc_index == 8'h06) gc_misc <= i_io_data_w;
                     default: begin
                         // other ports not yet implemented
                     end
@@ -352,6 +388,13 @@ module vga_graphics_adapter (
                 LP_PORT_MISC_OUT: begin // MISC readback
                     o_io_data_r = misc_out_reg;
                 end
+                16'h03CC: o_io_data_r = misc_out_reg;
+                LP_PORT_ATTR: o_io_data_r = {2'b00, display_enable, attr_index};
+                16'h03C1: if (attr_index == 5'h10) o_io_data_r = attr_mode;
+                LP_PORT_SEQ_INDEX: o_io_data_r = seq_index;
+                LP_PORT_SEQ_DATA: if (seq_index == 8'h04) o_io_data_r = seq_memory_mode;
+                LP_PORT_GC_INDEX: o_io_data_r = gc_index;
+                LP_PORT_GC_DATA: if (gc_index == 8'h06) o_io_data_r = gc_misc;
                 LP_PORT_STATUS1: begin
                     // Simplified status register 1 (0x3DA):
                     // bit 3: VSYNC status

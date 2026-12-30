@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : vga_graphics_adapter_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for vga_graphics_adapter that applies directed
@@ -88,6 +88,29 @@ module vga_graphics_adapter_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #20 clk = ~clk;
 
+    task automatic write_port(input logic [15: 0] addr, input logic [7: 0] data);
+        @(negedge clk);
+        io_en_w   = 1'b1;
+        io_addr   = addr;
+        io_data_w = data;
+        @(negedge clk);
+        io_en_w = 1'b0;
+    endtask
+
+    task automatic set_display_mode(input logic graphics, input logic chain4, input logic blink);
+        write_port(16'h03CE, 8'h06);
+        write_port(16'h03CF, {7'b0000000, graphics});
+        write_port(16'h03C4, 8'h04);
+        write_port(16'h03C5, {4'b0000, chain4, 3'b000});
+        @(negedge clk);
+        io_en_r = 1'b1;
+        io_addr = 16'h03DA;
+        @(negedge clk);
+        io_en_r = 1'b0;
+        write_port(16'h03C0, 8'h30);
+        write_port(16'h03C0, {4'b0000, blink, 3'b000});
+    endtask
+
     // Verify mode-13 palette readback and RGB expansion.
     // Verification objectives:
     //   - Verify VGA graphics adapter register readback and mode 13h pixel output
@@ -128,6 +151,23 @@ module vga_graphics_adapter_tb;
 
         $display("=== VGA graphics adapter test start ===");
 
+        // Attribute writes must not change the display mode.
+        write_port(16'h03C0, 8'h23);
+        write_port(16'h03C0, 8'h17);
+        if (dut.vga_mode != 2'b01)
+            $fatal(1, "Attribute palette write changed text mode");
+        // Status reads reset the attribute address/data flip-flop.
+        write_port(16'h03C0, 8'h24);
+        @(negedge clk);
+        io_en_r = 1'b1;
+        io_addr = 16'h03DA;
+        @(negedge clk);
+        io_en_r = 1'b0;
+        write_port(16'h03C0, 8'h30);
+        write_port(16'h03C0, 8'h08);
+        if (dut.vga_mode != 2'b01 || !dut.display_enable)
+            $fatal(1, "Attribute mode register was not restored");
+
         io_en_w   = 1'b1;
         io_addr   = 16'h03C2;
         io_data_w = 8'h01;
@@ -144,11 +184,7 @@ module vga_graphics_adapter_tb;
         end
         io_en_r = 1'b0;
 
-        io_en_w   = 1'b1;
-        io_addr   = 16'h03C0;
-        io_data_w = 8'h00;
-        @(posedge clk);
-        io_en_w = 1'b0;
+        set_display_mode(1'b1, 1'b0, 1'b0);
 
         mem_en_w = 1'b1;
 
@@ -160,11 +196,7 @@ module vga_graphics_adapter_tb;
         end
         mem_en_w = 1'b0;
 
-        io_en_w   = 1'b1;
-        io_addr   = 16'h03C0;
-        io_data_w = 8'h01;
-        @(posedge clk);
-        io_en_w = 1'b0;
+        set_display_mode(1'b0, 1'b0, 1'b1);
 
         mem_en_w   = 1'b1;
         mem_addr   = 20'h0;
@@ -200,10 +232,7 @@ module vga_graphics_adapter_tb;
         mem_en_w   = 1'b1;
         mem_addr   = 20'd63999;
         mem_data_w = 8'hE3;
-        io_en_w    = 1'b1;
-        io_addr    = 16'h03C0;
-        io_data_w  = 8'h03;
-        @(negedge clk);
+        set_display_mode(1'b1, 1'b1, 1'b0);
         mem_en_w = 1'b0;
         io_en_w  = 1'b0;
         repeat (420000) begin
@@ -219,11 +248,7 @@ module vga_graphics_adapter_tb;
         // Exercise text cells across row, column, and screen boundaries with
         // different foreground/background colors through the CPU VRAM port.
         @(negedge clk);
-        io_en_w   = 1'b1;
-        io_addr   = 16'h03C0;
-        io_data_w = 8'h01;
-        @(negedge clk);
-        io_en_w = 1'b0;
+        set_display_mode(1'b0, 1'b0, 1'b1);
         for (int index = 0; index < 8; index++) begin
             mem_en_w = 1'b1;
             case (index)
@@ -282,11 +307,7 @@ module vga_graphics_adapter_tb;
         end
 
         // Intense text mode keeps its distinct foreground palette.
-        io_en_w   = 1'b1;
-        io_addr   = 16'h03C0;
-        io_data_w = 8'h02;
-        @(negedge clk);
-        io_en_w = 1'b0;
+        set_display_mode(1'b0, 1'b0, 1'b0);
         do @(negedge clk); while ((dut.h_count != 0) || (dut.v_count != 0));
         begin : check_intense_text
             int samples;

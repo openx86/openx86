@@ -66,7 +66,7 @@ class RunTestbenchDialog(QtWidgets.QDialog):
 
         tb_row = QtWidgets.QHBoxLayout()
         self.tb_edit = QtWidgets.QLineEdit()
-        self.tb_edit.setPlaceholderText("emulator/tbs/vga_testcard_emulator_tb.sv")
+        self.tb_edit.setPlaceholderText("tb/device/vga/vga_testcard_emulator_tb.sv")
         tb_browse = QtWidgets.QPushButton("浏览…")
         tb_browse.clicked.connect(self._browse_tb)
         tb_row.addWidget(self.tb_edit, 1)

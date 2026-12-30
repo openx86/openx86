@@ -25,6 +25,20 @@ while IFS= read -r tb || [ -n "$tb" ]; do
   tb=$(printf '%s' "$tb" | tr -d '\r')
   # Skip blank lines and comments in the list.
   case "$tb" in
+    tb/soc/post_tb.sv|tb/soc/changwei_tb.sv|tb/soc/msdos622_tb.sv)
+      if [ ! -f bios/seabios/out/bios.bin ] || [ ! -f bios/seabios/out/vgabios.bin ]; then
+        echo "SKIP: $tb requires bios/seabios/out BIOS images"
+        continue
+      fi
+      if [ "$tb" = "tb/soc/changwei_tb.sv" ] && [ ! -f images/disk/changwei/changwei.bin ]; then
+        echo "SKIP: $tb requires the Changwei image"
+        continue
+      fi
+      if [ "$tb" = "tb/soc/msdos622_tb.sv" ] && [ ! -f images/disk/dos622/dos-622-disk1.img ]; then
+        echo "SKIP: $tb requires the DOS image"
+        continue
+      fi
+      ;;
     ""|\#*) continue ;;
   esac
   # Count a missing testbench as a failure and continue the regression.

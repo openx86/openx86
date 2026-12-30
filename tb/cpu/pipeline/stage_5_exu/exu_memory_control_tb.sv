@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_memory_control_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 06:50:30 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify exu_memory_control behavior
@@ -123,6 +123,11 @@ module exu_memory_control_tb;
         #1;
         if (!o_lsu_mmu_start || o_lsu_mmu_segment_index != 3'd3)
             $fatal(1, "FAIL translation request");
+        @(negedge clk);
+        #1;
+        i_lsu_mmu_busy = 1'b1;
+        #1;
+        i_lsu_mmu_busy = 1'b0;
         i_lsu_mmu_done = 1'b1;
         i_lsu_mmu_physical_address = 32'h81234;
         @(negedge clk);
@@ -142,9 +147,24 @@ module exu_memory_control_tb;
         if (!o_mem_done || o_mem_rdata != 32'hcafef00d)
             $fatal(1, "FAIL read completion");
         i_exu_mem_addr = 32'h1238;
+        i_exu_lsu_seg_index = 3'd2;
         #1;
-        if (!o_lsu_mmu_start)
-            $fatal(1, "FAIL next beat translation");
+        if (!o_lsu_mmu_start || o_lsu_mmu_segment_index != 3'd2)
+            $fatal(1, "FAIL replacement translation segment");
+        @(negedge clk);
+        #1;
+        i_lsu_mmu_done = 1'b1;
+        i_exu_mem_addr = 32'h1240;
+        i_exu_lsu_seg_index = 3'd1;
+        #1;
+        if (o_lsu_mmu_start)
+            $fatal(1, "FAIL translation started during completion");
+        @(negedge clk);
+        #1;
+        i_lsu_mmu_done = 1'b0;
+        #1;
+        if (!o_lsu_mmu_start || o_lsu_mmu_segment_index != 3'd1)
+            $fatal(1, "FAIL completion preserved the wrong request");
         $display("PASS exu_memory_control_tb");
         $finish;
     end

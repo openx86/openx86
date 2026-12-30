@@ -57,7 +57,10 @@ def main():
     for command in (["verilator", "--version"], shlex.split(os.environ.get("CXX", "g++")) + ["--version"], ["make", "--version"]):
         add(digest, subprocess.check_output(command, stderr=subprocess.STDOUT))
     paths = {Path(testbench), Path(__file__), Path("scripts/sim_tb_verilator.sh")}
-    if Path(testbench).parts[0] == "emulator":
+    uses_emulator = (Path(testbench).parts[0] == "emulator" or
+                     Path(testbench).parent == Path("tb/soc") or
+                     testbench == "tb/device/vga/vga_testcard_emulator_tb.sv")
+    if uses_emulator:
         paths.update(path for path in Path("emulator/capture").rglob("*")
                      if path.is_file() and path.suffix.lower() in {".c", ".cc", ".cpp", ".h", ".hpp"})
     # Hash all HDL sources and headers in the supported include trees. Including
@@ -69,6 +72,9 @@ def main():
     # Hash only the device models reachable from this TB so that unrelated TBs
     # keep their cache entries when a single device model is updated.
     deps = included_hdl_paths(Path(testbench))
+    if uses_emulator:
+        template_deps = included_hdl_paths(Path("tb/soc/tpl_tb.sv"))
+        deps = (deps | template_deps) if deps is not None and template_deps is not None else None
     if deps is None:
         if Path("devices_model").is_dir():
             paths.update(path for path in Path("devices_model").rglob("*")

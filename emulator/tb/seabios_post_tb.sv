@@ -82,7 +82,8 @@ module seabios_post_tb;
     bit           saw_flat32;
     bit           saw_post_state;
 
-    emu_soc_platform #(
+    tpl_tb #(
+        .P_STANDALONE (1'b0),
         .P_USE_SDIO_DISK (1'b0)
     ) dut (
         .o_vga_hsync       (o_vga_hsync),
@@ -115,8 +116,8 @@ module seabios_post_tb;
         .o_sdram_a         (),
         .o_sdram_dqm       (),
         .io_sdram_dq       (sdram_dq),
-        .clk               (clk),
-        .rst_n             (rst_n)
+        .i_clk               (clk),
+        .i_rst_n             (rst_n)
     );
 
     // Functional block: Load a SeaBIOS binary into the 128 KiB ROM model and check its size.

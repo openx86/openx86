@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : ata_controller.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:28:52 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  ATA task file, command state machine and PIO/DMA data path.
@@ -32,7 +32,9 @@ module ata_controller #(
     parameter int P_SECTOR_BYTES   = 512,
     parameter int P_SECTOR_COUNT   = 2048,
     parameter bit P_USE_SDIO_DISK  = 1'b0,
-    parameter bit P_ENABLE_DMA     = 1'b0
+    parameter bit P_ENABLE_DMA     = 1'b0,
+    parameter int P_CHS_HEADS      = P_SECTOR_COUNT == 2880 ? 2 : 16,
+    parameter int P_CHS_SECTORS    = P_SECTOR_COUNT == 2880 ? 18 : 63
 ) (
     input  logic         i_cs_n,
     input  logic         i_rd_n,
@@ -118,8 +120,10 @@ module ata_controller #(
     localparam logic [ 7: 0] LP_ERR_IDNF = 8'h10;
     localparam logic [ 7: 0] LP_ERR_ABRT = 8'h04;
 
-    localparam int LP_CYLINDERS = ((P_SECTOR_COUNT + 1007) / 1008 > 16383) ?
-                                  16383 : ((P_SECTOR_COUNT + 1007) / 1008);
+    localparam int LP_TRACKS_PER_CYLINDER = P_CHS_HEADS * P_CHS_SECTORS;
+    localparam int LP_CYLINDERS =
+        ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER > 16383) ?
+        16383 : ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER);
 
     logic         async_on;
     logic [31: 0] mem_bytes;
@@ -172,10 +176,11 @@ module ata_controller #(
     assign o_disk_sector_req  = async_on && (state_is_wait_sector || state_is_commit_sector);
     assign command_cylinder = {lba_hi, lba_mid};
     assign command_lba = drv_head[6] ? {4'h0, drv_head[3: 0], lba_hi, lba_mid, lba_lo} :
-                         (32'(command_cylinder) * 32'd1008) +
-                         (32'(drv_head[3: 0]) * 32'd63) + 32'(lba_lo) - 32'd1;
+                         (32'(command_cylinder) * 32'(LP_TRACKS_PER_CYLINDER)) +
+                         (32'(drv_head[3: 0]) * 32'(P_CHS_SECTORS)) + 32'(lba_lo) - 32'd1;
     assign command_address_valid = drv_head[6] ||
-                                   ((lba_lo >= 8'd1) && (lba_lo <= 8'd63));
+                                   ((lba_lo >= 8'd1) && (lba_lo <= 8'(P_CHS_SECTORS)) &&
+                                    (32'(drv_head[3: 0]) < 32'(P_CHS_HEADS)));
     assign command_count    = sector_cnt == 8'd0 ? 9'd256 : {1'b0, sector_cnt};
     assign command_in_range = command_address_valid &&
                               ({1'b0, command_lba} + 33'(command_count)) <= 33'(P_SECTOR_COUNT);
@@ -526,8 +531,8 @@ module ata_controller #(
         unique case (idx)
             9'd0:  f_identify_word = 16'h0040;  // fixed disk
             9'd1:  f_identify_word = 16'(LP_CYLINDERS); // cylinders
-            9'd3:  f_identify_word = 16'd16;    // heads
-            9'd6:  f_identify_word = 16'd63;    // sectors/track
+            9'd3:  f_identify_word = 16'(P_CHS_HEADS);
+            9'd6:  f_identify_word = 16'(P_CHS_SECTORS);
             9'd10: f_identify_word = 16'h4f50;
             9'd11: f_identify_word = 16'h454e;
             9'd12: f_identify_word = 16'h5838;
@@ -567,10 +572,10 @@ module ata_controller #(
             9'd53: f_identify_word = 16'h0001;  // fields valid
             9'd59: f_identify_word = multiple_enabled ? 16'h0101 : 16'h0000;
             9'd54: f_identify_word = 16'(LP_CYLINDERS);
-            9'd55: f_identify_word = 16'd16;
-            9'd56: f_identify_word = 16'd63;
-            9'd57: f_identify_word = 16'(LP_CYLINDERS * 1008);
-            9'd58: f_identify_word = 16'((LP_CYLINDERS * 1008) >> 16);
+            9'd55: f_identify_word = 16'(P_CHS_HEADS);
+            9'd56: f_identify_word = 16'(P_CHS_SECTORS);
+            9'd57: f_identify_word = 16'(LP_CYLINDERS * LP_TRACKS_PER_CYLINDER);
+            9'd58: f_identify_word = 16'((LP_CYLINDERS * LP_TRACKS_PER_CYLINDER) >> 16);
             9'd60: f_identify_word = 16'(P_SECTOR_COUNT);
             9'd61: f_identify_word = 16'(P_SECTOR_COUNT >> 16);
             9'd63: f_identify_word = P_ENABLE_DMA ?
@@ -610,6 +615,9 @@ module ata_controller #(
                 default: o_rdata = 16'hFFFF; // unimplemented port
             endcase
         end
+        // An absent slave reports zero status so firmware can select the master.
+        if (io_read_strobe && drv_head[4] && (i_addr == 16'h01F7 || i_addr == 16'h03F6))
+            o_rdata = 16'h0000;
     end
 
 endmodule
