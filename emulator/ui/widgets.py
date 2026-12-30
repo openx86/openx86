@@ -352,7 +352,7 @@ class TimelineWidget(QtWidgets.QWidget):
         if not self._manifest:
             painter.setPen(QtGui.QColor(c["muted"]))
             painter.setFont(ui_font(fs - 1, mono=True))
-            painter.drawText(track, Qt.AlignCenter, "未加载录像 / NO RECORDING LOADED")
+            painter.drawText(track, Qt.AlignCenter, "NO RECORDING LOADED")
             self._draw_readout(painter, None)
             painter.end()
             return
@@ -614,7 +614,7 @@ class FilmStrip(QtWidgets.QScrollArea):
             btn.setFixedSize(self.THUMB_W + 14, self.THUMB_H + 28)
             btn.setCursor(Qt.PointingHandCursor)
             btn.setToolTip(
-                f"唯一画面 #{index + 1} · 完整帧 #{frame['no']}\n"
+                f"Unique Screen #{index + 1} · Complete Frame #{frame['no']}\n"
                 f"cycle {frame['start_cycle']:,} · T+{frame['start_cycle'] / cps:.3f}s"
             )
             btn.setText(f"#{frame['no']:04d}  T+{frame['start_cycle'] / cps:.1f}s")
@@ -881,7 +881,7 @@ class RecordingDelegate(QtWidgets.QStyledItemDelegate):
             painter.drawText(spin.toRect(), Qt.AlignCenter, glyph)
 
         # State badge, right aligned inside the row.
-        label = str(prog.get("label") or snap.get("stage") or "任务")
+        label = str(prog.get("label") or snap.get("stage") or "Job")
         painter.setFont(badge_font)
         bmetrics = painter.fontMetrics()
         badge_w = min(rect.width() // 2, bmetrics.horizontalAdvance(label) + 14)

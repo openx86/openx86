@@ -138,7 +138,7 @@ def cmd_run(args: argparse.Namespace) -> int:
           f"({rec.get('cycles_per_second'):,} cycles/s; integer seconds 0..{rec.get('max_second')})")
     print(f"  VGA frames     : {rec.get('frames')} completed / {rec.get('frames_changed')} unique screens")
     print(f"  outputs        : mp4={rec.get('has_mp4')} gif={rec.get('has_gif')} poster=yes")
-    print(f"  directory      : emulator/records/{rec.get('id')}")
+    print(f"  archive        : emulator/records/{rec.get('id')}.ox86")
     print(f"  view           : python emulator/emulator.py gui --recording {rec.get('id')}")
     return 0
 

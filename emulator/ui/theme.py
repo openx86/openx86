@@ -55,6 +55,8 @@ PALETTES: dict[str, dict[str, str]] = {
         "selection": "#c6dbf0",
         "grid": "#d3dae2",
         "playhead": "#b03a2e",
+        "bit_zero": "#c62828",
+        "bit_one": "#1b8a3d",
     },
     "dark": {
         "bg0": "#1d2126",
@@ -88,6 +90,8 @@ PALETTES: dict[str, dict[str, str]] = {
         "selection": "#2f4f6d",
         "grid": "#39424d",
         "playhead": "#e8736a",
+        "bit_zero": "#f97066",
+        "bit_one": "#32d583",
     },
 }
 
@@ -299,6 +303,37 @@ def stylesheet(theme: str = "light", font_size: int = 13) -> str:
         font-size: {fs - 2}pt;
         font-weight: 700;
         background: transparent;
+    }}
+    QFrame#BitFieldCard {{
+        background: {c['alt']};
+        border: 1px solid {c['border']};
+        border-left: 2px solid {c['accent']};
+    }}
+    QScrollArea#BitFieldScroller {{
+        background: transparent;
+        border: none;
+    }}
+    QTableWidget#BitFieldTable {{
+        background: {c['bg1']};
+        border: 1px solid {c['border']};
+        gridline-color: {c['grid']};
+        padding: 0;
+        font-family: {MONO_FONT_STACK};
+        font-size: {max(7, fs - 4)}pt;
+    }}
+    QTableWidget#BitFieldTable QHeaderView::section {{
+        background: {c['bg2']};
+        color: {c['text']};
+        font-family: {MONO_FONT_STACK};
+        font-size: {max(7, fs - 5)}pt;
+        font-weight: 700;
+        padding: 1px 0;
+    }}
+    QTableWidget#BitFieldTable::item {{
+        padding: 1px 0;
+        font-family: {MONO_FONT_STACK};
+        font-size: {max(7, fs - 3)}pt;
+        font-weight: 700;
     }}
     QLabel#BigNumber {{
         font-family: {MONO_FONT_STACK};

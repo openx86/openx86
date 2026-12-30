@@ -35,6 +35,13 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(window.rec_id, rec_id, "recording did not finish loading")
 
+    def _wait_for_state(self, window, key, value):
+        deadline = time.monotonic() + 5
+        while (window._state_fields.get(key) != value or window._state_read_pending) and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(window._state_fields.get(key), value, "state snapshot did not finish loading")
+
     def test_vga_job_builds_and_opens_cycle_recording(self):
         backend = core.backend
         workspace = ROOT / "emulator" / "runs"
@@ -72,10 +79,13 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
                 window.memory_widget.address.setText("A0000")
                 window.memory_widget._jump()
                 window.set_cycle(420000)
-                self.assertEqual(window._state_fields["vga.frames"], "00000001")
+                self._wait_for_state(window, "vga.frames", "00000001")
                 self.assertEqual(window.memory_widget.table.item(0, 1).text(), "FC")
                 window.set_cycle(0)
+                self._wait_for_state(window, "vga.frames", "00000000")
                 self.assertEqual(window.memory_widget.table.item(0, 1).text(), "1F")
+                self.assertTrue(backend.archive_path("cycle_capture_e2e").is_file())
+                self.assertIsNotNone(backend.cached_record_dir("cycle_capture_e2e"))
                 window.close()
 
     def test_soc_job_opens_cpu_and_bios_at_the_same_cycle(self):
@@ -114,11 +124,13 @@ class RunnerCaptureIntegrationTests(unittest.TestCase):
                 window.memory_widget.address.setText("FFFF0")
                 window.memory_widget._jump()
                 window.set_cycle(65536)
-                self.assertEqual(window._state_fields["cpu.eax"], "00001235")
+                self._wait_for_state(window, "cpu.eax", "00001235")
                 self.assertIn("cpu.st0", window._state_fields)
                 self.assertIn("pic.m.imr", window._state_fields)
                 self.assertEqual(window.memory_widget.table.item(0, 1).text(), "66")
                 self.assertEqual(window.memory_widget.table.item(0, 2).text(), "B8")
+                self.assertTrue(backend.archive_path("soc_capture_e2e").is_file())
+                self.assertIsNotNone(backend.cached_record_dir("soc_capture_e2e"))
                 window.close()
 
 

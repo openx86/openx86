@@ -14,6 +14,7 @@ from PyQt5.QtCore import Qt
 
 from .. import core
 from ..cycle_recording import CycleReader, RecordingError
+from ..register_fields import BIT_LAYOUTS, bit_columns, register_value
 from . import dialogs
 from .memory_widget import MemoryWidget
 from .theme import apply_qt_theme, current_theme, palette
@@ -27,15 +28,15 @@ from .widgets import (
     VgaMonitor,
 )
 
-TAB_NAMES = ["概览", "事件时间线", "UART 终端", "状态快照", "仿真日志", "输出与详情"]
+TAB_NAMES = ["Overview", "Event Timeline", "UART Terminal", "State Snapshot", "Simulation Log", "Outputs & Details"]
 SORT_OPTIONS = [
-    ("created", "最新创建"),
-    ("title", "名称"),
-    ("duration", "时长"),
-    ("cycles", "周期数"),
-    ("frames", "画面数"),
-    ("size", "占用空间"),
-    ("verdict", "结果"),
+    ("created", "Newest First"),
+    ("title", "Title"),
+    ("duration", "Duration"),
+    ("cycles", "Cycles"),
+    ("frames", "Frames"),
+    ("size", "Disk Size"),
+    ("verdict", "Verdict"),
 ]
 _NO_FRAME = object()
 
@@ -174,6 +175,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._colors = palette(settings.get("theme", "light"))
         self.manifest: dict[str, Any] | None = None
         self.rec_id = ""
+        self._loaded_record_dir: Path | None = None
         self.cycle = 0.0
         self.playing = False
         self.speed = float(settings.get("speed", 1.0))
@@ -206,8 +208,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self._state_fields: dict[str, Any] = {}
         self._register_card_keys: tuple[str, ...] | None = None
         self._register_value_labels: dict[str, QtWidgets.QLabel] = {}
-        self._register_group_flows: dict[str, _FlowLayout] = {}
+        self._register_group_flows: dict[str, Any] = {}
         self._register_key_groups: dict[str, str] = {}
+        self._bit_table_cells: dict[str, dict[int, QtWidgets.QTableWidgetItem]] = {}
+        self._bit_table_header_cells: dict[str, list[QtWidgets.QTableWidgetItem]] = {}
+        self._bit_table_values: dict[str, dict[int, int]] = {}
         self._snapshot_tree_keys: tuple[str, ...] | None = None
         self._snapshot_tree_values: dict[str, QtWidgets.QTreeWidgetItem] = {}
         self._background_pool = QtCore.QThreadPool(self)
@@ -242,6 +247,9 @@ class MainWindow(QtWidgets.QMainWindow):
         ] = {}
         self._background_task_id = 0
         self._recordings_refresh_id = 0
+        self._library_filter_id = 0
+        self._library_batch_id = 0
+        self._library_batches = None
         self._recording_load_id = 0
         self._pending_recording_id = ""
         self._ui_batch_id = 0
@@ -263,7 +271,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._event_cycles: list[int] = []
         self._event_past_count = -1
 
-        self.setWindowTitle("OpenX86 Emulator — VGA 回放与仿真工作台")
+        self.setWindowTitle("OpenX86 Emulator — VGA Playback & Simulation Workbench")
         self.setMinimumSize(1200, 1010)
         screen = QtWidgets.QApplication.primaryScreen()
         avail = screen.availableGeometry() if screen is not None else QtCore.QRect(0, 0, 1700, 1100)
@@ -301,68 +309,69 @@ class MainWindow(QtWidgets.QMainWindow):
             QtCore.QTimer.singleShot(
                 400,
                 lambda: self.toast.show_message(
-                    "未检测到 Verilator：仍可回放已有录像；仿真前请先安装工具链。", "warning", 6000
+                    "Verilator was not detected: existing recordings can still be replayed; "
+                    "install the toolchain before running simulations.", "warning", 6000
                 ),
             )
 
     # ------------------------------------------------------------------ build
     def _build_menus(self) -> None:
         bar = self.menuBar()
-        file_menu = bar.addMenu("文件(&F)")
-        file_menu.addAction("运行测试台…", self.open_run_dialog, "Ctrl+R")
-        file_menu.addAction("从运行目录重建录像…", self.open_rebuild_dialog, "Ctrl+B")
+        file_menu = bar.addMenu("File(&F)")
+        file_menu.addAction("Run Testbench…", self.open_run_dialog, "Ctrl+R")
+        file_menu.addAction("Rebuild Recording from Run Directory…", self.open_rebuild_dialog, "Ctrl+B")
         file_menu.addSeparator()
-        file_menu.addAction("重命名所选录像…", self.rename_selected)
-        file_menu.addAction("删除所选录像…", self.delete_selected)
-        file_menu.addAction("打开录像目录", self._open_recording_dir)
-        file_menu.addAction("环境诊断…", self.open_doctor)
+        file_menu.addAction("Rename Selected Recording…", self.rename_selected)
+        file_menu.addAction("Delete Selected Recordings…", self.delete_selected)
+        file_menu.addAction("Open Recording Directory", self._open_recording_dir)
+        file_menu.addAction("Environment Diagnostics…", self.open_doctor)
         file_menu.addSeparator()
-        file_menu.addAction("退出", self.close, "Ctrl+Q")
+        file_menu.addAction("Exit", self.close, "Ctrl+Q")
 
-        play_menu = bar.addMenu("播放(&P)")
-        self.act_play = play_menu.addAction("播放 / 暂停", self.toggle_play, "Space")
-        play_menu.addAction("上一周期", lambda: self.set_cycle(int(self.cycle) - 1), "[")
-        play_menu.addAction("下一周期", lambda: self.set_cycle(int(self.cycle) + 1), "]")
-        play_menu.addAction("上一秒", lambda: self.step_second(-1), "Left")
-        play_menu.addAction("下一秒", lambda: self.step_second(1), "Right")
-        play_menu.addAction("上一帧", lambda: self.step_frame(-1), "Shift+Left")
-        play_menu.addAction("下一帧", lambda: self.step_frame(1), "Shift+Right")
+        play_menu = bar.addMenu("Playback(&P)")
+        self.act_play = play_menu.addAction("Play / Pause", self.toggle_play, "Space")
+        play_menu.addAction("Previous Cycle", lambda: self.set_cycle(int(self.cycle) - 1), "[")
+        play_menu.addAction("Next Cycle", lambda: self.set_cycle(int(self.cycle) + 1), "]")
+        play_menu.addAction("Previous Second", lambda: self.step_second(-1), "Left")
+        play_menu.addAction("Next Second", lambda: self.step_second(1), "Right")
+        play_menu.addAction("Previous Frame", lambda: self.step_frame(-1), "Shift+Left")
+        play_menu.addAction("Next Frame", lambda: self.step_frame(1), "Shift+Right")
         play_menu.addSeparator()
-        play_menu.addAction("回到起点", lambda: self.set_cycle(0), "Home")
-        play_menu.addAction("跳到终点", lambda: self.set_cycle(self._total_cycles()), "End")
-        speed_menu = play_menu.addMenu("播放速度")
+        play_menu.addAction("Jump to Start", lambda: self.set_cycle(0), "Home")
+        play_menu.addAction("Jump to End", lambda: self.set_cycle(self._total_cycles()), "End")
+        speed_menu = play_menu.addMenu("Playback Speed")
         for speed in (0.25, 0.5, 1.0, 2.0, 4.0):
             speed_menu.addAction(f"{speed:g}×", lambda s=speed: self.set_speed(s))
 
-        view_menu = bar.addMenu("视图(&V)")
-        self.act_theme = view_menu.addAction("切换深色/浅色主题", self.toggle_theme)
+        view_menu = bar.addMenu("View(&V)")
+        self.act_theme = view_menu.addAction("Toggle Dark / Light Theme", self.toggle_theme)
         self.act_scanlines = view_menu.addAction(
-            "CRT 扫描线", lambda: self._toggle_scanlines(not self.settings.get("scanlines", True))
+            "CRT Scanlines", lambda: self._toggle_scanlines(not self.settings.get("scanlines", True))
         )
         self.act_scanlines.setCheckable(True)
         self.act_scanlines.setChecked(bool(self.settings.get("scanlines", True)))
-        zoom_menu = view_menu.addMenu("监视器缩放")
+        zoom_menu = view_menu.addMenu("Monitor Zoom")
         self.zoom_actions = {}
-        for label, key in (("自适应", "fit"), ("1:1 原始像素", "1x"), ("2× 像素", "2x")):
+        for label, key in (("Fit to Window", "fit"), ("1:1 Native Pixels", "1x"), ("2× Pixels", "2x")):
             act = zoom_menu.addAction(label)
             act.setCheckable(True)
             act.triggered.connect(lambda _checked=False, k=key: self.set_zoom(k))
             self.zoom_actions[key] = act
-        self.act_sidebar = view_menu.addAction("显示录像库", self._toggle_sidebar)
+        self.act_sidebar = view_menu.addAction("Show Recording Library", self._toggle_sidebar)
         self.act_sidebar.setCheckable(True)
         self.act_sidebar.setChecked(True)
         view_menu.addSeparator()
-        view_menu.addAction("监视器全屏", self.toggle_fullscreen, "F11")
-        view_menu.addAction("偏好设置…", self.open_preferences, "Ctrl+,")
+        view_menu.addAction("Monitor Fullscreen", self.toggle_fullscreen, "F11")
+        view_menu.addAction("Preferences…", self.open_preferences, "Ctrl+,")
 
-        run_menu = bar.addMenu("运行(&R)")
-        run_menu.addAction("运行测试台…", self.open_run_dialog, "Ctrl+R")
-        run_menu.addAction("从运行目录重建录像…", self.open_rebuild_dialog, "Ctrl+B")
+        run_menu = bar.addMenu("Run(&R)")
+        run_menu.addAction("Run Testbench…", self.open_run_dialog, "Ctrl+R")
+        run_menu.addAction("Rebuild Recording from Run Directory…", self.open_rebuild_dialog, "Ctrl+B")
 
-        help_menu = bar.addMenu("帮助(&H)")
-        help_menu.addAction("键盘快捷键", self.open_shortcuts, "F1")
-        help_menu.addAction("环境与 WSL 诊断", self.open_doctor)
-        help_menu.addAction("关于", self._about)
+        help_menu = bar.addMenu("Help(&H)")
+        help_menu.addAction("Keyboard Shortcuts", self.open_shortcuts, "F1")
+        help_menu.addAction("Environment & WSL Diagnostics", self.open_doctor)
+        help_menu.addAction("About", self._about)
 
     def _make_panel(self, title: str, meta_text: str = ""):
         panel = QtWidgets.QFrame()
@@ -414,11 +423,11 @@ class MainWindow(QtWidgets.QMainWindow):
         root_layout.setSpacing(6)
 
         # Left dock: simulation actions, library tools, search, library + live job rows.
-        self.library_panel, lib, lib_head, self.lib_count = self._make_panel("录像库", "0 / 0")
+        self.library_panel, lib, lib_head, self.lib_count = self._make_panel("Recording Library", "0 / 0")
         self.library_panel.setFixedWidth(320)
         refresh = QtWidgets.QPushButton("↻")
         refresh.setObjectName("Flat")
-        refresh.setToolTip("刷新录像列表")
+        refresh.setToolTip("Refresh recording list")
         refresh.setFixedWidth(32)
         refresh.setFocusPolicy(Qt.NoFocus)
         refresh.clicked.connect(lambda: self.refresh_recordings())
@@ -426,15 +435,15 @@ class MainWindow(QtWidgets.QMainWindow):
 
         actions = QtWidgets.QHBoxLayout()
         actions.setSpacing(6)
-        self.run_button = QtWidgets.QPushButton("▶ 运行测试台")
+        self.run_button = QtWidgets.QPushButton("▶ Run Testbench")
         self.run_button.setObjectName("RunAction")
-        self.run_button.setToolTip("运行预设或自定义 testbench（可连续提交，任务会排队执行）(Ctrl+R)")
+        self.run_button.setToolTip("Run a preset or custom testbench (multiple jobs can be queued) (Ctrl+R)")
         self.run_button.setMinimumHeight(32)
         self.run_button.setFocusPolicy(Qt.NoFocus)
         self.run_button.clicked.connect(self.open_run_dialog)
-        self.rebuild_button = QtWidgets.QPushButton("重建录像…")
+        self.rebuild_button = QtWidgets.QPushButton("Rebuild Recording…")
         self.rebuild_button.setObjectName("SecondaryAction")
-        self.rebuild_button.setToolTip("从运行目录重建录像 (Ctrl+B)")
+        self.rebuild_button.setToolTip("Rebuild a recording from a run directory (Ctrl+B)")
         self.rebuild_button.setMinimumHeight(32)
         self.rebuild_button.setFocusPolicy(Qt.NoFocus)
         self.rebuild_button.clicked.connect(self.open_rebuild_dialog)
@@ -443,7 +452,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lib.addLayout(actions)
 
         self.lib_search = QtWidgets.QLineEdit()
-        self.lib_search.setPlaceholderText("搜索标题 / ID / Testbench…")
+        self.lib_search.setPlaceholderText("Search title / ID / testbench…")
         self.lib_search.setClearButtonEnabled(True)
         self.lib_search.textChanged.connect(lambda _text: self._library_filter_timer.start())
         lib.addWidget(self.lib_search)
@@ -452,7 +461,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tools.setSpacing(3)
         self.sort_combo = QtWidgets.QComboBox()
         self.sort_combo.setObjectName("LibSort")
-        self.sort_combo.setToolTip("录像排序方式")
+        self.sort_combo.setToolTip("Recording sort order")
         for key, label in SORT_OPTIONS:
             self.sort_combo.addItem(label, key)
         sort_idx = self.sort_combo.findData(self.settings.get("library_sort", "created"))
@@ -465,20 +474,20 @@ class MainWindow(QtWidgets.QMainWindow):
         self.sort_dir_btn = QtWidgets.QPushButton("↓" if descending else "↑")
         self.sort_dir_btn.setObjectName("LibTool")
         self.sort_dir_btn.setFixedWidth(28)
-        self.sort_dir_btn.setToolTip("当前降序（点击切换升序）" if descending else "当前升序（点击切换降序）")
+        self.sort_dir_btn.setToolTip("Descending (click for ascending)" if descending else "Ascending (click for descending)")
         self.sort_dir_btn.setFocusPolicy(Qt.NoFocus)
         self.sort_dir_btn.clicked.connect(self._toggle_sort_dir)
         tools.addWidget(self.sort_dir_btn)
-        self.rename_btn = QtWidgets.QPushButton("重命名")
+        self.rename_btn = QtWidgets.QPushButton("Rename")
         self.rename_btn.setObjectName("LibTool")
-        self.rename_btn.setToolTip("重命名所选录像 (F2)")
+        self.rename_btn.setToolTip("Rename the selected recording (F2)")
         self.rename_btn.setFocusPolicy(Qt.NoFocus)
         self.rename_btn.setEnabled(False)
         self.rename_btn.clicked.connect(self.rename_selected)
         tools.addWidget(self.rename_btn)
-        self.delete_btn = QtWidgets.QPushButton("删除")
+        self.delete_btn = QtWidgets.QPushButton("Delete")
         self.delete_btn.setObjectName("LibToolDanger")
-        self.delete_btn.setToolTip("删除所选录像或取消排队 / 移除失败任务 (Del)")
+        self.delete_btn.setToolTip("Delete selected recordings or cancel queued / dismiss failed jobs (Del)")
         self.delete_btn.setFocusPolicy(Qt.NoFocus)
         self.delete_btn.setEnabled(False)
         self.delete_btn.clicked.connect(self.delete_selected)
@@ -514,7 +523,7 @@ class MainWindow(QtWidgets.QMainWindow):
         mode = "WSLg" if self.env.get("wslg") else "Linux" if core.is_wsl() else "Native"
         self.env_chip = QtWidgets.QLabel(f"{mode} · {short_ver}")
         self.env_chip.setObjectName("EnvChip")
-        self.env_chip.setToolTip(f"DISPLAY={self.env.get('display') or '未设置'}\nPython {self.env['python']}")
+        self.env_chip.setToolTip(f"DISPLAY={self.env.get('display') or 'unset'}\nPython {self.env['python']}")
         lib.addWidget(self.env_chip)
         root_layout.addWidget(self.library_panel)
 
@@ -523,7 +532,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.review_splitter.setObjectName("ReviewSplitter")
         self.review_splitter.setChildrenCollapsible(False)
 
-        self.monitor_host, mbody, mhead, self.monitor_meta = self._make_panel("VGA 监视器", "—")
+        self.monitor_host, mbody, mhead, self.monitor_meta = self._make_panel("VGA Monitor", "—")
         self.monitor_host.setMinimumHeight(180)
         mbody.setContentsMargins(6, 6, 6, 6)
         self.monitor = VgaMonitor(
@@ -534,13 +543,13 @@ class MainWindow(QtWidgets.QMainWindow):
         mbody.addWidget(self.monitor, 1)
         self.monitor_body_layout = mbody
 
-        self.info_panel, iv, ihead, self.info_meta = self._make_panel("回放检查器", "")
+        self.info_panel, iv, ihead, self.info_meta = self._make_panel("Replay Inspector", "")
         self.info_panel.setMinimumWidth(300)
         iv.setContentsMargins(10, 6, 10, 6)
         iv.setSpacing(3)
         rec_head = QtWidgets.QHBoxLayout()
         rec_head.setSpacing(8)
-        self.rec_title = QtWidgets.QLabel("未选择录像")
+        self.rec_title = QtWidgets.QLabel("No Recording Selected")
         self.rec_title.setObjectName("SectionTitle")
         self.rec_title.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
         self.live_badge = QtWidgets.QLabel("LIVE")
@@ -560,9 +569,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         time_row = QtWidgets.QHBoxLayout()
         time_row.setSpacing(6)
-        time_row.addWidget(self._section_label("回放时刻 / TIMEBASE"))
+        time_row.addWidget(self._section_label("PLAYBACK TIMEBASE"))
         time_row.addStretch(1)
-        self.sec_big = QtWidgets.QLabel("第 0 秒")
+        self.sec_big = QtWidgets.QLabel("Second 0")
         self.sec_big.setObjectName("BigNumber")
         self.sec_big.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         time_row.addWidget(self.sec_big)
@@ -582,7 +591,7 @@ class MainWindow(QtWidgets.QMainWindow):
         registers_layout = QtWidgets.QVBoxLayout(registers_panel)
         registers_layout.setContentsMargins(0, 0, 0, 0)
         registers_layout.setSpacing(3)
-        registers_layout.addWidget(self._section_label("CPU 寄存器 / CPU REGISTERS"))
+        registers_layout.addWidget(self._section_label("CPU REGISTERS"))
         self.register_scroll = QtWidgets.QScrollArea()
         self.register_scroll.setWidgetResizable(True)
         self.register_scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
@@ -599,10 +608,10 @@ class MainWindow(QtWidgets.QMainWindow):
         state_layout = QtWidgets.QVBoxLayout(state_panel)
         state_layout.setContentsMargins(0, 0, 0, 0)
         state_layout.setSpacing(3)
-        state_layout.addWidget(self._section_label("其他状态 / SNAPSHOT"))
+        state_layout.addWidget(self._section_label("OTHER SNAPSHOT FIELDS"))
         self.state_tree = QtWidgets.QTreeWidget()
         self.state_tree.setObjectName("MonoTree")
-        self.state_tree.setHeaderLabels(["字段", "值"])
+        self.state_tree.setHeaderLabels(["Field", "Value"])
         self.state_tree.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeToContents)
         self.state_tree.header().setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
         self.state_tree.setUniformRowHeights(True)
@@ -627,7 +636,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tl_row = QtWidgets.QHBoxLayout(tl_header)
         tl_row.setContentsMargins(10, 0, 10, 0)
         tl_row.setSpacing(3)
-        tl_title = QtWidgets.QLabel("时间轴")
+        tl_title = QtWidgets.QLabel("Timeline")
         tl_title.setObjectName("PanelTitle")
         tl_row.addWidget(tl_title)
         sep0 = QtWidgets.QLabel("│")
@@ -655,7 +664,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timeline_panel.setFixedHeight(42 + 92)
 
         self.filmstrip_panel, fbody, fhead, self.filmstrip_meta = self._make_panel(
-            "唯一画面 — VGA FRAME BROWSER", "0 帧"
+            "Unique Screens — VGA FRAME BROWSER", "0 frames"
         )
         fbody.setContentsMargins(0, 0, 0, 0)
         fbody.setSpacing(0)
@@ -674,7 +683,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(self._build_log_tab(), TAB_NAMES[4])
         self.tabs.addTab(self._build_outputs_tab(), TAB_NAMES[5])
         self.memory_widget = MemoryWidget()
-        self.tabs.addTab(self.memory_widget, "内存")
+        self.tabs.addTab(self.memory_widget, "Memory")
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
         playback_workspace = QtWidgets.QWidget()
@@ -738,25 +747,25 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_timeline_meta_visibility()
 
     def _add_transport_controls(self, row: QtWidgets.QHBoxLayout) -> None:
-        self.play_button = QtWidgets.QPushButton("▶ 播放")
+        self.play_button = QtWidgets.QPushButton("▶ Play")
         self.play_button.setObjectName("TransportPrimary")
-        self.play_button.setToolTip("播放 / 暂停 (Space)")
+        self.play_button.setToolTip("Play / Pause (Space)")
         self.play_button.setFocusPolicy(Qt.NoFocus)
         self.play_button.setMinimumHeight(30)
         self.play_button.setMinimumWidth(92)
         self.play_button.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
         self.play_button.clicked.connect(self.toggle_play)
         row.addWidget(self.play_button)
-        row.addWidget(self._transport_button("|◀", "回到起点 (Home)", lambda: self.set_cycle(0)))
-        row.addWidget(self._transport_button("◀1s", "上一秒 (←)", lambda: self.step_second(-1)))
-        row.addWidget(self._transport_button("1s▶", "下一秒 (→)", lambda: self.step_second(1)))
-        row.addWidget(self._transport_button("▶|", "跳到终点 (End)", lambda: self.set_cycle(self._total_cycles())))
-        row.addWidget(self._transport_button("◀帧", "上一帧 (Shift+←)", lambda: self.step_frame(-1)))
-        row.addWidget(self._transport_button("帧▶", "下一帧 (Shift+→)", lambda: self.step_frame(1)))
+        row.addWidget(self._transport_button("|◀", "Jump to Start (Home)", lambda: self.set_cycle(0)))
+        row.addWidget(self._transport_button("◀1s", "Previous Second (←)", lambda: self.step_second(-1)))
+        row.addWidget(self._transport_button("1s▶", "Next Second (→)", lambda: self.step_second(1)))
+        row.addWidget(self._transport_button("▶|", "Jump to End (End)", lambda: self.set_cycle(self._total_cycles())))
+        row.addWidget(self._transport_button("◀F", "Previous Frame (Shift+←)", lambda: self.step_frame(-1)))
+        row.addWidget(self._transport_button("F▶", "Next Frame (Shift+→)", lambda: self.step_frame(1)))
         sep = QtWidgets.QLabel("│")
         sep.setObjectName("StatusSeparator")
         row.addWidget(sep)
-        speed_label = QtWidgets.QLabel("速率")
+        speed_label = QtWidgets.QLabel("Rate")
         speed_label.setObjectName("TransportLabel")
         row.addWidget(speed_label)
         self.speed_combo = QtWidgets.QComboBox()
@@ -767,21 +776,21 @@ class MainWindow(QtWidgets.QMainWindow):
             lambda idx: self.set_speed(float(self.speed_combo.itemData(idx)))
         )
         self.speed_combo.setFixedWidth(84)
-        self.speed_combo.setToolTip("回放速率")
+        self.speed_combo.setToolTip("Playback speed")
         self.speed_combo.setFocusPolicy(Qt.StrongFocus)
         row.addWidget(self.speed_combo)
         sep2 = QtWidgets.QLabel("│")
         sep2.setObjectName("StatusSeparator")
         row.addWidget(sep2)
-        self.follow_act = self._transport_toggle("跟随", "运行仿真时在监视器实时显示最新采集帧")
+        self.follow_act = self._transport_toggle("Follow", "Show the latest captured VGA frame during a live simulation")
         self.follow_act.setChecked(True)
         self.follow_act.toggled.connect(self._set_follow_live)
         row.addWidget(self.follow_act)
-        self.act_live_scan = self._transport_toggle("扫描线", "CRT 扫描线与暗角")
+        self.act_live_scan = self._transport_toggle("Scanlines", "CRT scanlines and vignette")
         self.act_live_scan.setChecked(bool(self.settings.get("scanlines", True)))
         self.act_live_scan.toggled.connect(self._toggle_scanlines)
         row.addWidget(self.act_live_scan)
-        row.addWidget(self._transport_button("全屏", "VGA 监视器全屏 (F11)", self.toggle_fullscreen))
+        row.addWidget(self._transport_button("Fullscreen", "VGA Monitor Fullscreen (F11)", self.toggle_fullscreen))
 
     def _build_overview_tab(self) -> QtWidgets.QWidget:
         page = QtWidgets.QWidget()
@@ -790,13 +799,13 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.setSpacing(8)
         left = QtWidgets.QVBoxLayout()
         left.setSpacing(4)
-        left.addWidget(self._section_label("执行摘要 / RUN SUMMARY"))
+        left.addWidget(self._section_label("RUN SUMMARY"))
         self.overview_text = QtWidgets.QTextEdit()
         self.overview_text.setObjectName("MonoText")
         self.overview_text.setReadOnly(True)
         self.overview_text.setMinimumHeight(48)
         left.addWidget(self.overview_text, 1)
-        left.addWidget(self._section_label("关键里程碑（双击定位）"))
+        left.addWidget(self._section_label("KEY MILESTONES (DOUBLE-CLICK TO JUMP)"))
         self.milestone_list = QtWidgets.QListWidget()
         self.milestone_list.setObjectName("MonoList")
         self.milestone_list.setMinimumHeight(46)
@@ -805,15 +814,15 @@ class MainWindow(QtWidgets.QMainWindow):
         left.addWidget(self.milestone_list)
         right = QtWidgets.QVBoxLayout()
         right.setSpacing(4)
-        right.addWidget(self._section_label("VGA 完整帧（双击定位）"))
-        self.frame_table = _make_table(["帧", "完成 cycle", "变化", "图像"], mono=True)
+        right.addWidget(self._section_label("VGA COMPLETE FRAMES (DOUBLE-CLICK TO JUMP)"))
+        self.frame_table = _make_table(["Frame", "End Cycle", "Changed", "Image"], mono=True)
         self.frame_table.setColumnWidth(0, 64)
         self.frame_table.setColumnWidth(1, 132)
         self.frame_table.setColumnWidth(2, 70)
         self.frame_table.setMinimumHeight(54)
         self.frame_table.doubleClicked.connect(self._jump_from_table(self.frame_table, 1))
         right.addWidget(self.frame_table, 1)
-        right.addWidget(self._section_label("告警 / TIMING CHECKS"))
+        right.addWidget(self._section_label("WARNINGS / TIMING CHECKS"))
         self.warning_list = QtWidgets.QListWidget()
         self.warning_list.setObjectName("MonoList")
         self.warning_list.setMinimumHeight(46)
@@ -829,17 +838,17 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.setContentsMargins(8, 8, 8, 8)
         bar = QtWidgets.QHBoxLayout()
         self.event_search = QtWidgets.QLineEdit()
-        self.event_search.setPlaceholderText("筛选标题或详情…")
+        self.event_search.setPlaceholderText("Filter by title or detail…")
         self.event_search.textChanged.connect(self._filter_events)
         self.event_kind = QtWidgets.QComboBox()
-        self.event_kind.addItem("全部类型", "")
-        self.event_count = QtWidgets.QLabel("0 条")
+        self.event_kind.addItem("All Types", "")
+        self.event_count = QtWidgets.QLabel("0 events")
         self.event_count.setObjectName("MonoLabel")
         bar.addWidget(self.event_search, 1)
         bar.addWidget(self.event_kind)
         bar.addWidget(self.event_count)
         layout.addLayout(bar)
-        self.event_table = _make_table(["cycle", "秒", "类型", "标题", "详情"], stretch_col=4, mono=True)
+        self.event_table = _make_table(["Cycle", "Second", "Kind", "Title", "Detail"], stretch_col=4, mono=True)
         self.event_table.setColumnWidth(0, 130)
         self.event_table.setColumnWidth(1, 64)
         self.event_table.setColumnWidth(2, 126)
@@ -853,12 +862,12 @@ class MainWindow(QtWidgets.QMainWindow):
         layout = QtWidgets.QVBoxLayout(page)
         layout.setContentsMargins(8, 8, 8, 8)
         bar = QtWidgets.QHBoxLayout()
-        bar.addWidget(self._section_label("UART 输出 — 按当前 cycle 之前的字节回放"))
+        bar.addWidget(self._section_label("UART OUTPUT — REPLAYED UP TO THE CURRENT CYCLE"))
         bar.addStretch(1)
-        copy = QtWidgets.QPushButton("复制文本")
+        copy = QtWidgets.QPushButton("Copy Text")
         copy.setObjectName("Flat")
         copy.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.uart_view.toPlainText()))
-        save = QtWidgets.QPushButton("导出 TXT")
+        save = QtWidgets.QPushButton("Export TXT")
         save.setObjectName("Flat")
         save.clicked.connect(self._save_uart)
         bar.addWidget(copy)
@@ -868,12 +877,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.uart_view = QtWidgets.QPlainTextEdit()
         self.uart_view.setObjectName("MonoText")
         self.uart_view.setReadOnly(True)
-        self.uart_view.setPlaceholderText("该测试台没有 UART 输出。")
+        self.uart_view.setPlaceholderText("This testbench produced no UART output.")
         split.addWidget(self.uart_view)
         self.uart_lines = QtWidgets.QListWidget()
         self.uart_lines.setObjectName("MonoList")
         self.uart_lines.setFixedWidth(290)
-        self.uart_lines.setToolTip("双击行首 cycle 跳转到该行输出时刻")
+        self.uart_lines.setToolTip("Double-click a line to jump to the cycle when it was emitted")
         self.uart_lines.itemDoubleClicked.connect(self._jump_from_item)
         split.addWidget(self.uart_lines)
         split.setStretchFactor(0, 3)
@@ -887,13 +896,13 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.setContentsMargins(8, 8, 8, 8)
         left = QtWidgets.QVBoxLayout()
         left.setSpacing(4)
-        left.addWidget(self._section_label("当前周期的状态快照字段"))
-        self.state_full = _make_table(["字段", "值"], stretch_col=1, mono=True)
+        left.addWidget(self._section_label("SNAPSHOT FIELDS AT THE CURRENT CYCLE"))
+        self.state_full = _make_table(["Field", "Value"], stretch_col=1, mono=True)
         self.state_full.setColumnWidth(0, 168)
         left.addWidget(self.state_full, 1)
         right = QtWidgets.QVBoxLayout()
         right.setSpacing(4)
-        right.addWidget(self._section_label("全部快照（双击定位）"))
+        right.addWidget(self._section_label("ALL SNAPSHOTS (DOUBLE-CLICK TO JUMP)"))
         self.state_list = QtWidgets.QListWidget()
         self.state_list.setObjectName("MonoList")
         self.state_list.itemDoubleClicked.connect(self._jump_from_item)
@@ -908,15 +917,15 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.setContentsMargins(8, 8, 8, 8)
         bar = QtWidgets.QHBoxLayout()
         self.log_search = QtWidgets.QLineEdit()
-        self.log_search.setPlaceholderText("在仿真日志中查找…")
+        self.log_search.setPlaceholderText("Find in simulation log…")
         self.log_search.returnPressed.connect(self._log_find_next)
-        prev = QtWidgets.QPushButton("上一个")
+        prev = QtWidgets.QPushButton("Previous")
         prev.setObjectName("Flat")
         prev.clicked.connect(self._log_find_prev)
-        nxt = QtWidgets.QPushButton("下一个")
+        nxt = QtWidgets.QPushButton("Next")
         nxt.setObjectName("Flat")
         nxt.clicked.connect(self._log_find_next)
-        copy = QtWidgets.QPushButton("复制")
+        copy = QtWidgets.QPushButton("Copy")
         copy.setObjectName("Flat")
         copy.clicked.connect(lambda: QtWidgets.QApplication.clipboard().setText(self.log_view.toPlainText()))
         bar.addWidget(self.log_search, 1)
@@ -939,19 +948,19 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.setSpacing(8)
         left = QtWidgets.QVBoxLayout()
         left.setSpacing(4)
-        self.poster_label = QtWidgets.QLabel("无海报")
+        self.poster_label = QtWidgets.QLabel("No Poster")
         self.poster_label.setAlignment(Qt.AlignCenter)
         self.poster_label.setFixedSize(208, 156)
         self._poster_default_style()
         left.addWidget(self.poster_label)
         right = QtWidgets.QVBoxLayout()
         right.setSpacing(4)
-        right.addWidget(self._section_label("输出文件 — 在桌面默认程序中打开或复制路径"))
+        right.addWidget(self._section_label("OUTPUT FILES — OPEN WITH DESKTOP DEFAULT OR COPY PATH"))
         self.output_buttons = QtWidgets.QGridLayout()
         self.output_buttons.setSpacing(4)
         right.addLayout(self.output_buttons)
-        right.addWidget(self._section_label("运行详情 / RUN DETAILS"))
-        self.meta_table = _make_table(["项目", "值"], stretch_col=1, mono=True)
+        right.addWidget(self._section_label("RUN DETAILS"))
+        self.meta_table = _make_table(["Item", "Value"], stretch_col=1, mono=True)
         self.meta_table.setColumnWidth(0, 170)
         right.addWidget(self.meta_table, 1)
         layout.addLayout(left, 0)
@@ -1017,7 +1026,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _build_statusbar(self) -> None:
         sb = self.statusBar()
         sb.setSizeGripEnabled(True)
-        self.status_left = ElidedLabel("就绪")
+        self.status_left = ElidedLabel("Ready")
         self.status_left.setObjectName("MonoLabel")
         sb.addWidget(self.status_left, 1)
         self.status_state = QtWidgets.QLabel("READY")
@@ -1086,6 +1095,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lib_list.doItemsLayout()
         self._update_timeline_meta_visibility()
         self._refresh_library_visuals()
+        self._refresh_bit_table_colors()
 
     def toggle_theme(self) -> None:
         self.settings.set("theme", "light" if self.settings.get("theme") == "dark" else "dark")
@@ -1166,7 +1176,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._background_tasks:
             self._closing_when_idle = True
             self.centralWidget().setEnabled(False)
-            self.statusBar().showMessage("正在完成后台操作，完成后自动关闭")
+            self.statusBar().showMessage("Finishing background tasks before closing")
             event.ignore()
             return
         self.settings.update(
@@ -1237,10 +1247,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _fail_recordings_refresh(self, request_id: int, error: str) -> None:
         if request_id == self._recordings_refresh_id:
-            self.toast.show_message(f"无法刷新录像列表：{error}", "error")
+            self.toast.show_message(f"Cannot refresh recording library: {error}", "error")
 
-    def _recording_sort_key(self, row: dict[str, Any]):
-        key = self.settings.get("library_sort", "created")
+    def _recording_sort_key(self, row: dict[str, Any], sort_key: str | None = None):
+        key = sort_key or self.settings.get("library_sort", "created")
         if key == "title":
             return (str(row.get("title") or row.get("id") or "").lower(), str(row.get("created_at", "")))
         if key == "duration":
@@ -1266,9 +1276,11 @@ class MainWindow(QtWidgets.QMainWindow):
         rows.sort(key=self._recording_sort_key, reverse=bool(self.settings.get("library_sort_desc", True)))
         return rows
 
-    def _filtered_job_snaps(self, snaps: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    def _filtered_job_snaps(
+        self, snaps: list[dict[str, Any]] | None = None, query: str | None = None
+    ) -> list[dict[str, Any]]:
         source = self._job_snaps if snaps is None else snaps
-        query = self.lib_search.text().strip().lower()
+        query = self.lib_search.text().strip().lower() if query is None else query
         rows: list[dict[str, Any]] = []
         for snap in source:
             if snap.get("status") == "success":
@@ -1304,23 +1316,23 @@ class MainWindow(QtWidgets.QMainWindow):
         request = snap.get("request") or {}
         progress = snap.get("progress") or {}
         lines = [
-            f"任务 {self._job_key(snap)} · {progress.get('label', snap.get('stage', ''))}  {progress.get('percent', 0)}%",
-            f"标题：{snap.get('title') or request.get('title') or snap.get('recording_id', '')}",
-            f"Testbench：{request.get('tb', '')}  top={request.get('top', '')}",
-            f"详情：{progress.get('detail', '')}",
+            f"Job {self._job_key(snap)} · {progress.get('label', snap.get('stage', ''))}  {progress.get('percent', 0)}%",
+            f"Title: {snap.get('title') or request.get('title') or snap.get('recording_id', '')}",
+            f"Testbench: {request.get('tb', '')}  top={request.get('top', '')}",
+            f"Detail: {progress.get('detail', '')}",
         ]
         if snap.get("recording_id"):
-            lines.append(f"目标录像：{snap.get('recording_id')}")
+            lines.append(f"Target recording: {snap.get('recording_id')}")
         if snap.get("error"):
-            lines.append(f"错误：{snap['error']}")
-        lines.append("双击查看完整进度与日志")
+            lines.append(f"Error: {snap['error']}")
+        lines.append("Double-click to view full progress and log")
         return "\n".join(lines)
 
     @staticmethod
     def _recording_tooltip(row: dict[str, Any]) -> str:
         return (
             f"{row['title']} ({row['id']})\n{row['duration_seconds']:.3f}s · "
-            f"{row['total_cycles']:,} cycles · {row['frames']} 帧 / {row['frames_changed']} 唯一画面\n"
+            f"{row['total_cycles']:,} cycles · {row['frames']} frames / {row['frames_changed']} unique screens\n"
             f"TB: {row['tb']}  ·  {core.format_bytes(int(row.get('size_bytes', 0)))}"
         )
 
@@ -1369,22 +1381,64 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rename_btn.setEnabled(len(rec_rows) == 1 and not job_snaps)
         self.delete_btn.setEnabled(bool(rec_rows) or bool(removable))
         if running_only:
-            self.delete_btn.setToolTip("运行中的任务无法取消；双击查看进度与日志")
+            self.delete_btn.setToolTip("Running jobs cannot be cancelled; double-click to view progress and log")
         else:
-            self.delete_btn.setToolTip("删除所选录像或取消排队 / 移除失败任务 (Del)")
+            self.delete_btn.setToolTip("Delete selected recordings or cancel queued / dismiss failed jobs (Del)")
 
     def _filter_library(self, prefer: str | None = None, *, auto_select: bool = False) -> None:
-        rows = self._filtered_sorted_recordings()
+        """Compute the library view model off the UI thread, then populate in batches."""
+        self._library_filter_id += 1
+        generation = self._library_filter_id
+        query = self.lib_search.text().strip().lower()
+        favs = set(self.settings.get("favorites", []))
+        sort_key = str(self.settings.get("library_sort", "created"))
+        sort_desc = bool(self.settings.get("library_sort_desc", True))
+        source = list(getattr(self, "_all_recordings", []))
+        snaps = list(self._job_snaps)
+        selected_ids = self._selected_library_ids()
+        current = self.lib_list.currentItem()
+        current_id = prefer or (
+            self._rec_item_id(current) or self._job_item_key(current)
+            if current is not None else None
+        ) or self.rec_id
+
+        def compute():
+            rows = [
+                dict(row, favorite=row["id"] in favs)
+                for row in source
+                if not query or query in f"{row['id']} {row.get('title', '')} {row.get('tb', '')}".lower()
+            ]
+            rows.sort(key=lambda row: self._recording_sort_key(row, sort_key), reverse=sort_desc)
+            jobs = self._filtered_job_snaps(snaps, query)
+            return rows, jobs
+
+        self._run_background(
+            compute,
+            lambda result: self._apply_library_entries(
+                generation, result[0], result[1], prefer, auto_select, selected_ids, current_id
+            ),
+            lambda _error: None,
+        )
+
+    def _apply_library_entries(
+        self,
+        generation: int,
+        rows: list[dict[str, Any]],
+        jobs: list[dict[str, Any]],
+        prefer: str | None,
+        auto_select: bool,
+        selected_ids: set[str],
+        current_id: str | None,
+    ) -> None:
+        if generation != self._library_filter_id:
+            return
         if prefer and self.lib_search.text().strip() and not any(row["id"] == prefer for row in rows):
             self.lib_search.blockSignals(True)
             self.lib_search.clear()
             self.lib_search.blockSignals(False)
-            rows = self._filtered_sorted_recordings()
-        jobs = self._filtered_job_snaps()
-        selected_ids = self._selected_library_ids()
-        current = self.lib_list.currentItem()
-        current_id = prefer or (self._rec_item_id(current) or self._job_item_key(current)
-                                if current is not None else None) or self.rec_id
+            favs = set(self.settings.get("favorites", []))
+            rows = [dict(row, favorite=row["id"] in favs) for row in getattr(self, "_all_recordings", [])]
+            rows.sort(key=self._recording_sort_key, reverse=bool(self.settings.get("library_sort_desc", True)))
         entries = [("job", self._job_key(snap), snap) for snap in jobs]
         entries.extend(("recording", str(row["id"]), row) for row in rows)
         wanted = {(kind, key) for kind, key, _ in entries}
@@ -1395,33 +1449,61 @@ class MainWindow(QtWidgets.QMainWindow):
                 key = ("job", self._job_item_key(item)) if self._job_item_key(item) else ("recording", self._rec_item_id(item))
                 if key not in wanted:
                     self.lib_list.takeItem(index)
-            old_jobs, old_recs = self._job_items, self._rec_items
-            self._job_items, self._rec_items = {}, {}
-            for index, (kind, key, data) in enumerate(entries):
-                item = (old_jobs if kind == "job" else old_recs).get(key)
-                is_new = item is None
-                if item is None:
-                    item = QtWidgets.QListWidgetItem()
-                if kind == "job":
-                    payload = self._job_item_data(data)
-                    tooltip = self._job_tooltip(data)
-                    self._job_items[key] = item
-                else:
-                    payload = dict(data, _kind="recording")
-                    tooltip = self._recording_tooltip(data)
-                    self._rec_items[key] = item
-                if item.data(Qt.UserRole) != payload:
-                    item.setData(Qt.UserRole, payload)
-                if item.toolTip() != tooltip:
-                    item.setToolTip(tooltip)
-                if self.lib_list.item(index) is not item:
-                    old_index = -1 if is_new else self.lib_list.row(item)
-                    if old_index >= 0:
-                        self.lib_list.takeItem(old_index)
-                    self.lib_list.insertItem(index, item)
+        finally:
+            self.lib_list.blockSignals(False)
+        old_jobs, old_recs = self._job_items, self._rec_items
+        self._job_items, self._rec_items = {}, {}
+        self._library_batch_id += 1
+        self._library_batches = (
+            generation, entries, old_jobs, old_recs, prefer, auto_select, selected_ids,
+            current_id, len(rows), len(jobs),
+        )
+        self._apply_library_batch(self._library_batch_id, 0)
+
+    def _apply_library_batch(self, token: int, start: int) -> None:
+        batch = self._library_batches
+        if batch is None or token != self._library_batch_id:
+            return
+        (generation, entries, old_jobs, old_recs, prefer, auto_select, selected_ids,
+         current_id, row_count, job_count) = batch
+        if generation != self._library_filter_id:
+            return
+        stop = min(start + 60, len(entries))
+        for index in range(start, stop):
+            kind, key, data = entries[index]
+            item = (old_jobs if kind == "job" else old_recs).get(key)
+            is_new = item is None
+            if item is None:
+                item = QtWidgets.QListWidgetItem()
+            if kind == "job":
+                payload = self._job_item_data(data)
+                tooltip = self._job_tooltip(data)
+                self._job_items[key] = item
+            else:
+                payload = dict(data, _kind="recording")
+                tooltip = self._recording_tooltip(data)
+                self._rec_items[key] = item
+            if item.data(Qt.UserRole) != payload:
+                item.setData(Qt.UserRole, payload)
+            if item.toolTip() != tooltip:
+                item.setToolTip(tooltip)
+            if self.lib_list.item(index) is not item:
+                old_index = -1 if is_new else self.lib_list.row(item)
+                if old_index >= 0:
+                    self.lib_list.takeItem(old_index)
+                self.lib_list.insertItem(index, item)
+        if stop < len(entries):
+            QtCore.QTimer.singleShot(0, lambda: self._apply_library_batch(token, stop))
+            return
+        self._library_batches = None
+        self.lib_list.blockSignals(True)
+        try:
             current_item = self._rec_items.get(current_id) or self._job_items.get(current_id)
-            if current_item is None and auto_select and not self.manifest and not self._pending_recording_id and rows:
-                current_item = self._rec_items.get(str(rows[0]["id"]))
+            if (current_item is None and auto_select and not self.manifest
+                    and not self._pending_recording_id and row_count):
+                first = entries[-1][2] if entries and entries[-1][0] == "recording" else None
+                if first is not None:
+                    current_item = self._rec_items.get(str(first["id"]))
             self.lib_list.clearSelection()
             if current_item is not None:
                 self.lib_list.setCurrentItem(current_item)
@@ -1437,7 +1519,7 @@ class MainWindow(QtWidgets.QMainWindow):
         finally:
             self.lib_list.blockSignals(False)
         self.lib_count.setText(
-            f"{len(rows)} / {len(self._all_recordings)}" + (f" +{len(jobs)}" if jobs else "")
+            f"{row_count} / {len(self._all_recordings)}" + (f" +{job_count}" if job_count else "")
         )
         self._update_library_actions()
         if prefer and prefer in self._rec_items:
@@ -1462,7 +1544,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.set("library_sort_desc", descending)
         self.settings.save()
         self.sort_dir_btn.setText("↓" if descending else "↑")
-        self.sort_dir_btn.setToolTip("当前降序（点击切换升序）" if descending else "当前升序（点击切换降序）")
+        self.sort_dir_btn.setToolTip(
+            "Descending (click for ascending)" if descending else "Ascending (click for descending)"
+        )
         self._filter_library()
 
     def _refresh_library_visuals(self) -> None:
@@ -1499,8 +1583,8 @@ class MainWindow(QtWidgets.QMainWindow):
         item = self.lib_list.itemAt(pos)
         menu = QtWidgets.QMenu(self)
         if item is None:
-            menu.addAction("刷新列表", lambda: self.refresh_recordings())
-            menu.addAction("全选", self.lib_list.selectAll)
+            menu.addAction("Refresh List", lambda: self.refresh_recordings())
+            menu.addAction("Select All", self.lib_list.selectAll)
             menu.exec_(viewport.mapToGlobal(pos))
             return
         if not item.isSelected():
@@ -1519,35 +1603,41 @@ class MainWindow(QtWidgets.QMainWindow):
             if len(rec_rows) == 1 and not job_snaps:
                 rec = rec_rows[0]
                 rec_id = str(rec["id"])
-                menu.addAction("重命名…\tF2", self.rename_selected)
-                menu.addAction("取消收藏" if rec_id in favs else "收藏录像", lambda rid=rec_id: self._toggle_favorite(rid))
-                menu.addAction("复制录像 ID", lambda rid=rec_id: QtWidgets.QApplication.clipboard().setText(rid))
-                menu.addAction("打开录像目录", lambda rid=rec_id: core.open_path(core.backend.RECORDINGS_DIR / rid))
+                menu.addAction("Rename…\tF2", self.rename_selected)
+                menu.addAction("Remove from Favorites" if rec_id in favs else "Add to Favorites",
+                               lambda rid=rec_id: self._toggle_favorite(rid))
+                menu.addAction("Copy Recording ID", lambda rid=rec_id: QtWidgets.QApplication.clipboard().setText(rid))
+                menu.addAction(
+                    "Open Recording Directory",
+                    lambda rid=rec_id: core.open_path(
+                        self._record_dir(rid) or core.backend.RECORDINGS_DIR
+                    ),
+                )
                 menu.addSeparator()
-                menu.addAction("删除录像…\tDel", self.delete_selected)
+                menu.addAction("Delete Recording…\tDel", self.delete_selected)
             else:
                 all_fav = all(str(row["id"]) in favs for row in rec_rows)
                 menu.addAction(
-                    "取消收藏所选" if all_fav else "收藏所选",
+                    "Remove Selected from Favorites" if all_fav else "Add Selected to Favorites",
                     lambda rows=rec_rows, add=not all_fav: self._set_favorites(rows, add),
                 )
                 menu.addSeparator()
-                menu.addAction(f"删除所选的 {len(rec_rows)} 个录像…\tDel", self.delete_selected)
+                menu.addAction(f"Delete {len(rec_rows)} Selected Recordings…\tDel", self.delete_selected)
         if job_snaps:
             if rec_rows:
                 menu.addSeparator()
             if len(job_snaps) == 1:
                 key = self._job_key(job_snaps[0])
                 menu.addAction(
-                    "查看进度 / 日志",
+                    "View Progress / Log",
                     lambda k=key: self._show_job_log(next((s for s in self._job_snaps if self._job_key(s) == k), {})),
                 )
             queued = [snap for snap in job_snaps if snap.get("status") == "queued"]
             failed = [snap for snap in job_snaps if snap.get("status") == "failed"]
             if queued:
-                menu.addAction(f"取消排队 ({len(queued)})", lambda snaps=queued: self._remove_jobs(snaps))
+                menu.addAction(f"Cancel Queued ({len(queued)})", lambda snaps=queued: self._remove_jobs(snaps))
             if failed:
-                menu.addAction(f"移除失败任务 ({len(failed)})", lambda snaps=failed: self._remove_jobs(snaps))
+                menu.addAction(f"Dismiss Failed ({len(failed)})", lambda snaps=failed: self._remove_jobs(snaps))
         if menu.actions():
             menu.exec_(viewport.mapToGlobal(pos))
 
@@ -1608,11 +1698,11 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.manifest = None
             self.settings.save()
             self.refresh_recordings(prefer=renamed_id if reload_current else None)
-            self.toast.show_message(f"已更新录像：{renamed_id}", "success")
+            self.toast.show_message(f"Recording updated: {renamed_id}", "success")
 
         self._run_background(
             lambda: core.rename_recording(old_id, title, new_id), renamed,
-            lambda error: self.toast.show_message(f"重命名失败：{error}", "error", 6000),
+            lambda error: self.toast.show_message(f"Rename failed: {error}", "error", 6000),
         )
 
     def delete_selected(self) -> None:
@@ -1622,7 +1712,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         names = [f"{row.get('title') or row['id']}  ({row['id']})" for row in rec_rows]
         names += [
-            f"[任务 {'排队中' if snap.get('status') == 'queued' else '失败'}] "
+            f"[Job {'Queued' if snap.get('status') == 'queued' else 'Failed'}] "
             f"{snap.get('title') or snap.get('recording_id')}  ({self._job_key(snap)})"
             for snap in removable
         ]
@@ -1630,19 +1720,22 @@ class MainWindow(QtWidgets.QMainWindow):
         only_jobs = not rec_rows
         box = QtWidgets.QMessageBox(self)
         box.setIcon(QtWidgets.QMessageBox.Warning)
-        box.setWindowTitle("移除任务确认" if only_jobs else "删除确认")
-        box.setText(f"确定{'移除' if only_jobs else '删除'}所选 {total} 项吗？")
+        box.setWindowTitle("Dismiss Jobs" if only_jobs else "Confirm Deletion")
+        box.setText(f"Remove {total} selected item(s)?")
         lines = []
         if rec_rows:
-            lines.append(f"将永久删除 {len(rec_rows)} 个录像目录（含所有帧与视频输出），无法恢复。")
+            lines.append(
+                f"Permanently delete {len(rec_rows)} compressed recording archive(s) "
+                "and their cached extracted files; this cannot be undone."
+            )
         if removable:
-            lines.append(f"同时取消 / 移除 {len(removable)} 个排队或失败的任务记录。")
+            lines.append(f"Cancel or dismiss {len(removable)} queued or failed job record(s).")
         box.setInformativeText("\n".join(lines))
-        preview = "\n".join(names[:12]) + (f"\n… 以及另外 {len(names) - 12} 项" if len(names) > 12 else "")
+        preview = "\n".join(names[:12]) + (f"\n… and {len(names) - 12} more" if len(names) > 12 else "")
         box.setDetailedText(preview)
-        delete_label = f"移除 ({total})" if only_jobs else f"永久删除 ({total})"
+        delete_label = f"Dismiss ({total})" if only_jobs else f"Delete Permanently ({total})"
         delete_button = box.addButton(delete_label, QtWidgets.QMessageBox.DestructiveRole)
-        cancel_button = box.addButton("取消", QtWidgets.QMessageBox.RejectRole)
+        cancel_button = box.addButton("Cancel", QtWidgets.QMessageBox.RejectRole)
         box.setDefaultButton(cancel_button)
         box.exec_()
         if box.clickedButton() is not delete_button:
@@ -1659,7 +1752,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._run_background(
                 lambda: core.delete_recordings(ids),
                 lambda result: self._finish_delete(*result, removed_jobs),
-                lambda error: self.toast.show_message(f"删除失败：{error}", "error", 8000),
+                lambda error: self.toast.show_message(f"Deletion failed: {error}", "error", 8000),
             )
         else:
             self._finish_delete([], {}, removed_jobs)
@@ -1676,20 +1769,20 @@ class MainWindow(QtWidgets.QMainWindow):
         elif removed_jobs:
             self._poll_job()
         if errors:
-            detail = "；".join(f"{rid}: {msg}" for rid, msg in list(errors.items())[:3])
-            self.toast.show_message(f"部分删除失败：{detail}", "error", 8000)
+            detail = "; ".join(f"{rid}: {msg}" for rid, msg in list(errors.items())[:3])
+            self.toast.show_message(f"Some deletions failed: {detail}", "error", 8000)
         if deleted or removed_jobs:
             parts = []
             if deleted:
-                parts.append(f"已删除 {len(deleted)} 个录像")
+                parts.append(f"Deleted {len(deleted)} recording(s)")
             if removed_jobs:
-                parts.append(f"已移除 {removed_jobs} 个任务")
-            self.toast.show_message("，".join(parts), "success")
+                parts.append(f"Dismissed {removed_jobs} job(s)")
+            self.toast.show_message(", ".join(parts), "success")
 
     def _open_recording_dir(self) -> None:
-        path = core.backend.RECORDINGS_DIR / self.rec_id if self.rec_id else core.backend.RECORDINGS_DIR
+        path = self._record_dir(self.rec_id) or core.backend.RECORDINGS_DIR
         if not core.open_path(path):
-            self.toast.show_message(f"无法打开目录：{path}", "error")
+            self.toast.show_message(f"Cannot open directory: {path}", "error")
 
     def _clear_loaded_recording(self) -> None:
         """Reset playback state after the currently loaded recording is deleted."""
@@ -1703,6 +1796,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._event_filter_timer.stop()
         self.manifest = None
         self.rec_id = ""
+        self._loaded_record_dir = None
         self.cycle = 0.0
         self._frames = []
         self._frame_starts = []
@@ -1731,10 +1825,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.live_badge.setVisible(False)
         self.timeline.set_manifest(None)
         self.filmstrip.set_manifest(None)
-        self.rec_title.setText("未选择录像")
+        self.rec_title.setText("No Recording Selected")
         self.rec_subtitle.setText("")
         self.verdict_badge.setVisible(False)
-        self.sec_big.setText("第 0 秒")
+        self.sec_big.setText("Second 0")
         for label in self.moment_lines.values():
             label.setText("—")
         self._fill_state_table({})
@@ -1745,10 +1839,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.warning_list.clear()
         self.event_kind.blockSignals(True)
         self.event_kind.clear()
-        self.event_kind.addItem("全部类型", "")
+        self.event_kind.addItem("All Types", "")
         self.event_kind.blockSignals(False)
         self.event_table.setRowCount(0)
-        self.event_count.setText("0 / 0 条")
+        self.event_count.setText("0 / 0 events")
         self.uart_view.clear()
         self.uart_lines.clear()
         self.state_list.clear()
@@ -1756,7 +1850,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._recorded_log_text = ""
         self.log_view.clear()
         self.poster_label.setPixmap(QtGui.QPixmap())
-        self.poster_label.setText("无海报")
+        self.poster_label.setText("No Poster")
         while self.output_buttons.count():
             item = self.output_buttons.takeAt(0)
             if item.widget():
@@ -1766,9 +1860,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_label(self.status_vga, "VGA —")
         self._set_label(self.status_time, "TIME 0.000 / 0.000 s")
         self._set_label(self.status_cycle, "CYCLE 0 / 0")
-        self._set_label(self.status_left, "就绪")
+        self._set_label(self.status_left, "Ready")
         self._set_label(self.monitor_meta, "—")
-        self._set_label(self.filmstrip_meta, "0 帧")
+        self._set_label(self.filmstrip_meta, "0 frames")
         self._set_label(self.timeline_meta, "T+0.000 s")
         self.settings.set("recording", "")
         self.settings.save()
@@ -1781,17 +1875,22 @@ class MainWindow(QtWidgets.QMainWindow):
         request_id = self._recording_load_id
         self._pending_recording_id = rec_id
 
-        def read_recording() -> tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage]:
+        def read_recording() -> tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage, Path]:
+            # Decompression and extraction happen on a worker thread, once per recording.
             manifest = core.backend.load_manifest(rec_id)
+            recording_dir = (
+                core.backend.ensure_record_extracted(rec_id)
+                if core.backend.record_source(rec_id) is not None
+                else (core.backend.cached_record_dir(rec_id) or core.backend.RECORDINGS_DIR / rec_id)
+            )
             cycle_reader = None
             cycle_error = None
             if manifest.get("outputs", {}).get("cycle_recording") == "cycles.dat":
                 try:
-                    cycle_reader = CycleReader(core.backend.RECORDINGS_DIR / rec_id / "cycles.dat")
+                    cycle_reader = CycleReader(recording_dir / "cycles.dat")
                 except (OSError, RecordingError) as exc:
                     cycle_error = str(exc)
             outputs = manifest.get("outputs", {})
-            recording_dir = core.backend.RECORDINGS_DIR / rec_id
             log_path = recording_dir / "sim.log" if outputs.get("sim_log") else None
             log_text = (
                 log_path.read_text(encoding="utf-8", errors="replace")
@@ -1806,10 +1905,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     poster_image = source_image.scaled(
                         198, 148, Qt.KeepAspectRatio, Qt.FastTransformation
                     )
-            return manifest, cycle_reader, cycle_error, log_text, poster_image
+            return manifest, cycle_reader, cycle_error, log_text, poster_image, recording_dir
 
         def on_loaded(
-            data: tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage]
+            data: tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage, Path]
         ) -> None:
             if request_id != self._recording_load_id:
                 return
@@ -1820,7 +1919,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if request_id != self._recording_load_id:
                 return
             self._pending_recording_id = ""
-            self.toast.show_message(f"无法读取录像：{error}", "error")
+            self.toast.show_message(f"Cannot load recording: {error}", "error")
 
         self._run_background(read_recording, on_loaded, on_error)
 
@@ -1832,16 +1931,18 @@ class MainWindow(QtWidgets.QMainWindow):
         cycle_error: str | None,
         log_text: str,
         poster_image: QtGui.QImage,
+        recording_dir: Path | None = None,
     ) -> None:
         self.pause()
         self.manifest = manifest
         self.rec_id = rec_id
+        self._loaded_record_dir = recording_dir
         self._cycle_reader = cycle_reader
         self._cycle_snapshot = None
         self._cycle_snapshot_cycle = -1
         self.memory_widget.clear_snapshot()
         if cycle_error:
-            self.toast.show_message(f"无法读取逐周期录像: {cycle_error}", "error")
+            self.toast.show_message(f"Cannot read cycle recording: {cycle_error}", "error")
         self.cache.clear()
         frames = manifest.get("frames", [])
         self._frames = frames
@@ -1894,12 +1995,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_label(self.status_vga, f"VGA {width}×{height} {fmt}")
         self._set_label(
             self.filmstrip_meta,
-            f"{manifest['stats']['frames_changed']} 唯一 / {manifest['stats']['frames_completed']} 完整帧",
+            f"{manifest['stats']['frames_changed']} unique / {manifest['stats']['frames_completed']} complete frames",
         )
         self._set_label(
             self.status_left,
             f"{rec_id} · {manifest['timebase']['duration_seconds']:.3f}s · "
-            f"{manifest['stats']['frames_changed']} 画面",
+            f"{manifest['stats']['frames_changed']} screens",
         )
 
     def _populate_tabs(
@@ -1914,23 +2015,23 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Overview.
         summary_lines = [
-            f"判定：{run.get('verdict', 'UNKNOWN')}   {run.get('pass_line', '')}",
-            f"摘要：{run.get('summary', '') or '—'}",
-            f"Testbench：{tb.get('tb', '')}  (top: {tb.get('top', '')})",
-            f"总周期：{_fmt_cycles(timebase.get('total_cycles', 0))}   时间基准："
-            f"{_fmt_cycles(timebase.get('cycles_per_second', 0))} cycles/s   时长："
+            f"Verdict: {run.get('verdict', 'UNKNOWN')}   {run.get('pass_line', '')}",
+            f"Summary: {run.get('summary', '') or '—'}",
+            f"Testbench: {tb.get('tb', '')}  (top: {tb.get('top', '')})",
+            f"Total Cycles: {_fmt_cycles(timebase.get('total_cycles', 0))}   Timebase: "
+            f"{_fmt_cycles(timebase.get('cycles_per_second', 0))} cycles/s   Duration: "
             f"{timebase.get('duration_seconds', 0):.3f} s",
-            f"VGA：{hw.get('width', 0)}×{hw.get('height', 0)} {hw.get('pixel_format', '')} · "
-            f"帧周期 {_fmt_cycles(hw.get('frame_period_cycles', 0))} · "
-            f"{hw.get('frame_rate_hz', 0)} Hz · 完整帧 {stats.get('frames_completed', 0)} / "
-            f"唯一画面 {stats.get('frames_changed', 0)}",
-            f"UART 字符：{stats.get('uart_chars', 0)}   事件：{stats.get('event_count', 0)}   "
-            f"状态快照：{stats.get('state_snapshots', 0)}",
+            f"VGA: {hw.get('width', 0)}×{hw.get('height', 0)} {hw.get('pixel_format', '')} · "
+            f"Frame period {_fmt_cycles(hw.get('frame_period_cycles', 0))} · "
+            f"{hw.get('frame_rate_hz', 0)} Hz · Complete frames {stats.get('frames_completed', 0)} / "
+            f"Unique screens {stats.get('frames_changed', 0)}",
+            f"UART chars: {stats.get('uart_chars', 0)}   Events: {stats.get('event_count', 0)}   "
+            f"State snapshots: {stats.get('state_snapshots', 0)}",
         ]
         if run.get("sim_wall_seconds"):
-            summary_lines.append(f"仿真耗时：{run['sim_wall_seconds']:.2f} s ({run.get('sim_speed_ms_per_s', 0):.2f} ms/s)")
+            summary_lines.append(f"Simulation wall time: {run['sim_wall_seconds']:.2f} s ({run.get('sim_speed_ms_per_s', 0):.2f} ms/s)")
         if m.get("description"):
-            summary_lines.append(f"说明：{m['description']}")
+            summary_lines.append(f"Description: {m['description']}")
         self.overview_text.setPlainText("\n".join(summary_lines))
 
         milestone_rows = [
@@ -1946,8 +2047,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.milestone_list.clear()
 
         frames = m.get("frames", [])
-        self.frame_table.setRowCount(len(frames))
-        self.frame_table.clearContents()
+        self.frame_table.setRowCount(0)
 
         self.warning_list.clear()
         warning_rows = list(m.get("warnings", []))
@@ -1956,13 +2056,13 @@ class MainWindow(QtWidgets.QMainWindow):
         kinds = sorted({str(e.get("kind", "note")) for e in m.get("events", [])})
         self.event_kind.blockSignals(True)
         self.event_kind.clear()
-        self.event_kind.addItem("全部类型", "")
+        self.event_kind.addItem("All Types", "")
         for kind in kinds:
             self.event_kind.addItem(kind, kind)
         self.event_kind.blockSignals(False)
         self.event_table.setRowCount(0)
         self._event_cycles = []
-        self.event_count.setText(f"0 / {len(m.get('events', []))} 条")
+        self.event_count.setText(f"0 / {len(m.get('events', []))} events")
         self._filter_events()
 
         # UART lines.
@@ -1999,22 +2099,22 @@ class MainWindow(QtWidgets.QMainWindow):
             self.poster_label.setText("")
         else:
             self.poster_label.setPixmap(QtGui.QPixmap())
-            self.poster_label.setText("无海报")
+            self.poster_label.setText("No Poster")
         self._build_output_buttons(m)
 
         meta_rows = [
-            ("录像 ID", m["id"]),
+            ("Recording ID", m["id"]),
             ("Testbench", tb.get("tb", "")),
             ("Top Module", tb.get("top", "")),
-            ("cycles / 秒", _fmt_cycles(timebase.get("cycles_per_second", 0))),
+            ("Cycles / Second", _fmt_cycles(timebase.get("cycles_per_second", 0))),
             ("MP4 FPS", m.get("playback", {}).get("video_fps", "")),
-            ("时钟频率", f"{hw.get('clock_hz', 0):,} Hz"),
-            ("分辨率 / 格式", f"{hw.get('width')}×{hw.get('height')} {hw.get('pixel_format', '')}"),
-            ("帧周期 / 刷新率", f"{_fmt_cycles(hw.get('frame_period_cycles', 0))} cyc / {hw.get('frame_rate_hz', 0)} Hz"),
-            ("VGA 期望时序", json_dumps(hw.get("vga_timing"))),
+            ("Clock Frequency", f"{hw.get('clock_hz', 0):,} Hz"),
+            ("Resolution / Format", f"{hw.get('width')}×{hw.get('height')} {hw.get('pixel_format', '')}"),
+            ("Frame Period / Refresh", f"{_fmt_cycles(hw.get('frame_period_cycles', 0))} cyc / {hw.get('frame_rate_hz', 0)} Hz"),
+            ("Expected VGA Timing", json_dumps(hw.get("vga_timing"))),
             ("Plusargs", json_dumps(tb.get("plusargs"))),
-            ("工具链", self.env.get("verilator") or "未知"),
-            ("告警", "\n".join(m.get("warnings", [])) or "无"),
+            ("Toolchain", self.env.get("verilator") or "Unknown"),
+            ("Warnings", "\n".join(m.get("warnings", [])) or "None"),
         ]
         self.meta_table.setRowCount(0)
         self.meta_table.setRowCount(len(meta_rows))
@@ -2082,9 +2182,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.milestone_list.addItem(item)
 
     def _add_frame_row(self, row: int, frame: dict[str, Any]) -> None:
+        if row >= self.frame_table.rowCount():
+            self.frame_table.setRowCount(row + 1)
         self.frame_table.setItem(row, 0, QtWidgets.QTableWidgetItem(f"#{frame['no']}"))
         self.frame_table.setItem(row, 1, QtWidgets.QTableWidgetItem(_fmt_cycles(frame["end_cycle"])))
-        self.frame_table.setItem(row, 2, QtWidgets.QTableWidgetItem("变化" if frame["changed"] else "重复"))
+        self.frame_table.setItem(row, 2, QtWidgets.QTableWidgetItem("Changed" if frame["changed"] else "Repeat"))
         self.frame_table.setItem(row, 3, QtWidgets.QTableWidgetItem(frame["image"]))
         self.frame_table.item(row, 1).setData(Qt.UserRole, frame["start_cycle"])
 
@@ -2105,23 +2207,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.meta_table.setItem(row, 0, QtWidgets.QTableWidgetItem(item[0]))
         self.meta_table.setItem(row, 1, QtWidgets.QTableWidgetItem(str(item[1])))
 
+    def _record_dir(self, rec_id: str) -> Path | None:
+        """Return the extracted tmp directory for a recording without decompressing."""
+        if rec_id and rec_id == self.rec_id and self._loaded_record_dir is not None:
+            return self._loaded_record_dir
+        return core.backend.cached_record_dir(rec_id) if rec_id else None
+
     def _build_output_buttons(self, m: dict[str, Any]) -> None:
         while self.output_buttons.count():
             item = self.output_buttons.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
         outputs = m.get("outputs", {})
-        labels = {"mp4": "MP4 录像", "gif": "GIF 预览", "poster": "PNG 海报", "sim_log": "仿真日志"}
-        base = core.backend.RECORDINGS_DIR / m["id"]
+        labels = {"mp4": "MP4 Video", "gif": "GIF Preview", "poster": "PNG Poster", "sim_log": "Simulation Log"}
+        base = self._record_dir(m["id"])
         for idx, (key, label) in enumerate(labels.items()):
             rel = outputs.get(key)
             path = base / rel if rel else None
             exists = bool(path and path.is_file())
-            open_btn = QtWidgets.QPushButton(f"打开 {label}")
+            open_btn = QtWidgets.QPushButton(f"Open {label}")
             open_btn.setEnabled(exists)
-            open_btn.setToolTip(str(path) if exists else "该输出未生成")
+            open_btn.setToolTip(str(path) if exists else "This output was not generated")
             open_btn.clicked.connect(lambda _checked=False, p=path: self._open_output(p))
-            copy_btn = QtWidgets.QPushButton("路径")
+            copy_btn = QtWidgets.QPushButton("Path")
             copy_btn.setObjectName("Flat")
             copy_btn.setEnabled(exists)
             copy_btn.clicked.connect(
@@ -2136,7 +2244,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         use_win = self.settings.get("open_outputs_with_windows_apps", True)
         if not core.open_path(Path(path), windows_apps=bool(use_win)):
-            self.toast.show_message(f"无法打开文件：{path}", "error")
+            self.toast.show_message(f"Cannot open file: {path}", "error")
 
     # ------------------------------------------------------------------ playback
     def _total_cycles(self) -> int:
@@ -2173,7 +2281,7 @@ class MainWindow(QtWidgets.QMainWindow):
             label.setText(text)
 
     def _update_play_button(self) -> None:
-        text = "‖ 暂停" if self.playing else "▶ 播放"
+        text = "‖ Pause" if self.playing else "▶ Play"
         if hasattr(self, "play_button"):
             self.play_button.setText(text)
         self.act_play.setText(text)
@@ -2200,7 +2308,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.set("speed", self.speed)
         self.settings.save()
         self._set_label(self.status_rate, f"RATE {self.speed:g}×")
-        self._set_label(self.status_left, f"播放速度 {self.speed:g}×")
+        self._set_label(self.status_left, f"Playback speed {self.speed:g}×")
 
     def step_second(self, delta: int) -> None:
         self.set_cycle(round(self.cycle / self._cps()) * self._cps() + delta * self._cps())
@@ -2247,13 +2355,13 @@ class MainWindow(QtWidgets.QMainWindow):
         time_sec = self.cycle / cps
         self._set_label(self.monitor_meta, f"{width}×{height} {fmt}  ·  FRAME {frame_no:04d}")
         self._set_label(self.timeline_meta, f"T+{time_sec:.3f} s  ·  {cycle:,} / {total:,} cyc")
-        self._set_label(self.sec_big, f"第 {second} 秒")
+        self._set_label(self.sec_big, f"Second {second}")
         self._set_label(
             self.moment_lines["range"],
             f"SEC RANGE  {_fmt_cycles(second * cps)} – {_fmt_cycles(end_cycle)}",
         )
         self.moment_lines["range"].setToolTip(
-            f"第 {second} 秒 range: {_fmt_cycles(second * cps)} .. {_fmt_cycles(end_cycle)}"
+            f"Second {second} range: {_fmt_cycles(second * cps)} .. {_fmt_cycles(end_cycle)}"
         )
         self.timeline.set_cycle(self.cycle)
         self.filmstrip.set_active_cycle(cycle)
@@ -2268,10 +2376,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_label(self.status_cycle, f"CYCLE {cycle:,} / {total:,}")
 
     def _load_thumbnails(self, manifest, frames, done) -> None:
-        root = core.backend.RECORDINGS_DIR / manifest["id"]
         size = QtCore.QSize(self.filmstrip.THUMB_W, self.filmstrip.THUMB_H)
 
         def read():
+            root = core.backend.ensure_record_extracted(manifest["id"])
             images = []
             for frame in frames:
                 image = QtGui.QImage(str(root / frame["image"]))
@@ -2303,21 +2411,28 @@ class MainWindow(QtWidgets.QMainWindow):
         if image is not None:
             self.monitor.set_frame(image)
             return
-        path = core.backend.RECORDINGS_DIR / manifest["id"] / rel
+        root = self._record_dir(manifest["id"])
         self._frame_read_pending = True
+
+        def read():
+            current = self._frame_target
+            if current is None or current[2] != epoch:
+                return None
+            target_root = root if root is not None else core.backend.ensure_record_extracted(manifest["id"])
+            image = QtGui.QImage(str(target_root / rel))
+            return image.copy() if not image.isNull() else QtGui.QImage()
 
         def finish(image) -> None:
             self._frame_read_pending = False
             current = self._frame_target
-            if self.manifest is manifest and current and current[2] == epoch:
+            if self.manifest is manifest and current and current[2] == epoch and image is not None:
                 self.cache.store_image(manifest["id"], rel, image)
                 if current[1] is frame or self.playing:
-                    self.monitor.set_frame(image if image is not None and not image.isNull() else None)
+                    self.monitor.set_frame(image if not image.isNull() else None)
             if current is not target:
                 self._start_frame_read()
 
-        self._run_background(lambda: QtGui.QImage(str(path)), finish, lambda _error: finish(None),
-                             pool=self._playback_pool)
+        self._run_background(read, finish, lambda _error: finish(None), pool=self._playback_pool)
 
     def _start_state_read(self) -> None:
         target = self._state_read_target
@@ -2327,6 +2442,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._state_read_pending = True
 
         def read():
+            # Skip obsolete reads before decompressing any recording blocks.
+            current = self._state_read_target
+            if current is None or current[3] != epoch:
+                return None
             # Copy memory for the UI because the reader may advance after this call.
             return reader.snapshot(cycle) if memory else (reader.fields_at(cycle), {})
 
@@ -2346,7 +2465,7 @@ class MainWindow(QtWidgets.QMainWindow):
                         self.memory_widget.set_snapshot(cycle, *snapshot)
                     else:
                         self.memory_widget.clear_snapshot()
-                        self.memory_widget.status.setText(f"该周期的数据不可用: {error}")
+                        self.memory_widget.status.setText(f"Data unavailable for cycle {cycle}: {error}")
             if current != target:
                 self._start_state_read()
 
@@ -2375,7 +2494,7 @@ class MainWindow(QtWidgets.QMainWindow):
         fields = dict(self.manifest["states"][idx].get("fields", {})) if idx >= 0 else {}
         if idx >= 0:
             fields["capture.sample_cycle"] = str(self._state_cycles[idx])
-            fields["capture.precision"] = "周期采样，非逐周期录像"
+            fields["capture.precision"] = "Periodic sample, not cycle-accurate recording"
         self._state_fields = fields
         self._fill_state_table(fields)
 
@@ -2399,6 +2518,144 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self._state_full_dirty = True
 
+    def _make_register_card(self, key: str, value: Any, group: str) -> QtWidgets.QFrame:
+        card = QtWidgets.QFrame()
+        card.setObjectName("CPURegisterCard")
+        card_layout = QtWidgets.QHBoxLayout(card)
+        card_layout.setContentsMargins(5, 2, 5, 2)
+        card_layout.setSpacing(6)
+        name = QtWidgets.QLabel(key[4:].upper())
+        name.setObjectName("CPURegisterName")
+        label = QtWidgets.QLabel()
+        label.setObjectName("CPURegisterValue")
+        label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        text = self._format_register_value(value)
+        label.setText(text)
+        label.setFixedWidth(label.fontMetrics().horizontalAdvance(text) + 2)
+        label.setToolTip(f"{key}: {text}")
+        card.setToolTip(key)
+        card_layout.addWidget(name)
+        card_layout.addWidget(label)
+        card.adjustSize()
+        card.setFixedWidth(card.sizeHint().width())
+        self._register_value_labels[key] = label
+        self._register_key_groups[key] = group
+        return card
+
+    def _make_bit_field_card(self, key: str, value: Any) -> QtWidgets.QFrame:
+        """Build a dedicated full-width row with a two-row bit-meaning / bit-value table."""
+        layout = BIT_LAYOUTS[key]
+        columns = bit_columns(layout)
+        card = QtWidgets.QFrame()
+        card.setObjectName("BitFieldCard")
+        card_layout = QtWidgets.QVBoxLayout(card)
+        card_layout.setContentsMargins(5, 3, 5, 3)
+        card_layout.setSpacing(2)
+        header = QtWidgets.QHBoxLayout()
+        header.setSpacing(6)
+        title = QtWidgets.QLabel(layout.title)
+        title.setObjectName("CPURegisterName")
+        title.setToolTip(f"{layout.title} — architectural bit-field layout")
+        raw = QtWidgets.QLabel()
+        raw.setObjectName("CPURegisterValue")
+        raw.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        raw_text = self._format_register_value(value)
+        raw.setText(raw_text)
+        raw.setToolTip(f"{key}: {raw_text}")
+        header.addWidget(title)
+        header.addStretch(1)
+        header.addWidget(raw)
+        card_layout.addLayout(header)
+        card.setToolTip(f"{key} — hover a bit name for its architectural definition")
+
+        table = QtWidgets.QTableWidget(2, len(columns))
+        table.setObjectName("BitFieldTable")
+        table.verticalHeader().setVisible(False)
+        table.horizontalHeader().setVisible(False)
+        table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        table.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
+        table.setFocusPolicy(Qt.NoFocus)
+        table.setAlternatingRowColors(False)
+        table.setWordWrap(False)
+        table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        table.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        column_width = 32
+        table.setRowHeight(0, 20)
+        table.setRowHeight(1, 20)
+        for col in range(len(columns)):
+            table.setColumnWidth(col, column_width)
+        table.setFixedHeight(56)
+        table.setFixedWidth(len(columns) * column_width + 2)
+
+        bg_header = QtGui.QBrush(QtGui.QColor(self._colors["bg2"]))
+        fg_header = QtGui.QBrush(QtGui.QColor(self._colors["text"]))
+        header_cells: list[QtWidgets.QTableWidgetItem] = []
+        for col, (name, tooltip) in enumerate(columns):
+            header_cell = QtWidgets.QTableWidgetItem(name)
+            header_cell.setTextAlignment(Qt.AlignCenter)
+            header_cell.setToolTip(tooltip)
+            header_cell.setBackground(bg_header)
+            header_cell.setForeground(fg_header)
+            table.setItem(0, col, header_cell)
+            header_cells.append(header_cell)
+        self._bit_table_header_cells[key] = header_cells
+        self._bit_table_cells[key] = {}
+        self._bit_table_values[key] = {}
+        for bit in range(layout.width):
+            col = layout.width - 1 - bit
+            cell = QtWidgets.QTableWidgetItem("0")
+            cell.setTextAlignment(Qt.AlignCenter)
+            cell.setToolTip(columns[col][1])
+            table.setItem(1, col, cell)
+            self._bit_table_cells[key][bit] = cell
+        scroller = QtWidgets.QScrollArea()
+        scroller.setObjectName("BitFieldScroller")
+        scroller.setWidgetResizable(False)
+        scroller.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroller.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroller.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroller.setFixedHeight(54)
+        scroller.setWidget(table)
+        card_layout.addWidget(scroller)
+        self._register_value_labels[key] = raw
+        self._register_key_groups[key] = self._register_group(key)[0]
+        self._update_bit_table(key, register_value(value))
+        return card
+
+    def _update_bit_table(self, key: str, value: int) -> None:
+        layout = BIT_LAYOUTS[key]
+        cells = self._bit_table_cells.get(key)
+        if not cells:
+            return
+        previous = self._bit_table_values.get(key)
+        if previous is None:
+            previous = {}
+            self._bit_table_values[key] = previous
+        zero = QtGui.QColor(self._colors.get("bit_zero", self._colors["err"]))
+        one = QtGui.QColor(self._colors.get("bit_one", self._colors["ok"]))
+        for bit in range(layout.width):
+            bit_value = (value >> bit) & 1
+            if previous.get(bit) == bit_value:
+                continue
+            cell = cells[bit]
+            cell.setText(str(bit_value))
+            cell.setForeground(QtGui.QBrush(one if bit_value else zero))
+            previous[bit] = bit_value
+
+    def _refresh_bit_table_colors(self) -> None:
+        bg_header = QtGui.QBrush(QtGui.QColor(self._colors["bg2"]))
+        fg_header = QtGui.QBrush(QtGui.QColor(self._colors["text"]))
+        for key, cells in self._bit_table_header_cells.items():
+            for cell in cells:
+                cell.setBackground(bg_header)
+                cell.setForeground(fg_header)
+        for key in list(self._bit_table_values):
+            self._bit_table_values.pop(key, None)
+            try:
+                self._update_bit_table(key, register_value(self._state_fields.get(key)))
+            except ValueError:
+                pass
+
     def _fill_register_cards(self, fields: dict[str, Any]) -> None:
         registers = {key: value for key, value in fields.items() if key.startswith("cpu.")}
         keys = tuple(sorted(registers, key=self._register_sort_key))
@@ -2407,13 +2664,17 @@ class MainWindow(QtWidgets.QMainWindow):
                 item = self.register_groups_layout.takeAt(0)
                 widget = item.widget()
                 if widget is not None:
+                    widget.setParent(None)
                     widget.deleteLater()
             self._register_value_labels.clear()
             self._register_group_flows.clear()
             self._register_key_groups.clear()
+            self._bit_table_cells.clear()
+            self._bit_table_header_cells.clear()
+            self._bit_table_values.clear()
             self._register_card_keys = keys
             if not keys:
-                empty = QtWidgets.QLabel("暂无 CPU 状态采样")
+                empty = QtWidgets.QLabel("No CPU state sample available")
                 empty.setObjectName("Hint")
                 self.register_groups_layout.addWidget(empty)
             else:
@@ -2428,64 +2689,92 @@ class MainWindow(QtWidgets.QMainWindow):
                     group_layout.setSpacing(2)
                     _, group_title = self._register_group(group_keys[0])
                     group_layout.addWidget(self._section_label(group_title))
-                    flow = _FlowLayout(horizontal_spacing=4, vertical_spacing=4)
-                    group_layout.addLayout(flow)
-                    self._register_group_flows[group] = flow
+                    if group == "segment":
+                        # One row per segment register: Descriptor and Selector stay together.
+                        rows = QtWidgets.QVBoxLayout()
+                        rows.setContentsMargins(0, 0, 0, 0)
+                        rows.setSpacing(4)
+                        group_layout.addLayout(rows)
+                        self._register_group_flows[group] = rows
+                        segment_order = ("cs", "ds", "es", "fs", "gs", "ss")
+                        by_segment: dict[str, list[str]] = {}
+                        for key in group_keys:
+                            by_segment.setdefault(key[4:].split(".")[0], []).append(key)
+                        ordered_segments = sorted(
+                            by_segment,
+                            key=lambda seg: (segment_order.index(seg) if seg in segment_order else 99, seg),
+                        )
+                        for seg in ordered_segments:
+                            row_widget = QtWidgets.QWidget()
+                            row_layout = QtWidgets.QHBoxLayout(row_widget)
+                            row_layout.setContentsMargins(0, 0, 0, 0)
+                            row_layout.setSpacing(4)
+                            seg_keys = sorted(
+                                by_segment[seg],
+                                key=lambda key: 0 if key.endswith(".descriptor") else 1,
+                            )
+                            for key in seg_keys:
+                                row_layout.addWidget(self._make_register_card(key, registers[key], group))
+                            row_layout.addStretch(1)
+                            rows.addWidget(row_widget)
+                    else:
+                        flow = _FlowLayout(horizontal_spacing=4, vertical_spacing=4)
+                        group_layout.addLayout(flow)
+                        self._register_group_flows[group] = flow
+                        for key in group_keys:
+                            if key in BIT_LAYOUTS:
+                                continue
+                            flow.addWidget(self._make_register_card(key, registers[key], group))
                     self.register_groups_layout.addWidget(group_widget)
+                    # Bit-field registers are placed on their own full-width row.
                     for key in group_keys:
-                        card = QtWidgets.QFrame()
-                        card.setObjectName("CPURegisterCard")
-                        card_layout = QtWidgets.QHBoxLayout(card)
-                        card_layout.setContentsMargins(5, 2, 5, 2)
-                        card_layout.setSpacing(6)
-                        name = QtWidgets.QLabel(key[4:].upper())
-                        name.setObjectName("CPURegisterName")
-                        value = QtWidgets.QLabel()
-                        value.setObjectName("CPURegisterValue")
-                        value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                        value.setText(self._format_register_value(registers[key]))
-                        card.setToolTip(key)
-                        card_layout.addWidget(name)
-                        card_layout.addWidget(value)
-                        self._register_value_labels[key] = value
-                        self._register_key_groups[key] = group
-                        value.setFixedWidth(value.fontMetrics().horizontalAdvance(value.text()) + 2)
-                        flow.addWidget(card)
-                        card.adjustSize()
-                        card.setFixedWidth(card.sizeHint().width())
+                        if key in BIT_LAYOUTS:
+                            self.register_groups_layout.addWidget(
+                                self._make_bit_field_card(key, registers[key])
+                            )
+            self.register_groups_layout.addStretch(1)
         for key, value in registers.items():
             label = self._register_value_labels.get(key)
             if label is not None:
                 text = self._format_register_value(value)
-                label.setText(text)
-                label.setFixedWidth(label.fontMetrics().horizontalAdvance(text) + 2)
-                label.setToolTip(f"{key}: {text}")
-                card = label.parentWidget()
-                old_width = card.width()
-                card.adjustSize()
-                card.setFixedWidth(card.sizeHint().width())
-                if card.width() != old_width:
-                    self._register_group_flows[self._register_key_groups[key]].invalidate()
-                    self.register_grid_host.updateGeometry()
+                if label.text() != text:
+                    label.setText(text)
+                    label.setFixedWidth(label.fontMetrics().horizontalAdvance(text) + 2)
+                    label.setToolTip(f"{key}: {text}")
+                    card = label.parentWidget()
+                    if card is not None and card.objectName() == "CPURegisterCard":
+                        old_width = card.width()
+                        card.adjustSize()
+                        card.setFixedWidth(card.sizeHint().width())
+                        if card.width() != old_width:
+                            flow = self._register_group_flows.get(self._register_key_groups[key])
+                            if flow is not None and hasattr(flow, "invalidate"):
+                                flow.invalidate()
+                            self.register_grid_host.updateGeometry()
+            if key in BIT_LAYOUTS:
+                try:
+                    self._update_bit_table(key, register_value(value))
+                except ValueError:
+                    pass
 
     @staticmethod
     def _register_group(key: str) -> tuple[str, str]:
         name = key[4:].lower()
         if name in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "eip", "eflags"):
-            return "general", "通用寄存器 / GENERAL"
+            return "general", "GENERAL REGISTERS"
         if name.startswith(("cs.", "ds.", "es.", "fs.", "gs.", "ss.")):
-            return "segment", "段寄存器 / SEGMENT"
+            return "segment", "SEGMENT REGISTERS"
         if name.startswith("cr"):
-            return "control", "控制与系统寄存器 / CONTROL & SYSTEM"
+            return "control", "CONTROL & SYSTEM REGISTERS"
         if name.startswith("dr"):
-            return "debug", "调试寄存器 / DEBUG"
+            return "debug", "DEBUG REGISTERS"
         if name.startswith("tr"):
-            return "test", "测试寄存器 / TEST"
+            return "test", "TEST REGISTERS"
         if name.startswith(("gdtr.", "idtr.")) or name == "a20":
-            return "control", "控制与系统寄存器 / CONTROL & SYSTEM"
+            return "control", "CONTROL & SYSTEM REGISTERS"
         if name.startswith("st") or name in ("fcw", "fsw"):
-            return "fpu", "x87 浮点寄存器 / X87 FPU"
-        return "other", "其他 CPU 状态 / OTHER"
+            return "fpu", "X87 FPU REGISTERS"
+        return "other", "OTHER CPU STATE"
 
     @staticmethod
     def _register_sort_key(key: str) -> tuple[int, str]:
@@ -2504,7 +2793,7 @@ class MainWindow(QtWidgets.QMainWindow):
             core_registers = (
                 "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "eip", "eflags",
             )
-            return group_order[group], f"{core_registers.index(name):02d}"
+            return group_order[group], f"{core_registers.index(name):02d}" if name in core_registers else f"99_{name}"
         return group_order[group], name
 
     @staticmethod
@@ -2521,7 +2810,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._snapshot_tree_values.clear()
             self._snapshot_tree_keys = keys
             if not keys:
-                self.state_tree.addTopLevelItem(QtWidgets.QTreeWidgetItem(["暂无其他状态字段", ""]))
+                self.state_tree.addTopLevelItem(QtWidgets.QTreeWidgetItem(["No other state fields", ""]))
                 return
             nodes: dict[tuple[str, ...], QtWidgets.QTreeWidgetItem] = {}
             for key in keys:
@@ -2636,15 +2925,14 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _fail_event_filter(self, request_id: int, error: str) -> None:
         if request_id == self._event_filter_id and self.manifest is not None:
-            self.toast.show_message(f"无法筛选事件：{error}", "error")
+            self.toast.show_message(f"Cannot filter events: {error}", "error")
 
     def _apply_event_filter(
         self, request_id: int, total_events: int, rows: list[dict[str, Any]]
     ) -> None:
         if request_id != self._event_filter_id or self.manifest is None:
             return
-        self.event_table.setRowCount(len(rows))
-        self.event_table.clearContents()
+        self.event_table.setRowCount(0)
         self._event_batch_id += 1
         generation = self._event_batch_id
         self._event_cycles = [int(ev["cycle"]) for ev in rows]
@@ -2653,13 +2941,15 @@ class MainWindow(QtWidgets.QMainWindow):
             self._fill_event_batch(generation, rows, 0)
         else:
             self._refresh_event_past(int(self.cycle))
-        self.event_count.setText(f"{len(rows)} / {total_events} 条")
+        self.event_count.setText(f"{len(rows)} / {total_events} events")
 
     def _fill_event_batch(self, generation: int, rows: list[dict[str, Any]], start: int) -> None:
         if generation != self._event_batch_id:
             return
         stop = min(start + 100, len(rows))
         for row in range(start, stop):
+            if row >= self.event_table.rowCount():
+                self.event_table.setRowCount(row + 1)
             ev = rows[row]
             self.event_table.setItem(row, 0, QtWidgets.QTableWidgetItem(_fmt_cycles(ev["cycle"])))
             self.event_table.setItem(row, 1, QtWidgets.QTableWidgetItem(f"{ev.get('second', 0)}"))
@@ -2754,12 +3044,12 @@ class MainWindow(QtWidgets.QMainWindow):
         if not text:
             return
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "导出 UART 文本", f"{self.rec_id}_uart.txt", "Text Files (*.txt)"
+            self, "Export UART Text", f"{self.rec_id}_uart.txt", "Text Files (*.txt)"
         )
         if path:
             try:
                 Path(path).write_text(text, encoding="utf-8", newline="\n")
-                self.toast.show_message("UART 文本已导出", "success")
+                self.toast.show_message("UART text exported", "success")
             except OSError as exc:
                 self.toast.show_message(str(exc), "error")
 
@@ -2767,7 +3057,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def toggle_fullscreen(self) -> None:
         if self._fullscreen_host is None:
             host = QtWidgets.QWidget(None, Qt.Window)
-            host.setWindowTitle(f"VGA 全屏监视器 · {self.rec_id or 'OpenX86'}")
+            host.setWindowTitle(f"VGA Fullscreen Monitor · {self.rec_id or 'OpenX86'}")
             host.setStyleSheet(f"background: {palette(current_theme())['monitor']};")
             layout = QtWidgets.QVBoxLayout(host)
             layout.setContentsMargins(0, 0, 0, 0)
@@ -2830,11 +3120,11 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.runner.acknowledge(key)
                 self.refresh_recordings(auto_select=False)
                 if rec_id:
-                    self.toast.show_message(f"仿真完成：{rec_id}", "success", 5000)
+                    self.toast.show_message(f"Simulation complete: {rec_id}", "success", 5000)
             elif status == "failed" and key not in self._job_done:
                 self._job_done.add(key)
                 self._stop_live_monitor()
-                self.toast.show_message(f"仿真失败：{snap.get('error') or '查看日志'}", "error", 8000)
+                self.toast.show_message(f"Simulation failed: {snap.get('error') or 'see log'}", "error", 8000)
         # Live VGA preview follows the active running job.
         active = self.runner.active_job() if hasattr(self.runner, "active_job") else None
         live_now = False
@@ -2938,7 +3228,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._live_state_job != job.job_id:
             self._live_state_job = job.job_id
             self._live_state_tail = core.backend.LiveStateTail(job.run_dir / "trace.log")
-            self._state_fields = {"capture.status": "等待当前目标的状态采样；未提供采样的目标显示为不可用"}
+            self._state_fields = {"capture.status": "Waiting for state samples from the active target; targets without samples are shown as unavailable"}
             self._fill_state_table(self._state_fields)
             self.memory_widget.clear_snapshot()
         self._show_live_memory(job)
@@ -2954,7 +3244,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 return
             cycle, fields = snapshot
             fields["capture.cycle"] = str(cycle)
-            fields["capture.precision"] = "实时周期采样，非逐周期录像"
+            fields["capture.precision"] = "Live periodic sample, not cycle-accurate recording"
             self._state_fields = fields
             self._fill_state_table(fields)
 
@@ -2981,7 +3271,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._live_memory_written_key = None
             self._live_memory_response_key = None
             self.memory_widget.clear_snapshot()
-            self.memory_widget.status.setText("等待实时内存采样")
+            self.memory_widget.status.setText("Waiting for live memory sample")
         if self._live_memory_read_pending:
             return
         request_id = self._live_memory_request_id
@@ -3013,7 +3303,7 @@ class MainWindow(QtWidgets.QMainWindow):
                                              lambda _result: None, lambda _error: None)
                     return
                 if error:
-                    self.memory_widget.status.setText(f"实时内存请求失败: {error}")
+                    self.memory_widget.status.setText(f"Live memory request failed: {error}")
                     return
                 self._live_memory_written_key = key
                 response_key, sample = result
@@ -3021,7 +3311,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     cycle, regions = sample
                     self.memory_widget.set_resolved_window(cycle, mode, regions)
                     label = self.memory_widget.space.currentText()
-                    self.memory_widget.status.setText(f"实时{label} · 周期 {cycle:,}")
+                    self.memory_widget.status.setText(f"Live {label} · cycle {cycle:,}")
                     self._live_memory_response_key = response_key
             finally:
                 self._live_memory_read_pending = False
@@ -3079,7 +3369,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lines = list(snap.get("log_tail") or [])
         if snap.get("error"):
             lines.append(str(snap["error"]))
-        text = "\n".join(lines) or "等待任务输出…"
+        text = "\n".join(lines) or "Waiting for job output…"
         if self.log_view.toPlainText() != text:
             self._log_render_id += 1
             self.log_view.setPlainText(text)
@@ -3088,12 +3378,12 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _submit_run(self, req: dict[str, Any]) -> None:
         def submitted(_job) -> None:
-            self.toast.show_message("任务已提交到后台", "success")
+            self.toast.show_message("Job submitted to background queue", "success")
             self._poll_job()
 
         self._run_background(
             lambda: self.runner.start_job(req), submitted,
-            lambda error: self.toast.show_message(f"任务提交失败：{error}", "error", 8000),
+            lambda error: self.toast.show_message(f"Job submission failed: {error}", "error", 8000),
             pool=self._submit_pool,
         )
 
@@ -3114,19 +3404,19 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _submit_rebuild(self, request) -> None:
         self._rebuild_count += 1
-        self.statusBar().showMessage(f"后台重建任务：{self._rebuild_count} 个")
+        self.statusBar().showMessage(f"Background rebuild jobs: {self._rebuild_count}")
 
         def finished(message, failed=False) -> None:
             self._rebuild_count -= 1
             if self._rebuild_count:
-                self.statusBar().showMessage(f"后台重建任务：{self._rebuild_count} 个")
+                self.statusBar().showMessage(f"Background rebuild jobs: {self._rebuild_count}")
             else:
                 self.statusBar().clearMessage()
             if failed:
-                self.toast.show_message(f"重建失败：{message}", "error", 8000)
+                self.toast.show_message(f"Rebuild failed: {message}", "error", 8000)
             else:
                 self.refresh_recordings()
-                self.toast.show_message(f"已重建录像：{message}", "success")
+                self.toast.show_message(f"Recording rebuilt: {message}", "success")
 
         self._run_background(
             lambda: core.backend.rebuild_recording(*request)["id"], finished,
@@ -3158,9 +3448,11 @@ class MainWindow(QtWidgets.QMainWindow):
     def _about(self) -> None:
         QtWidgets.QMessageBox.about(
             self,
-            "关于 OpenX86 Emulator",
-            "原生 Linux / WSLg 桌面工作台，内置 Verilator 仿真与 VGA 录制后端。\n"
-            "支持回放时间线、VGA 实时监视、UART/日志/事件查看与一键运行测试台。",
+            "About OpenX86 Emulator",
+            "Native Linux / WSLg desktop workbench with an integrated Verilator simulation "
+            "and VGA recording backend.\n"
+            "Provides timeline playback, live VGA monitoring, UART/log/event inspection, "
+            "and one-click testbench execution.",
         )
 
 

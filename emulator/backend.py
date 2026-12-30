@@ -21,8 +21,10 @@ from typing import Any
 
 try:
     from .cycle_recording import CycleReader, RecordingError
+    from .record_archive import ArchiveError, RecordArchive, RecordCache, compress_directory
 except ImportError:
     from cycle_recording import CycleReader, RecordingError
+    from record_archive import ArchiveError, RecordArchive, RecordCache, compress_directory
 
 NATIVE_DIR = Path(__file__).resolve().parent
 ROOT = NATIVE_DIR.parent
@@ -31,6 +33,8 @@ GUI_DIR = NATIVE_DIR / "ui"
 RECORDINGS_DIR = NATIVE_DIR / "records"
 RUNS_DIR = NATIVE_DIR / "runs"
 REGISTRY_FILE = NATIVE_DIR / "testbenches.json"
+ARCHIVE_SUFFIX = ".ox86"
+record_cache = RecordCache()
 
 TOOLCHAIN_TIMEOUT_S = 20
 HEX_LINE_LIMIT = 64 * 1024 * 1024
@@ -93,10 +97,105 @@ def unique_recording_id(base: str) -> str:
     base = slugify(base)
     candidate = base
     index = 2
-    while (RECORDINGS_DIR / candidate).exists():
+    while recording_exists(candidate):
         candidate = f"{base}-{index}"
         index += 1
     return candidate
+
+
+def archive_path(rec_id: str) -> Path:
+    return RECORDINGS_DIR / f"{rec_id}{ARCHIVE_SUFFIX}"
+
+
+def legacy_dir(rec_id: str) -> Path:
+    return RECORDINGS_DIR / rec_id
+
+
+def recording_exists(rec_id: str) -> bool:
+    return archive_path(rec_id).exists() or legacy_dir(rec_id).exists()
+
+
+def record_source(rec_id: str) -> tuple[str, Path] | None:
+    """Return the on-disk compressed archive or a legacy uncompressed directory."""
+    archive = archive_path(rec_id)
+    if archive.is_file():
+        return "archive", archive
+    directory = legacy_dir(rec_id)
+    if directory.is_dir():
+        return "directory", directory
+    return None
+
+
+def cache_key(rec_id: str) -> str:
+    return RecordCache.key_for(RECORDINGS_DIR, rec_id)
+
+
+def cached_record_dir(rec_id: str) -> Path | None:
+    """Return the extracted tmp directory only when it is already cached."""
+    return record_cache.cached(cache_key(rec_id))
+
+
+def ensure_record_extracted(rec_id: str) -> Path:
+    """Extract a recording into the system tmp cache once, then reuse it."""
+    source = record_source(rec_id)
+    if source is None:
+        raise EmulatorError(f"Recording not found: {rec_id}")
+    kind, path = source
+    try:
+        return record_cache.ensure(
+            cache_key(rec_id), RecordArchive(path) if kind == "archive" else path
+        )
+    except (ArchiveError, OSError) as exc:
+        raise EmulatorError(f"Cannot extract recording {rec_id}: {exc}") from exc
+
+
+def read_record_member(rec_id: str, rel: str) -> bytes | None:
+    """Read a single member without extracting the whole recording."""
+    cached = cached_record_dir(rec_id)
+    if cached is not None:
+        path = cached / rel
+        return path.read_bytes() if path.is_file() else None
+    source = record_source(rec_id)
+    if source is None:
+        return None
+    kind, path = source
+    if kind == "archive":
+        archive = RecordArchive(path)
+        return archive.read(rel) if archive.has(rel) else None
+    member = path / rel
+    return member.read_bytes() if member.is_file() else None
+
+
+def record_has_member(rec_id: str, rel: str) -> bool:
+    cached = cached_record_dir(rec_id)
+    if cached is not None:
+        return (cached / rel).is_file()
+    source = record_source(rec_id)
+    if source is None:
+        return False
+    kind, path = source
+    return RecordArchive(path).has(rel) if kind == "archive" else (path / rel).is_file()
+
+
+def delete_recording_files(rec_id: str) -> None:
+    record_cache.invalidate(cache_key(rec_id))
+    archive = archive_path(rec_id)
+    directory = legacy_dir(rec_id)
+    if archive.is_file():
+        archive.unlink()
+    if directory.is_dir():
+        shutil.rmtree(directory)
+
+
+def rename_recording_files(old_id: str, new_id: str) -> None:
+    archive = archive_path(old_id)
+    directory = legacy_dir(old_id)
+    if archive.is_file():
+        os.replace(archive, archive_path(new_id))
+    elif directory.is_dir():
+        os.replace(directory, legacy_dir(new_id))
+    record_cache.invalidate(cache_key(old_id))
+    record_cache.invalidate(cache_key(new_id))
 
 
 def file_size(path: Path) -> int:
@@ -888,7 +987,7 @@ def build_recording(
     if not clock_hz:
         warnings.append("clock_hz was not reported by the testbench.")
 
-    recording_dir = RECORDINGS_DIR / recording_id
+    target_archive = archive_path(recording_id)
     stage_dir = RECORDINGS_DIR / f".building_{recording_id}_{secrets.token_hex(3)}"
     if stage_dir.exists():
         shutil.rmtree(stage_dir)
@@ -1138,29 +1237,55 @@ def build_recording(
             manifest_text, encoding="utf-8", newline="\n"
         )
 
-        if recording_dir.exists():
+        if recording_exists(recording_id):
             if not overwrite:
                 raise EmulatorError(f"Recording already exists: {recording_id}")
-            shutil.rmtree(recording_dir)
-        os.replace(stage_dir, recording_dir)
+            delete_recording_files(recording_id)
+        compress_directory(stage_dir, target_archive)
+        record_cache.invalidate(cache_key(recording_id))
+        shutil.rmtree(stage_dir, ignore_errors=True)
         return manifest
     except Exception:
         shutil.rmtree(stage_dir, ignore_errors=True)
         raise
 
 
+def _record_manifest_and_cycles(rec_id: str) -> tuple[bytes | None, bool]:
+    """Load just the manifest and cycle-data presence using a single archive lookup."""
+    cached = cached_record_dir(rec_id)
+    if cached is not None:
+        manifest_path = cached / "manifest.json"
+        raw = manifest_path.read_bytes() if manifest_path.is_file() else None
+        return raw, (cached / "cycles.dat").is_file()
+    source = record_source(rec_id)
+    if source is None:
+        return None, False
+    kind, path = source
+    if kind == "archive":
+        archive = RecordArchive(path)
+        raw = archive.read("manifest.json") if archive.has("manifest.json") else None
+        return raw, archive.has("cycles.dat")
+    manifest_path = path / "manifest.json"
+    raw = manifest_path.read_bytes() if manifest_path.is_file() else None
+    return raw, (path / "cycles.dat").is_file()
+
+
 def load_manifest(recording_id: str) -> dict[str, Any]:
     if not RECORDING_ID_RE.match(recording_id or ""):
         raise EmulatorError("Invalid recording id.")
-    path = RECORDINGS_DIR / recording_id / "manifest.json"
-    if not path.is_file():
-        raise EmulatorError(f"Recording not found: {recording_id}")
     try:
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        if manifest.get("schema") != 2 or manifest.get("outputs", {}).get("cycle_recording") != "cycles.dat":
+        raw, has_cycles = _record_manifest_and_cycles(recording_id)
+        if raw is None:
+            raise EmulatorError(f"Recording not found: {recording_id}")
+        manifest = json.loads(raw.decode("utf-8"))
+        if (manifest.get("schema") != 2 or
+                manifest.get("outputs", {}).get("cycle_recording") != "cycles.dat" or
+                not has_cycles):
             raise EmulatorError("Unsupported recording format; only cycle recordings are supported.")
         return manifest
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ArchiveError, UnicodeError, json.JSONDecodeError) as exc:
+        if isinstance(exc, EmulatorError):
+            raise
         raise EmulatorError(f"Cannot read recording {recording_id}: {exc}") from exc
 
 
@@ -1169,7 +1294,12 @@ def recording_summary(manifest: dict[str, Any]) -> dict[str, Any]:
     stats = manifest.get("stats", {})
     run = manifest.get("run", {})
     hardware = manifest.get("hardware", {})
-    rec_dir = RECORDINGS_DIR / manifest.get("id", "")
+    rec_id = str(manifest.get("id", ""))
+    source = record_source(rec_id)
+    size_bytes = 0
+    if source is not None:
+        _, path = source
+        size_bytes = file_size(path) if path.is_file() else dir_size(path)
     return {
         "id": manifest.get("id"),
         "title": manifest.get("title", ""),
@@ -1192,7 +1322,8 @@ def recording_summary(manifest: dict[str, Any]) -> dict[str, Any]:
         "has_mp4": bool(manifest.get("outputs", {}).get("mp4")),
         "has_gif": bool(manifest.get("outputs", {}).get("gif")),
         "warnings": len(manifest.get("warnings", [])),
-        "size_bytes": dir_size(rec_dir) if rec_dir.exists() else 0,
+        "size_bytes": size_bytes,
+        "compressed": source is not None and source[0] == "archive",
     }
 
 
@@ -1200,20 +1331,21 @@ def list_recordings() -> list[dict[str, Any]]:
     if not RECORDINGS_DIR.is_dir():
         return []
     summaries: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for item in RECORDINGS_DIR.iterdir():
-        if not item.is_dir() or item.name.startswith("."):
+        if item.is_file() and item.name.endswith(ARCHIVE_SUFFIX):
+            rec_id = item.name[:-len(ARCHIVE_SUFFIX)]
+        elif item.is_dir() and not item.name.startswith("."):
+            rec_id = item.name
+        else:
             continue
-        manifest_path = item / "manifest.json"
-        if not manifest_path.is_file():
+        if not RECORDING_ID_RE.match(rec_id) or rec_id in seen:
             continue
+        seen.add(rec_id)
         try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if (manifest.get("schema") != 2 or
-                    manifest.get("outputs", {}).get("cycle_recording") != "cycles.dat" or
-                    not (item / "cycles.dat").is_file()):
-                continue
+            manifest = load_manifest(rec_id)
             summaries.append(recording_summary(manifest))
-        except (OSError, json.JSONDecodeError, KeyError):
+        except (EmulatorError, OSError, KeyError, ValueError):
             continue
     summaries.sort(key=lambda item: item.get("created_at", ""), reverse=True)
     return summaries

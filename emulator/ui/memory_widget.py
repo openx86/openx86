@@ -47,31 +47,31 @@ class MemoryWidget(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         row = QtWidgets.QHBoxLayout()
         self.space = QtWidgets.QComboBox()
-        self.space.addItem("物理地址", "physical")
-        self.space.addItem("CPU 线性地址", "linear")
+        self.space.addItem("Physical Address", "physical")
+        self.space.addItem("CPU Linear Address", "linear")
         for segment in ("CS", "DS", "ES", "FS", "GS", "SS"):
-            self.space.addItem(f"{segment}:偏移", segment)
+            self.space.addItem(f"{segment}:Offset", segment)
         self.address = QtWidgets.QLineEdit("00000000")
-        self.address.setToolTip("十六进制地址或段偏移")
-        self.binary = QtWidgets.QCheckBox("连续二进制")
-        jump = QtWidgets.QPushButton("跳转")
+        self.address.setToolTip("Hexadecimal address or segment offset")
+        self.binary = QtWidgets.QCheckBox("Contiguous Binary")
+        jump = QtWidgets.QPushButton("Jump")
         row.addWidget(self.space)
         row.addWidget(self.address)
         row.addWidget(jump)
         row.addWidget(self.binary)
         layout.addLayout(row)
-        self.status = QtWidgets.QLabel("当前没有可查看的内存数据")
+        self.status = QtWidgets.QLabel("No memory data available to inspect")
         self.status.setObjectName("MonoLabel")
         layout.addWidget(self.status)
         self.table = QtWidgets.QTableWidget(16, 18)
         self.table.setObjectName("MonoTable")
-        self.table.setHorizontalHeaderLabels(["地址"] + [f"{i:X}" for i in range(16)] + ["ASCII"])
+        self.table.setHorizontalHeaderLabels(["Address"] + [f"{i:X}" for i in range(16)] + ["ASCII"])
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.Interactive)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
-        self.selected = QtWidgets.QLabel("选中字节：—")
+        self.selected = QtWidgets.QLabel("Selected Byte: —")
         self.selected.setObjectName("MonoLabel")
         layout.addWidget(self.selected)
         jump.clicked.connect(self._jump)
@@ -96,7 +96,7 @@ class MemoryWidget(QtWidgets.QWidget):
             a20_enabled = True
         self.view = MemoryView(mapped, a20_enabled=a20_enabled)
         self.fields = fields
-        self.status.setText(f"周期 {cycle:,} · {len(mapped)} 个内存区域" if mapped else "当前没有可查看的内存数据")
+        self.status.setText(f"Cycle {cycle:,} · {len(mapped)} memory region(s)" if mapped else "No memory data available to inspect")
         if refresh:
             self.refresh()
 
@@ -114,7 +114,7 @@ class MemoryWidget(QtWidgets.QWidget):
             if not 0 <= value <= 0xFFFFFFFF:
                 raise ValueError
         except ValueError:
-            self.status.setText("请输入有效的 32 位十六进制地址")
+            self.status.setText("Enter a valid 32-bit hexadecimal address")
             return
         self.base = value
         self.refresh()
@@ -137,7 +137,7 @@ class MemoryWidget(QtWidgets.QWidget):
 
     def refresh(self, *_args) -> None:
         self.values.clear()
-        self.selected.setText("选中字节：—")
+        self.selected.setText("Selected Byte: —")
         binary = self.binary.isChecked()
         header = self.table.horizontalHeader()
         metrics = self.table.fontMetrics()
@@ -181,7 +181,7 @@ class MemoryWidget(QtWidgets.QWidget):
     def _select(self, row: int, col: int) -> None:
         value = self.values.get((row, col))
         if value is None:
-            self.selected.setText("选中字节：不可用")
+            self.selected.setText("Selected Byte: unavailable")
         else:
             char = chr(value) if 32 <= value <= 126 else "."
-            self.selected.setText(f"选中字节：{value:02X}h = {value:08b}b = {char!r}")
+            self.selected.setText(f"Selected Byte: {value:02X}h = {value:08b}b = {char!r}")

@@ -87,7 +87,7 @@ class CycleWriter:
 
     def _flush(self, last_cycle: int | None = None) -> None:
         raw = json.dumps(self.entries, separators=(",", ":"), ensure_ascii=True).encode("ascii")
-        packed = zlib.compress(raw, level=6)
+        packed = zlib.compress(raw, level=9)
         end = self.cycle if last_cycle is None else last_cycle
         self.file.write(HEADER.pack(self.block_start, end, len(packed), len(raw), zlib.crc32(raw)))
         self.file.write(packed)

@@ -17,6 +17,11 @@ from configparser import ConfigParser
 from pathlib import Path
 from typing import Any
 
+try:
+    from .record_archive import RecordArchive, compress_directory
+except ImportError:
+    from record_archive import RecordArchive, compress_directory
+
 NATIVE_DIR = Path(__file__).resolve().parent
 ROOT = NATIVE_DIR.parent
 CONFIG_PATH = NATIVE_DIR / "config.ini"
@@ -387,7 +392,13 @@ class FrameCache:
         if key in self._images:
             self._images.move_to_end(key)
             return self._images[key]
-        path = backend.RECORDINGS_DIR / rec_id / rel
+        root = backend.cached_record_dir(rec_id)
+        if root is None:
+            try:
+                root = backend.ensure_record_extracted(rec_id)
+            except backend.EmulatorError:
+                return None
+        path = root / rel
         if not path.is_file():
             return None
         image = QtGui.QImage(str(path))
@@ -444,7 +455,8 @@ def validate_recording_id(rec_id: str) -> str:
     text = str(rec_id or "").strip()
     if not backend.RECORDING_ID_RE.match(text):
         raise EmulatorError(
-            "录像 ID 只能包含字母、数字、下划线、点和连字符，以字母或数字开头，最长 64 个字符。"
+            "Recording ID may contain only letters, digits, underscores, dots and hyphens, "
+            "must start with a letter or digit, and be at most 64 characters."
         )
     return text
 
@@ -454,59 +466,73 @@ def rename_recording(
     new_title: str | None = None,
     new_id: str | None = None,
 ) -> dict[str, Any]:
-    """Update a recording's display title and optionally rename its directory id."""
+    """Update a recording's display title and optionally rename its archive id."""
     old_id = validate_recording_id(rec_id)
-    old_dir = backend.RECORDINGS_DIR / old_id
-    manifest_path = old_dir / "manifest.json"
-    if not manifest_path.is_file():
-        raise EmulatorError(f"录像不存在：{old_id}")
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise EmulatorError(f"无法读取录像清单：{exc}") from exc
+        manifest = backend.load_manifest(old_id)
+    except EmulatorError as exc:
+        raise EmulatorError(f"Recording does not exist: {old_id}") from exc
     target_id = validate_recording_id(new_id) if new_id is not None else old_id
     title_now = str(manifest.get("title", ""))
     title_next = title_now if new_title is None else str(new_title).strip()
     if not title_next:
-        raise EmulatorError("录像标题不能为空。")
+        raise EmulatorError("Recording title must not be empty.")
     renamed = target_id != old_id
-    target_dir = backend.RECORDINGS_DIR / target_id
-    if renamed and target_dir.exists():
-        raise EmulatorError(f"目标录像 ID 已存在：{target_id}")
+    if renamed and backend.recording_exists(target_id):
+        raise EmulatorError(f"Target recording ID already exists: {target_id}")
     if not renamed and title_next == title_now:
         return manifest
     manifest["title"] = title_next
     if renamed:
         manifest["id"] = target_id
         try:
-            os.replace(old_dir, target_dir)
+            backend.rename_recording_files(old_id, target_id)
         except OSError as exc:
-            raise EmulatorError(f"重命名录像目录失败：{exc}") from exc
-        manifest_path = target_dir / "manifest.json"
+            raise EmulatorError(f"Cannot rename recording archive: {exc}") from exc
+        rec_id = target_id
+    source = backend.record_source(rec_id)
+    if source is None:
+        raise EmulatorError(f"Recording does not exist: {rec_id}")
     try:
-        manifest_path.write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-    except OSError as exc:
-        raise EmulatorError(f"写入录像清单失败：{exc}") from exc
+        if source[0] == "archive":
+            text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+            archive = RecordArchive(source[1])
+            stage = source[1].parent / f".rename_{rec_id}_{os.getpid()}"
+            stage.mkdir(parents=True, exist_ok=True)
+            try:
+                for name in archive.names():
+                    if name == "manifest.json":
+                        continue
+                    target = stage / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(archive.read(name))
+                (stage / "manifest.json").write_text(text, encoding="utf-8", newline="\n")
+                compress_directory(stage, source[1])
+            finally:
+                shutil.rmtree(stage, ignore_errors=True)
+        else:
+            (source[1] / "manifest.json").write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+    except (OSError, ValueError) as exc:
+        raise EmulatorError(f"Cannot write recording manifest: {exc}") from exc
+    backend.record_cache.invalidate(backend.cache_key(rec_id))
     return manifest
 
 
 def delete_recordings(ids: list[str]) -> tuple[list[str], dict[str, str]]:
-    """Permanently delete recording directories; returns (deleted_ids, errors)."""
+    """Permanently delete recording archives or legacy directories; returns (deleted_ids, errors)."""
     deleted: list[str] = []
     errors: dict[str, str] = {}
-    root = backend.RECORDINGS_DIR.resolve()
     for raw in ids:
         rec_id = str(raw or "")
         try:
             validate_recording_id(rec_id)
-            target = (backend.RECORDINGS_DIR / rec_id).resolve()
-            if target.parent != root or not target.is_dir():
-                raise EmulatorError("录像目录不存在或已被移除。")
-            shutil.rmtree(target)
+            if backend.record_source(rec_id) is None:
+                raise EmulatorError("Recording does not exist or was already removed.")
+            backend.delete_recording_files(rec_id)
             deleted.append(rec_id)
         except (OSError, EmulatorError) as exc:
             errors[rec_id] = str(exc)
@@ -720,7 +746,7 @@ class JobQueue:
                 base = candidate or "recording"
                 index = 2
                 candidate = f"{base}-{index}"
-                while candidate in pending_ids or (backend.RECORDINGS_DIR / candidate).exists():
+                while candidate in pending_ids or backend.recording_exists(candidate):
                     index += 1
                     candidate = f"{base}-{index}"
                 normalized["recording_id"] = candidate
@@ -750,7 +776,7 @@ class JobQueue:
             if snap.get("status") == "queued":
                 queue_pos += 1
                 progress = dict(snap.get("progress") or {})
-                progress["detail"] = f"等待执行 · 队列第 {queue_pos} 位"
+                progress["detail"] = f"Waiting in queue · position {queue_pos}"
                 snap["progress"] = progress
             snaps.append(snap)
         return snaps
@@ -835,31 +861,31 @@ class JobQueue:
         error = snap.get("error")
         fraction = entry._last_fraction
         state = "queued"
-        label = "排队中"
-        detail = "等待执行"
+        label = "Queued"
+        detail = "Waiting to start"
         if status == "queued":
             fraction = 0.0
         elif status == "failed":
-            state, label = "failed", "失败"
-            detail = str(error or "任务失败")
+            state, label = "failed", "Failed"
+            detail = str(error or "Job failed")
             fraction = max(entry._last_fraction, 0.0)
         elif status == "success":
-            state, label, fraction = "complete", "完成", 1.0
-            detail = "录像已生成"
+            state, label, fraction = "complete", "Complete", 1.0
+            detail = "Recording ready"
         elif stage_index <= 0:
-            state, label = "compile", "准备中"
+            state, label = "compile", "Preparing"
             fraction = max(entry._last_fraction, 0.03)
-            detail = f"准备运行环境 · {elapsed:.1f} s"
+            detail = f"Preparing runtime environment · {elapsed:.1f} s"
         elif stage_index == 1:
-            state, label = "compile", "编译中"
+            state, label = "compile", "Compiling"
             delegate = entry._delegate
             started = delegate.started_at if delegate is not None and delegate.started_at else entry._created
             t_stage = max(0.0, now - started)
             frac = min(0.95, 1.0 - math.exp(-t_stage / 18.0))
             fraction = 0.04 + 0.36 * frac
-            detail = f"编译 Verilator · {elapsed:.1f} s"
+            detail = f"Compiling Verilator · {elapsed:.1f} s"
         elif stage_index == 2:
-            state, label = "run", "运行中"
+            state, label = "run", "Running"
             with entry._lock:
                 if entry._sim_started is None:
                     entry._sim_started = now
@@ -868,11 +894,11 @@ class JobQueue:
             frac = min(0.95, 1.0 - math.exp(-t_stage / 14.0))
             fraction = 0.40 + 0.42 * frac
             if last_cycle > 0:
-                detail = f"#{frame_no} 帧 · cycle {last_cycle:,} · {elapsed:.1f} s"
+                detail = f"#{frame_no} frame · cycle {last_cycle:,} · {elapsed:.1f} s"
             else:
-                detail = f"等待首帧 · {elapsed:.1f} s"
+                detail = f"Waiting for first frame · {elapsed:.1f} s"
         else:
-            state, label = "generate", "生成录像"
+            state, label = "generate", "Generating Recording"
             with entry._lock:
                 if entry._gen_started is None:
                     entry._gen_started = now
@@ -884,15 +910,15 @@ class JobQueue:
                         entry._media_started = now
                     t_media = max(0.0, now - entry._media_started)
                 frac_stage = 0.62 + 0.36 * min(0.95, 1.0 - math.exp(-t_media / 4.0))
-                detail = f"编码 MP4 / GIF · {elapsed:.1f} s"
+                detail = f"Encoding MP4 / GIF · {elapsed:.1f} s"
             elif expected:
                 with entry._lock:
                     entry._media_started = None
                 frac_stage = 0.60 * min(1.0, png_count / max(1, expected))
-                detail = f"写入 PNG {png_count}/{expected} · {elapsed:.1f} s"
+                detail = f"Writing PNG {png_count}/{expected} · {elapsed:.1f} s"
             else:
                 frac_stage = 0.05 * min(0.9, 1.0 - math.exp(-t_stage / 2.0))
-                detail = f"整理输出 · {elapsed:.1f} s"
+                detail = f"Archiving outputs · {elapsed:.1f} s"
             fraction = 0.82 + 0.16 * max(0.0, min(1.0, frac_stage))
         fraction = max(entry._last_fraction if status == "failed" else 0.0, min(1.0, fraction))
         if status in ("queued", "running"):
