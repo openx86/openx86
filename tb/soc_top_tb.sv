@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : soc_top_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 19:08:29 (UTC+0)
+//  Updated at : 2026-12-29 19:12:23 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Self-checking testbench for soc_top that applies directed
@@ -364,8 +364,8 @@ module soc_top_tb;
                    dut.u_sdram.behav_mem[32'h40 >> 2],
                    dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
                    dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
-                   dut.u_cpu.cpu_core_0.u_gpr_bank.u_rf_gpr_eax.o_EAX,
-                   dut.u_cpu.cpu_core_0.u_gpr_bank.u_rf_gpr_edx.o_EDX);
+                   dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX,
+                   dut.u_cpu.cpu_core_0.u_rf_gpr_edx.o_EDX);
         if (use_vga_rom && (!saw_vga_rom_read || !saw_vga_io_write)) begin
             $display("VGA boot PC=%h:%h PCI cfg=%h VGA BAR=%h ROM BAR=%h",
                      dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,

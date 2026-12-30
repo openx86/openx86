@@ -1638,7 +1638,5 @@ set_global_assignment -name MISC_FILE ../../../rtl/device/vga/vga_cga_palette.he
 set_global_assignment -name MISC_FILE ../../../rtl/device/vga/vga_font_8x16.hex
 set_global_assignment -name MISC_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_angle_rom.hex
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/soc_chipset.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_gpr_bank.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/bus/sdram_request_arbiter.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/mmu/mmu_subsystem.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x87_fpu_bank.sv

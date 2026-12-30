@@ -23,7 +23,10 @@ import time
 import zlib
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+
+# progress(done_bytes, total_bytes, current_member_name) in uncompressed bytes.
+ExtractProgress = Callable[[int, int, str], None]
 
 MAGIC = b"OX86REC\x01"
 INDEX_HEADER = struct.Struct("<QII")  # index offset, compressed index size, CRC32
@@ -207,19 +210,82 @@ class RecordArchive:
             raise ArchiveError(f"Archive member checksum mismatch: {rel}")
         return raw
 
-    def extract_to(self, dest: Path) -> int:
-        """Extract all members to ``dest``, returning the total extracted bytes."""
+    def _extract_member(self, handle, member: dict[str, Any], target: Path, on_bytes=None) -> int:
+        """Stream one zlib member to disk in chunks, verifying CRC32 and size."""
+        rel = member["name"]
+        decompressor = zlib.decompressobj()
+        remaining = int(member["packed_size"])
+        crc = 0
+        written = 0
+        try:
+            handle.seek(int(member["offset"]))
+            with target.open("wb") as out:
+                while remaining > 0:
+                    packed = handle.read(min(256 * 1024, remaining))
+                    if not packed:
+                        raise ArchiveError(f"Truncated archive member: {rel}")
+                    remaining -= len(packed)
+                    raw = decompressor.decompress(packed)
+                    if raw:
+                        out.write(raw)
+                        crc = zlib.crc32(raw, crc)
+                        written += len(raw)
+                        if on_bytes is not None:
+                            on_bytes(len(raw))
+                tail = decompressor.flush()
+                if tail:
+                    out.write(tail)
+                    crc = zlib.crc32(tail, crc)
+                    written += len(tail)
+                    if on_bytes is not None:
+                        on_bytes(len(tail))
+        except zlib.error as exc:
+            target.unlink(missing_ok=True)
+            raise ArchiveError(f"Cannot decompress {rel}: {exc}") from exc
+        if written != int(member["raw_size"]) or (crc & 0xFFFFFFFF) != int(member["crc"]):
+            target.unlink(missing_ok=True)
+            raise ArchiveError(f"Archive member checksum mismatch: {rel}")
+        return written
+
+    def extract_to(self, dest: Path, progress: ExtractProgress | None = None) -> int:
+        """Extract all members to ``dest`` and optionally report byte progress.
+
+        ``progress`` is invoked with ``(done_bytes, total_bytes, member_name)`` on the
+        calling thread, roughly every 50 ms, plus once at start and once at completion.
+        """
         dest = Path(dest)
         dest.mkdir(parents=True, exist_ok=True)
-        total = 0
-        for rel in self.names():
-            target = dest / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            raw = self.read(rel)
-            with target.open("wb") as out:
-                out.write(raw)
-            total += len(raw)
-        return total
+        names = self.names()
+        total_bytes = sum(max(0, int(self.members[name]["raw_size"])) for name in names)
+        done = 0
+        last_emit = 0.0
+
+        def emit(force: bool, name: str) -> None:
+            nonlocal last_emit
+            now = time.monotonic()
+            if force or now - last_emit >= 0.05:
+                last_emit = now
+                progress(done, total_bytes, name)
+
+        if progress is not None:
+            emit(True, names[0] if names else "")
+        with self.path.open("rb") as handle:
+            for rel in names:
+                target = dest / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if progress is not None:
+                    emit(True, rel)
+
+                def on_bytes(count: int, _name: str = rel) -> None:
+                    nonlocal done
+                    done += count
+                    if progress is not None:
+                        emit(False, _name)
+
+                self._extract_member(handle, self.members[rel], target, on_bytes)
+        if progress is not None:
+            emit(True, "")
+        return done
 
 
 class _CacheEntry:
@@ -354,8 +420,16 @@ class RecordCache:
             self._entries.move_to_end(key)
             return entry.path
 
-    def ensure(self, key: str, source: Path | RecordArchive) -> Path:
-        """Return the extracted cache directory, decompressing/copying only on a miss."""
+    def ensure(
+        self,
+        key: str,
+        source: Path | RecordArchive,
+        progress: ExtractProgress | None = None,
+    ) -> Path:
+        """Return the extracted cache directory, decompressing/copying only on a miss.
+
+        ``progress`` is only reported on a cache miss (actual decompression work).
+        """
         with self._lock:
             cached = self.cached(key)
             if cached is not None:
@@ -369,7 +443,7 @@ class RecordCache:
             target = self.root / key
             try:
                 if isinstance(source, RecordArchive):
-                    source.extract_to(staging)
+                    source.extract_to(staging, progress=progress)
                 else:
                     source = Path(source)
                     shutil.copytree(source, staging)

@@ -15,7 +15,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from emulator import backend
 from emulator.backend import archive_path, ensure_record_extracted, list_recordings, load_manifest
 from emulator.cycle_recording import CycleWriter
-from emulator.record_archive import COMPRESS_LEVEL, RecordArchive, RecordCache, compress_directory
+from emulator.record_archive import (
+    COMPRESS_LEVEL,
+    ArchiveError,
+    RecordArchive,
+    RecordCache,
+    compress_directory,
+)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -66,6 +72,58 @@ class ArchiveTests(unittest.TestCase):
                 handle.write(data)
             with self.assertRaises(Exception):
                 RecordArchive(archive_file).read("a.txt")
+
+    def test_streaming_extraction_reports_byte_progress(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stage = root / "stage"
+            (stage / "frames").mkdir(parents=True)
+            large = bytes(range(256)) * 16384  # 4 MiB pseudo-pattern
+            (stage / "cycles.dat").write_bytes(large)
+            (stage / "manifest.json").write_bytes(b'{"schema": 2}')
+            archive_file = root / "progress.ox86"
+            compress_directory(stage, archive_file)
+            archive = RecordArchive(archive_file)
+            expected_total = len(large) + len(b'{"schema": 2}')
+
+            events = []
+            extracted = archive.extract_to(root / "out", progress=lambda d, t, n: events.append((d, t, n)))
+            self.assertEqual(extracted, expected_total)
+            self.assertEqual((root / "out" / "cycles.dat").read_bytes(), large)
+            self.assertTrue(events)
+            self.assertEqual(events[0][0], 0)
+            self.assertEqual(events[-1][0], expected_total)
+            self.assertEqual(events[-1][1], expected_total)
+            totals = {event[1] for event in events}
+            self.assertEqual(totals, {expected_total})
+            done_values = [event[0] for event in events]
+            self.assertEqual(done_values, sorted(done_values))
+
+            # Cache.ensure forwards progress on a miss and stays silent on a cache hit.
+            cache = RecordCache(root / "cache", max_bytes=10**9, min_tmp_free=0, min_mem_available=0)
+            miss_events = []
+            cache.ensure("p1", archive, progress=lambda d, t, n: miss_events.append((d, t, n)))
+            self.assertTrue(miss_events)
+            hit_events = []
+            cache.ensure("p1", archive, progress=lambda d, t, n: hit_events.append((d, t, n)))
+            self.assertEqual(hit_events, [])
+
+    def test_streaming_extraction_rejects_corrupted_member(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stage = root / "stage"
+            stage.mkdir()
+            payload = b"abcdefgh" * 4096
+            (stage / "cycles.dat").write_bytes(payload)
+            archive_file = root / "bad.ox86"
+            compress_directory(stage, archive_file)
+            archive = RecordArchive(archive_file)
+            # Corrupt the compressed payload bytes; streaming decompression must fail cleanly.
+            with archive_file.open("r+b") as handle:
+                handle.seek(archive.members["cycles.dat"]["offset"] + 8)
+                handle.write(b"\xff\x00\xff\x00\xff\x00\xff\x00")
+            with self.assertRaises(ArchiveError):
+                RecordArchive(archive_file).extract_to(root / "out")
 
 
 class CacheTests(unittest.TestCase):

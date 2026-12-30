@@ -157,6 +157,9 @@ class _BackgroundTask(QtCore.QRunnable):
 class MainWindow(QtWidgets.QMainWindow):
     """Single-window playback studio and simulation launcher."""
 
+    # (load_request_id, rec_id, done_bytes, total_bytes, current_member) from workers.
+    extraction_progress = QtCore.pyqtSignal(int, str, int, int, str)
+
     def __init__(
         self,
         settings: core.Settings,
@@ -303,6 +306,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.anim_timer = QtCore.QTimer(self)
         self.anim_timer.setInterval(80)
         self.anim_timer.timeout.connect(self._tick_animation)
+        self.extraction_progress.connect(self._on_extraction_progress, Qt.QueuedConnection)
 
         self.refresh_recordings(prefer=initial_recording or settings.get("recording"))
         if not self.env.get("toolchain_ok"):
@@ -505,11 +509,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lib_list.itemDoubleClicked.connect(self._on_library_double_click)
         self.lib_list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.lib_list.customContextMenuRequested.connect(self._library_menu)
+        self.lib_list.setToolTip(
+            "Double-click or press Enter (or right-click Open Recording) to open a recording"
+        )
         lib.addWidget(self.lib_list, 1)
         for key, slot in (
             (Qt.Key_F2, self.rename_selected),
             (Qt.Key_Delete, self.delete_selected),
             (Qt.Key_Backspace, self.delete_selected),
+            (Qt.Key_Return, self._open_current_library_item),
+            (Qt.Key_Enter, self._open_current_library_item),
         ):
             shortcut = QtWidgets.QShortcut(QtGui.QKeySequence(key), self.lib_list)
             shortcut.setContext(Qt.WidgetWithChildrenShortcut)
@@ -1029,6 +1038,21 @@ class MainWindow(QtWidgets.QMainWindow):
         self.status_left = ElidedLabel("Ready")
         self.status_left.setObjectName("MonoLabel")
         sb.addWidget(self.status_left, 1)
+        self.extract_label = QtWidgets.QLabel("")
+        self.extract_label.setObjectName("StatusSegment")
+        self.extract_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.extract_label.setFixedWidth(136)
+        self.extract_bar = QtWidgets.QProgressBar()
+        self.extract_bar.setObjectName("ExtractProgress")
+        self.extract_bar.setRange(0, 1000)
+        self.extract_bar.setValue(0)
+        self.extract_bar.setTextVisible(False)
+        self.extract_bar.setFixedSize(160, 12)
+        self.extract_bar.setToolTip("Decompressing recording into the system tmp cache")
+        self.extract_label.setVisible(False)
+        self.extract_bar.setVisible(False)
+        sb.addWidget(self.extract_label)
+        sb.addWidget(self.extract_bar)
         self.status_state = QtWidgets.QLabel("READY")
         self.status_rec = QtWidgets.QLabel("REC —")
         self.status_time = QtWidgets.QLabel("TIME 0.000 / 0.000 s")
@@ -1333,7 +1357,8 @@ class MainWindow(QtWidgets.QMainWindow):
         return (
             f"{row['title']} ({row['id']})\n{row['duration_seconds']:.3f}s · "
             f"{row['total_cycles']:,} cycles · {row['frames']} frames / {row['frames_changed']} unique screens\n"
-            f"TB: {row['tb']}  ·  {core.format_bytes(int(row.get('size_bytes', 0)))}"
+            f"TB: {row['tb']}  ·  {core.format_bytes(int(row.get('size_bytes', 0)))}\n"
+            "Double-click or right-click Open Recording (Enter) to open"
         )
 
     def _selection_partition(self):
@@ -1558,25 +1583,40 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lib_list.scrollToItem(item, QtWidgets.QAbstractItemView.PositionAtCenter)
 
     def _on_recording_selected(self, current, _previous=None) -> None:
+        # Single click only selects; opening requires double-click, Enter, or the menu.
         if current is None:
             return
         row = current.data(Qt.UserRole) or {}
         if row.get("_kind") == "job":
-            if self._pending_recording_id:
-                self._recording_load_id += 1
-                self._pending_recording_id = ""
             return
         if self._inspected_job_key:
             self._inspected_job_key = ""
             self._render_recorded_log()
-        if row.get("id") and row["id"] != self.rec_id:
-            self.load_recording(row["id"])
+
+    def _open_library_item(self, item) -> None:
+        if item is None:
+            return
+        data = item.data(Qt.UserRole) or {}
+        if data.get("_kind") == "job":
+            self._show_job_log(data.get("snapshot") or {})
+            return
+        rec_id = str(data.get("id") or "")
+        if rec_id:
+            self.load_recording(rec_id)
+
+    def _open_current_library_item(self) -> None:
+        self._open_library_item(self.lib_list.currentItem())
 
     def _on_library_double_click(self, item) -> None:
-        data = item.data(Qt.UserRole) or {}
-        if data.get("_kind") != "job":
-            return
-        self._show_job_log(data.get("snapshot") or {})
+        self._open_library_item(item)
+
+    @staticmethod
+    def _bold_menu_action(menu: QtWidgets.QMenu, text: str) -> QtWidgets.QAction:
+        action = menu.addAction(text)
+        font = action.font()
+        font.setBold(True)
+        action.setFont(font)
+        return action
 
     def _library_menu(self, pos) -> None:
         viewport = self.lib_list.viewport()
@@ -1595,10 +1635,27 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lib_list.blockSignals(False)
             self._update_library_actions()
             data = item.data(Qt.UserRole) or {}
-            if data.get("_kind") != "job" and data.get("id") and data["id"] != self.rec_id:
-                self.load_recording(data["id"])
+            if data.get("_kind") != "job" and self._inspected_job_key:
+                self._inspected_job_key = ""
+                self._render_recorded_log()
+        clicked_data = item.data(Qt.UserRole) or {}
         rec_rows, job_snaps = self._selection_partition()
         favs = set(self.settings.get("favorites", []))
+        if clicked_data.get("_kind") == "job":
+            snap = clicked_data.get("snapshot") or {}
+            self._bold_menu_action(menu, "View Progress / Log").triggered.connect(
+                lambda _checked=False, s=snap: self._show_job_log(s)
+            )
+            if len(job_snaps) > 1 or rec_rows:
+                menu.addSeparator()
+        else:
+            clicked_rec_id = str(clicked_data.get("id") or "")
+            if clicked_rec_id:
+                self._bold_menu_action(menu, "Open Recording\tEnter").triggered.connect(
+                    lambda _checked=False, rid=clicked_rec_id: self.load_recording(rid)
+                )
+                if rec_rows or job_snaps:
+                    menu.addSeparator()
         if rec_rows:
             if len(rec_rows) == 1 and not job_snaps:
                 rec = rec_rows[0]
@@ -1626,7 +1683,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if job_snaps:
             if rec_rows:
                 menu.addSeparator()
-            if len(job_snaps) == 1:
+            if len(job_snaps) == 1 and clicked_data.get("_kind") != "job":
                 key = self._job_key(job_snaps[0])
                 menu.addAction(
                     "View Progress / Log",
@@ -1861,6 +1918,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_label(self.status_time, "TIME 0.000 / 0.000 s")
         self._set_label(self.status_cycle, "CYCLE 0 / 0")
         self._set_label(self.status_left, "Ready")
+        self._hide_extract_progress()
         self._set_label(self.monitor_meta, "—")
         self._set_label(self.filmstrip_meta, "0 frames")
         self._set_label(self.timeline_meta, "T+0.000 s")
@@ -1868,18 +1926,54 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.save()
 
     # ------------------------------------------------------------------ recording
+    @QtCore.pyqtSlot(int, str, int, int, str)
+    def _on_extraction_progress(
+        self, request_id: int, rec_id: str, done: int, total: int, member: str
+    ) -> None:
+        if request_id != self._recording_load_id or rec_id != self._pending_recording_id:
+            return
+        total = max(0, int(total))
+        done = max(0, int(done))
+        value = min(1000, max(0, int(done * 1000 / total))) if total else 0
+        percent = min(100, int(value / 10))
+        if self.extract_bar.value() != value:
+            self.extract_bar.setValue(value)
+        self.extract_label.setText(f"Extracting {percent}%")
+        bytes_text = (
+            f"{core.format_bytes(done)} / {core.format_bytes(total)}"
+            if total else "Preparing…"
+        )
+        self.extract_label.setToolTip(
+            f"Extracting '{rec_id}' to the system tmp cache\n"
+            f"Unpacked: {bytes_text}\n"
+            + (f"Current file: {member}" if member else "Finalizing…")
+        )
+        self.extract_bar.setToolTip(self.extract_label.toolTip())
+        self.extract_label.setVisible(True)
+        self.extract_bar.setVisible(True)
+
+    def _hide_extract_progress(self) -> None:
+        if hasattr(self, "extract_label"):
+            self.extract_label.setVisible(False)
+            self.extract_bar.setVisible(False)
+
     def load_recording(self, rec_id: str) -> None:
         if self._pending_recording_id == rec_id or (self.rec_id == rec_id and self.manifest is not None):
             return
         self._recording_load_id += 1
         request_id = self._recording_load_id
         self._pending_recording_id = rec_id
+        self._hide_extract_progress()
+
+        def on_extract_progress(done: int, total: int, member: str) -> None:
+            # Runs on the worker thread; queued signal keeps Qt widgets on the UI thread.
+            self.extraction_progress.emit(request_id, rec_id, done, total, member)
 
         def read_recording() -> tuple[dict[str, Any], CycleReader | None, str | None, str, QtGui.QImage, Path]:
             # Decompression and extraction happen on a worker thread, once per recording.
             manifest = core.backend.load_manifest(rec_id)
             recording_dir = (
-                core.backend.ensure_record_extracted(rec_id)
+                core.backend.ensure_record_extracted(rec_id, progress=on_extract_progress)
                 if core.backend.record_source(rec_id) is not None
                 else (core.backend.cached_record_dir(rec_id) or core.backend.RECORDINGS_DIR / rec_id)
             )
@@ -1913,12 +2007,14 @@ class MainWindow(QtWidgets.QMainWindow):
             if request_id != self._recording_load_id:
                 return
             self._pending_recording_id = ""
+            self._hide_extract_progress()
             self._apply_loaded_recording(rec_id, *data)
 
         def on_error(error: str) -> None:
             if request_id != self._recording_load_id:
                 return
             self._pending_recording_id = ""
+            self._hide_extract_progress()
             self.toast.show_message(f"Cannot load recording: {error}", "error")
 
         self._run_background(read_recording, on_loaded, on_error)

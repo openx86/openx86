@@ -378,7 +378,6 @@ rtl/cpu/register_file/rf_x86_dr7.sv
 rtl/cpu/register_file/rf_x86_eflags.sv
 rtl/cpu/register_file/rf_x86_eip.sv
 rtl/cpu/register_file/rf_x86_gdtr.sv
-rtl/cpu/register_file/rf_x86_gpr_bank.sv
 rtl/cpu/register_file/rf_x86_gpr_eax.sv
 rtl/cpu/register_file/rf_x86_gpr_ebp.sv
 rtl/cpu/register_file/rf_x86_gpr_ebx.sv
@@ -402,7 +401,6 @@ rtl/cpu/register_file/rf_x86_tr4.sv
 rtl/cpu/register_file/rf_x86_tr5.sv
 rtl/cpu/register_file/rf_x86_tr6.sv
 rtl/cpu/register_file/rf_x86_tr7.sv
-rtl/cpu/register_file/rf_x87_fpu_bank.sv
 rtl/cpu/register_file/rf_x87_fpu_fcw.sv
 rtl/cpu/register_file/rf_x87_fpu_fsw.sv
 rtl/cpu/register_file/rf_x87_fpu_st0.sv

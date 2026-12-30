@@ -492,6 +492,7 @@ class ShortcutsDialog(QtWidgets.QDialog):
         ("Ctrl + F", "Search current tab"),
         ("Ctrl + 1…6", "Switch detail tabs"),
         ("Ctrl + ,", "Preferences"),
+        ("Double-Click / Enter", "Open recording in library (jobs: view progress and log)"),
         ("F2", "Rename selected recording (library)"),
         ("Del / Backspace", "Delete selected recordings or dismiss job records"),
         ("Ctrl + A", "Select all library entries"),

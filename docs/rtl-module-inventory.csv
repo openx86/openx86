@@ -19,7 +19,7 @@ true_dual_port_ram,rtl/common/true_dual_port_ram.sv,8,2,0,P_DATA_WIDTH P_ADDR_WI
 biu_burst_controller,rtl/cpu/biu/biu_burst_controller.sv,10,11,0,,,cpu_top,,tb/cpu/biu/biu_burst_controller_tb.sv
 biu_bus_interface_unit,rtl/cpu/biu/biu_bus_interface_unit.sv,12,10,0,,,cpu_top,,tb/cpu/biu/biu_bus_interface_unit_tb.sv
 biu_uncached_adapter,rtl/cpu/biu/biu_uncached_adapter.sv,12,10,0,,,cpu_top,,tb/cpu/biu/biu_uncached_adapter_tb.sv
-cpu_core,rtl/cpu/cpu_core.sv,11,11,0,,,cpu_top,cpu_pipeline:1 mmu_subsystem:1 rf_x86_cr0:1 rf_x86_cr1:1 rf_x86_cr2:1 rf_x86_cr3:1 rf_x86_cr4:1 rf_x86_cr5:1 rf_x86_cr6:1 rf_x86_cr7:1 rf_x86_dr0:1 rf_x86_dr1:1 rf_x86_dr2:1 rf_x86_dr3:1 rf_x86_dr4:1 rf_x86_dr5:1 rf_x86_dr6:1 rf_x86_dr7:1 rf_x86_eflags:1 rf_x86_eip:1 rf_x86_gdtr:1 rf_x86_gpr_bank:1 rf_x86_idtr:1 rf_x86_seg_cs:1 rf_x86_seg_ds:1 rf_x86_seg_es:1 rf_x86_seg_fs:1 rf_x86_seg_gs:1 rf_x86_seg_ss:1 rf_x86_tr0:1 rf_x86_tr1:1 rf_x86_tr2:1 rf_x86_tr3:1 rf_x86_tr4:1 rf_x86_tr5:1 rf_x86_tr6:1 rf_x86_tr7:1 rf_x87_fpu_bank:1,tb/cpu/cpu_core_tb.sv
+cpu_core,rtl/cpu/cpu_core.sv,11,11,0,,,cpu_top,cpu_pipeline:1 mmu_subsystem:1 rf_x86_cr0:1 rf_x86_cr1:1 rf_x86_cr2:1 rf_x86_cr3:1 rf_x86_cr4:1 rf_x86_cr5:1 rf_x86_cr6:1 rf_x86_cr7:1 rf_x86_dr0:1 rf_x86_dr1:1 rf_x86_dr2:1 rf_x86_dr3:1 rf_x86_dr4:1 rf_x86_dr5:1 rf_x86_dr6:1 rf_x86_dr7:1 rf_x86_eflags:1 rf_x86_eip:1 rf_x86_gdtr:1 rf_x86_gpr_eax:1 rf_x86_gpr_ebp:1 rf_x86_gpr_ebx:1 rf_x86_gpr_ecx:1 rf_x86_gpr_edi:1 rf_x86_gpr_edx:1 rf_x86_gpr_esi:1 rf_x86_gpr_esp:1 rf_x86_idtr:1 rf_x86_seg_cs:1 rf_x86_seg_ds:1 rf_x86_seg_es:1 rf_x86_seg_fs:1 rf_x86_seg_gs:1 rf_x86_seg_ss:1 rf_x86_tr0:1 rf_x86_tr1:1 rf_x86_tr2:1 rf_x86_tr3:1 rf_x86_tr4:1 rf_x86_tr5:1 rf_x86_tr6:1 rf_x86_tr7:1 rf_x87_fpu_fcw:1 rf_x87_fpu_fsw:1 rf_x87_fpu_st0:1 rf_x87_fpu_st1:1 rf_x87_fpu_st2:1 rf_x87_fpu_st3:1 rf_x87_fpu_st4:1 rf_x87_fpu_st5:1 rf_x87_fpu_st6:1 rf_x87_fpu_st7:1,tb/cpu/cpu_core_tb.sv
 cpu_top,rtl/cpu/cpu_top.sv,7,9,0,,,soc_top,biu_burst_controller:1 biu_bus_interface_unit:1 biu_uncached_adapter:1 cpu_core:1,tb/cpu/cpu_top_tb.sv
 lsu_mmu_translate,rtl/cpu/mmu/lsu_mmu_translate.sv,18,11,0,,,mmu_subsystem,mmu_core:1,tb/cpu/mmu/lsu_mmu_translate_tb.sv
 mmu_bus_arbiter,rtl/cpu/mmu/mmu_bus_arbiter.sv,7,4,0,,,mmu_subsystem,,tb/cpu/mmu/mmu_bus_arbiter_tb.sv
@@ -377,15 +377,14 @@ rf_x86_dr7,rtl/cpu/register_file/rf_x86_dr7.sv,4,1,0,,,cpu_core,register:1,tb/cp
 rf_x86_eflags,rtl/cpu/register_file/rf_x86_eflags.sv,4,15,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_eflags_tb.sv
 rf_x86_eip,rtl/cpu/register_file/rf_x86_eip.sv,4,2,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_eip_tb.sv
 rf_x86_gdtr,rtl/cpu/register_file/rf_x86_gdtr.sv,5,2,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gdtr_tb.sv
-rf_x86_gpr_bank,rtl/cpu/register_file/rf_x86_gpr_bank.sv,10,1,0,,,cpu_core,rf_x86_gpr_eax:1 rf_x86_gpr_ebp:1 rf_x86_gpr_ebx:1 rf_x86_gpr_ecx:1 rf_x86_gpr_edi:1 rf_x86_gpr_edx:1 rf_x86_gpr_esi:1 rf_x86_gpr_esp:1,tb/cpu/register_file/rf_x86_gpr_bank_tb.sv
-rf_x86_gpr_eax,rtl/cpu/register_file/rf_x86_gpr_eax.sv,10,4,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_eax_tb.sv
-rf_x86_gpr_ebp,rtl/cpu/register_file/rf_x86_gpr_ebp.sv,6,1,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_ebp_tb.sv
-rf_x86_gpr_ebx,rtl/cpu/register_file/rf_x86_gpr_ebx.sv,10,4,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_ebx_tb.sv
-rf_x86_gpr_ecx,rtl/cpu/register_file/rf_x86_gpr_ecx.sv,10,4,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_ecx_tb.sv
-rf_x86_gpr_edi,rtl/cpu/register_file/rf_x86_gpr_edi.sv,6,1,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_edi_tb.sv
-rf_x86_gpr_edx,rtl/cpu/register_file/rf_x86_gpr_edx.sv,10,4,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_edx_tb.sv
-rf_x86_gpr_esi,rtl/cpu/register_file/rf_x86_gpr_esi.sv,6,1,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_esi_tb.sv
-rf_x86_gpr_esp,rtl/cpu/register_file/rf_x86_gpr_esp.sv,6,1,0,,,rf_x86_gpr_bank,register:1,tb/cpu/register_file/rf_x86_gpr_esp_tb.sv
+rf_x86_gpr_eax,rtl/cpu/register_file/rf_x86_gpr_eax.sv,10,4,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_eax_tb.sv
+rf_x86_gpr_ebp,rtl/cpu/register_file/rf_x86_gpr_ebp.sv,6,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_ebp_tb.sv
+rf_x86_gpr_ebx,rtl/cpu/register_file/rf_x86_gpr_ebx.sv,10,4,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_ebx_tb.sv
+rf_x86_gpr_ecx,rtl/cpu/register_file/rf_x86_gpr_ecx.sv,10,4,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_ecx_tb.sv
+rf_x86_gpr_edi,rtl/cpu/register_file/rf_x86_gpr_edi.sv,6,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_edi_tb.sv
+rf_x86_gpr_edx,rtl/cpu/register_file/rf_x86_gpr_edx.sv,10,4,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_edx_tb.sv
+rf_x86_gpr_esi,rtl/cpu/register_file/rf_x86_gpr_esi.sv,6,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_esi_tb.sv
+rf_x86_gpr_esp,rtl/cpu/register_file/rf_x86_gpr_esp.sv,6,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_gpr_esp_tb.sv
 rf_x86_idtr,rtl/cpu/register_file/rf_x86_idtr.sv,5,2,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_idtr_tb.sv
 rf_x86_seg_cs,rtl/cpu/register_file/rf_x86_seg_cs.sv,5,2,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_seg_cs_tb.sv
 rf_x86_seg_ds,rtl/cpu/register_file/rf_x86_seg_ds.sv,5,2,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_seg_ds_tb.sv
@@ -401,18 +400,17 @@ rf_x86_tr4,rtl/cpu/register_file/rf_x86_tr4.sv,4,1,0,,,cpu_core,register:1,tb/cp
 rf_x86_tr5,rtl/cpu/register_file/rf_x86_tr5.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_tr5_tb.sv
 rf_x86_tr6,rtl/cpu/register_file/rf_x86_tr6.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_tr6_tb.sv
 rf_x86_tr7,rtl/cpu/register_file/rf_x86_tr7.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x86_tr7_tb.sv
-rf_x87_fpu_bank,rtl/cpu/register_file/rf_x87_fpu_bank.sv,8,3,0,,,cpu_core,rf_x87_fpu_fcw:1 rf_x87_fpu_fsw:1 rf_x87_fpu_st0:1 rf_x87_fpu_st1:1 rf_x87_fpu_st2:1 rf_x87_fpu_st3:1 rf_x87_fpu_st4:1 rf_x87_fpu_st5:1 rf_x87_fpu_st6:1 rf_x87_fpu_st7:1,tb/cpu/register_file/rf_x87_fpu_bank_tb.sv
-rf_x87_fpu_fcw,rtl/cpu/register_file/rf_x87_fpu_fcw.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_fcw_tb.sv
-rf_x87_fpu_fsw,rtl/cpu/register_file/rf_x87_fpu_fsw.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_fsw_tb.sv
-rf_x87_fpu_st0,rtl/cpu/register_file/rf_x87_fpu_st0.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st0_tb.sv
-rf_x87_fpu_st1,rtl/cpu/register_file/rf_x87_fpu_st1.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st1_tb.sv
-rf_x87_fpu_st2,rtl/cpu/register_file/rf_x87_fpu_st2.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st2_tb.sv
-rf_x87_fpu_st3,rtl/cpu/register_file/rf_x87_fpu_st3.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st3_tb.sv
-rf_x87_fpu_st4,rtl/cpu/register_file/rf_x87_fpu_st4.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st4_tb.sv
-rf_x87_fpu_st5,rtl/cpu/register_file/rf_x87_fpu_st5.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st5_tb.sv
-rf_x87_fpu_st6,rtl/cpu/register_file/rf_x87_fpu_st6.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st6_tb.sv
-rf_x87_fpu_st7,rtl/cpu/register_file/rf_x87_fpu_st7.sv,4,1,0,,,rf_x87_fpu_bank,register:1,tb/cpu/register_file/rf_x87_fpu_st7_tb.sv
-ata_controller,rtl/device/ide/ata_controller.sv,15,18,0,P_SECTOR_BYTES P_SECTOR_COUNT P_USE_SDIO_DISK P_ENABLE_DMA,LP_ST_RDY LP_ST_DRQ LP_ST_BSY LP_ST_ERR LP_ERR_IDNF LP_ERR_ABRT LP_CYLINDERS,ide_controller,,tb/device/ide/ata_controller_tb.sv
+rf_x87_fpu_fcw,rtl/cpu/register_file/rf_x87_fpu_fcw.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_fcw_tb.sv
+rf_x87_fpu_fsw,rtl/cpu/register_file/rf_x87_fpu_fsw.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_fsw_tb.sv
+rf_x87_fpu_st0,rtl/cpu/register_file/rf_x87_fpu_st0.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st0_tb.sv
+rf_x87_fpu_st1,rtl/cpu/register_file/rf_x87_fpu_st1.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st1_tb.sv
+rf_x87_fpu_st2,rtl/cpu/register_file/rf_x87_fpu_st2.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st2_tb.sv
+rf_x87_fpu_st3,rtl/cpu/register_file/rf_x87_fpu_st3.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st3_tb.sv
+rf_x87_fpu_st4,rtl/cpu/register_file/rf_x87_fpu_st4.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st4_tb.sv
+rf_x87_fpu_st5,rtl/cpu/register_file/rf_x87_fpu_st5.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st5_tb.sv
+rf_x87_fpu_st6,rtl/cpu/register_file/rf_x87_fpu_st6.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st6_tb.sv
+rf_x87_fpu_st7,rtl/cpu/register_file/rf_x87_fpu_st7.sv,4,1,0,,,cpu_core,register:1,tb/cpu/register_file/rf_x87_fpu_st7_tb.sv
+ata_controller,rtl/device/ide/ata_controller.sv,15,18,0,P_SECTOR_BYTES P_SECTOR_COUNT P_USE_SDIO_DISK P_ENABLE_DMA P_CHS_HEADS P_CHS_SECTORS,LP_ST_RDY LP_ST_DRQ LP_ST_BSY LP_ST_ERR LP_ERR_IDNF LP_ERR_ABRT LP_TRACKS_PER_CYLINDER LP_CYLINDERS,ide_controller,,tb/device/ide/ata_controller_tb.sv
 ide_controller,rtl/device/ide/ide_controller.sv,13,15,0,P_SECTOR_BYTES P_SECTOR_COUNT P_USE_SDIO_DISK P_ENABLE_DMA P_CLK_HZ,,soc_chipset,ata_controller:1 sdcard_controller:1,tb/device/ide/ide_controller_tb.sv
 sdcard_controller,rtl/device/ide/sdcard/sdcard_controller.sv,12,9,0,P_BYTE_DEPTH P_USE_SDIO_DISK P_CLK_HZ,LP_AW,ide_controller,sdcard_native_host_4bit:1,tb/device/ide/sdcard/sdcard_controller_tb.sv
 ide_bus_master_dma,rtl/device/pci/ide_bus_master_dma.sv,19,12,0,,,soc_chipset,,tb/device/pci/ide_bus_master_dma_tb.sv
@@ -425,7 +423,7 @@ pci_irq_router,rtl/device/pci/pci_irq_router.sv,7,3,0,P_IRQ_A P_IRQ_B P_IRQ_C P_
 pci_vga,rtl/device/vga/pci_vga.sv,22,26,0,P_VRAM_BYTES P_VENDOR_ID P_DEVICE_ID,LP_LFB_MASK,pci_vga_display,pci_bar_decoder:1 pci_config_function:1 vga_legacy_regs:1 vga_plane_datapath:1 vga_vbe_dispi:1,tb/device/vga/pci_vga_tb.sv
 pci_vga_display,rtl/device/vga/pci_vga_display.sv,20,23,0,P_VRAM_BYTES P_DIVIDE_640_PIXEL,,soc_chipset,pci_bus_arbiter:1 pci_vga:1 vga_scanout:1 vga_timing:1,tb/device/vga/pci_vga_display_tb.sv
 vga_font_rom,rtl/device/vga/vga_font_rom.sv,4,1,0,,,vga_graphics_adapter,single_port_rom:1,tb/device/vga/vga_font_rom_tb.sv
-vga_graphics_adapter,rtl/device/vga/vga_graphics_adapter.sv,10,7,0,,LP_VRAM_SIZE_BYTES LP_VRAM_ADDR_WIDTH LP_VRAM_DEPTH LP_PORT_MISC_OUT LP_PORT_STATUS1 LP_PORT_MODE_REG LP_MODE_GRAPHICS LP_MODE_TEXT_COLOR LP_MODE_TEXT_INTENSE LP_MODE_13H,soc_top,single_port_rom:1 true_dual_port_ram:1 vga_font_rom:1 vga_port:2,tb/device/vga/vga_graphics_adapter_tb.sv
+vga_graphics_adapter,rtl/device/vga/vga_graphics_adapter.sv,10,7,0,,LP_VRAM_SIZE_BYTES LP_VRAM_ADDR_WIDTH LP_VRAM_DEPTH LP_PORT_MISC_OUT LP_PORT_STATUS1 LP_PORT_ATTR LP_PORT_SEQ_INDEX LP_PORT_SEQ_DATA LP_PORT_GC_INDEX LP_PORT_GC_DATA LP_MODE_GRAPHICS LP_MODE_TEXT_COLOR LP_MODE_TEXT_INTENSE LP_MODE_13H,soc_top,single_port_rom:1 true_dual_port_ram:1 vga_font_rom:1 vga_port:2,tb/device/vga/vga_graphics_adapter_tb.sv
 vga_legacy_regs,rtl/device/vga/vga_legacy_regs.sv,10,10,0,,,pci_vga,,tb/device/vga/vga_legacy_regs_tb.sv
 vga_plane_datapath,rtl/device/vga/vga_plane_datapath.sv,17,3,0,,,pci_vga,,tb/device/vga/vga_plane_datapath_tb.sv
 vga_port,rtl/device/vga/vga_port.sv,3,9,0,P_VRAM_ADDR_WIDTH,LP_H_VISIBLE LP_H_FRONT_POR LP_H_SYNC LP_H_BACK_POR LP_H_TOTAL LP_V_VISIBLE LP_V_FRONT_POR LP_V_SYNC LP_V_BACK_POR LP_V_TOTAL LP_W_H_CNT LP_W_V_CNT,vga_graphics_adapter,,tb/device/vga/vga_port_tb.sv
@@ -433,8 +431,8 @@ vga_scanout,rtl/device/vga/vga_scanout.sv,16,7,0,P_MAX_WIDTH,LP_PAIRS LP_PAIR_WI
 vga_timing,rtl/device/vga/vga_timing.sv,4,8,0,,,pci_vga_display,,tb/device/vga/vga_timing_tb.sv
 vga_vbe_dispi,rtl/device/vga/vga_vbe_dispi.sv,8,12,0,P_VRAM_BYTES P_MAX_XRES P_MAX_YRES,LP_ID LP_MAX_BANK,pci_vga,,tb/device/vga/vga_vbe_dispi_tb.sv
 sdram_controller,rtl/memory/sdram_controller.sv,8,14,0,P_CLK_HZ P_INIT_WAIT_CYCLES P_BEHAVIORAL_MEM P_BEHAVIORAL_WORDS P_T_RP P_T_RCD P_T_RFC P_T_MRD P_T_WR P_CAS P_REFRESH_CYCLES,LP_BEHAVIORAL_DEPTH LP_BEHAVIORAL_INDEX_WIDTH LP_REFRESH_MARGIN LP_REFRESH_TRIGGER,soc_top,,tb/memory/sdram_controller_tb.sv
-soc_top,rtl/soc_top.sv,10,35,3,P_USE_SDIO_DISK P_USE_PS2_PHY P_BEHAVIORAL_MEM P_DISK_SECTOR_COUNT P_CLK_HZ P_PS2_CLK_HZ P_RTC_CLK_HZ P_PIT_TICK_DIV P_ENABLE_PCI_VGA,,,cpu_top:1 sdcard_4bit_phy:1 sdram_controller:1 soc_bus_bridge:1 soc_chipset:1 vga_graphics_adapter:1,tb/soc_top_tb.sv
 parallel_nor_flash,rtl/peripheral/flash/parallel_nor_flash.sv,8,13,0,P_ACCESS_CYCLES P_RESET_CYCLES P_TIMEOUT_CYCLES P_WRITE_BASE P_WRITE_END,LP_UNLOCK_ADDR1 LP_UNLOCK_ADDR2,,,tb/peripheral/flash/parallel_nor_flash_tb.sv
 ps2_host_phy,rtl/peripheral/ps2/ps2_host_phy.sv,6,10,0,P_CLK_HZ,LP_CYCLES_INHIBIT_150US LP_CYCLES_ACK_TIMEOUT_MS2 LP_INHIBIT_COUNT_WIDTH,chip_i8042_ps2,,tb/peripheral/ps2/ps2_host_phy_tb.sv
 sdcard_4bit_phy,rtl/peripheral/sdcard/sdcard_4bit_phy.sv,7,7,0,,,soc_top,,tb/peripheral/sdcard/sdcard_4bit_phy_tb.sv
 sdcard_native_host_4bit,rtl/peripheral/sdcard/sdcard_native_host_4bit.sv,8,12,0,P_CLK_HZ P_INIT_HZ P_TRANSFER_HZ P_RESPONSE_TIMEOUT P_DATA_TIMEOUT P_INIT_ATTEMPTS,LP_INIT_DIV_RAW LP_TRANSFER_DIV_RAW LP_INIT_DIV LP_TRANSFER_DIV,sdcard_controller,,tb/peripheral/sdcard/sdcard_native_host_4bit_tb.sv
+soc_top,rtl/soc_top.sv,10,35,3,P_USE_SDIO_DISK P_USE_PS2_PHY P_BEHAVIORAL_MEM P_DISK_SECTOR_COUNT P_CLK_HZ P_PS2_CLK_HZ P_RTC_CLK_HZ P_PIT_TICK_DIV P_ENABLE_PCI_VGA,,,cpu_top:1 sdcard_4bit_phy:1 sdram_controller:1 soc_bus_bridge:1 soc_chipset:1 vga_graphics_adapter:1,tb/soc_top_tb.sv

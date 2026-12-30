@@ -16,15 +16,15 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 13:02:32 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x86 execution core integrating architectural registers, MMU and pipeline.
 // ----------------------------------------------------------------------------
 //  Description:
 //  The pipeline consumes architectural register snapshots, issues IFU/LSU
-//  address translation requests and commits register updates. The GPR bank
-//  owns register aliases and write priority; the MMU subsystem owns page
+//  address translation requests and commits register updates. The GPR registers
+//  own register aliases and write priority; the MMU subsystem owns page
 //  walks and TLB invalidation. The external code/data/MMU channels connect
 //  to the bus interface in cpu_top.
 // ============================================================================
@@ -275,18 +275,112 @@ module cpu_core (
     // The soft TR base is not writable in this core.
     assign tr_base = 32'h0000_0000;
 
-    rf_x86_gpr_bank u_gpr_bank (
-        .i_write_enable_dword (gpr_write_enable_dword),
-        .i_write_data_dword   (gpr_write_data_dword),
-        .i_write_enable_word  (gpr_write_enable_word),
-        .i_write_data_word    (gpr_write_data_word),
-        .i_write_enable_low   (gpr_write_enable_low),
-        .i_write_data_low     (gpr_write_data_low),
-        .i_write_enable_high  (gpr_write_enable_high),
-        .i_write_data_high    (gpr_write_data_high),
-        .o_data               (gpr_read_data),
-        .clk                  (clk),
-        .rst_n                (rst_n)
+    rf_x86_gpr_eax u_rf_gpr_eax (
+        .i_write_enable_EAX (gpr_write_enable_dword[0]),
+        .i_write_enable_AX  (gpr_write_enable_word[0]),
+        .i_write_enable_AL  (gpr_write_enable_low[0]),
+        .i_write_enable_AH  (gpr_write_enable_high[0]),
+        .i_write_data_EAX   (gpr_write_data_dword[0]),
+        .i_write_data_AX    (gpr_write_data_word[0]),
+        .i_write_data_AL    (gpr_write_data_low[0]),
+        .i_write_data_AH    (gpr_write_data_high[0]),
+        .o_EAX              (gpr_read_data[0]),
+        .o_AX               (),
+        .o_AH               (),
+        .o_AL               (),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_ecx u_rf_gpr_ecx (
+        .i_write_enable_ECX (gpr_write_enable_dword[1]),
+        .i_write_enable_CX  (gpr_write_enable_word[1]),
+        .i_write_enable_CL  (gpr_write_enable_low[1]),
+        .i_write_enable_CH  (gpr_write_enable_high[1]),
+        .i_write_data_ECX   (gpr_write_data_dword[1]),
+        .i_write_data_CX    (gpr_write_data_word[1]),
+        .i_write_data_CL    (gpr_write_data_low[1]),
+        .i_write_data_CH    (gpr_write_data_high[1]),
+        .o_ECX              (gpr_read_data[1]),
+        .o_CX               (),
+        .o_CH               (),
+        .o_CL               (),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_edx u_rf_gpr_edx (
+        .i_write_enable_EDX (gpr_write_enable_dword[2]),
+        .i_write_enable_DX  (gpr_write_enable_word[2]),
+        .i_write_enable_DL  (gpr_write_enable_low[2]),
+        .i_write_enable_DH  (gpr_write_enable_high[2]),
+        .i_write_data_EDX   (gpr_write_data_dword[2]),
+        .i_write_data_DX    (gpr_write_data_word[2]),
+        .i_write_data_DL    (gpr_write_data_low[2]),
+        .i_write_data_DH    (gpr_write_data_high[2]),
+        .o_EDX              (gpr_read_data[2]),
+        .o_DX               (),
+        .o_DH               (),
+        .o_DL               (),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_ebx u_rf_gpr_ebx (
+        .i_write_enable_EBX (gpr_write_enable_dword[3]),
+        .i_write_enable_BX  (gpr_write_enable_word[3]),
+        .i_write_enable_BL  (gpr_write_enable_low[3]),
+        .i_write_enable_BH  (gpr_write_enable_high[3]),
+        .i_write_data_EBX   (gpr_write_data_dword[3]),
+        .i_write_data_BX    (gpr_write_data_word[3]),
+        .i_write_data_BL    (gpr_write_data_low[3]),
+        .i_write_data_BH    (gpr_write_data_high[3]),
+        .o_EBX              (gpr_read_data[3]),
+        .o_BX               (),
+        .o_BH               (),
+        .o_BL               (),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_esp u_rf_gpr_esp (
+        .i_write_enable_ESP (gpr_write_enable_dword[4]),
+        .i_write_enable_SP  (gpr_write_enable_word[4]),
+        .i_write_data_ESP   (gpr_write_data_dword[4]),
+        .i_write_data_SP    (gpr_write_data_word[4]),
+        .o_ESP              (gpr_read_data[4]),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_ebp u_rf_gpr_ebp (
+        .i_write_enable_EBP (gpr_write_enable_dword[5]),
+        .i_write_enable_BP  (gpr_write_enable_word[5]),
+        .i_write_data_EBP   (gpr_write_data_dword[5]),
+        .i_write_data_BP    (gpr_write_data_word[5]),
+        .o_EBP              (gpr_read_data[5]),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_esi u_rf_gpr_esi (
+        .i_write_enable_ESI (gpr_write_enable_dword[6]),
+        .i_write_enable_SI  (gpr_write_enable_word[6]),
+        .i_write_data_ESI   (gpr_write_data_dword[6]),
+        .i_write_data_SI    (gpr_write_data_word[6]),
+        .o_ESI              (gpr_read_data[6]),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    rf_x86_gpr_edi u_rf_gpr_edi (
+        .i_write_enable_EDI (gpr_write_enable_dword[7]),
+        .i_write_enable_DI  (gpr_write_enable_word[7]),
+        .i_write_data_EDI   (gpr_write_data_dword[7]),
+        .i_write_data_DI    (gpr_write_data_word[7]),
+        .o_EDI              (gpr_read_data[7]),
+        .clk                (clk),
+        .rst_n              (rst_n)
     );
 
     // ============================================================
@@ -842,17 +936,83 @@ module cpu_core (
         .rst_n                          (rst_n)
     );
 
-    rf_x87_fpu_bank u_fpu_bank (
-        .i_st_we     (pipe_fpu_st_we),
-        .i_st_wdata  (pipe_fpu_st_wdata),
-        .o_st_data   (fpu_st_data),
-        .i_fcw_we    (pipe_fpu_fcw_we),
-        .i_fcw_wdata (pipe_fpu_fcw_wdata),
-        .o_fcw       (fpu_fcw),
-        .i_fsw_we    (pipe_fpu_fsw_we),
-        .i_fsw_wdata (pipe_fpu_fsw_wdata),
-        .o_fsw       (fpu_fsw),
-        .clk         (clk),
-        .rst_n       (rst_n)
+    rf_x87_fpu_st0 u_rf_fpu_st0 (
+        .i_write_enable (pipe_fpu_st_we[0]),
+        .i_write_data   (pipe_fpu_st_wdata[0]),
+        .o_data         (fpu_st_data[0]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st1 u_rf_fpu_st1 (
+        .i_write_enable (pipe_fpu_st_we[1]),
+        .i_write_data   (pipe_fpu_st_wdata[1]),
+        .o_data         (fpu_st_data[1]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st2 u_rf_fpu_st2 (
+        .i_write_enable (pipe_fpu_st_we[2]),
+        .i_write_data   (pipe_fpu_st_wdata[2]),
+        .o_data         (fpu_st_data[2]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st3 u_rf_fpu_st3 (
+        .i_write_enable (pipe_fpu_st_we[3]),
+        .i_write_data   (pipe_fpu_st_wdata[3]),
+        .o_data         (fpu_st_data[3]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st4 u_rf_fpu_st4 (
+        .i_write_enable (pipe_fpu_st_we[4]),
+        .i_write_data   (pipe_fpu_st_wdata[4]),
+        .o_data         (fpu_st_data[4]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st5 u_rf_fpu_st5 (
+        .i_write_enable (pipe_fpu_st_we[5]),
+        .i_write_data   (pipe_fpu_st_wdata[5]),
+        .o_data         (fpu_st_data[5]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st6 u_rf_fpu_st6 (
+        .i_write_enable (pipe_fpu_st_we[6]),
+        .i_write_data   (pipe_fpu_st_wdata[6]),
+        .o_data         (fpu_st_data[6]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_st7 u_rf_fpu_st7 (
+        .i_write_enable (pipe_fpu_st_we[7]),
+        .i_write_data   (pipe_fpu_st_wdata[7]),
+        .o_data         (fpu_st_data[7]),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_fcw u_rf_fpu_fcw (
+        .i_write_enable (pipe_fpu_fcw_we),
+        .i_write_data   (pipe_fpu_fcw_wdata),
+        .o_data         (fpu_fcw),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    rf_x87_fpu_fsw u_rf_fpu_fsw (
+        .i_write_enable (pipe_fpu_fsw_we),
+        .i_write_data   (pipe_fpu_fsw_wdata),
+        .o_data         (fpu_fsw),
+        .clk            (clk),
+        .rst_n          (rst_n)
     );
 endmodule

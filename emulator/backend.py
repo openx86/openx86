@@ -17,7 +17,7 @@ import time
 from collections import deque
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 try:
     from .cycle_recording import CycleReader, RecordingError
@@ -135,15 +135,24 @@ def cached_record_dir(rec_id: str) -> Path | None:
     return record_cache.cached(cache_key(rec_id))
 
 
-def ensure_record_extracted(rec_id: str) -> Path:
-    """Extract a recording into the system tmp cache once, then reuse it."""
+def ensure_record_extracted(
+    rec_id: str,
+    progress: Callable[[int, int, str], None] | None = None,
+) -> Path:
+    """Extract a recording into the system tmp cache once, then reuse it.
+
+    ``progress(done_bytes, total_bytes, member_name)`` is reported from the calling
+    worker thread only when decompression actually happens (not on cache hits).
+    """
     source = record_source(rec_id)
     if source is None:
         raise EmulatorError(f"Recording not found: {rec_id}")
     kind, path = source
     try:
         return record_cache.ensure(
-            cache_key(rec_id), RecordArchive(path) if kind == "archive" else path
+            cache_key(rec_id),
+            RecordArchive(path) if kind == "archive" else path,
+            progress=progress,
         )
     except (ArchiveError, OSError) as exc:
         raise EmulatorError(f"Cannot extract recording {rec_id}: {exc}") from exc
