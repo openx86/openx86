@@ -40,7 +40,7 @@ rtl/cpu/pipeline/common/pipeline_bus_arbiter.sv
 rtl/cpu/pipeline/common/pipeline_controller.sv
 rtl/cpu/pipeline/common/v86_sensitive_check.sv
 rtl/cpu/pipeline/common/x87_cr0_gate.sv
-rtl/cpu/pipeline/dec_uop.sv
+rtl/cpu/pipeline/stage_3_uop/uop.sv
 rtl/cpu/pipeline/stage_1_ifu/ifu.sv
 rtl/cpu/pipeline/stage_2_dec/dec.sv
 rtl/cpu/pipeline/stage_2_dec/dec_mmx_opcode.sv

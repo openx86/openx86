@@ -14,51 +14,36 @@
 //  limitations under the License.
 //
 // ----------------------------------------------------------------------------
-//  File       : dec_uop.sv
+//  File       : uop_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2026-12-30 22:36:51 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Combined decode, micro-op conversion and queue with shared
-//  pipeline handshakes.
+//  Verify decode, conversion and queuing integration.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_ifu_instruction, i_ifu_instruction_valid,
-//  i_ifu_segment_fault, i_ifu_fifo_count, i_ifu_eip, i_uop_flush, i_reg_ready,
-//  among others.
-//
-//  The output interface includes o_ifu_dec_ready, o_ifu_dec_fire,
-//  o_ifu_dec_consume_bytes, o_ifu_dec_error, o_uop_valid and o_uop.
-//
-//  Continuous assignments include o_ifu_dec_ready = ifu_dec_ready_raw;
-//  o_ifu_dec_fire = ifu_dec_fire_raw.
-//
-//  The decoder and combinational converter connect directly. The queue
-//  receives the existing micro-op payload; it owns dispatch tags and buffering.
+//  Checks NOP and MOV immediate, backpressure, EIP and flush.
 // ============================================================================
 
+`timescale 1ns/1ps
 `include "openx86_defs.h.sv"
 
-module dec_uop (
-    input  logic      [15: 0][7: 0] i_ifu_instruction,
-    input  logic                    i_ifu_instruction_valid,
-    input  logic                    i_ifu_segment_fault,
-    input  logic      [5: 0]        i_ifu_fifo_count,
-    input  logic      [31: 0]       i_ifu_eip,
-    output logic                    o_ifu_dec_ready,
-    output logic                    o_ifu_dec_fire,
-    output logic      [3: 0]        o_ifu_dec_consume_bytes,
-    output logic                    o_ifu_dec_error,
-    input  logic                    i_uop_flush,
-    output logic                    o_uop_valid,
-    output micro_op_t               o_uop,
-    input  logic                    i_reg_ready,
-    input  logic                    i_stall,
-    // CS.D default operand/address size for decoder (1 = 32-bit)
-    input  logic                    i_default_size_32,
-    input  logic                    clk,
-    input  logic                    rst_n
-);
+module uop_tb;
+    logic                    clk;
+    logic                    rst_n;
+    logic [15: 0][7: 0]      instruction;
+    logic                    instruction_valid;
+    logic [5: 0]             count;
+    logic [31: 0]            eip;
+    logic                    dec_ready;
+    logic                    dec_fire;
+    logic [3: 0]             consume;
+    logic                    dec_error;
+    logic                    flush;
+    logic                    valid;
+    logic                    reg_ready;
+    logic                    stall;
+    micro_op_t               uop_data;
 
     logic [ 2: 0]      w_dec_base_reg_index;
     logic              w_dec_base_reg_is_present;
@@ -314,7 +299,6 @@ module dec_uop (
     logic              w_opcode_xor_reg_to_reg_mem;
     logic [ 3: 0]      w_tttn;
 
-    micro_op_t decoded_uop;
     logic       uop_stage2_valid;
     logic uop_stage2_ready;
     logic ifu_dec_ready_raw;
@@ -327,24 +311,24 @@ module dec_uop (
     // to the FSM (can_fire_to_uop & ~i_dec_stall), keeping all four parties in agreement on the same cycle; during stalls
     // decode stays in READY, and backpressure is shared by o_stage2_ready (queue full) and i_stall
     // together.
-    assign o_ifu_dec_ready = ifu_dec_ready_raw;
-    assign o_ifu_dec_fire  = ifu_dec_fire_raw;
+    assign dec_ready = ifu_dec_ready_raw;
+    assign dec_fire  = ifu_dec_fire_raw;
 
     dec u_dec (
-        .i_ifu_instruction            (i_ifu_instruction),
-        .i_ifu_instruction_valid      (i_ifu_instruction_valid),
-        .i_ifu_segment_fault          (i_ifu_segment_fault),
-        .i_ifu_fifo_count             (i_ifu_fifo_count),
-        .i_ifu_eip                    (i_ifu_eip),
-        .i_dec_stall                  (i_stall),
+        .i_ifu_instruction            (instruction),
+        .i_ifu_instruction_valid      (instruction_valid),
+        .i_ifu_segment_fault          (1'b0),
+        .i_ifu_fifo_count             (count),
+        .i_ifu_eip                    (eip),
+        .i_dec_stall                  (stall),
         .o_ifu_dec_ready              (ifu_dec_ready_raw),
         .o_ifu_dec_fire               (ifu_dec_fire_raw),
-        .o_ifu_dec_consume_bytes      (o_ifu_dec_consume_bytes),
-        .o_ifu_dec_error              (o_ifu_dec_error),
+        .o_ifu_dec_consume_bytes      (consume),
+        .o_ifu_dec_error              (dec_error),
         .o_uop_stage2_valid           (uop_stage2_valid),
         .i_uop_stage2_ready           (uop_stage2_ready),
-        .i_uop_flush                  (i_uop_flush),
-        .i_default_size_32            (i_default_size_32),
+        .i_uop_flush                  (flush),
+        .i_default_size_32            (1'b0),
         .o_dec_base_reg_index         (w_dec_base_reg_index),
         .o_dec_base_reg_is_present    (w_dec_base_reg_is_present),
         .o_dec_displacement           (w_dec_displacement),
@@ -658,7 +642,7 @@ module dec_uop (
         .rst_n                        (rst_n)
     );
 
-    dec_to_uop u_dec_to_uop (
+    uop u_uop (
         .i_opcode_aaa                 (w_opcode_aaa),
         .i_opcode_aad                 (w_opcode_aad),
         .i_opcode_aam                 (w_opcode_aam),
@@ -896,8 +880,8 @@ module dec_uop (
         .i_opcode_x86_FXRSTOR         (w_opcode_x86_FXRSTOR),
         .i_tttn                       (w_tttn),
         .i_eee                        (w_eee),
-        .i_insn_eip                   (i_ifu_eip),
-        .i_insn_len                   (o_ifu_dec_consume_bytes),
+        .i_insn_eip                   (eip),
+        .i_insn_len                   (consume),
         .i_dec_displacement           (w_dec_displacement),
         .i_dec_immediate              (w_dec_immediate),
         .i_dec_base_reg_is_present    (w_dec_base_reg_is_present),
@@ -915,19 +899,74 @@ module dec_uop (
         .i_dec_opsz_32                (w_dec_opsz_32),
         .i_dec_addrsz_32              (w_dec_addrsz_32),
         .i_stage2_valid               (uop_stage2_valid),
-        .o_uop                        (decoded_uop)
+        .i_stage2_fire            (ifu_dec_fire_raw),
+        .i_flush                  (flush),
+        .o_stage2_ready           (uop_stage2_ready),
+        .o_stage_valid            (valid),
+        .o_uop                    (uop_data),
+        .i_stage4_ready           (reg_ready),
+        .clk                      (clk),
+        .rst_n                    (rst_n)
     );
 
-    uop_queue u_uop (
-        .i_uop          (decoded_uop),
-        .i_stage2_fire  (ifu_dec_fire_raw),
-        .i_flush        (i_uop_flush),
-        .o_stage2_ready (uop_stage2_ready),
-        .o_stage_valid  (o_uop_valid),
-        .o_uop          (o_uop),
-        .i_stage4_ready (i_reg_ready),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
 
+
+    initial clk = 1'b0;
+    always #5 clk = ~clk;
+
+    task automatic issue(input logic [23: 0] bytes, input logic [3: 0] length);
+        instruction       = '0;
+        instruction[0]    = bytes[7: 0];
+        instruction[1]    = bytes[15: 8];
+        instruction[2]    = bytes[23:16];
+        count             = {2'b00, length};
+        instruction_valid = 1'b1;
+        repeat (30) begin
+            @(negedge clk);
+            if (dec_fire)
+                break;
+        end
+        if (!dec_fire || dec_error || consume != length)
+            $fatal(1, "FAIL: invalid decoder fire/length");
+        @(negedge clk);
+        instruction_valid = 1'b0;
+        count = '0;
+    endtask
+
+    task automatic consume_uop;
+        reg_ready = 1'b1;
+        @(negedge clk);
+        reg_ready = 1'b0;
+    endtask
+
+    initial begin
+        rst_n             = 1'b0;
+        instruction       = '0;
+        instruction_valid = 1'b0;
+        count             = '0;
+        eip               = 32'h1000;
+        flush             = 1'b0;
+        reg_ready         = 1'b0;
+        stall             = 1'b0;
+        repeat (2) @(negedge clk);
+        rst_n = 1'b1;
+        issue(24'h000090, 4'd1);
+        if (!valid || uop_data.uop_opcode !== `UOP_NOP || uop_data.uop_insn_eip !== 32'h1000)
+            $fatal(1, "FAIL: NOP conversion");
+        repeat (2) @(negedge clk);
+        if (!valid || uop_data.uop_opcode !== `UOP_NOP)
+            $fatal(1, "FAIL: queued uop changed while stalled");
+        consume_uop();
+        eip = 32'h1001;
+        issue(24'h1234B8, 4'd3);
+        if (!valid || uop_data.uop_opcode !== `UOP_MOV || uop_data.uop_immediate[15:0] !== 16'h1234 ||
+            uop_data.uop_insn_eip !== 32'h1001 || uop_data.uop_next_eip !== 32'h1004)
+            $fatal(1, "FAIL: immediate conversion");
+        flush = 1'b1;
+        @(negedge clk);
+        if (valid)
+            $fatal(1, "FAIL: flushed uop still visible");
+        $display("uop_tb PASS");
+        $finish;
+    end
 endmodule

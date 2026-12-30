@@ -1509,7 +1509,6 @@ module cpu_core (
     logic              decu_w_opcode_xor_reg_to_reg_mem;
     logic [ 3: 0]      decu_w_tttn;
 
-    micro_op_t decu_decoded_uop;
     logic       decu_uop_stage2_valid;
     logic decu_uop_stage2_ready;
     logic decu_ifu_dec_ready_raw;
@@ -1853,7 +1852,7 @@ module cpu_core (
         .rst_n                        (rst_n)
     );
 
-    dec_to_uop u_dec_to_uop (
+    uop u_uop (
         .i_opcode_aaa                 (decu_w_opcode_aaa),
         .i_opcode_aad                 (decu_w_opcode_aad),
         .i_opcode_aam                 (decu_w_opcode_aam),
@@ -2110,19 +2109,14 @@ module cpu_core (
         .i_dec_opsz_32                (decu_w_dec_opsz_32),
         .i_dec_addrsz_32              (decu_w_dec_addrsz_32),
         .i_stage2_valid               (decu_uop_stage2_valid),
-        .o_uop                        (decu_decoded_uop)
-    );
-
-    uop_queue u_uop (
-        .i_uop          (decu_decoded_uop),
-        .i_stage2_fire  (decu_ifu_dec_fire_raw),
-        .i_flush        (pipe_pipe_flush),
-        .o_stage2_ready (decu_uop_stage2_ready),
-        .o_stage_valid  (pipe_uop_queue_valid),
-        .o_uop          (pipe_uop_queue_data),
-        .i_stage4_ready (pipe_dec_reg_ready),
-        .clk            (clk),
-        .rst_n          (rst_n)
+        .i_stage2_fire            (decu_ifu_dec_fire_raw),
+        .i_flush                  (pipe_pipe_flush),
+        .o_stage2_ready           (decu_uop_stage2_ready),
+        .o_stage_valid            (pipe_uop_queue_valid),
+        .o_uop                    (pipe_uop_queue_data),
+        .i_stage4_ready           (pipe_dec_reg_ready),
+        .clk                      (clk),
+        .rst_n                    (rst_n)
     );
 
     uop_to_exu u_uop_to_exu (

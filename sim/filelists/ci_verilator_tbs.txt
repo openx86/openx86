@@ -919,7 +919,7 @@ tb/device/pci/pci_irq_router_tb.sv
 tb/device/ide/ata_controller_tb.sv
 tb/device/ide/sdcard/sdcard_controller_tb.sv
 tb/peripheral/sdcard/sdcard_4bit_phy_tb.sv
-tb/cpu/pipeline/dec_uop_tb.sv
+tb/cpu/pipeline/stage_3_uop/uop_tb.sv
 tb/cpu/pipeline/stage_3_uop/uop_queue_tb.sv
 tb/bus/sdram_request_arbiter_tb.sv
 tb/bus/bus_controller_tb.sv

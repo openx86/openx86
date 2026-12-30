@@ -35,7 +35,8 @@ soc_top
 │   │   │   ├── LSU MMU
 │   │   │   └── mmu_bus_arbiter
 │   │   └── pipeline stages
-│   │       └── dec_uop (decode / conversion / uop_queue)
+│   │       ├── dec
+│   │       └── uop (dec_to_uop / uop_queue)
 │   ├── biu_uncached_adapter
 │   ├── biu_bus_interface_unit
 │   └── biu_burst_controller
@@ -58,7 +59,7 @@ soc_top
 | `bus_controller` | 235 端口 | 182 端口 | 移除纯转接端口，单独管理 SDRAM 所有权 |
 | `cpu_core` | 1256 行 | 858 行 | GPR、x87 状态与 MMU 子系统独立 |
 | `cpu_pipeline` | 独立包装模块 | 已移除 | 流水线各级由 `cpu_core` 直接实例化 |
-| `uop` / `uop_queue` | 264 端口 | 9 端口 | 转换器直接接译码器，队列负责缓冲和分派 |
+| `uop` / `uop_queue` | 独立转换与队列 | 第三级组合 | `uop` 连接转换器与队列 |
 | `biu_bus_interface_unit` | 27 端口 | 22 端口 | MMU 与无缓存访问两主端口 |
 
 `dec_to_uop` 保留组合微操作转换逻辑和明确的 one-hot 操作码输入。译码转换与 FIFO 之间以既有微操作格式作为自然边界。
