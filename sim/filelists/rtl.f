@@ -3,7 +3,7 @@
 rtl/bus/bus_controller.sv
 rtl/bus/sdram_request_arbiter.sv
 rtl/bus/soc_bus_bridge.sv
-rtl/chipset/bios_flash_controller.sv
+rtl/peripheral/flash/bios_flash_controller.sv
 rtl/chipset/chip_8237_dma.sv
 rtl/chipset/chip_8254_pit.sv
 rtl/chipset/chip_8259_pic.sv
@@ -40,7 +40,6 @@ rtl/cpu/pipeline/common/pipeline_bus_arbiter.sv
 rtl/cpu/pipeline/common/pipeline_controller.sv
 rtl/cpu/pipeline/common/v86_sensitive_check.sv
 rtl/cpu/pipeline/common/x87_cr0_gate.sv
-rtl/cpu/pipeline/cpu_pipeline.sv
 rtl/cpu/pipeline/dec_uop.sv
 rtl/cpu/pipeline/stage_1_ifu/ifu.sv
 rtl/cpu/pipeline/stage_2_dec/dec.sv

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : mmu_subsystem_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 17:15:10 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify simultaneous IFU and LSU translation.
@@ -32,11 +32,22 @@ module mmu_subsystem_tb;
     logic ifu_fault, lsu_fault;
     logic [31:0] ifu_physical, lsu_physical;
     logic [5:0][15:0] selector;
+    logic [5:0][63:0] descriptor;
     mmu_subsystem dut (
         .i_protected_mode           ('0),
         .i_virtual_8086_mode        ('0),
-        .i_segment_selector         (selector),
-        .i_segment_descriptor       ('0),
+        .i_seg_es_selector          (selector[`sreg_index_ES]),
+        .i_seg_cs_selector          (selector[`sreg_index_CS]),
+        .i_seg_ss_selector          (selector[`sreg_index_SS]),
+        .i_seg_ds_selector          (selector[`sreg_index_DS]),
+        .i_seg_fs_selector          (selector[`sreg_index_FS]),
+        .i_seg_gs_selector          (selector[`sreg_index_GS]),
+        .i_seg_es_descriptor        (descriptor[`sreg_index_ES]),
+        .i_seg_cs_descriptor        (descriptor[`sreg_index_CS]),
+        .i_seg_ss_descriptor        (descriptor[`sreg_index_SS]),
+        .i_seg_ds_descriptor        (descriptor[`sreg_index_DS]),
+        .i_seg_fs_descriptor        (descriptor[`sreg_index_FS]),
+        .i_seg_gs_descriptor        (descriptor[`sreg_index_GS]),
         .i_cpl                      ('0),
         .i_paging_enable            ('0),
         .i_page_directory_base      ('0),
@@ -84,9 +95,19 @@ module mmu_subsystem_tb;
         lsu_start = 1'b0;
         seen_ifu = 1'b0;
         seen_lsu = 1'b0;
+        descriptor = '0;
+        descriptor[`sreg_index_ES] = 64'h0000000000000001;
+        descriptor[`sreg_index_CS] = 64'h0000000000000002;
+        descriptor[`sreg_index_SS] = 64'h0000000000000003;
+        descriptor[`sreg_index_DS] = 64'h0000000000000004;
+        descriptor[`sreg_index_FS] = 64'h0000000000000005;
+        descriptor[`sreg_index_GS] = 64'h0000000000000006;
         selector = '0;
         selector[`sreg_index_CS] = 16'h100;
         selector[`sreg_index_DS] = 16'h200;
+        #1;
+        if (dut.segment_selector !== selector || dut.segment_descriptor !== descriptor)
+            $fatal(1, "FAIL: segment port mapping");
         repeat (2) @(negedge clk);
         rst_n = 1'b1;
         ifu_valid = 1'b1;

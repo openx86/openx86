@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : bios_flash_controller.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 03:07:46 (UTC+0)
+//  Updated at : 2026-12-29 19:12:23 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Implements the external BIOS chip interface of soc_top using a

@@ -1204,7 +1204,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_centron
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_i8042_ps2.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_mc146818_rtc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_ns16550_com.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/bios_flash_controller.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/flash/bios_flash_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_pc_sysport.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/register.sv
@@ -1230,7 +1230,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/pipeline_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/v86_sensitive_check.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/x87_cr0_gate.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/cpu_pipeline.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/dec_uop.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_1_ifu/ifu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_2_dec/dec.sv

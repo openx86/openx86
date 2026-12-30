@@ -351,7 +351,7 @@ module soc_top_tb;
             $fatal(1, "FAIL VBE probe marker=%h PC=%h:%h",
                    dut.u_sdram.behav_mem[32'h600 >> 2],
                    dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
-                   dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip);
+                   dut.u_cpu.cpu_core_0.u_ifu.o_eip);
         if ($test$plusargs("VGA_REQUIRE_VBE") &&
             (!dut.pci_vga_active ||
              dut.u_chipset.g_pci_vga.u_display.xres != 16'd1024 ||
@@ -363,13 +363,13 @@ module soc_top_tb;
             $fatal(1, "FAIL SeaVGABIOS INT10 vector=%h PC=%h:%h EAX=%h EDX=%h",
                    dut.u_sdram.behav_mem[32'h40 >> 2],
                    dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
-                   dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                   dut.u_cpu.cpu_core_0.u_ifu.o_eip,
                    dut.u_cpu.cpu_core_0.u_rf_gpr_eax.o_EAX,
                    dut.u_cpu.cpu_core_0.u_rf_gpr_edx.o_EDX);
         if (use_vga_rom && (!saw_vga_rom_read || !saw_vga_io_write)) begin
             $display("VGA boot PC=%h:%h PCI cfg=%h VGA BAR=%h ROM BAR=%h",
                      dut.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
-                     dut.u_cpu.cpu_core_0.u_pipeline.u_ifu.o_eip,
+                     dut.u_cpu.cpu_core_0.u_ifu.o_eip,
                      dut.u_chipset.u_bus_controller.pci_cfg_addr,
                      dut.u_chipset.u_bus_controller.vga_lfb_base,
                      dut.u_chipset.u_bus_controller.vga_rom_base);

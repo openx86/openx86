@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : mmu_subsystem.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 17:15:09 (UTC+0)
+//  Updated at : 2026-12-29 19:08:29 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Independent IFU and LSU address translation with a shared page-walk bus.
@@ -33,8 +33,18 @@
 module mmu_subsystem (
     input  logic               i_protected_mode,
     input  logic               i_virtual_8086_mode,
-    input  logic [5: 0][15: 0] i_segment_selector,
-    input  logic [5: 0][63: 0] i_segment_descriptor,
+    input  logic [15: 0]       i_seg_es_selector,
+    input  logic [15: 0]       i_seg_cs_selector,
+    input  logic [15: 0]       i_seg_ss_selector,
+    input  logic [15: 0]       i_seg_ds_selector,
+    input  logic [15: 0]       i_seg_fs_selector,
+    input  logic [15: 0]       i_seg_gs_selector,
+    input  logic [63: 0]       i_seg_es_descriptor,
+    input  logic [63: 0]       i_seg_cs_descriptor,
+    input  logic [63: 0]       i_seg_ss_descriptor,
+    input  logic [63: 0]       i_seg_ds_descriptor,
+    input  logic [63: 0]       i_seg_fs_descriptor,
+    input  logic [63: 0]       i_seg_gs_descriptor,
     input  logic [1: 0]        i_cpl,
     input  logic               i_paging_enable,
     input  logic [31: 0]       i_page_directory_base,
@@ -73,6 +83,23 @@ module mmu_subsystem (
     input  logic               rst_n
 );
 
+    logic [5: 0][15: 0] segment_selector;
+    logic [5: 0][63: 0] segment_descriptor;
+
+    assign segment_selector[`sreg_index_ES] = i_seg_es_selector;
+    assign segment_selector[`sreg_index_CS] = i_seg_cs_selector;
+    assign segment_selector[`sreg_index_SS] = i_seg_ss_selector;
+    assign segment_selector[`sreg_index_DS] = i_seg_ds_selector;
+    assign segment_selector[`sreg_index_FS] = i_seg_fs_selector;
+    assign segment_selector[`sreg_index_GS] = i_seg_gs_selector;
+
+    assign segment_descriptor[`sreg_index_ES] = i_seg_es_descriptor;
+    assign segment_descriptor[`sreg_index_CS] = i_seg_cs_descriptor;
+    assign segment_descriptor[`sreg_index_SS] = i_seg_ss_descriptor;
+    assign segment_descriptor[`sreg_index_DS] = i_seg_ds_descriptor;
+    assign segment_descriptor[`sreg_index_FS] = i_seg_fs_descriptor;
+    assign segment_descriptor[`sreg_index_GS] = i_seg_gs_descriptor;
+
     logic         ifu_mmu_bus_valid;
     logic         ifu_mmu_bus_ready;
     logic [31: 0] ifu_mmu_bus_addr;
@@ -89,8 +116,8 @@ module mmu_subsystem (
         .o_ready                   (o_ifu_ready),
         .i_protected_mode          (i_protected_mode),
         .i_virtual_8086_mode       (i_virtual_8086_mode),
-        .i_segment_selector        (i_segment_selector),
-        .i_segment_descriptor      (i_segment_descriptor),
+        .i_segment_selector        (segment_selector),
+        .i_segment_descriptor      (segment_descriptor),
         .i_current_privilege_level (i_cpl),
         .i_segment_index           (`sreg_index_CS),
         .i_effective_address       (i_ifu_effective_address),
@@ -124,8 +151,8 @@ module mmu_subsystem (
         .i_segment_index        (i_lsu_segment_index),
         .i_protected_mode       (i_protected_mode),
         .i_virtual_8086_mode    (i_virtual_8086_mode),
-        .i_segment_selector     (i_segment_selector),
-        .i_segment_descriptor   (i_segment_descriptor),
+        .i_segment_selector     (segment_selector),
+        .i_segment_descriptor   (segment_descriptor),
         .i_cpl                  (i_cpl),
         .i_paging_enable        (i_paging_enable),
         .i_page_directory_base  (i_page_directory_base),

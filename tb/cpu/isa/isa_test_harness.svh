@@ -73,7 +73,7 @@
             irq_sent    <= 1'b0;
         end else if (irq_ack) begin
             irq_pending <= 1'b0;
-        end else if (execution_mode == 3 && !irq_sent && dut.u_pipeline.pipe_hlt) begin
+        end else if (execution_mode == 3 && !irq_sent && dut.pipe_pipe_hlt) begin
             irq_pending <= 1'b1;
             irq_sent    <= 1'b1;
         end

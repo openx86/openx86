@@ -98,10 +98,10 @@ module cpu_core_tb;
     //   - Drive dut.u_rf_cr0.u_register.register_data from 32'h8000_0001.
     //   - Drive dut.u_rf_cr3.u_register.register_data from 32'h0000_0000.
     //   - Drive dut.u_rf_seg_cs.u_register.register_data to the flat code segment.
-    //   - Drive dut.u_pipeline.u_ifu.eip_r from 32'h0000_0000.
-    //   - Drive the stimulus/control signals dut.u_pipeline.u_ifu.page_fault_r, dut.u_pipeline.u_ifu.segment_fault_r, dut.u_pipeline.u_ifu.fetch_active_r, dut.u_pipeline.u_ifu.fetch_code_phase to their programmed values.
-    //   - Drive dut.u_pipeline.u_ifu.fetch_word_idx_r from 3'b000.
-    //   - Drive dut.u_pipeline.u_ifu.u_stage_1_ifu_fifo.count from 6'd0.
+    //   - Drive dut.u_ifu.eip_r from 32'h0000_0000.
+    //   - Drive the stimulus/control signals dut.u_ifu.page_fault_r, dut.u_ifu.segment_fault_r, dut.u_ifu.fetch_active_r, dut.u_ifu.fetch_code_phase to their programmed values.
+    //   - Drive dut.u_ifu.fetch_word_idx_r from 3'b000.
+    //   - Drive dut.u_ifu.u_stage_1_ifu_fifo.count from 6'd0.
     task automatic setup_protected_paging();
         begin
             mmu_mem[32'h0 >> 2]    = 32'h0000_2003;
@@ -111,13 +111,13 @@ module cpu_core_tb;
             dut.u_rf_cr0.u_register.register_data         = 32'h8000_0001;
             dut.u_rf_cr3.u_register.register_data         = 32'h0000_0000;
             dut.u_rf_seg_cs.u_register.register_data      = {16'h0008, LP_FLAT_CODE_DESC};
-            dut.u_pipeline.u_ifu.eip_r                    = 32'h0000_0000;
-            dut.u_pipeline.u_ifu.page_fault_r             = 1'b0;
-            dut.u_pipeline.u_ifu.segment_fault_r          = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_active_r           = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_code_phase         = 1'b0;
-            dut.u_pipeline.u_ifu.fetch_word_idx_r         = 3'b000;
-            dut.u_pipeline.u_ifu.u_stage_1_ifu_fifo.count = 6'd0;
+            dut.u_ifu.eip_r                    = 32'h0000_0000;
+            dut.u_ifu.page_fault_r             = 1'b0;
+            dut.u_ifu.segment_fault_r          = 1'b0;
+            dut.u_ifu.fetch_active_r           = 1'b0;
+            dut.u_ifu.fetch_code_phase         = 1'b0;
+            dut.u_ifu.fetch_word_idx_r         = 3'b000;
+            dut.u_ifu.u_stage_1_ifu_fifo.count = 6'd0;
         end
     endtask
 
@@ -172,12 +172,12 @@ module cpu_core_tb;
                 end
             end else begin
 
-                // If block: Guard the following operations with dut.u_pipeline.o_wrb_cr2_write_enable && (dut.u_pipeline.o_wrb_cr_write_data == 32'h0000_0000).
-                if (dut.u_pipeline.o_wrb_cr2_write_enable &&
-                    (dut.u_pipeline.o_wrb_cr_write_data == 32'h0000_0000)) begin
+                // If block: Guard the following operations with dut.wrb_cr2_write_enable && (dut.wrb_cr_write_data == 32'h0000_0000).
+                if (dut.wrb_cr2_write_enable &&
+                    (dut.wrb_cr_write_data == 32'h0000_0000)) begin
                     pf_cr2_seen <= 1'b1;
                 end
-                if (dut.u_pipeline.ifu_page_fault) begin
+                if (dut.pipe_ifu_page_fault) begin
                     pf_vector_seen <= 1'b1;
                 end
                 if (cycle_count == 256) begin

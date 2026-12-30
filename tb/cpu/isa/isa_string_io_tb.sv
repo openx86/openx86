@@ -83,14 +83,14 @@ module isa_string_io_tb;
     //   - Emit a diagnostic/progress message (CAPT t=%0t wi=%0d pa=%08h ca=%08h rd=%08h cm0=%08h).
     always @(posedge clk) begin
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_pipeline.u_ifu.fetch_active_r && dut.u_pipeline.u_ifu.fetch_code_phase && dut.u_pipeline.u_if.
-        if (rst_n && trace_en && dut.u_pipeline.u_ifu.fetch_active_r &&
-            dut.u_pipeline.u_ifu.fetch_code_phase &&
-            dut.u_pipeline.u_ifu.i_code_ready)
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_ifu.fetch_active_r && dut.u_ifu.fetch_code_phase && dut.u_if.
+        if (rst_n && trace_en && dut.u_ifu.fetch_active_r &&
+            dut.u_ifu.fetch_code_phase &&
+            dut.u_ifu.i_code_ready)
             $display("CAPT t=%0t wi=%0d pa=%08h ca=%08h rd=%08h cm0=%08h",
-                     $time, dut.u_pipeline.u_ifu.fetch_word_idx_r,
-                     dut.u_pipeline.u_ifu.o_code_address,
-                     dut.u_pipeline.u_ifu.i_code_data_read,
+                     $time, dut.u_ifu.fetch_word_idx_r,
+                     dut.u_ifu.o_code_address,
+                     dut.u_ifu.i_code_data_read,
                      code_address, code_mem[0]);
     end
 
@@ -100,22 +100,22 @@ module isa_string_io_tb;
     //   - Emit a diagnostic/progress message (UOPX t=%0t op=%0d tttn=%0d hi=%b disp=%08h imm=%08h cf=%b zf=%b sf=%b ).
     always @(posedge clk) begin
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid && ~dut.u_pipeline.u_exu_pipeline.u_exu.load_pending_r.
-        if (rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid &&
-            ~dut.u_pipeline.u_exu_pipeline.u_exu.load_pending_r)
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && ~dut.u_exu_pipeline.u_exu.load_pending_r.
+        if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
+            ~dut.u_exu_pipeline.u_exu.load_pending_r)
             $display("UOPX t=%0t op=%0d tttn=%0d hi=%b disp=%08h imm=%08h cf=%b zf=%b sf=%b of=%b wip=%b ipd=%08h",
                      $time,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_opcode,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_tttn,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_rm_high,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_displacement,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_immediate,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_cf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_zf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_sf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_of,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.disp_out.write_ip,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.disp_out.ip_data);
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_opcode,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_tttn,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_rm_high,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_displacement,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_immediate,
+                     dut.u_exu_pipeline.u_exu.i_cf,
+                     dut.u_exu_pipeline.u_exu.i_zf,
+                     dut.u_exu_pipeline.u_exu.i_sf,
+                     dut.u_exu_pipeline.u_exu.i_of,
+                     dut.u_exu_pipeline.u_exu.disp_out.write_ip,
+                     dut.u_exu_pipeline.u_exu.disp_out.ip_data);
     end
 
     // MEM: data bus activity (+TRACE).
@@ -130,10 +130,10 @@ module isa_string_io_tb;
                      $time,
                      data_write_enable ? "WR" : "RD", data_io_access,
                      data_address, data_size, data_data_write,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_opcode,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_has_disp,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_agu_base,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_displacement);
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_opcode,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_has_disp,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_agu_base,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_displacement);
     end
 
     // FLGW: EFLAGS RF write monitor (+TRACE).
@@ -144,8 +144,8 @@ module isa_string_io_tb;
         if (rst_n && trace_en && dut.u_rf_eflags.i_write_enable)
             $display("FLGW t=%0t rf<=%08h en_exu=%b en_wbu=%b",
                      $time, dut.u_rf_eflags.i_write_data,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.o_wrb_flags_enable,
-                     dut.u_pipeline.o_wrb_FLAGS_write_enable);
+                     dut.u_exu_pipeline.u_exu.o_wrb_flags_enable,
+                     dut.wrb_FLAGS_write_enable);
     end
 
     // ALUDBG: cmp/alu internals on issue (+TRACE).
@@ -154,25 +154,25 @@ module isa_string_io_tb;
     //   - Emit a diagnostic/progress message (ALUDBG t=%0t a=%08h b=%08h res=%08h azf=%b acf=%b asf=%b aof=%b rmh=%b).
     always @(posedge clk) begin
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd26).
-        if (rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid &&
-            (dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd26))
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd26).
+        if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
+            (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd26))
             $display("ALUDBG t=%0t a=%08h b=%08h res=%08h azf=%b acf=%b asf=%b aof=%b rmh=%b regh=%b s1=%0d imm=%08h fd=%08h nzf=%b s1d=%08h eax=%08h",
                      $time,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_a,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_b,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_res,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_zf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_cf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_sf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.alu_of,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_rm_high,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_reg_high,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_src1_reg,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_immediate,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.flags_data,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.new_zf,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.src1_data,
+                     dut.u_exu_pipeline.u_exu.alu_a,
+                     dut.u_exu_pipeline.u_exu.alu_b,
+                     dut.u_exu_pipeline.u_exu.alu_res,
+                     dut.u_exu_pipeline.u_exu.alu_zf,
+                     dut.u_exu_pipeline.u_exu.alu_cf,
+                     dut.u_exu_pipeline.u_exu.alu_sf,
+                     dut.u_exu_pipeline.u_exu.alu_of,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_rm_high,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_reg_high,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_src1_reg,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_immediate,
+                     dut.u_exu_pipeline.u_exu.flags_data,
+                     dut.u_exu_pipeline.u_exu.new_zf,
+                     dut.u_exu_pipeline.u_exu.src1_data,
                      dut.u_rf_gpr_eax.o_EAX);
     end
 
@@ -182,21 +182,21 @@ module isa_string_io_tb;
     //   - Emit a diagnostic/progress message (FISS t=%0t eip=%04h cnt=%0d next=%04h).
     //   - Emit a diagnostic/progress message (FPUSH t=%0t skip=%0d pb=%0d d0=%02h d1=%02h d2=%02h d3=%02h d4=%02h d5).
     always @(posedge clk) begin
-        if (rst_n && trace_en && dut.u_pipeline.u_ifu.fetch_request)
+        if (rst_n && trace_en && dut.u_ifu.fetch_request)
             $display("FISS t=%0t eip=%04h cnt=%0d next=%04h",
-                     $time, dut.u_pipeline.u_ifu.eip_r[15: 0],
-                     dut.u_pipeline.u_ifu.fifo_count,
-                     dut.u_pipeline.u_ifu.fetch_eip_next[15: 0]);
-        if (rst_n && trace_en && dut.u_pipeline.u_ifu.fetch_instruction_ready_r)
+                     $time, dut.u_ifu.eip_r[15: 0],
+                     dut.u_ifu.fifo_count,
+                     dut.u_ifu.fetch_eip_next[15: 0]);
+        if (rst_n && trace_en && dut.u_ifu.fetch_instruction_ready_r)
             $display("FPUSH t=%0t skip=%0d pb=%0d d0=%02h d1=%02h d2=%02h d3=%02h d4=%02h d5=%02h",
-                     $time, dut.u_pipeline.u_ifu.fetch_skip_r,
-                     dut.u_pipeline.u_ifu.fetch_push_bytes_r,
-                     dut.u_pipeline.u_ifu.fetch_instruction[0],
-                     dut.u_pipeline.u_ifu.fetch_instruction[1],
-                     dut.u_pipeline.u_ifu.fetch_instruction[2],
-                     dut.u_pipeline.u_ifu.fetch_instruction[3],
-                     dut.u_pipeline.u_ifu.fetch_instruction[4],
-                     dut.u_pipeline.u_ifu.fetch_instruction[5]);
+                     $time, dut.u_ifu.fetch_skip_r,
+                     dut.u_ifu.fetch_push_bytes_r,
+                     dut.u_ifu.fetch_instruction[0],
+                     dut.u_ifu.fetch_instruction[1],
+                     dut.u_ifu.fetch_instruction[2],
+                     dut.u_ifu.fetch_instruction[3],
+                     dut.u_ifu.fetch_instruction[4],
+                     dut.u_ifu.fetch_instruction[5]);
     end
 
     // STRING FSM per-cycle probes (+TRACE): kind/phase/pointer/count and issue handshake.
@@ -205,43 +205,43 @@ module isa_string_io_tb;
     //   - Emit a diagnostic/progress message (SFSM t=%0t kind=%0d ph=%b si=%08h di=%08h cx=%0d lp=%b mv=%b hwe=%b hi).
     //   - Emit a diagnostic/progress message (SUOP t=%0t kind=%0d rep=%b repne=%b sz=%0d s1=%0d s2=%0d d=%0d imm=%08).
     always @(posedge clk) begin
-        if (rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.movs_active_r)
+        if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.movs_active_r)
             $display("SFSM t=%0t kind=%0d ph=%b si=%08h di=%08h cx=%0d lp=%b mv=%b hwe=%b hio=%b ha=%08h done=%b uv=%b mce=%b",
-                     $time, dut.u_pipeline.u_exu_pipeline.u_exu.movs_kind_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.movs_store_phase_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.movs_si_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.movs_di_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.movs_cx_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.load_pending_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.o_mem_valid,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.mem_hold_we_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.mem_hold_io_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.mem_hold_addr_r,
-                     dut.u_pipeline.u_exu_pipeline.mem_done,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.mem_op_complete_eff);
+                     $time, dut.u_exu_pipeline.u_exu.movs_kind_r,
+                     dut.u_exu_pipeline.u_exu.movs_store_phase_r,
+                     dut.u_exu_pipeline.u_exu.movs_si_r,
+                     dut.u_exu_pipeline.u_exu.movs_di_r,
+                     dut.u_exu_pipeline.u_exu.movs_cx_r,
+                     dut.u_exu_pipeline.u_exu.load_pending_r,
+                     dut.u_exu_pipeline.u_exu.o_mem_valid,
+                     dut.u_exu_pipeline.u_exu.mem_hold_we_r,
+                     dut.u_exu_pipeline.u_exu.mem_hold_io_r,
+                     dut.u_exu_pipeline.u_exu.mem_hold_addr_r,
+                     dut.u_exu_pipeline.mem_done,
+                     dut.u_exu_pipeline.u_exu.i_uop_valid,
+                     dut.u_exu_pipeline.u_exu.mem_op_complete_eff);
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd49).
-        if (rst_n && trace_en && dut.u_pipeline.u_exu_pipeline.u_exu.i_uop_valid &&
-            (dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd49))
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd49).
+        if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
+            (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd49))
             $display("SUOP t=%0t kind=%0d rep=%b repne=%b sz=%0d s1=%0d s2=%0d d=%0d imm=%08h mv=%b lp=%b mce=%b wrb=%b dh=%b ecx=%0d esi=%08h s3=%0d eip=%04h",
-                     $time, dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_immediate[ 4: 2],
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_rep,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_repne,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_mem_size,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_src1_reg,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_src2_reg,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_dest_reg,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_uop.uop_immediate,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.mem_valid,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.load_pending_r,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.mem_op_complete_eff,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_wrb_ready,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.disp_handled,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_gpr_ecx,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_gpr_esi,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.src3_data,
-                     dut.u_pipeline.u_exu_pipeline.u_exu.i_eip);
+                     $time, dut.u_exu_pipeline.u_exu.i_uop.uop_immediate[ 4: 2],
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_rep,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_repne,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_mem_size,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_src1_reg,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_src2_reg,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_dest_reg,
+                     dut.u_exu_pipeline.u_exu.i_uop.uop_immediate,
+                     dut.u_exu_pipeline.u_exu.mem_valid,
+                     dut.u_exu_pipeline.u_exu.load_pending_r,
+                     dut.u_exu_pipeline.u_exu.mem_op_complete_eff,
+                     dut.u_exu_pipeline.u_exu.i_wrb_ready,
+                     dut.u_exu_pipeline.u_exu.disp_handled,
+                     dut.u_exu_pipeline.u_exu.i_gpr_ecx,
+                     dut.u_exu_pipeline.u_exu.i_gpr_esi,
+                     dut.u_exu_pipeline.u_exu.src3_data,
+                     dut.u_exu_pipeline.u_exu.i_eip);
     end
 
     assign mmu_ready      = 1'b1;
@@ -553,7 +553,7 @@ module isa_string_io_tb;
         code_mem[8'h03] = 32'h9090_FEEB;
         run_prog();
         check32("imm32_EAX",  dut.u_rf_gpr_eax.o_EAX,  32'h1234_5678);
-        check32("e9rel16_EIP", 32'(dut.u_pipeline.u_ifu.o_eip[15: 0]), 32'h0000_000C);
+        check32("e9rel16_EIP", 32'(dut.u_ifu.o_eip[15: 0]), 32'h0000_000C);
 
         // ---- Program M: 66 68 imm32 (PUSH imm32, relied on by SeaBIOS C prologues) ----
         //   66 68 78 56 34 12   push 0x12345678 (ESP-4, lands [SS:SP]=0x12345678)

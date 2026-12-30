@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-30 18:01:26 (UTC+0)
+//  Updated at : 2026-12-30 21:27:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x86 execution core integrating architectural registers, MMU and pipeline.
@@ -35,6 +35,7 @@
 // cpu_core — x86 core integrating register files, MMU and pipeline
 // ============================================================================
 `include "openx86_defs.h.sv"
+`include "exu_common.h.sv"
 
 module cpu_core (
     // =========================
@@ -761,8 +762,18 @@ module cpu_core (
     mmu_subsystem u_mmu (
         .i_protected_mode           (PE),
         .i_virtual_8086_mode        (VM),
-        .i_segment_selector         (segment_selector),
-        .i_segment_descriptor       (descriptor_cache),
+        .i_seg_es_selector          (seg_es_selector),
+        .i_seg_cs_selector          (seg_cs_selector),
+        .i_seg_ss_selector          (seg_ss_selector),
+        .i_seg_ds_selector          (seg_ds_selector),
+        .i_seg_fs_selector          (seg_fs_selector),
+        .i_seg_gs_selector          (seg_gs_selector),
+        .i_seg_es_descriptor        (seg_es_descriptor),
+        .i_seg_cs_descriptor        (seg_cs_descriptor),
+        .i_seg_ss_descriptor        (seg_ss_descriptor),
+        .i_seg_ds_descriptor        (seg_ds_descriptor),
+        .i_seg_fs_descriptor        (seg_fs_descriptor),
+        .i_seg_gs_descriptor        (seg_gs_descriptor),
         .i_cpl                      (cpl),
         .i_paging_enable            (PG),
         .i_page_directory_base      ({12'h0, page_directory_base}),
@@ -1028,116 +1039,1348 @@ module cpu_core (
         .rst_n          (rst_n)
     );
 
-    cpu_pipeline u_pipeline (
-        .o_ifu_mmu_valid                (ifu_mmu_valid),
-        .o_ifu_mmu_effective_address    (ifu_mmu_effective_address),
-        .i_ifu_mmu_ready                (ifu_mmu_ready),
-        .i_ifu_mmu_physical_address     (ifu_mmu_physical_address),
-        .i_ifu_mmu_segment_fault        (ifu_mmu_segment_fault),
-        .i_ifu_mmu_segment_not_present  (ifu_mmu_segment_not_present),
-        .i_ifu_mmu_stack_segment_fault  (ifu_mmu_stack_segment_fault),
-        .i_ifu_mmu_page_fault           (ifu_mmu_page_fault),
-        .i_ifu_mmu_fault_present        (ifu_mmu_fault_present),
-        .i_ifu_mmu_fault_linear_address (ifu_mmu_fault_linear_address),
-        .o_lsu_mmu_start                (lsu_mmu_start),
-        .o_lsu_mmu_is_write             (lsu_mmu_is_write),
-        .o_lsu_mmu_effective_address    (lsu_mmu_effective_address),
-        .o_lsu_mmu_segment_index        (lsu_mmu_segment_index),
-        .i_lsu_mmu_done                 (lsu_mmu_done),
-        .i_lsu_mmu_busy                 (lsu_mmu_busy),
-        .i_lsu_mmu_physical_address     (lsu_mmu_physical_address),
-        .i_lsu_mmu_segment_fault        (lsu_mmu_segment_fault),
-        .i_lsu_mmu_segment_not_present  (lsu_mmu_segment_not_present),
-        .i_lsu_mmu_stack_segment_fault  (lsu_mmu_stack_segment_fault),
-        .i_lsu_mmu_page_fault           (lsu_mmu_page_fault),
-        .i_lsu_mmu_fault_present        (lsu_mmu_fault_present),
-        .i_lsu_mmu_fault_linear_address (lsu_mmu_fault_linear_address),
-        .o_tlb_invlpg_cmd               (tlb_invlpg_cmd),
-        .o_tlb_invlpg_linear            (tlb_invlpg_linear),
-        .o_code_valid                   (o_code_valid),
-        .i_code_ready                   (i_code_ready),
-        .o_code_address                 (o_code_address),
-        .i_code_data_read               (i_code_data_read),
-        .o_data_valid                   (o_data_valid),
-        .i_data_ready                   (i_data_ready),
-        .o_data_write_enable            (o_data_write_enable),
-        .o_data_io_access               (o_data_io_access),
-        .o_data_size                    (o_data_size),
-        .o_data_address                 (o_data_address),
-        .i_data_data_read               (i_data_data_read),
-        .o_data_data_write              (o_data_data_write),
-        .i_gpr_data                     (gpr_read_data),
-        .i_cf                           (CF),
-        .i_pf                           (PF),
-        .i_af                           (AF),
-        .i_zf                           (ZF),
-        .i_sf                           (SF),
-        .i_of                           (OF),
-        .i_if_flag                      (IF),
-        .i_df                           (DF),
-        .i_protected_mode               (PE),
-        .i_segment_selector             (segment_selector),
-        .i_segment_descriptor           (descriptor_cache),
-        .i_cpl                          (cpl),
-        .i_idtr_base                    (IDTR_base),
-        .i_idtr_limit                   (IDTR_limit),
-        .i_gdtr_base                    (GDTR_base),
-        .i_gdtr_limit                   (GDTR_limit),
-        .i_eip                          (EIP),
-        .i_cr0_data                     (cr0_data),
-        .i_cr2_data                     (cr2_data),
-        .i_cr3_data                     (cr3_data),
-        .i_cr4_data                     (cr4_data),
-        .i_vm                           (VM),
-        .i_iopl                         (iOPL),
-        .i_tss_base                     (tr_base),
-        .o_gpr_write_enable_dword       (gpr_write_enable_dword),
-        .o_gpr_write_data_dword         (gpr_write_data_dword),
-        .o_gpr_write_enable_word        (gpr_write_enable_word),
-        .o_gpr_write_data_word          (gpr_write_data_word),
-        .o_gpr_write_enable_low         (gpr_write_enable_low),
-        .o_gpr_write_data_low           (gpr_write_data_low),
-        .o_gpr_write_enable_high        (gpr_write_enable_high),
-        .o_gpr_write_data_high          (gpr_write_data_high),
-        .o_wrb_FLAGS_write_enable       (wrb_FLAGS_write_enable),
-        .o_wrb_FLAGS_write_data         (wrb_FLAGS_write_data),
-        .o_wrb_IP_write_enable          (wrb_IP_write_enable),
-        .o_wrb_IP_write_data            (wrb_IP_write_data),
-        .o_wrb_cr0_write_enable         (wrb_cr0_write_enable),
-        .o_wrb_cr2_write_enable         (wrb_cr2_write_enable),
-        .o_wrb_cr3_write_enable         (wrb_cr3_write_enable),
-        .o_wrb_cr4_write_enable         (wrb_cr4_write_enable),
-        .o_wrb_cr_write_data            (wrb_cr_write_data),
-        .o_wrb_seg_es_write_enable      (wrb_seg_es_write_enable),
-        .o_wrb_seg_cs_write_enable      (wrb_seg_cs_write_enable),
-        .o_wrb_seg_ss_write_enable      (wrb_seg_ss_write_enable),
-        .o_wrb_seg_ds_write_enable      (wrb_seg_ds_write_enable),
-        .o_wrb_seg_fs_write_enable      (wrb_seg_fs_write_enable),
-        .o_wrb_seg_gs_write_enable      (wrb_seg_gs_write_enable),
-        .o_wrb_seg_write_selector       (wrb_seg_write_selector),
-        .o_wrb_seg_write_descriptor     (wrb_seg_write_descriptor),
-        .o_fast_seg_valid               (fast_seg_valid),
-        .o_fast_seg_exit                (fast_seg_exit),
-        .o_fast_seg_base                (fast_seg_base),
-        .i_intr                         (i_intr),
-        .i_nmi                          (i_nmi),
-        .i_inta_vector                  (i_inta_vector),
-        .o_inta                         (o_inta),
-        .o_wrb_gdtr_write_enable        (wrb_gdtr_write_enable),
-        .o_wrb_gdtr_write_limit         (wrb_gdtr_write_data_limit),
-        .o_wrb_gdtr_write_base          (wrb_gdtr_write_data_base),
-        .o_wrb_idtr_write_enable        (wrb_idtr_write_enable),
-        .o_wrb_idtr_write_limit         (wrb_idtr_write_data_limit),
-        .o_wrb_idtr_write_base          (wrb_idtr_write_data_base),
-        .i_fpu_st_data                  (fpu_st_data),
-        .i_fpu_fcw                      (fpu_fcw),
-        .i_fpu_fsw                      (fpu_fsw),
-        .o_fpu_st_we                    (pipe_fpu_st_we),
-        .o_fpu_st_wdata                 (pipe_fpu_st_wdata),
-        .o_fpu_fsw_we                   (pipe_fpu_fsw_we),
-        .o_fpu_fsw_wdata                (pipe_fpu_fsw_wdata),
-        .o_fpu_fcw_we                   (pipe_fpu_fcw_we),
-        .o_fpu_fcw_wdata                (pipe_fpu_fcw_wdata),
+    // Pipeline stages and internal connections
+    logic [15: 0][ 7: 0] pipe_ifu_instruction;
+    logic                pipe_ifu_instruction_valid;
+    logic                pipe_ifu_segment_fault;
+    logic                pipe_ifu_page_fault;
+    logic [31: 0]        pipe_ifu_fault_linear;
+    logic [ 5: 0]        pipe_ifu_fifo_count;
+    logic [31: 0]        pipe_ifu_eip;
+    logic                pipe_ifu_dec_ready;
+    logic                pipe_ifu_dec_fire;
+    logic [ 3: 0]        pipe_ifu_dec_consume_bytes;
+    logic                pipe_ifu_dec_error;
+
+    logic                pipe_uop_valid;
+    micro_op_t           pipe_uop;
+    micro_op_t           pipe_uop_queue_data;
+    logic                pipe_uop_queue_valid;
+    logic [31: 0]        pipe_reg_read_src1;
+    logic [31: 0]        pipe_reg_read_src2;
+    logic [31: 0]        pipe_reg_read_src3;
+    logic                pipe_reg_stage_ready;
+    logic                pipe_reg_stage_valid;
+    logic                pipe_exu_stage_ready;
+
+    micro_op_t           pipe_reg_uop;
+    logic [31: 0]        pipe_reg_src1;
+    logic [31: 0]        pipe_reg_src2;
+    logic [31: 0]        pipe_reg_src3;
+    logic                pipe_reg_cf;
+    logic                pipe_reg_pf;
+    logic                pipe_reg_af;
+    logic                pipe_reg_zf;
+    logic                pipe_reg_sf;
+    logic                pipe_reg_of;
+
+    logic                pipe_exu_valid;
+    logic                pipe_mem_busy;
+    logic                pipe_mem_stall;
+    logic                pipe_multicycle_stall;
+    logic                pipe_branch_taken;
+    logic                pipe_pipe_flush;
+    logic                pipe_pipe_flush_ctrl;
+    logic                pipe_pipe_hlt;
+
+    logic                pipe_eiu_flush;
+    logic                pipe_eiu_ip_valid;
+    logic [31: 0]        pipe_eiu_new_eip;
+    logic                pipe_eiu_cs_valid;
+
+    logic [15: 0]        pipe_eiu_cs_selector;
+    logic                pipe_eiu_esp_we;
+    logic [31: 0]        pipe_eiu_esp_data;
+    logic                pipe_eiu_eflags_we;
+    logic [31: 0]        pipe_eiu_eflags_data;
+    logic                pipe_eiu_clear_if;
+
+    logic                pipe_idu_busy;
+    logic                pipe_slu_busy;
+    logic                pipe_slu_seg_write_enable;
+    logic [ 2: 0]        pipe_slu_seg_write_index;
+    logic [15: 0]        pipe_slu_seg_write_selector;
+    logic [63: 0]        pipe_slu_seg_write_descriptor;
+    logic                pipe_slu_ip_write_enable;
+    logic [31: 0]        pipe_slu_ip_write_data;
+    logic                pipe_slu_seg_np_fault;
+    logic                pipe_slu_seg_ss_fault;
+    logic                pipe_slu_seg_gp_fault;
+    logic                pipe_slu_bus_valid;
+    logic                pipe_slu_bus_we;
+    logic [31: 0]        pipe_slu_bus_addr;
+    logic [31: 0]        pipe_slu_bus_wdata;
+
+    logic                pipe_exu_exc_ud_valid;
+    logic                pipe_exu_exc_de_valid;
+    logic                pipe_exu_exc_gp_valid;
+    logic                pipe_exu_exc_br_valid;
+
+    logic [31: 0]        pipe_slu_far_ret_new_esp_r;
+    logic                pipe_slu_far_ret_esp_we;
+
+    logic                pipe_exu_gpr_esp_we;
+    logic [31: 0]        pipe_exu_gpr_esp_data;
+    logic                pipe_exu_software_int_valid;
+    logic [ 7: 0]        pipe_exu_software_int_vector;
+    logic [31: 0]        pipe_exu_software_int_eip;
+    logic                pipe_exu_iret_valid;
+
+    logic [31: 0]        pipe_eflags_if_cleared;
+    logic                pipe_pipe_mem_valid;
+    logic                pipe_pipe_mem_we;
+    logic [31: 0]        pipe_pipe_mem_addr;
+    logic [31: 0]        pipe_pipe_mem_wdata;
+    logic                pipe_pipe_mem_ready;
+    logic                pipe_eiu_mem_valid;
+    logic                pipe_eiu_mem_we;
+    logic [ 1: 0]        pipe_eiu_mem_size;
+    logic [31: 0]        pipe_eiu_mem_addr;
+    logic [31: 0]        pipe_eiu_mem_wdata;
+
+    logic                pipe_v86_trap_gp;
+    logic                pipe_x87_nm;
+
+    logic                pipe_x87_pending;
+
+    logic                pipe_mmx_ud;
+    logic                pipe_mmx_nm;
+
+    logic                pipe_exu_flags_enable;
+    logic [31: 0]        pipe_exu_flags_data;
+
+    logic                pipe_exu_mem_valid;
+    logic                pipe_exu_mem_we;
+    logic [ 1: 0]        pipe_exu_mem_size;
+    logic [31: 0]        pipe_exu_mem_addr;
+    logic [31: 0]        pipe_exu_mem_wdata;
+
+    logic                pipe_exu_data_io;
+
+    logic                pipe_exu_ip_enable;
+    logic [31: 0]        pipe_exu_ip_data;
+
+    logic                pipe_wbu_ip_enable;
+    logic [31: 0]        pipe_wbu_ip_data;
+
+    logic                pipe_exu_gdtr_we;
+    logic [15: 0]        pipe_exu_gdtr_limit;
+    logic [31: 0]        pipe_exu_gdtr_base;
+    logic                pipe_exu_idtr_we;
+    logic [15: 0]        pipe_exu_idtr_limit;
+    logic [31: 0]        pipe_exu_idtr_base;
+    logic                pipe_exu_cr_we;
+    logic [ 2: 0]        pipe_exu_cr_index;
+    logic [31: 0]        pipe_exu_cr_data;
+
+    logic                pipe_exu_seg_es;
+    logic                pipe_exu_seg_cs;
+    logic                pipe_exu_seg_ss;
+    logic                pipe_exu_seg_ds;
+    logic                pipe_exu_seg_fs;
+    logic                pipe_exu_seg_gs;
+    logic [15: 0]        pipe_exu_seg_selector;
+    logic [63: 0]        pipe_exu_seg_descriptor;
+
+    logic                pipe_page_fault_event;
+
+    logic [31: 0]        pipe_pf_cr2_addr;
+
+    logic                pipe_stall_ifu;
+    logic                pipe_stall_dec;
+    logic                pipe_stall_reg;
+    logic                pipe_stall_exu;
+    logic                pipe_dec_reg_ready;
+    assign pipe_pipe_flush = pipe_pipe_flush_ctrl | pipe_eiu_flush;
+    assign pipe_mem_stall  = pipe_mem_busy | pipe_multicycle_stall | (lsu_mmu_busy & ~pipe_exu_data_io) |
+                            pipe_idu_busy;
+    // slu_busy is not in mem_stall: EXU seg_load_pending waits for SLU; including
+    // slu_busy here deadlocks retirement on the SLU ready cycle.
+
+    assign pipe_reg_stage_ready = pipe_exu_stage_ready & ~pipe_stall_exu;
+    assign pipe_dec_reg_ready   = pipe_reg_stage_ready & ~pipe_stall_reg;
+
+    pipeline_controller u_pipe_ctrl (
+        .i_branch_taken     (pipe_branch_taken),
+        .i_mem_stall        (pipe_mem_stall),
+        .i_multicycle_stall (pipe_multicycle_stall),
+        .i_exception_valid  (pipe_eiu_flush),
+        .i_hlt              (pipe_pipe_hlt),
+        .o_stall_ifu        (pipe_stall_ifu),
+        .o_stall_dec        (pipe_stall_dec),
+        .o_stall_reg        (pipe_stall_reg),
+        .o_stall_exu        (pipe_stall_exu),
+        .o_flush_ifu        (pipe_pipe_flush_ctrl),
+        .o_flush_dec        (),
+        .o_flush_reg        (),
+        .o_flush_exu        (),
+        .o_halted           (),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    ifu u_ifu (
+        .o_code_valid               (o_code_valid),
+        .i_code_ready               (i_code_ready),
+        .o_code_address             (o_code_address),
+        .i_code_data_read           (i_code_data_read),
+        .o_mmu_req_valid            (ifu_mmu_valid),
+        .o_mmu_effective_address    (ifu_mmu_effective_address),
+        .i_mmu_req_ready            (ifu_mmu_ready),
+        .i_mmu_physical_address     (ifu_mmu_physical_address),
+        .i_mmu_segment_fault        (ifu_mmu_segment_fault),
+        .i_mmu_page_fault           (ifu_mmu_page_fault),
+        .i_mmu_fault_present        (ifu_mmu_fault_present),
+        .i_mmu_fault_linear_address (ifu_mmu_fault_linear_address),
+        .i_protected_mode           (PE),
+        .i_segment_descriptor       (descriptor_cache),
+        .i_start                    (1'b1),
+        .i_initial_eip              (32'h0000_FFF0),
+        .i_reload_eip               (wrb_IP_write_enable),
+        .i_reload_eip_value         (wrb_IP_write_data),
+        .o_instruction              (pipe_ifu_instruction),
+        .o_instruction_valid        (pipe_ifu_instruction_valid),
+        .o_segment_fault            (pipe_ifu_segment_fault),
+        .o_page_fault               (pipe_ifu_page_fault),
+        .o_fault_linear_address     (pipe_ifu_fault_linear),
+        .o_fifo_count               (pipe_ifu_fifo_count),
+        .o_eip                      (pipe_ifu_eip),
+        .i_dec_ready                (pipe_ifu_dec_ready),
+        .i_dec_fire                 (pipe_ifu_dec_fire),
+        .i_dec_consume_bytes        (pipe_ifu_dec_consume_bytes),
+        .i_dec_error                (pipe_ifu_dec_error),
+        .i_stall                    (pipe_stall_ifu),
+        .clk                        (clk),
+        .rst_n                      (rst_n)
+    );
+
+    // Decode, micro-op conversion and queue connections
+    logic [ 2: 0]      decu_w_dec_base_reg_index;
+    logic              decu_w_dec_base_reg_is_present;
+    logic [31: 0]      decu_w_dec_displacement;
+    logic [31: 0]      decu_w_dec_immediate;
+    logic [ 2: 0]      decu_w_dec_index_reg_index;
+    logic              decu_w_dec_index_reg_is_present;
+    logic [ 1: 0]      decu_w_dec_modrm_mod;
+    logic [ 2: 0]      decu_w_dec_segment_reg_index;
+    logic [ 2: 0]      decu_w_dec_target_sreg_index;
+    logic [ 1: 0]      decu_w_dec_sib_scale_factor;
+    logic [ 2: 0]      decu_w_gpr_bit_width;
+    logic              decu_w_dec_rep;
+    logic              decu_w_dec_repne;
+    logic              decu_w_dec_lock;
+    logic              decu_w_dec_opsz_32;
+    logic              decu_w_dec_addrsz_32;
+    logic [ 2: 0]      decu_w_eee;
+    logic              decu_w_opcode_aaa;
+    logic              decu_w_opcode_aad;
+    logic              decu_w_opcode_aam;
+    logic              decu_w_opcode_aas;
+    logic              decu_w_opcode_adc_imm_to_acc;
+    logic              decu_w_opcode_adc_imm_to_reg_mem;
+    logic              decu_w_opcode_adc_reg_mem_to_reg;
+    logic              decu_w_opcode_adc_reg_to_reg_mem;
+    logic              decu_w_opcode_add_imm_to_acc;
+    logic              decu_w_opcode_add_imm_to_reg_mem;
+    logic              decu_w_opcode_add_reg_mem_to_reg;
+    logic              decu_w_opcode_add_reg_to_reg_mem;
+    logic              decu_w_opcode_and_imm_to_acc;
+    logic              decu_w_opcode_and_imm_to_reg_mem;
+    logic              decu_w_opcode_and_reg_mem_to_reg;
+    logic              decu_w_opcode_and_reg_to_reg_mem;
+    logic              decu_w_opcode_arpl;
+    logic              decu_w_opcode_bound;
+    logic              decu_w_opcode_bsf;
+    logic              decu_w_opcode_bsr;
+    logic              decu_w_opcode_bswap;
+    logic              decu_w_opcode_bt_imm;
+    logic              decu_w_opcode_bt_reg;
+    logic              decu_w_opcode_btc_imm;
+    logic              decu_w_opcode_btc_reg;
+    logic              decu_w_opcode_btr_imm;
+    logic              decu_w_opcode_btr_reg;
+    logic              decu_w_opcode_bts_imm;
+    logic              decu_w_opcode_bts_reg;
+    logic              decu_w_opcode_call_far_direct;
+    logic              decu_w_opcode_call_far_indirect;
+    logic              decu_w_opcode_call_near_direct;
+    logic              decu_w_opcode_call_near_indirect;
+    logic              decu_w_opcode_cbw;
+    logic              decu_w_opcode_cdq;
+    logic              decu_w_opcode_clc;
+    logic              decu_w_opcode_cld;
+    logic              decu_w_opcode_cli;
+    logic              decu_w_opcode_clts;
+    logic              decu_w_opcode_cmc;
+    logic              decu_w_opcode_cmp_imm_acc;
+    logic              decu_w_opcode_cmp_imm_reg_mem;
+    logic              decu_w_opcode_cmp_mem_reg;
+    logic              decu_w_opcode_cmp_reg_mem;
+    logic              decu_w_opcode_cmps;
+    logic              decu_w_opcode_cmpxchg;
+    logic              decu_w_opcode_cpuid;
+    logic              decu_w_opcode_cwd;
+    logic              decu_w_opcode_cwde;
+    logic              decu_w_opcode_daa;
+    logic              decu_w_opcode_das;
+    logic              decu_w_opcode_dec_reg;
+    logic              decu_w_opcode_dec_reg_mem;
+    logic              decu_w_opcode_div;
+    logic              decu_w_opcode_hlt;
+    logic              decu_w_opcode_idiv;
+    logic              decu_w_opcode_imul_acc;
+    logic              decu_w_opcode_imul_imm;
+    logic              decu_w_opcode_imul_reg;
+    logic              decu_w_opcode_in_fixed;
+    logic              decu_w_opcode_in_var;
+    logic              decu_w_opcode_inc_reg;
+    logic              decu_w_opcode_inc_reg_mem;
+    logic              decu_w_opcode_ins;
+    logic              decu_w_opcode_str_w;
+    logic              decu_w_opcode_int_3;
+    logic              decu_w_opcode_int_4;
+    logic              decu_w_opcode_int_n;
+    logic              decu_w_opcode_invd;
+    logic              decu_w_opcode_invlpg;
+    logic              decu_w_opcode_invpcid;
+    logic              decu_w_opcode_iret;
+    logic              decu_w_opcode_jcc_near;
+    logic              decu_w_opcode_jcc_short;
+    logic              decu_w_opcode_jcxz;
+    logic              decu_w_opcode_jmp_far_direct;
+    logic              decu_w_opcode_jmp_far_indirect;
+    logic              decu_w_opcode_jmp_near_direct;
+    logic              decu_w_opcode_jmp_near_indirect;
+    logic              decu_w_opcode_jmp_short;
+    logic              decu_w_opcode_lahf;
+    logic              decu_w_opcode_lar;
+    logic              decu_w_opcode_lds;
+    logic              decu_w_opcode_lea;
+    logic              decu_w_opcode_enter;
+    logic              decu_w_opcode_leave;
+    logic              decu_w_opcode_les;
+    logic              decu_w_opcode_lfs;
+    logic              decu_w_opcode_lgdt;
+    logic              decu_w_opcode_lgs;
+    logic              decu_w_opcode_lidt;
+    logic              decu_w_opcode_lldt;
+    logic              decu_w_opcode_lmsw;
+    logic              decu_w_opcode_lods;
+    logic              decu_w_opcode_loop;
+    logic              decu_w_opcode_loopnz;
+    logic              decu_w_opcode_loopz;
+    logic              decu_w_opcode_lsl;
+    logic              decu_w_opcode_lss;
+    logic              decu_w_opcode_ltr;
+    logic              decu_w_opcode_mov_acc_to_mem;
+    logic              decu_w_opcode_mov_cr_from_reg;
+    logic              decu_w_opcode_mov_dr_from_reg;
+    logic              decu_w_opcode_mov_imm_to_reg;
+    logic              decu_w_opcode_mov_imm_to_reg_mem;
+    logic              decu_w_opcode_mov_mem_to_acc;
+    logic              decu_w_opcode_mov_reg_from_cr;
+    logic              decu_w_opcode_mov_reg_from_dr;
+    logic              decu_w_opcode_mov_reg_from_tr;
+    logic              decu_w_opcode_mov_reg_mem_to_reg;
+    logic              decu_w_opcode_mov_reg_mem_to_sreg;
+    logic              decu_w_opcode_mov_reg_to_reg_mem;
+    logic              decu_w_opcode_mov_sreg_to_reg_mem;
+    logic              decu_w_opcode_mov_tr_from_reg;
+    logic              decu_w_opcode_movbe_mem_reg;
+    logic              decu_w_opcode_movbe_reg_mem;
+    logic              decu_w_opcode_movs;
+    logic              decu_w_opcode_movsx;
+    logic              decu_w_opcode_movzx;
+    logic              decu_w_opcode_mul;
+    logic              decu_w_opcode_neg;
+    logic              decu_w_opcode_nop;
+    logic              decu_w_opcode_nop_multibyte;
+    logic              decu_w_opcode_not;
+    logic              decu_w_opcode_or_imm_to_acc;
+    logic              decu_w_opcode_or_imm_to_reg_mem;
+    logic              decu_w_opcode_or_reg_mem_to_reg;
+    logic              decu_w_opcode_or_reg_to_reg_mem;
+    logic              decu_w_opcode_out_fixed;
+    logic              decu_w_opcode_out_var;
+    logic              decu_w_opcode_outs;
+    logic              decu_w_opcode_pop_reg;
+    logic              decu_w_opcode_pop_reg_mem;
+    logic              decu_w_opcode_pop_sreg_2;
+    logic              decu_w_opcode_pop_sreg_3;
+    logic              decu_w_opcode_popa;
+    logic              decu_w_opcode_popf;
+    logic              decu_w_opcode_push_imm;
+    logic              decu_w_opcode_push_reg;
+    logic              decu_w_opcode_push_reg_mem;
+    logic              decu_w_opcode_push_sreg_2;
+    logic              decu_w_opcode_push_sreg_3;
+    logic              decu_w_opcode_pusha;
+    logic              decu_w_opcode_pushf;
+    logic              decu_w_opcode_rcl_1;
+    logic              decu_w_opcode_rcl_cl;
+    logic              decu_w_opcode_rcl_imm;
+    logic              decu_w_opcode_rcr_1;
+    logic              decu_w_opcode_rcr_cl;
+    logic              decu_w_opcode_rcr_imm;
+    logic              decu_w_opcode_rdmsr;
+    logic              decu_w_opcode_rdpmc;
+    logic              decu_w_opcode_rdtsc;
+    logic              decu_w_opcode_rdtscp;
+    logic              decu_w_opcode_ret_far;
+    logic              decu_w_opcode_ret_far_imm;
+    logic              decu_w_opcode_ret_near;
+    logic              decu_w_opcode_ret_near_imm;
+    logic              decu_w_opcode_rol_1;
+    logic              decu_w_opcode_rol_cl;
+    logic              decu_w_opcode_rol_imm;
+    logic              decu_w_opcode_ror_1;
+    logic              decu_w_opcode_ror_cl;
+    logic              decu_w_opcode_ror_imm;
+    logic              decu_w_opcode_rsm;
+    logic              decu_w_opcode_sahf;
+    logic              decu_w_opcode_sar_1;
+    logic              decu_w_opcode_sar_cl;
+    logic              decu_w_opcode_sar_imm;
+    logic              decu_w_opcode_sbb_imm_to_acc;
+    logic              decu_w_opcode_sbb_imm_to_reg_mem;
+    logic              decu_w_opcode_sbb_reg_mem_to_reg;
+    logic              decu_w_opcode_sbb_reg_to_reg_mem;
+    logic              decu_w_opcode_scas;
+    logic              decu_w_opcode_setcc;
+    logic              decu_w_opcode_sgdt;
+    logic              decu_w_opcode_shl_1;
+    logic              decu_w_opcode_shl_cl;
+    logic              decu_w_opcode_shl_imm;
+    logic              decu_w_opcode_shld_cl;
+    logic              decu_w_opcode_shld_imm;
+    logic              decu_w_opcode_shr_1;
+    logic              decu_w_opcode_shr_cl;
+    logic              decu_w_opcode_shr_imm;
+    logic              decu_w_opcode_shrd_cl;
+    logic              decu_w_opcode_shrd_imm;
+    logic              decu_w_opcode_sidt;
+    logic              decu_w_opcode_sldt;
+    logic              decu_w_opcode_smsw;
+    logic              decu_w_opcode_stc;
+    logic              decu_w_opcode_std;
+    logic              decu_w_opcode_sti;
+    logic              decu_w_opcode_stos;
+    logic              decu_w_opcode_str;
+    logic              decu_w_opcode_sub_imm_to_acc;
+    logic              decu_w_opcode_sub_imm_to_reg_mem;
+    logic              decu_w_opcode_sub_reg_mem_to_reg;
+    logic              decu_w_opcode_sub_reg_to_reg_mem;
+    logic              decu_w_opcode_test_imm_acc;
+    logic              decu_w_opcode_test_imm_reg_mem;
+    logic              decu_w_opcode_test_reg_mem;
+    logic              decu_w_opcode_ud0;
+    logic              decu_w_opcode_ud1;
+    logic              decu_w_opcode_ud2;
+    logic              decu_w_opcode_verr;
+    logic              decu_w_opcode_verw;
+    logic              decu_w_opcode_wait;
+    logic              decu_w_opcode_wbinvd;
+    logic              decu_w_opcode_wrmsr;
+    logic              decu_w_opcode_x87_esc;
+    logic [ 5: 0]      decu_w_x87_exe_subop;
+    logic [ 2: 0]      decu_w_x87_sti;
+    logic              decu_w_x87_mem_access;
+    logic              decu_w_x87_is_store;
+    logic              decu_w_x87_mem64;
+    logic [10: 0]      decu_w_x87_opcode;
+    logic [ 1: 0]      decu_w_x87_int_mem;
+    logic              decu_w_opcode_mmx_any;
+    logic              decu_w_opcode_mmx_emms;
+    logic [ 5: 0]      decu_w_mmx_subop;
+    logic              decu_w_mmx_mem_store;
+    logic              decu_w_opcode_x86_CMOVcc;
+    logic              decu_w_opcode_x86_CMPXCHG8B;
+    logic              decu_w_opcode_x86_SYSENTER;
+    logic              decu_w_opcode_x86_SYSEXIT;
+    logic              decu_w_opcode_x86_FXSAVE;
+    logic              decu_w_opcode_x86_FXRSTOR;
+    logic              decu_w_opcode_xadd;
+    logic              decu_w_opcode_xchg_acc;
+    logic              decu_w_opcode_xchg_reg_mem;
+    logic              decu_w_opcode_xlat;
+    logic              decu_w_opcode_xor_imm_to_acc;
+    logic              decu_w_opcode_xor_imm_to_reg_mem;
+    logic              decu_w_opcode_xor_reg_mem_to_reg;
+    logic              decu_w_opcode_xor_reg_to_reg_mem;
+    logic [ 3: 0]      decu_w_tttn;
+
+    micro_op_t decu_decoded_uop;
+    logic       decu_uop_stage2_valid;
+    logic decu_uop_stage2_ready;
+    logic decu_ifu_dec_ready_raw;
+    logic decu_ifu_dec_fire_raw;
+
+    // Fire is the decode consumption event. FSM advance, IFU EIP advance, IFU instruction pop, and queue push
+    // must all observe the same event; previously only fire was gated by ~i_stall while the FSM used the raw condition,
+    // so when fire collided with a stall cycle, IFU did not consume and the decoder decoded the same instruction twice (the true cause of
+    // the progA add double-execution, silently masked by sticky in the static-fingerprint era). Stall is now applied consistently
+    // to the FSM (can_fire_to_uop & ~i_dec_stall), keeping all four parties in agreement on the same cycle; during stalls
+    // decode stays in READY, and backpressure is shared by o_stage2_ready (queue full) and i_stall
+    // together.
+    assign pipe_ifu_dec_ready = decu_ifu_dec_ready_raw;
+    assign pipe_ifu_dec_fire  = decu_ifu_dec_fire_raw;
+
+    dec u_dec (
+        .i_ifu_instruction            (pipe_ifu_instruction),
+        .i_ifu_instruction_valid      (pipe_ifu_instruction_valid),
+        .i_ifu_segment_fault          (pipe_ifu_segment_fault),
+        .i_ifu_fifo_count             (pipe_ifu_fifo_count),
+        .i_ifu_eip                    (pipe_ifu_eip),
+        .i_dec_stall                  (pipe_stall_dec),
+        .o_ifu_dec_ready              (decu_ifu_dec_ready_raw),
+        .o_ifu_dec_fire               (decu_ifu_dec_fire_raw),
+        .o_ifu_dec_consume_bytes      (pipe_ifu_dec_consume_bytes),
+        .o_ifu_dec_error              (pipe_ifu_dec_error),
+        .o_uop_stage2_valid           (decu_uop_stage2_valid),
+        .i_uop_stage2_ready           (decu_uop_stage2_ready),
+        .i_uop_flush                  (pipe_pipe_flush),
+        .i_default_size_32            ((descriptor_cache[`index_reg_seg__CS][22])),
+        .o_dec_base_reg_index         (decu_w_dec_base_reg_index),
+        .o_dec_base_reg_is_present    (decu_w_dec_base_reg_is_present),
+        .o_dec_displacement           (decu_w_dec_displacement),
+        .o_dec_immediate              (decu_w_dec_immediate),
+        .o_dec_index_reg_index        (decu_w_dec_index_reg_index),
+        .o_dec_index_reg_is_present   (decu_w_dec_index_reg_is_present),
+        .o_dec_modrm_mod              (decu_w_dec_modrm_mod),
+        .o_dec_segment_reg_index      (decu_w_dec_segment_reg_index),
+        .o_dec_target_sreg_index      (decu_w_dec_target_sreg_index),
+        .o_dec_sib_scale_factor       (decu_w_dec_sib_scale_factor),
+        .o_gpr_bit_width              (decu_w_gpr_bit_width),
+        .o_dec_rep                    (decu_w_dec_rep),
+        .o_dec_repne                  (decu_w_dec_repne),
+        .o_dec_lock                   (decu_w_dec_lock),
+        .o_dec_opsz_32                (decu_w_dec_opsz_32),
+        .o_dec_addrsz_32              (decu_w_dec_addrsz_32),
+        .o_eee                        (decu_w_eee),
+        .o_opcode_aaa                 (decu_w_opcode_aaa),
+        .o_opcode_aad                 (decu_w_opcode_aad),
+        .o_opcode_aam                 (decu_w_opcode_aam),
+        .o_opcode_aas                 (decu_w_opcode_aas),
+        .o_opcode_adc_imm_to_acc      (decu_w_opcode_adc_imm_to_acc),
+        .o_opcode_adc_imm_to_reg_mem  (decu_w_opcode_adc_imm_to_reg_mem),
+        .o_opcode_adc_reg_mem_to_reg  (decu_w_opcode_adc_reg_mem_to_reg),
+        .o_opcode_adc_reg_to_reg_mem  (decu_w_opcode_adc_reg_to_reg_mem),
+        .o_opcode_add_imm_to_acc      (decu_w_opcode_add_imm_to_acc),
+        .o_opcode_add_imm_to_reg_mem  (decu_w_opcode_add_imm_to_reg_mem),
+        .o_opcode_add_reg_mem_to_reg  (decu_w_opcode_add_reg_mem_to_reg),
+        .o_opcode_add_reg_to_reg_mem  (decu_w_opcode_add_reg_to_reg_mem),
+        .o_opcode_and_imm_to_acc      (decu_w_opcode_and_imm_to_acc),
+        .o_opcode_and_imm_to_reg_mem  (decu_w_opcode_and_imm_to_reg_mem),
+        .o_opcode_and_reg_mem_to_reg  (decu_w_opcode_and_reg_mem_to_reg),
+        .o_opcode_and_reg_to_reg_mem  (decu_w_opcode_and_reg_to_reg_mem),
+        .o_opcode_arpl                (decu_w_opcode_arpl),
+        .o_opcode_bound               (decu_w_opcode_bound),
+        .o_opcode_bsf                 (decu_w_opcode_bsf),
+        .o_opcode_bsr                 (decu_w_opcode_bsr),
+        .o_opcode_bswap               (decu_w_opcode_bswap),
+        .o_opcode_bt_imm              (decu_w_opcode_bt_imm),
+        .o_opcode_bt_reg              (decu_w_opcode_bt_reg),
+        .o_opcode_btc_imm             (decu_w_opcode_btc_imm),
+        .o_opcode_btc_reg             (decu_w_opcode_btc_reg),
+        .o_opcode_btr_imm             (decu_w_opcode_btr_imm),
+        .o_opcode_btr_reg             (decu_w_opcode_btr_reg),
+        .o_opcode_bts_imm             (decu_w_opcode_bts_imm),
+        .o_opcode_bts_reg             (decu_w_opcode_bts_reg),
+        .o_opcode_call_far_direct     (decu_w_opcode_call_far_direct),
+        .o_opcode_call_far_indirect   (decu_w_opcode_call_far_indirect),
+        .o_opcode_call_near_direct    (decu_w_opcode_call_near_direct),
+        .o_opcode_call_near_indirect  (decu_w_opcode_call_near_indirect),
+        .o_opcode_cbw                 (decu_w_opcode_cbw),
+        .o_opcode_cdq                 (decu_w_opcode_cdq),
+        .o_opcode_clc                 (decu_w_opcode_clc),
+        .o_opcode_cld                 (decu_w_opcode_cld),
+        .o_opcode_cli                 (decu_w_opcode_cli),
+        .o_opcode_clts                (decu_w_opcode_clts),
+        .o_opcode_cmc                 (decu_w_opcode_cmc),
+        .o_opcode_cmp_imm_acc         (decu_w_opcode_cmp_imm_acc),
+        .o_opcode_cmp_imm_reg_mem     (decu_w_opcode_cmp_imm_reg_mem),
+        .o_opcode_cmp_mem_reg         (decu_w_opcode_cmp_mem_reg),
+        .o_opcode_cmp_reg_mem         (decu_w_opcode_cmp_reg_mem),
+        .o_opcode_cmps                (decu_w_opcode_cmps),
+        .o_opcode_cmpxchg             (decu_w_opcode_cmpxchg),
+        .o_opcode_cpuid               (decu_w_opcode_cpuid),
+        .o_opcode_cwd                 (decu_w_opcode_cwd),
+        .o_opcode_cwde                (decu_w_opcode_cwde),
+        .o_opcode_daa                 (decu_w_opcode_daa),
+        .o_opcode_das                 (decu_w_opcode_das),
+        .o_opcode_dec_reg             (decu_w_opcode_dec_reg),
+        .o_opcode_dec_reg_mem         (decu_w_opcode_dec_reg_mem),
+        .o_opcode_div                 (decu_w_opcode_div),
+        .o_opcode_hlt                 (decu_w_opcode_hlt),
+        .o_opcode_idiv                (decu_w_opcode_idiv),
+        .o_opcode_imul_acc            (decu_w_opcode_imul_acc),
+        .o_opcode_imul_imm            (decu_w_opcode_imul_imm),
+        .o_opcode_imul_reg            (decu_w_opcode_imul_reg),
+        .o_opcode_in_fixed            (decu_w_opcode_in_fixed),
+        .o_opcode_in_var              (decu_w_opcode_in_var),
+        .o_opcode_inc_reg             (decu_w_opcode_inc_reg),
+        .o_opcode_inc_reg_mem         (decu_w_opcode_inc_reg_mem),
+        .o_opcode_ins                 (decu_w_opcode_ins),
+.o_opcode_str_w                       (decu_w_opcode_str_w),
+        .o_opcode_int_3               (decu_w_opcode_int_3),
+        .o_opcode_int_4               (decu_w_opcode_int_4),
+        .o_opcode_int_n               (decu_w_opcode_int_n),
+        .o_opcode_invd                (decu_w_opcode_invd),
+        .o_opcode_invlpg              (decu_w_opcode_invlpg),
+        .o_opcode_invpcid             (decu_w_opcode_invpcid),
+        .o_opcode_iret                (decu_w_opcode_iret),
+        .o_opcode_jcc_near            (decu_w_opcode_jcc_near),
+        .o_opcode_jcc_short           (decu_w_opcode_jcc_short),
+        .o_opcode_jcxz                (decu_w_opcode_jcxz),
+        .o_opcode_jmp_far_direct      (decu_w_opcode_jmp_far_direct),
+        .o_opcode_jmp_far_indirect    (decu_w_opcode_jmp_far_indirect),
+        .o_opcode_jmp_near_direct     (decu_w_opcode_jmp_near_direct),
+        .o_opcode_jmp_near_indirect   (decu_w_opcode_jmp_near_indirect),
+        .o_opcode_jmp_short           (decu_w_opcode_jmp_short),
+        .o_opcode_lahf                (decu_w_opcode_lahf),
+        .o_opcode_lar                 (decu_w_opcode_lar),
+        .o_opcode_lds                 (decu_w_opcode_lds),
+        .o_opcode_lea                 (decu_w_opcode_lea),
+        .o_opcode_enter               (decu_w_opcode_enter),
+        .o_opcode_leave               (decu_w_opcode_leave),
+        .o_opcode_les                 (decu_w_opcode_les),
+        .o_opcode_lfs                 (decu_w_opcode_lfs),
+        .o_opcode_lgdt                (decu_w_opcode_lgdt),
+        .o_opcode_lgs                 (decu_w_opcode_lgs),
+        .o_opcode_lidt                (decu_w_opcode_lidt),
+        .o_opcode_lldt                (decu_w_opcode_lldt),
+        .o_opcode_lmsw                (decu_w_opcode_lmsw),
+        .o_opcode_lods                (decu_w_opcode_lods),
+        .o_opcode_loop                (decu_w_opcode_loop),
+        .o_opcode_loopnz              (decu_w_opcode_loopnz),
+        .o_opcode_loopz               (decu_w_opcode_loopz),
+        .o_opcode_lsl                 (decu_w_opcode_lsl),
+        .o_opcode_lss                 (decu_w_opcode_lss),
+        .o_opcode_ltr                 (decu_w_opcode_ltr),
+        .o_opcode_mov_acc_to_mem      (decu_w_opcode_mov_acc_to_mem),
+        .o_opcode_mov_cr_from_reg     (decu_w_opcode_mov_cr_from_reg),
+        .o_opcode_mov_dr_from_reg     (decu_w_opcode_mov_dr_from_reg),
+        .o_opcode_mov_imm_to_reg      (decu_w_opcode_mov_imm_to_reg),
+        .o_opcode_mov_imm_to_reg_mem  (decu_w_opcode_mov_imm_to_reg_mem),
+        .o_opcode_mov_mem_to_acc      (decu_w_opcode_mov_mem_to_acc),
+        .o_opcode_mov_reg_from_cr     (decu_w_opcode_mov_reg_from_cr),
+        .o_opcode_mov_reg_from_dr     (decu_w_opcode_mov_reg_from_dr),
+        .o_opcode_mov_reg_from_tr     (decu_w_opcode_mov_reg_from_tr),
+        .o_opcode_mov_reg_mem_to_reg  (decu_w_opcode_mov_reg_mem_to_reg),
+        .o_opcode_mov_reg_mem_to_sreg (decu_w_opcode_mov_reg_mem_to_sreg),
+        .o_opcode_mov_reg_to_reg_mem  (decu_w_opcode_mov_reg_to_reg_mem),
+        .o_opcode_mov_sreg_to_reg_mem (decu_w_opcode_mov_sreg_to_reg_mem),
+        .o_opcode_mov_tr_from_reg     (decu_w_opcode_mov_tr_from_reg),
+        .o_opcode_movbe_mem_reg       (decu_w_opcode_movbe_mem_reg),
+        .o_opcode_movbe_reg_mem       (decu_w_opcode_movbe_reg_mem),
+        .o_opcode_movs                (decu_w_opcode_movs),
+        .o_opcode_movsx               (decu_w_opcode_movsx),
+        .o_opcode_movzx               (decu_w_opcode_movzx),
+        .o_opcode_mul                 (decu_w_opcode_mul),
+        .o_opcode_neg                 (decu_w_opcode_neg),
+        .o_opcode_nop                 (decu_w_opcode_nop),
+        .o_opcode_nop_multibyte       (decu_w_opcode_nop_multibyte),
+        .o_opcode_not                 (decu_w_opcode_not),
+        .o_opcode_or_imm_to_acc       (decu_w_opcode_or_imm_to_acc),
+        .o_opcode_or_imm_to_reg_mem   (decu_w_opcode_or_imm_to_reg_mem),
+        .o_opcode_or_reg_mem_to_reg   (decu_w_opcode_or_reg_mem_to_reg),
+        .o_opcode_or_reg_to_reg_mem   (decu_w_opcode_or_reg_to_reg_mem),
+        .o_opcode_out_fixed           (decu_w_opcode_out_fixed),
+        .o_opcode_out_var             (decu_w_opcode_out_var),
+        .o_opcode_outs                (decu_w_opcode_outs),
+        .o_opcode_pop_reg             (decu_w_opcode_pop_reg),
+        .o_opcode_pop_reg_mem         (decu_w_opcode_pop_reg_mem),
+        .o_opcode_pop_sreg_2          (decu_w_opcode_pop_sreg_2),
+        .o_opcode_pop_sreg_3          (decu_w_opcode_pop_sreg_3),
+        .o_opcode_popa                (decu_w_opcode_popa),
+        .o_opcode_popf                (decu_w_opcode_popf),
+        .o_opcode_push_imm            (decu_w_opcode_push_imm),
+        .o_opcode_push_reg            (decu_w_opcode_push_reg),
+        .o_opcode_push_reg_mem        (decu_w_opcode_push_reg_mem),
+        .o_opcode_push_sreg_2         (decu_w_opcode_push_sreg_2),
+        .o_opcode_push_sreg_3         (decu_w_opcode_push_sreg_3),
+        .o_opcode_pusha               (decu_w_opcode_pusha),
+        .o_opcode_pushf               (decu_w_opcode_pushf),
+        .o_opcode_rcl_1               (decu_w_opcode_rcl_1),
+        .o_opcode_rcl_cl              (decu_w_opcode_rcl_cl),
+        .o_opcode_rcl_imm             (decu_w_opcode_rcl_imm),
+        .o_opcode_rcr_1               (decu_w_opcode_rcr_1),
+        .o_opcode_rcr_cl              (decu_w_opcode_rcr_cl),
+        .o_opcode_rcr_imm             (decu_w_opcode_rcr_imm),
+        .o_opcode_rdmsr               (decu_w_opcode_rdmsr),
+        .o_opcode_rdpmc               (decu_w_opcode_rdpmc),
+        .o_opcode_rdtsc               (decu_w_opcode_rdtsc),
+        .o_opcode_rdtscp              (decu_w_opcode_rdtscp),
+        .o_opcode_ret_far             (decu_w_opcode_ret_far),
+        .o_opcode_ret_far_imm         (decu_w_opcode_ret_far_imm),
+        .o_opcode_ret_near            (decu_w_opcode_ret_near),
+        .o_opcode_ret_near_imm        (decu_w_opcode_ret_near_imm),
+        .o_opcode_rol_1               (decu_w_opcode_rol_1),
+        .o_opcode_rol_cl              (decu_w_opcode_rol_cl),
+        .o_opcode_rol_imm             (decu_w_opcode_rol_imm),
+        .o_opcode_ror_1               (decu_w_opcode_ror_1),
+        .o_opcode_ror_cl              (decu_w_opcode_ror_cl),
+        .o_opcode_ror_imm             (decu_w_opcode_ror_imm),
+        .o_opcode_rsm                 (decu_w_opcode_rsm),
+        .o_opcode_sahf                (decu_w_opcode_sahf),
+        .o_opcode_sar_1               (decu_w_opcode_sar_1),
+        .o_opcode_sar_cl              (decu_w_opcode_sar_cl),
+        .o_opcode_sar_imm             (decu_w_opcode_sar_imm),
+        .o_opcode_sbb_imm_to_acc      (decu_w_opcode_sbb_imm_to_acc),
+        .o_opcode_sbb_imm_to_reg_mem  (decu_w_opcode_sbb_imm_to_reg_mem),
+        .o_opcode_sbb_reg_mem_to_reg  (decu_w_opcode_sbb_reg_mem_to_reg),
+        .o_opcode_sbb_reg_to_reg_mem  (decu_w_opcode_sbb_reg_to_reg_mem),
+        .o_opcode_scas                (decu_w_opcode_scas),
+        .o_opcode_setcc               (decu_w_opcode_setcc),
+        .o_opcode_sgdt                (decu_w_opcode_sgdt),
+        .o_opcode_shl_1               (decu_w_opcode_shl_1),
+        .o_opcode_shl_cl              (decu_w_opcode_shl_cl),
+        .o_opcode_shl_imm             (decu_w_opcode_shl_imm),
+        .o_opcode_shld_cl             (decu_w_opcode_shld_cl),
+        .o_opcode_shld_imm            (decu_w_opcode_shld_imm),
+        .o_opcode_shr_1               (decu_w_opcode_shr_1),
+        .o_opcode_shr_cl              (decu_w_opcode_shr_cl),
+        .o_opcode_shr_imm             (decu_w_opcode_shr_imm),
+        .o_opcode_shrd_cl             (decu_w_opcode_shrd_cl),
+        .o_opcode_shrd_imm            (decu_w_opcode_shrd_imm),
+        .o_opcode_sidt                (decu_w_opcode_sidt),
+        .o_opcode_sldt                (decu_w_opcode_sldt),
+        .o_opcode_smsw                (decu_w_opcode_smsw),
+        .o_opcode_stc                 (decu_w_opcode_stc),
+        .o_opcode_std                 (decu_w_opcode_std),
+        .o_opcode_sti                 (decu_w_opcode_sti),
+        .o_opcode_stos                (decu_w_opcode_stos),
+        .o_opcode_str                 (decu_w_opcode_str),
+        .o_opcode_sub_imm_to_acc      (decu_w_opcode_sub_imm_to_acc),
+        .o_opcode_sub_imm_to_reg_mem  (decu_w_opcode_sub_imm_to_reg_mem),
+        .o_opcode_sub_reg_mem_to_reg  (decu_w_opcode_sub_reg_mem_to_reg),
+        .o_opcode_sub_reg_to_reg_mem  (decu_w_opcode_sub_reg_to_reg_mem),
+        .o_opcode_test_imm_acc        (decu_w_opcode_test_imm_acc),
+        .o_opcode_test_imm_reg_mem    (decu_w_opcode_test_imm_reg_mem),
+        .o_opcode_test_reg_mem        (decu_w_opcode_test_reg_mem),
+        .o_opcode_ud0                 (decu_w_opcode_ud0),
+        .o_opcode_ud1                 (decu_w_opcode_ud1),
+        .o_opcode_ud2                 (decu_w_opcode_ud2),
+        .o_opcode_verr                (decu_w_opcode_verr),
+        .o_opcode_verw                (decu_w_opcode_verw),
+        .o_opcode_wait                (decu_w_opcode_wait),
+        .o_opcode_wbinvd              (decu_w_opcode_wbinvd),
+        .o_opcode_wrmsr               (decu_w_opcode_wrmsr),
+        .o_opcode_x87_esc             (decu_w_opcode_x87_esc),
+        .o_x87_exe_subop              (decu_w_x87_exe_subop),
+        .o_x87_sti                    (decu_w_x87_sti),
+        .o_x87_mem_access             (decu_w_x87_mem_access),
+        .o_x87_is_store               (decu_w_x87_is_store),
+        .o_x87_mem64                  (decu_w_x87_mem64),
+        .o_x87_opcode                 (decu_w_x87_opcode),
+        .o_x87_int_mem                (decu_w_x87_int_mem),
+        .o_opcode_mmx_any             (decu_w_opcode_mmx_any),
+        .o_opcode_mmx_emms            (decu_w_opcode_mmx_emms),
+        .o_mmx_subop                  (decu_w_mmx_subop),
+        .o_mmx_mem_store              (decu_w_mmx_mem_store),
+        .o_opcode_mmx_MOVQ            (),
+        .o_opcode_mmx_MOVD            (),
+        .o_opcode_mmx_PADDB           (),
+        .o_opcode_mmx_PADDW           (),
+        .o_opcode_mmx_PADDD           (),
+        .o_opcode_mmx_PADDQ           (),
+        .o_opcode_mmx_PSUBB           (),
+        .o_opcode_mmx_PSUBW           (),
+        .o_opcode_mmx_PSUBD           (),
+        .o_opcode_mmx_PSUBQ           (),
+        .o_opcode_mmx_PADDSB          (),
+        .o_opcode_mmx_PADDSW          (),
+        .o_opcode_mmx_PADDUSB         (),
+        .o_opcode_mmx_PADDUSW         (),
+        .o_opcode_mmx_PSUBSB          (),
+        .o_opcode_mmx_PSUBSW          (),
+        .o_opcode_mmx_PSUBUSB         (),
+        .o_opcode_mmx_PSUBUSW         (),
+        .o_opcode_mmx_PMULLW          (),
+        .o_opcode_mmx_PMULHW          (),
+        .o_opcode_mmx_PMADDWD         (),
+        .o_opcode_mmx_PCMPEQB         (),
+        .o_opcode_mmx_PCMPEQW         (),
+        .o_opcode_mmx_PCMPEQD         (),
+        .o_opcode_mmx_PCMPGTB         (),
+        .o_opcode_mmx_PCMPGTW         (),
+        .o_opcode_mmx_PCMPGTD         (),
+        .o_opcode_mmx_PAND            (),
+        .o_opcode_mmx_PANDN           (),
+        .o_opcode_mmx_POR             (),
+        .o_opcode_mmx_PXOR            (),
+        .o_opcode_mmx_PSLLW           (),
+        .o_opcode_mmx_PSLLD           (),
+        .o_opcode_mmx_PSLLQ           (),
+        .o_opcode_mmx_PSRLW           (),
+        .o_opcode_mmx_PSRLD           (),
+        .o_opcode_mmx_PSRLQ           (),
+        .o_opcode_mmx_PSRAW           (),
+        .o_opcode_mmx_PSRAD           (),
+        .o_opcode_mmx_PSLLW_imm       (),
+        .o_opcode_mmx_PSLLD_imm       (),
+        .o_opcode_mmx_PSLLQ_imm       (),
+        .o_opcode_mmx_PSRLW_imm       (),
+        .o_opcode_mmx_PSRLD_imm       (),
+        .o_opcode_mmx_PSRLQ_imm       (),
+        .o_opcode_mmx_PSRAW_imm       (),
+        .o_opcode_mmx_PSRAD_imm       (),
+        .o_opcode_mmx_PACKSSWB        (),
+        .o_opcode_mmx_PACKSSDW        (),
+        .o_opcode_mmx_PACKUSWB        (),
+        .o_opcode_mmx_PUNPCKHBW       (),
+        .o_opcode_mmx_PUNPCKHWD       (),
+        .o_opcode_mmx_PUNPCKHDQ       (),
+        .o_opcode_mmx_PUNPCKLBW       (),
+        .o_opcode_mmx_PUNPCKLWD       (),
+        .o_opcode_mmx_PUNPCKLDQ       (),
+        .o_opcode_x86_CMOVcc          (decu_w_opcode_x86_CMOVcc),
+        .o_opcode_x86_CMPXCHG8B       (decu_w_opcode_x86_CMPXCHG8B),
+        .o_opcode_x86_SYSENTER        (decu_w_opcode_x86_SYSENTER),
+        .o_opcode_x86_SYSEXIT         (decu_w_opcode_x86_SYSEXIT),
+        .o_opcode_x86_FXSAVE          (decu_w_opcode_x86_FXSAVE),
+        .o_opcode_x86_FXRSTOR         (decu_w_opcode_x86_FXRSTOR),
+        .o_opcode_xadd                (decu_w_opcode_xadd),
+        .o_opcode_xchg_acc            (decu_w_opcode_xchg_acc),
+        .o_opcode_xchg_reg_mem        (decu_w_opcode_xchg_reg_mem),
+        .o_opcode_xlat                (decu_w_opcode_xlat),
+        .o_opcode_xor_imm_to_acc      (decu_w_opcode_xor_imm_to_acc),
+        .o_opcode_xor_imm_to_reg_mem  (decu_w_opcode_xor_imm_to_reg_mem),
+        .o_opcode_xor_reg_mem_to_reg  (decu_w_opcode_xor_reg_mem_to_reg),
+        .o_opcode_xor_reg_to_reg_mem  (decu_w_opcode_xor_reg_to_reg_mem),
+        .o_tttn                       (decu_w_tttn),
+        .clk                          (clk),
+        .rst_n                        (rst_n)
+    );
+
+    dec_to_uop u_dec_to_uop (
+        .i_opcode_aaa                 (decu_w_opcode_aaa),
+        .i_opcode_aad                 (decu_w_opcode_aad),
+        .i_opcode_aam                 (decu_w_opcode_aam),
+        .i_opcode_aas                 (decu_w_opcode_aas),
+        .i_opcode_adc_reg_to_reg_mem  (decu_w_opcode_adc_reg_to_reg_mem),
+        .i_opcode_adc_reg_mem_to_reg  (decu_w_opcode_adc_reg_mem_to_reg),
+        .i_opcode_adc_imm_to_reg_mem  (decu_w_opcode_adc_imm_to_reg_mem),
+        .i_opcode_adc_imm_to_acc      (decu_w_opcode_adc_imm_to_acc),
+        .i_opcode_add_reg_to_reg_mem  (decu_w_opcode_add_reg_to_reg_mem),
+        .i_opcode_add_reg_mem_to_reg  (decu_w_opcode_add_reg_mem_to_reg),
+        .i_opcode_add_imm_to_reg_mem  (decu_w_opcode_add_imm_to_reg_mem),
+        .i_opcode_add_imm_to_acc      (decu_w_opcode_add_imm_to_acc),
+        .i_opcode_and_reg_to_reg_mem  (decu_w_opcode_and_reg_to_reg_mem),
+        .i_opcode_and_reg_mem_to_reg  (decu_w_opcode_and_reg_mem_to_reg),
+        .i_opcode_and_imm_to_reg_mem  (decu_w_opcode_and_imm_to_reg_mem),
+        .i_opcode_and_imm_to_acc      (decu_w_opcode_and_imm_to_acc),
+        .i_opcode_arpl                (decu_w_opcode_arpl),
+        .i_opcode_bound               (decu_w_opcode_bound),
+        .i_opcode_bsf                 (decu_w_opcode_bsf),
+        .i_opcode_bsr                 (decu_w_opcode_bsr),
+        .i_opcode_bswap               (decu_w_opcode_bswap),
+        .i_opcode_bt_imm              (decu_w_opcode_bt_imm),
+        .i_opcode_bt_reg              (decu_w_opcode_bt_reg),
+        .i_opcode_btc_imm             (decu_w_opcode_btc_imm),
+        .i_opcode_btc_reg             (decu_w_opcode_btc_reg),
+        .i_opcode_btr_imm             (decu_w_opcode_btr_imm),
+        .i_opcode_btr_reg             (decu_w_opcode_btr_reg),
+        .i_opcode_bts_imm             (decu_w_opcode_bts_imm),
+        .i_opcode_bts_reg             (decu_w_opcode_bts_reg),
+        .i_opcode_call_near_direct    (decu_w_opcode_call_near_direct),
+        .i_opcode_call_near_indirect  (decu_w_opcode_call_near_indirect),
+        .i_opcode_call_far_direct     (decu_w_opcode_call_far_direct),
+        .i_opcode_call_far_indirect   (decu_w_opcode_call_far_indirect),
+        .i_opcode_cbw                 (decu_w_opcode_cbw),
+        .i_opcode_cdq                 (decu_w_opcode_cdq),
+        .i_opcode_clc                 (decu_w_opcode_clc),
+        .i_opcode_cld                 (decu_w_opcode_cld),
+        .i_opcode_cli                 (decu_w_opcode_cli),
+        .i_opcode_clts                (decu_w_opcode_clts),
+        .i_opcode_cmc                 (decu_w_opcode_cmc),
+        .i_opcode_cmp_mem_reg         (decu_w_opcode_cmp_mem_reg),
+        .i_opcode_cmp_reg_mem         (decu_w_opcode_cmp_reg_mem),
+        .i_opcode_cmp_imm_reg_mem     (decu_w_opcode_cmp_imm_reg_mem),
+        .i_opcode_cmp_imm_acc         (decu_w_opcode_cmp_imm_acc),
+        .i_opcode_cmps                (decu_w_opcode_cmps),
+        .i_opcode_cmpxchg             (decu_w_opcode_cmpxchg),
+        .i_opcode_cpuid               (decu_w_opcode_cpuid),
+        .i_opcode_cwd                 (decu_w_opcode_cwd),
+        .i_opcode_cwde                (decu_w_opcode_cwde),
+        .i_opcode_daa                 (decu_w_opcode_daa),
+        .i_opcode_das                 (decu_w_opcode_das),
+        .i_opcode_dec_reg_mem         (decu_w_opcode_dec_reg_mem),
+        .i_opcode_dec_reg             (decu_w_opcode_dec_reg),
+        .i_opcode_div                 (decu_w_opcode_div),
+        .i_opcode_hlt                 (decu_w_opcode_hlt),
+        .i_opcode_idiv                (decu_w_opcode_idiv),
+        .i_opcode_imul_acc            (decu_w_opcode_imul_acc),
+        .i_opcode_imul_reg            (decu_w_opcode_imul_reg),
+        .i_opcode_imul_imm            (decu_w_opcode_imul_imm),
+        .i_opcode_in_fixed            (decu_w_opcode_in_fixed),
+        .i_opcode_in_var              (decu_w_opcode_in_var),
+        .i_opcode_inc_reg_mem         (decu_w_opcode_inc_reg_mem),
+        .i_opcode_inc_reg             (decu_w_opcode_inc_reg),
+        .i_opcode_ins                 (decu_w_opcode_ins),
+        .i_opcode_str_w               (decu_w_opcode_str_w),
+        .i_opcode_int_n               (decu_w_opcode_int_n),
+        .i_opcode_int_3               (decu_w_opcode_int_3),
+        .i_opcode_int_4               (decu_w_opcode_int_4),
+        .i_opcode_invd                (decu_w_opcode_invd),
+        .i_opcode_invlpg              (decu_w_opcode_invlpg),
+        .i_opcode_invpcid             (decu_w_opcode_invpcid),
+        .i_opcode_iret                (decu_w_opcode_iret),
+        .i_opcode_jcc_short           (decu_w_opcode_jcc_short),
+        .i_opcode_jcc_near            (decu_w_opcode_jcc_near),
+        .i_opcode_jcxz                (decu_w_opcode_jcxz),
+        .i_opcode_jmp_short           (decu_w_opcode_jmp_short),
+        .i_opcode_jmp_near_direct     (decu_w_opcode_jmp_near_direct),
+        .i_opcode_jmp_near_indirect   (decu_w_opcode_jmp_near_indirect),
+        .i_opcode_jmp_far_direct      (decu_w_opcode_jmp_far_direct),
+        .i_opcode_jmp_far_indirect    (decu_w_opcode_jmp_far_indirect),
+        .i_opcode_lahf                (decu_w_opcode_lahf),
+        .i_opcode_lar                 (decu_w_opcode_lar),
+        .i_opcode_lds                 (decu_w_opcode_lds),
+        .i_opcode_lea                 (decu_w_opcode_lea),
+        .i_opcode_leave               (decu_w_opcode_leave),
+        .i_opcode_enter               (decu_w_opcode_enter),
+        .i_opcode_les                 (decu_w_opcode_les),
+        .i_opcode_lfs                 (decu_w_opcode_lfs),
+        .i_opcode_lgdt                (decu_w_opcode_lgdt),
+        .i_opcode_lgs                 (decu_w_opcode_lgs),
+        .i_opcode_lidt                (decu_w_opcode_lidt),
+        .i_opcode_lldt                (decu_w_opcode_lldt),
+        .i_opcode_lmsw                (decu_w_opcode_lmsw),
+        .i_opcode_lods                (decu_w_opcode_lods),
+        .i_opcode_loop                (decu_w_opcode_loop),
+        .i_opcode_loopz               (decu_w_opcode_loopz),
+        .i_opcode_loopnz              (decu_w_opcode_loopnz),
+        .i_opcode_lsl                 (decu_w_opcode_lsl),
+        .i_opcode_lss                 (decu_w_opcode_lss),
+        .i_opcode_ltr                 (decu_w_opcode_ltr),
+        .i_opcode_mov_reg_to_reg_mem  (decu_w_opcode_mov_reg_to_reg_mem),
+        .i_opcode_mov_reg_mem_to_reg  (decu_w_opcode_mov_reg_mem_to_reg),
+        .i_opcode_mov_imm_to_reg_mem  (decu_w_opcode_mov_imm_to_reg_mem),
+        .i_opcode_mov_imm_to_reg      (decu_w_opcode_mov_imm_to_reg),
+        .i_opcode_mov_mem_to_acc      (decu_w_opcode_mov_mem_to_acc),
+        .i_opcode_mov_acc_to_mem      (decu_w_opcode_mov_acc_to_mem),
+        .i_opcode_mov_cr_from_reg     (decu_w_opcode_mov_cr_from_reg),
+        .i_opcode_mov_reg_from_cr     (decu_w_opcode_mov_reg_from_cr),
+        .i_opcode_mov_dr_from_reg     (decu_w_opcode_mov_dr_from_reg),
+        .i_opcode_mov_reg_from_dr     (decu_w_opcode_mov_reg_from_dr),
+        .i_opcode_mov_tr_from_reg     (decu_w_opcode_mov_tr_from_reg),
+        .i_opcode_mov_reg_from_tr     (decu_w_opcode_mov_reg_from_tr),
+        .i_opcode_mov_reg_mem_to_sreg (decu_w_opcode_mov_reg_mem_to_sreg),
+        .i_opcode_mov_sreg_to_reg_mem (decu_w_opcode_mov_sreg_to_reg_mem),
+        .i_opcode_movbe_mem_reg       (decu_w_opcode_movbe_mem_reg),
+        .i_opcode_movbe_reg_mem       (decu_w_opcode_movbe_reg_mem),
+        .i_opcode_movs                (decu_w_opcode_movs),
+        .i_opcode_movsx               (decu_w_opcode_movsx),
+        .i_opcode_movzx               (decu_w_opcode_movzx),
+        .i_opcode_mul                 (decu_w_opcode_mul),
+        .i_opcode_neg                 (decu_w_opcode_neg),
+        .i_opcode_nop                 (decu_w_opcode_nop),
+        .i_opcode_nop_multibyte       (decu_w_opcode_nop_multibyte),
+        .i_opcode_not                 (decu_w_opcode_not),
+        .i_opcode_or_reg_to_reg_mem   (decu_w_opcode_or_reg_to_reg_mem),
+        .i_opcode_or_reg_mem_to_reg   (decu_w_opcode_or_reg_mem_to_reg),
+        .i_opcode_or_imm_to_reg_mem   (decu_w_opcode_or_imm_to_reg_mem),
+        .i_opcode_or_imm_to_acc       (decu_w_opcode_or_imm_to_acc),
+        .i_opcode_out_fixed           (decu_w_opcode_out_fixed),
+        .i_opcode_out_var             (decu_w_opcode_out_var),
+        .i_opcode_outs                (decu_w_opcode_outs),
+        .i_opcode_pop_reg_mem         (decu_w_opcode_pop_reg_mem),
+        .i_opcode_pop_reg             (decu_w_opcode_pop_reg),
+        .i_opcode_pop_sreg_2          (decu_w_opcode_pop_sreg_2),
+        .i_opcode_pop_sreg_3          (decu_w_opcode_pop_sreg_3),
+        .i_opcode_popa                (decu_w_opcode_popa),
+        .i_opcode_popf                (decu_w_opcode_popf),
+        .i_opcode_push_reg_mem        (decu_w_opcode_push_reg_mem),
+        .i_opcode_push_reg            (decu_w_opcode_push_reg),
+        .i_opcode_push_sreg_2         (decu_w_opcode_push_sreg_2),
+        .i_opcode_push_sreg_3         (decu_w_opcode_push_sreg_3),
+        .i_opcode_push_imm            (decu_w_opcode_push_imm),
+        .i_opcode_pusha               (decu_w_opcode_pusha),
+        .i_opcode_pushf               (decu_w_opcode_pushf),
+        .i_opcode_rcl_1               (decu_w_opcode_rcl_1),
+        .i_opcode_rcl_cl              (decu_w_opcode_rcl_cl),
+        .i_opcode_rcl_imm             (decu_w_opcode_rcl_imm),
+        .i_opcode_rcr_1               (decu_w_opcode_rcr_1),
+        .i_opcode_rcr_cl              (decu_w_opcode_rcr_cl),
+        .i_opcode_rcr_imm             (decu_w_opcode_rcr_imm),
+        .i_opcode_rdmsr               (decu_w_opcode_rdmsr),
+        .i_opcode_rdpmc               (decu_w_opcode_rdpmc),
+        .i_opcode_rdtsc               (decu_w_opcode_rdtsc),
+        .i_opcode_rdtscp              (decu_w_opcode_rdtscp),
+        .i_opcode_ret_near            (decu_w_opcode_ret_near),
+        .i_opcode_ret_near_imm        (decu_w_opcode_ret_near_imm),
+        .i_opcode_ret_far             (decu_w_opcode_ret_far),
+        .i_opcode_ret_far_imm         (decu_w_opcode_ret_far_imm),
+        .i_opcode_rol_1               (decu_w_opcode_rol_1),
+        .i_opcode_rol_cl              (decu_w_opcode_rol_cl),
+        .i_opcode_rol_imm             (decu_w_opcode_rol_imm),
+        .i_opcode_ror_1               (decu_w_opcode_ror_1),
+        .i_opcode_ror_cl              (decu_w_opcode_ror_cl),
+        .i_opcode_ror_imm             (decu_w_opcode_ror_imm),
+        .i_opcode_rsm                 (decu_w_opcode_rsm),
+        .i_opcode_sahf                (decu_w_opcode_sahf),
+        .i_opcode_sar_1               (decu_w_opcode_sar_1),
+        .i_opcode_sar_cl              (decu_w_opcode_sar_cl),
+        .i_opcode_sar_imm             (decu_w_opcode_sar_imm),
+        .i_opcode_sbb_reg_to_reg_mem  (decu_w_opcode_sbb_reg_to_reg_mem),
+        .i_opcode_sbb_reg_mem_to_reg  (decu_w_opcode_sbb_reg_mem_to_reg),
+        .i_opcode_sbb_imm_to_reg_mem  (decu_w_opcode_sbb_imm_to_reg_mem),
+        .i_opcode_sbb_imm_to_acc      (decu_w_opcode_sbb_imm_to_acc),
+        .i_opcode_scas                (decu_w_opcode_scas),
+        .i_opcode_setcc               (decu_w_opcode_setcc),
+        .i_opcode_sgdt                (decu_w_opcode_sgdt),
+        .i_opcode_shl_1               (decu_w_opcode_shl_1),
+        .i_opcode_shl_cl              (decu_w_opcode_shl_cl),
+        .i_opcode_shl_imm             (decu_w_opcode_shl_imm),
+        .i_opcode_shld_imm            (decu_w_opcode_shld_imm),
+        .i_opcode_shld_cl             (decu_w_opcode_shld_cl),
+        .i_opcode_shr_1               (decu_w_opcode_shr_1),
+        .i_opcode_shr_cl              (decu_w_opcode_shr_cl),
+        .i_opcode_shr_imm             (decu_w_opcode_shr_imm),
+        .i_opcode_shrd_imm            (decu_w_opcode_shrd_imm),
+        .i_opcode_shrd_cl             (decu_w_opcode_shrd_cl),
+        .i_opcode_sidt                (decu_w_opcode_sidt),
+        .i_opcode_sldt                (decu_w_opcode_sldt),
+        .i_opcode_smsw                (decu_w_opcode_smsw),
+        .i_opcode_stc                 (decu_w_opcode_stc),
+        .i_opcode_std                 (decu_w_opcode_std),
+        .i_opcode_sti                 (decu_w_opcode_sti),
+        .i_opcode_stos                (decu_w_opcode_stos),
+        .i_opcode_str                 (decu_w_opcode_str),
+        .i_opcode_sub_reg_to_reg_mem  (decu_w_opcode_sub_reg_to_reg_mem),
+        .i_opcode_sub_reg_mem_to_reg  (decu_w_opcode_sub_reg_mem_to_reg),
+        .i_opcode_sub_imm_to_reg_mem  (decu_w_opcode_sub_imm_to_reg_mem),
+        .i_opcode_sub_imm_to_acc      (decu_w_opcode_sub_imm_to_acc),
+        .i_opcode_test_reg_mem        (decu_w_opcode_test_reg_mem),
+        .i_opcode_test_imm_reg_mem    (decu_w_opcode_test_imm_reg_mem),
+        .i_opcode_test_imm_acc        (decu_w_opcode_test_imm_acc),
+        .i_opcode_ud0                 (decu_w_opcode_ud0),
+        .i_opcode_ud1                 (decu_w_opcode_ud1),
+        .i_opcode_ud2                 (decu_w_opcode_ud2),
+        .i_opcode_verr                (decu_w_opcode_verr),
+        .i_opcode_verw                (decu_w_opcode_verw),
+        .i_opcode_wait                (decu_w_opcode_wait),
+        .i_opcode_wbinvd              (decu_w_opcode_wbinvd),
+        .i_opcode_wrmsr               (decu_w_opcode_wrmsr),
+        .i_opcode_xadd                (decu_w_opcode_xadd),
+        .i_opcode_xchg_reg_mem        (decu_w_opcode_xchg_reg_mem),
+        .i_opcode_xchg_acc            (decu_w_opcode_xchg_acc),
+        .i_opcode_xlat                (decu_w_opcode_xlat),
+        .i_opcode_xor_reg_to_reg_mem  (decu_w_opcode_xor_reg_to_reg_mem),
+        .i_opcode_xor_reg_mem_to_reg  (decu_w_opcode_xor_reg_mem_to_reg),
+        .i_opcode_xor_imm_to_reg_mem  (decu_w_opcode_xor_imm_to_reg_mem),
+        .i_opcode_xor_imm_to_acc      (decu_w_opcode_xor_imm_to_acc),
+        .i_opcode_x87_esc             (decu_w_opcode_x87_esc),
+        .i_x87_exe_subop              (decu_w_x87_exe_subop),
+        .i_x87_sti                    (decu_w_x87_sti),
+        .i_x87_mem_access             (decu_w_x87_mem_access),
+        .i_x87_is_store               (decu_w_x87_is_store),
+        .i_x87_mem64                  (decu_w_x87_mem64),
+        .i_x87_opcode                 (decu_w_x87_opcode),
+        .i_x87_int_mem                (decu_w_x87_int_mem),
+        .i_opcode_mmx_any             (decu_w_opcode_mmx_any),
+        .i_opcode_mmx_emms            (decu_w_opcode_mmx_emms),
+        .i_mmx_subop                  (decu_w_mmx_subop),
+        .i_mmx_mem_store              (decu_w_mmx_mem_store),
+        .i_opcode_x86_CMOVcc          (decu_w_opcode_x86_CMOVcc),
+        .i_opcode_x86_CMPXCHG8B       (decu_w_opcode_x86_CMPXCHG8B),
+        .i_opcode_x86_SYSENTER        (decu_w_opcode_x86_SYSENTER),
+        .i_opcode_x86_SYSEXIT         (decu_w_opcode_x86_SYSEXIT),
+        .i_opcode_x86_FXSAVE          (decu_w_opcode_x86_FXSAVE),
+        .i_opcode_x86_FXRSTOR         (decu_w_opcode_x86_FXRSTOR),
+        .i_tttn                       (decu_w_tttn),
+        .i_eee                        (decu_w_eee),
+        .i_insn_eip                   (pipe_ifu_eip),
+        .i_insn_len                   (pipe_ifu_dec_consume_bytes),
+        .i_dec_displacement           (decu_w_dec_displacement),
+        .i_dec_immediate              (decu_w_dec_immediate),
+        .i_dec_base_reg_is_present    (decu_w_dec_base_reg_is_present),
+        .i_dec_base_reg_index         (decu_w_dec_base_reg_index),
+        .i_dec_index_reg_is_present   (decu_w_dec_index_reg_is_present),
+        .i_dec_index_reg_index        (decu_w_dec_index_reg_index),
+        .i_dec_segment_reg_index      (decu_w_dec_segment_reg_index),
+        .i_dec_target_sreg_index      (decu_w_dec_target_sreg_index),
+        .i_dec_sib_scale_factor       (decu_w_dec_sib_scale_factor),
+        .i_dec_modrm_mod              (decu_w_dec_modrm_mod),
+        .i_gpr_bit_width              (decu_w_gpr_bit_width),
+        .i_dec_rep                    (decu_w_dec_rep),
+        .i_dec_repne                  (decu_w_dec_repne),
+        .i_dec_lock                   (decu_w_dec_lock),
+        .i_dec_opsz_32                (decu_w_dec_opsz_32),
+        .i_dec_addrsz_32              (decu_w_dec_addrsz_32),
+        .i_stage2_valid               (decu_uop_stage2_valid),
+        .o_uop                        (decu_decoded_uop)
+    );
+
+    uop_queue u_uop (
+        .i_uop          (decu_decoded_uop),
+        .i_stage2_fire  (decu_ifu_dec_fire_raw),
+        .i_flush        (pipe_pipe_flush),
+        .o_stage2_ready (decu_uop_stage2_ready),
+        .o_stage_valid  (pipe_uop_queue_valid),
+        .o_uop          (pipe_uop_queue_data),
+        .i_stage4_ready (pipe_dec_reg_ready),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    uop_to_exu u_uop_to_exu (
+        .i_uop_valid    (pipe_uop_queue_valid),
+        .i_uop          (pipe_uop_queue_data),
+        .i_exu_ready    (pipe_dec_reg_ready),
+        .o_stage3_ready (),
+        .o_uop_valid    (pipe_uop_valid),
+        .o_uop          (pipe_uop),
+        .i_flush        (pipe_pipe_flush),
+        .clk            (clk),
+        .rst_n          (rst_n)
+    );
+
+    reg_read u_reg_read (
+        .i_uop       (pipe_uop),
+        .i_gpr_eax   (gpr_read_data[0]),
+        .i_gpr_ebx   (gpr_read_data[3]),
+        .i_gpr_ecx   (gpr_read_data[1]),
+        .i_gpr_edx   (gpr_read_data[2]),
+        .i_gpr_esp   (gpr_read_data[4]),
+        .i_gpr_ebp   (gpr_read_data[5]),
+        .i_gpr_esi   (gpr_read_data[6]),
+        .i_gpr_edi   (gpr_read_data[7]),
+        .o_src1_data (pipe_reg_read_src1),
+        .o_src2_data (pipe_reg_read_src2),
+        .o_src3_data (pipe_reg_read_src3)
+    );
+
+    reg_exu_pipeline_reg u_reg_exu_pipeline_reg (
+        .i_uop_valid   (pipe_uop_valid),
+        .i_uop         (pipe_uop),
+        .i_src1_data   (pipe_reg_read_src1),
+        .i_src2_data   (pipe_reg_read_src2),
+        .i_src3_data   (pipe_reg_read_src3),
+        .i_flag_cf     (CF),
+        .i_flag_pf     (PF),
+        .i_flag_af     (AF),
+        .i_flag_zf     (ZF),
+        .i_flag_sf     (SF),
+        .i_flag_of     (OF),
+        .i_enable      (pipe_reg_stage_ready),
+        .i_flush       (pipe_pipe_flush),
+        .o_stage_valid (pipe_reg_stage_valid),
+        .o_uop         (pipe_reg_uop),
+        .o_src1_data   (pipe_reg_src1),
+        .o_src2_data   (pipe_reg_src2),
+        .o_src3_data   (pipe_reg_src3),
+        .o_flag_cf     (pipe_reg_cf),
+        .o_flag_pf     (pipe_reg_pf),
+        .o_flag_af     (pipe_reg_af),
+        .o_flag_zf     (pipe_reg_zf),
+        .o_flag_sf     (pipe_reg_sf),
+        .o_flag_of     (pipe_reg_of),
+        .clk           (clk),
+        .rst_n         (rst_n)
+    );
+
+    exu_pipeline u_exu_pipeline (
+        .i_eiu_cs_selector           (pipe_eiu_cs_selector),
+        .i_eiu_cs_valid              (pipe_eiu_cs_valid),
+        .i_eiu_new_eip               (pipe_eiu_new_eip),
+        .i_cpl                       (cpl),
+        .i_cr0_data                  (cr0_data),
+        .i_cr2_data                  (cr2_data),
+        .i_cr3_data                  (cr3_data),
+        .i_cr4_data                  (cr4_data),
+        .i_data_data_read            (i_data_data_read),
+        .i_data_ready                (i_data_ready),
+        .i_df                        (DF),
+        .i_eip                       (EIP),
+        .i_fpu_fcw                   (fpu_fcw),
+        .i_fpu_fsw                   (fpu_fsw),
+        .i_fpu_st0                   (fpu_st_data[0]),
+        .i_fpu_st1                   (fpu_st_data[1]),
+        .i_fpu_st2                   (fpu_st_data[2]),
+        .i_fpu_st3                   (fpu_st_data[3]),
+        .i_fpu_st4                   (fpu_st_data[4]),
+        .i_fpu_st5                   (fpu_st_data[5]),
+        .i_fpu_st6                   (fpu_st_data[6]),
+        .i_fpu_st7                   (fpu_st_data[7]),
+        .i_gdtr_base                 (GDTR_base),
+        .i_gdtr_limit                (GDTR_limit),
+        .i_gpr_eax                   (gpr_read_data[0]),
+        .i_gpr_ebp                   (gpr_read_data[5]),
+        .i_gpr_ebx                   (gpr_read_data[3]),
+        .i_gpr_ecx                   (gpr_read_data[1]),
+        .i_gpr_edi                   (gpr_read_data[7]),
+        .i_gpr_edx                   (gpr_read_data[2]),
+        .i_gpr_esi                   (gpr_read_data[6]),
+        .i_gpr_esp                   (gpr_read_data[4]),
+        .i_idtr_base                 (IDTR_base),
+        .i_idtr_limit                (IDTR_limit),
+        .i_if_flag                   (IF),
+        .i_iopl                      (iOPL),
+        .i_lsu_mmu_busy              (lsu_mmu_busy),
+        .i_lsu_mmu_done              (lsu_mmu_done),
+        .i_lsu_mmu_page_fault        (lsu_mmu_page_fault),
+        .i_lsu_mmu_physical_address  (lsu_mmu_physical_address),
+        .i_lsu_mmu_segment_fault     (lsu_mmu_segment_fault),
+        .i_protected_mode            (PE),
+        .i_segment_descriptor        (descriptor_cache),
+        .i_segment_selector          (segment_selector),
+        .i_vm                        (VM),
+        .i_pipe_mem_ready            (pipe_pipe_mem_ready),
+        .i_reg_af                    (pipe_reg_af),
+        .i_reg_cf                    (pipe_reg_cf),
+        .i_reg_of                    (pipe_reg_of),
+        .i_reg_pf                    (pipe_reg_pf),
+        .i_reg_sf                    (pipe_reg_sf),
+        .i_reg_src1                  (pipe_reg_src1),
+        .i_reg_src2                  (pipe_reg_src2),
+        .i_reg_src3                  (pipe_reg_src3),
+        .i_reg_stage_valid           (pipe_reg_stage_valid),
+        .i_reg_uop                   (pipe_reg_uop),
+        .i_reg_zf                    (pipe_reg_zf),
+        .o_exu_cr_data               (pipe_exu_cr_data),
+        .o_exu_cr_index              (pipe_exu_cr_index),
+        .o_exu_cr_we                 (pipe_exu_cr_we),
+        .o_exu_data_io               (pipe_exu_data_io),
+        .o_exu_exc_br_valid          (pipe_exu_exc_br_valid),
+        .o_exu_exc_de_valid          (pipe_exu_exc_de_valid),
+        .o_exu_exc_gp_valid          (pipe_exu_exc_gp_valid),
+        .o_exu_exc_ud_valid          (pipe_exu_exc_ud_valid),
+        .o_exu_flags_data            (pipe_exu_flags_data),
+        .o_exu_flags_enable          (pipe_exu_flags_enable),
+        .o_exu_gdtr_base             (pipe_exu_gdtr_base),
+        .o_exu_gdtr_limit            (pipe_exu_gdtr_limit),
+        .o_exu_gdtr_we               (pipe_exu_gdtr_we),
+        .o_exu_gpr_esp_data          (pipe_exu_gpr_esp_data),
+        .o_exu_gpr_esp_we            (pipe_exu_gpr_esp_we),
+        .o_exu_idtr_base             (pipe_exu_idtr_base),
+        .o_exu_idtr_limit            (pipe_exu_idtr_limit),
+        .o_exu_idtr_we               (pipe_exu_idtr_we),
+        .o_exu_invlpg_cmd            (tlb_invlpg_cmd),
+        .o_exu_invlpg_linear         (tlb_invlpg_linear),
+        .o_exu_ip_data               (pipe_exu_ip_data),
+        .o_exu_ip_enable             (pipe_exu_ip_enable),
+        .o_exu_iret_valid            (pipe_exu_iret_valid),
+        .o_exu_mem_addr              (pipe_exu_mem_addr),
+        .o_exu_mem_size              (pipe_exu_mem_size),
+        .o_exu_mem_valid             (pipe_exu_mem_valid),
+        .o_exu_mem_wdata             (pipe_exu_mem_wdata),
+        .o_exu_mem_we                (pipe_exu_mem_we),
+        .o_exu_seg_cs                (pipe_exu_seg_cs),
+        .o_exu_seg_descriptor        (pipe_exu_seg_descriptor),
+        .o_exu_seg_ds                (pipe_exu_seg_ds),
+        .o_exu_seg_es                (pipe_exu_seg_es),
+        .o_exu_seg_fs                (pipe_exu_seg_fs),
+        .o_exu_seg_gs                (pipe_exu_seg_gs),
+        .o_exu_seg_selector          (pipe_exu_seg_selector),
+        .o_exu_seg_ss                (pipe_exu_seg_ss),
+        .o_exu_software_int_eip      (pipe_exu_software_int_eip),
+        .o_exu_software_int_valid    (pipe_exu_software_int_valid),
+        .o_exu_software_int_vector   (pipe_exu_software_int_vector),
+        .o_exu_stage_ready           (pipe_exu_stage_ready),
+        .o_exu_valid                 (pipe_exu_valid),
+        .o_mem_busy                  (pipe_mem_busy),
+        .o_mmx_nm                    (pipe_mmx_nm),
+        .o_mmx_ud                    (pipe_mmx_ud),
+        .o_multicycle_stall          (pipe_multicycle_stall),
+        .o_fast_seg_base             (fast_seg_base),
+        .o_fast_seg_exit             (fast_seg_exit),
+        .o_fast_seg_valid            (fast_seg_valid),
+        .o_fpu_fcw_wdata             (pipe_fpu_fcw_wdata),
+        .o_fpu_fcw_we                (pipe_fpu_fcw_we),
+        .o_fpu_fsw_wdata             (pipe_fpu_fsw_wdata),
+        .o_fpu_fsw_we                (pipe_fpu_fsw_we),
+        .o_fpu_st0_wdata             (pipe_fpu_st_wdata[0]),
+        .o_fpu_st0_we                (pipe_fpu_st_we[0]),
+        .o_fpu_st1_wdata             (pipe_fpu_st_wdata[1]),
+        .o_fpu_st1_we                (pipe_fpu_st_we[1]),
+        .o_fpu_st2_wdata             (pipe_fpu_st_wdata[2]),
+        .o_fpu_st2_we                (pipe_fpu_st_we[2]),
+        .o_fpu_st3_wdata             (pipe_fpu_st_wdata[3]),
+        .o_fpu_st3_we                (pipe_fpu_st_we[3]),
+        .o_fpu_st4_wdata             (pipe_fpu_st_wdata[4]),
+        .o_fpu_st4_we                (pipe_fpu_st_we[4]),
+        .o_fpu_st5_wdata             (pipe_fpu_st_wdata[5]),
+        .o_fpu_st5_we                (pipe_fpu_st_we[5]),
+        .o_fpu_st6_wdata             (pipe_fpu_st_wdata[6]),
+        .o_fpu_st6_we                (pipe_fpu_st_we[6]),
+        .o_fpu_st7_wdata             (pipe_fpu_st_wdata[7]),
+        .o_fpu_st7_we                (pipe_fpu_st_we[7]),
+        .o_lsu_mmu_effective_address (lsu_mmu_effective_address),
+        .o_lsu_mmu_is_write          (lsu_mmu_is_write),
+        .o_lsu_mmu_segment_index     (lsu_mmu_segment_index),
+        .o_lsu_mmu_start             (lsu_mmu_start),
+        .o_wrb_gpr_write_data_AH     (gpr_write_data_high[0]),
+        .o_wrb_gpr_write_data_AL     (gpr_write_data_low[0]),
+        .o_wrb_gpr_write_data_AX     (gpr_write_data_word[0]),
+        .o_wrb_gpr_write_data_BH     (gpr_write_data_high[3]),
+        .o_wrb_gpr_write_data_BL     (gpr_write_data_low[3]),
+        .o_wrb_gpr_write_data_BP     (gpr_write_data_word[5]),
+        .o_wrb_gpr_write_data_BX     (gpr_write_data_word[3]),
+        .o_wrb_gpr_write_data_CH     (gpr_write_data_high[1]),
+        .o_wrb_gpr_write_data_CL     (gpr_write_data_low[1]),
+        .o_wrb_gpr_write_data_CX     (gpr_write_data_word[1]),
+        .o_wrb_gpr_write_data_DH     (gpr_write_data_high[2]),
+        .o_wrb_gpr_write_data_DI     (gpr_write_data_word[7]),
+        .o_wrb_gpr_write_data_DL     (gpr_write_data_low[2]),
+        .o_wrb_gpr_write_data_DX     (gpr_write_data_word[2]),
+        .o_wrb_gpr_write_data_EAX    (gpr_write_data_dword[0]),
+        .o_wrb_gpr_write_data_EBP    (gpr_write_data_dword[5]),
+        .o_wrb_gpr_write_data_EBX    (gpr_write_data_dword[3]),
+        .o_wrb_gpr_write_data_ECX    (gpr_write_data_dword[1]),
+        .o_wrb_gpr_write_data_EDI    (gpr_write_data_dword[7]),
+        .o_wrb_gpr_write_data_EDX    (gpr_write_data_dword[2]),
+        .o_wrb_gpr_write_data_ESI    (gpr_write_data_dword[6]),
+        .o_wrb_gpr_write_data_SI     (gpr_write_data_word[6]),
+        .o_wrb_gpr_write_data_SP     (gpr_write_data_word[4]),
+        .o_wrb_gpr_write_enable_AH   (gpr_write_enable_high[0]),
+        .o_wrb_gpr_write_enable_AL   (gpr_write_enable_low[0]),
+        .o_wrb_gpr_write_enable_AX   (gpr_write_enable_word[0]),
+        .o_wrb_gpr_write_enable_BH   (gpr_write_enable_high[3]),
+        .o_wrb_gpr_write_enable_BL   (gpr_write_enable_low[3]),
+        .o_wrb_gpr_write_enable_BP   (gpr_write_enable_word[5]),
+        .o_wrb_gpr_write_enable_BX   (gpr_write_enable_word[3]),
+        .o_wrb_gpr_write_enable_CH   (gpr_write_enable_high[1]),
+        .o_wrb_gpr_write_enable_CL   (gpr_write_enable_low[1]),
+        .o_wrb_gpr_write_enable_CX   (gpr_write_enable_word[1]),
+        .o_wrb_gpr_write_enable_DH   (gpr_write_enable_high[2]),
+        .o_wrb_gpr_write_enable_DI   (gpr_write_enable_word[7]),
+        .o_wrb_gpr_write_enable_DL   (gpr_write_enable_low[2]),
+        .o_wrb_gpr_write_enable_DX   (gpr_write_enable_word[2]),
+        .o_wrb_gpr_write_enable_EAX  (gpr_write_enable_dword[0]),
+        .o_wrb_gpr_write_enable_EBP  (gpr_write_enable_dword[5]),
+        .o_wrb_gpr_write_enable_EBX  (gpr_write_enable_dword[3]),
+        .o_wrb_gpr_write_enable_ECX  (gpr_write_enable_dword[1]),
+        .o_wrb_gpr_write_enable_EDI  (gpr_write_enable_dword[7]),
+        .o_wrb_gpr_write_enable_EDX  (gpr_write_enable_dword[2]),
+        .o_wrb_gpr_write_enable_ESI  (gpr_write_enable_dword[6]),
+        .o_wrb_gpr_write_enable_SI   (gpr_write_enable_word[6]),
+        .o_wrb_gpr_write_enable_SP   (gpr_write_enable_word[4]),
+        .o_pipe_hlt                  (pipe_pipe_hlt),
+        .o_pipe_mem_addr             (pipe_pipe_mem_addr),
+        .o_pipe_mem_valid            (pipe_pipe_mem_valid),
+        .o_pipe_mem_wdata            (pipe_pipe_mem_wdata),
+        .o_pipe_mem_we               (pipe_pipe_mem_we),
+        .o_slu_bus_addr              (pipe_slu_bus_addr),
+        .o_slu_bus_valid             (pipe_slu_bus_valid),
+        .o_slu_bus_wdata             (pipe_slu_bus_wdata),
+        .o_slu_bus_we                (pipe_slu_bus_we),
+        .o_slu_busy                  (pipe_slu_busy),
+        .o_slu_far_ret_esp_we        (pipe_slu_far_ret_esp_we),
+        .o_slu_far_ret_new_esp_r     (pipe_slu_far_ret_new_esp_r),
+        .o_slu_ip_write_data         (pipe_slu_ip_write_data),
+        .o_slu_ip_write_enable       (pipe_slu_ip_write_enable),
+        .o_slu_seg_gp_fault          (pipe_slu_seg_gp_fault),
+        .o_slu_seg_np_fault          (pipe_slu_seg_np_fault),
+        .o_slu_seg_ss_fault          (pipe_slu_seg_ss_fault),
+        .o_slu_seg_write_descriptor  (pipe_slu_seg_write_descriptor),
+        .o_slu_seg_write_enable      (pipe_slu_seg_write_enable),
+        .o_slu_seg_write_index       (pipe_slu_seg_write_index),
+        .o_slu_seg_write_selector    (pipe_slu_seg_write_selector),
+        .o_v86_trap_gp               (pipe_v86_trap_gp),
+        .o_x87_nm                    (pipe_x87_nm),
+        .o_x87_pending               (pipe_x87_pending),
         .i_sr_msr_tsc                 (sr_msr_tsc),
         .i_sr_msr_pmc                 (sr_msr_pmc),
         .i_sr_msr_event_select        (sr_msr_event_select),
@@ -1166,8 +2409,209 @@ module cpu_core (
         .o_sr_testreg_we              (sr_testreg_we),
         .o_sr_testreg_widx            (sr_testreg_widx),
         .o_sr_testreg_wdata           (sr_testreg_wdata),
+        .clk                         (clk),
+        .rst_n                       (rst_n)
+    );
+
+    assign pipe_branch_taken = pipe_wbu_ip_enable & ~pipe_eiu_ip_valid;
+
+    eiu_pipeline u_eiu_pipeline (
+        .i_exu_exc_br_valid             (pipe_exu_exc_br_valid),
+        .i_exu_exc_de_valid             (pipe_exu_exc_de_valid),
+        .i_exu_exc_gp_valid             (pipe_exu_exc_gp_valid),
+        .i_exu_exc_ud_valid             (pipe_exu_exc_ud_valid),
+        .i_exu_flags_enable             (pipe_exu_flags_enable),
+        .i_exu_gpr_esp_we               (pipe_exu_gpr_esp_we),
+        .i_exu_ip_data                  (pipe_exu_ip_data),
+        .i_exu_iret_valid               (pipe_exu_iret_valid),
+        .i_exu_mem_valid                (pipe_exu_mem_valid),
+        .i_exu_mem_we                   (pipe_exu_mem_we),
+        .i_exu_software_int_eip         (pipe_exu_software_int_eip),
+        .i_exu_software_int_valid       (pipe_exu_software_int_valid),
+        .i_exu_software_int_vector      (pipe_exu_software_int_vector),
+        .i_exu_valid                    (pipe_exu_valid),
+        .i_af                           (AF),
+        .i_cf                           (CF),
+        .i_cpl                          (cpl),
+        .i_data_data_read               (i_data_data_read),
+        .i_data_ready                   (i_data_ready),
+        .i_df                           (DF),
+        .i_gpr_esp                      (gpr_read_data[4]),
+        .i_idtr_base                    (IDTR_base),
+        .i_idtr_limit                   (IDTR_limit),
+        .i_if_flag                      (IF),
+        .i_ifu_mmu_fault_present        (ifu_mmu_fault_present),
+        .i_ifu_mmu_segment_fault        (ifu_mmu_segment_fault),
+        .i_ifu_mmu_segment_not_present  (ifu_mmu_segment_not_present),
+        .i_ifu_mmu_stack_segment_fault  (ifu_mmu_stack_segment_fault),
+        .i_inta_vector                  (i_inta_vector),
+        .i_intr                         (i_intr),
+        .i_iopl                         (iOPL),
+        .i_lsu_mmu_fault_linear_address (lsu_mmu_fault_linear_address),
+        .i_lsu_mmu_fault_present        (lsu_mmu_fault_present),
+        .i_lsu_mmu_page_fault           (lsu_mmu_page_fault),
+        .i_lsu_mmu_segment_fault        (lsu_mmu_segment_fault),
+        .i_lsu_mmu_segment_not_present  (lsu_mmu_segment_not_present),
+        .i_lsu_mmu_stack_segment_fault  (lsu_mmu_stack_segment_fault),
+        .i_nmi                          (i_nmi),
+        .i_of                           (OF),
+        .i_pf                           (PF),
+        .i_protected_mode               (PE),
+        .i_segment_descriptor           (descriptor_cache),
+        .i_segment_selector             (segment_selector),
+        .i_sf                           (SF),
+        .i_tss_base                     (tr_base),
+        .i_vm                           (VM),
+        .i_zf                           (ZF),
+        .i_ifu_dec_error                (pipe_ifu_dec_error),
+        .i_ifu_fault_linear             (pipe_ifu_fault_linear),
+        .i_ifu_page_fault               (pipe_ifu_page_fault),
+        .i_mem_busy                     (pipe_mem_busy),
+        .i_mmx_nm                       (pipe_mmx_nm),
+        .i_mmx_ud                       (pipe_mmx_ud),
+        .i_multicycle_stall             (pipe_multicycle_stall),
+        .i_reg_uop                      (pipe_reg_uop),
+        .i_slu_busy                     (pipe_slu_busy),
+        .i_slu_seg_gp_fault             (pipe_slu_seg_gp_fault),
+        .i_slu_seg_np_fault             (pipe_slu_seg_np_fault),
+        .i_slu_seg_ss_fault             (pipe_slu_seg_ss_fault),
+        .i_stall_exu                    (pipe_stall_exu),
+        .i_v86_trap_gp                  (pipe_v86_trap_gp),
+        .i_wbu_ip_data                  (pipe_wbu_ip_data),
+        .i_wbu_ip_enable                (pipe_wbu_ip_enable),
+        .i_x87_nm                       (pipe_x87_nm),
+        .i_x87_pending                  (pipe_x87_pending),
+        .o_eflags_if_cleared            (pipe_eflags_if_cleared),
+        .o_eiu_clear_if                 (pipe_eiu_clear_if),
+        .o_eiu_cs_selector              (pipe_eiu_cs_selector),
+        .o_eiu_cs_valid                 (pipe_eiu_cs_valid),
+        .o_eiu_eflags_data              (pipe_eiu_eflags_data),
+        .o_eiu_eflags_we                (pipe_eiu_eflags_we),
+        .o_eiu_esp_data                 (pipe_eiu_esp_data),
+        .o_eiu_esp_we                   (pipe_eiu_esp_we),
+        .o_eiu_flush                    (pipe_eiu_flush),
+        .o_eiu_ip_valid                 (pipe_eiu_ip_valid),
+        .o_eiu_mem_addr                 (pipe_eiu_mem_addr),
+        .o_eiu_mem_size                 (pipe_eiu_mem_size),
+        .o_eiu_mem_valid                (pipe_eiu_mem_valid),
+        .o_eiu_mem_wdata                (pipe_eiu_mem_wdata),
+        .o_eiu_mem_we                   (pipe_eiu_mem_we),
+        .o_eiu_new_eip                  (pipe_eiu_new_eip),
+        .o_idu_busy                     (pipe_idu_busy),
+        .o_inta                         (o_inta),
+        .o_page_fault_event             (pipe_page_fault_event),
+        .o_pf_cr2_addr                  (pipe_pf_cr2_addr),
         .clk                            (clk),
         .rst_n                          (rst_n)
+    );
+
+    pipeline_bus_arbiter u_pipeline_bus_arbiter (
+        .i_eiu_mem_addr      (pipe_eiu_mem_addr),
+        .i_eiu_mem_size      (pipe_eiu_mem_size),
+        .i_eiu_mem_valid     (pipe_eiu_mem_valid),
+        .i_eiu_mem_wdata     (pipe_eiu_mem_wdata),
+        .i_eiu_mem_we        (pipe_eiu_mem_we),
+        .i_exu_data_io       (pipe_exu_data_io),
+        .i_exu_mem_size      (pipe_exu_mem_size),
+        .i_data_ready        (i_data_ready),
+        .i_idu_busy          (pipe_idu_busy),
+        .i_pipe_mem_addr     (pipe_pipe_mem_addr),
+        .i_pipe_mem_valid    (pipe_pipe_mem_valid),
+        .i_pipe_mem_wdata    (pipe_pipe_mem_wdata),
+        .i_pipe_mem_we       (pipe_pipe_mem_we),
+        .i_slu_bus_addr      (pipe_slu_bus_addr),
+        .i_slu_bus_valid     (pipe_slu_bus_valid),
+        .i_slu_bus_wdata     (pipe_slu_bus_wdata),
+        .i_slu_bus_we        (pipe_slu_bus_we),
+        .i_slu_busy          (pipe_slu_busy),
+        .o_data_address      (o_data_address),
+        .o_data_data_write   (o_data_data_write),
+        .o_data_io_access    (o_data_io_access),
+        .o_data_size         (o_data_size),
+        .o_data_valid        (o_data_valid),
+        .o_data_write_enable (o_data_write_enable),
+        .o_pipe_mem_ready    (pipe_pipe_mem_ready)
+    );
+
+    wbu_pipeline u_wbu_pipeline (
+        .i_eflags_if_cleared        (pipe_eflags_if_cleared),
+        .i_eiu_clear_if             (pipe_eiu_clear_if),
+        .i_eiu_cs_selector          (pipe_eiu_cs_selector),
+        .i_eiu_cs_valid             (pipe_eiu_cs_valid),
+        .i_eiu_eflags_data          (pipe_eiu_eflags_data),
+        .i_eiu_eflags_we            (pipe_eiu_eflags_we),
+        .i_eiu_esp_data             (pipe_eiu_esp_data),
+        .i_eiu_esp_we               (pipe_eiu_esp_we),
+        .i_eiu_ip_valid             (pipe_eiu_ip_valid),
+        .i_eiu_new_eip              (pipe_eiu_new_eip),
+        .i_exu_cr_data              (pipe_exu_cr_data),
+        .i_exu_cr_index             (pipe_exu_cr_index),
+        .i_exu_cr_we                (pipe_exu_cr_we),
+        .i_exu_flags_data           (pipe_exu_flags_data),
+        .i_exu_flags_enable         (pipe_exu_flags_enable),
+        .i_exu_gdtr_base            (pipe_exu_gdtr_base),
+        .i_exu_gdtr_limit           (pipe_exu_gdtr_limit),
+        .i_exu_gdtr_we              (pipe_exu_gdtr_we),
+        .i_exu_gpr_esp_data         (pipe_exu_gpr_esp_data),
+        .i_exu_gpr_esp_we           (pipe_exu_gpr_esp_we),
+        .i_exu_idtr_base            (pipe_exu_idtr_base),
+        .i_exu_idtr_limit           (pipe_exu_idtr_limit),
+        .i_exu_idtr_we              (pipe_exu_idtr_we),
+        .i_exu_ip_data              (pipe_exu_ip_data),
+        .i_exu_ip_enable            (pipe_exu_ip_enable),
+        .i_exu_mem_addr             (pipe_exu_mem_addr),
+        .i_exu_mem_valid            (pipe_exu_mem_valid),
+        .i_exu_mem_wdata            (pipe_exu_mem_wdata),
+        .i_exu_mem_we               (pipe_exu_mem_we),
+        .i_exu_seg_cs               (pipe_exu_seg_cs),
+        .i_exu_seg_descriptor       (pipe_exu_seg_descriptor),
+        .i_exu_seg_ds               (pipe_exu_seg_ds),
+        .i_exu_seg_es               (pipe_exu_seg_es),
+        .i_exu_seg_fs               (pipe_exu_seg_fs),
+        .i_exu_seg_gs               (pipe_exu_seg_gs),
+        .i_exu_seg_selector         (pipe_exu_seg_selector),
+        .i_exu_seg_ss               (pipe_exu_seg_ss),
+        .i_exu_valid                (pipe_exu_valid),
+        .i_protected_mode           (PE),
+        .i_page_fault_event         (pipe_page_fault_event),
+        .i_pf_cr2_addr              (pipe_pf_cr2_addr),
+        .i_slu_far_ret_esp_we       (pipe_slu_far_ret_esp_we),
+        .i_slu_far_ret_new_esp_r    (pipe_slu_far_ret_new_esp_r),
+        .i_slu_ip_write_data        (pipe_slu_ip_write_data),
+        .i_slu_ip_write_enable      (pipe_slu_ip_write_enable),
+        .i_slu_seg_write_descriptor (pipe_slu_seg_write_descriptor),
+        .i_slu_seg_write_enable     (pipe_slu_seg_write_enable),
+        .i_slu_seg_write_index      (pipe_slu_seg_write_index),
+        .i_slu_seg_write_selector   (pipe_slu_seg_write_selector),
+        .o_wrb_FLAGS_write_data     (wrb_FLAGS_write_data),
+        .o_wrb_FLAGS_write_enable   (wrb_FLAGS_write_enable),
+        .o_wrb_IP_write_data        (wrb_IP_write_data),
+        .o_wrb_IP_write_enable      (wrb_IP_write_enable),
+        .o_wrb_cr0_write_enable     (wrb_cr0_write_enable),
+        .o_wrb_cr2_write_enable     (wrb_cr2_write_enable),
+        .o_wrb_cr3_write_enable     (wrb_cr3_write_enable),
+        .o_wrb_cr4_write_enable     (wrb_cr4_write_enable),
+        .o_wrb_cr_write_data        (wrb_cr_write_data),
+        .o_wrb_gdtr_write_base      (wrb_gdtr_write_data_base),
+        .o_wrb_gdtr_write_enable    (wrb_gdtr_write_enable),
+        .o_wrb_gdtr_write_limit     (wrb_gdtr_write_data_limit),
+        .o_wrb_gpr_write_data_ESP   (gpr_write_data_dword[4]),
+        .o_wrb_gpr_write_enable_ESP (gpr_write_enable_dword[4]),
+        .o_wrb_idtr_write_base      (wrb_idtr_write_data_base),
+        .o_wrb_idtr_write_enable    (wrb_idtr_write_enable),
+        .o_wrb_idtr_write_limit     (wrb_idtr_write_data_limit),
+        .o_wrb_seg_cs_write_enable  (wrb_seg_cs_write_enable),
+        .o_wrb_seg_ds_write_enable  (wrb_seg_ds_write_enable),
+        .o_wrb_seg_es_write_enable  (wrb_seg_es_write_enable),
+        .o_wrb_seg_fs_write_enable  (wrb_seg_fs_write_enable),
+        .o_wrb_seg_gs_write_enable  (wrb_seg_gs_write_enable),
+        .o_wrb_seg_ss_write_enable  (wrb_seg_ss_write_enable),
+        .o_wrb_seg_write_descriptor (wrb_seg_write_descriptor),
+        .o_wrb_seg_write_selector   (wrb_seg_write_selector),
+        .o_wbu_ip_data              (pipe_wbu_ip_data),
+        .o_wbu_ip_enable            (pipe_wbu_ip_enable),
+        .clk                        (clk),
+        .rst_n                      (rst_n)
     );
 
     rf_x87_fpu_st0 u_rf_fpu_st0 (

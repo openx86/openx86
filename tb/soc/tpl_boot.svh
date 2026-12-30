@@ -98,7 +98,7 @@
                 if (u_sd_card.data_armed && u_sd_card.read_lba == 0)
                     saw_sd_read <= 1'b1;
                 if (u_soc.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector == 16'hf000 &&
-                    u_soc.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r == 32'h0000_fff0)
+                    u_soc.u_cpu.cpu_core_0.u_ifu.eip_r == 32'h0000_fff0)
                     saw_reset <= 1'b1;
                 if (u_soc.u_cpu.cpu_core_0.u_rf_cr0.o_data[0] &&
                     u_soc.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector == 16'h0008)
@@ -110,7 +110,7 @@
                 if (saw_post && !u_soc.u_cpu.cpu_core_0.u_rf_cr0.o_data[0] &&
                     u_soc.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector ==
                         u_soc.u_sdram.behav_mem[22'h000019][31:16] &&
-                    u_soc.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r[15:0] ==
+                    u_soc.u_cpu.cpu_core_0.u_ifu.eip_r[15:0] ==
                         u_soc.u_sdram.behav_mem[22'h000019][15:0])
                     saw_boot <= 1'b1;
             end
@@ -300,7 +300,7 @@
                 if ((cycles % 1000000) == 0) begin
                     $display("Boot cycle=%0d CS:EIP=%04h:%08h EAX=%08h EDX=%08h SD=%0d LBA=%0d POST=%b INT19=%b",
                              cycles, u_soc.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector,
-                             u_soc.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r,
+                             u_soc.u_cpu.cpu_core_0.u_ifu.eip_r,
                              u_soc.u_cpu.cpu_core_0.gpr_read_data[0],
                              u_soc.u_cpu.cpu_core_0.gpr_read_data[2],
                              u_sd_card.card_state, u_sd_card.read_lba, saw_post, saw_boot);
