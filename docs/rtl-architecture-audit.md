@@ -4,7 +4,7 @@
 
 ## 模块清单
 
-当前有 464 个 RTL 模块，每个模块均有对应的镜像测试文件，并注册在 Verilator CI 清单中。
+当前有 461 个 RTL 模块，每个模块均有对应的镜像测试文件，并注册在 Verilator CI 清单中。
 
 - [完整模块清单](rtl-module-inventory.csv) 包含源文件、端口数量、参数、局部参数、父模块、子实例和 TB 路径。
 - [审查脚本](../scripts/audit_rtl_structure.py) 检查模块名、端口命名、参数前缀、时钟复位端口顺序、逻辑声明初始化、镜像 TB 和源文件清单。
@@ -60,6 +60,8 @@ soc_top
 | `cpu_core` | 1256 行 | 858 行 | GPR、x87 状态与 MMU 子系统独立 |
 | `cpu_pipeline` | 独立包装模块 | 已移除 | 流水线各级由 `cpu_core` 直接实例化 |
 | `uop` / `uop_queue` | 独立转换与队列 | 第三级组合 | `uop` 连接转换器与队列 |
+| `wbu` / `exu_x87_fxch` | 独立直通模块 | 已合并 | 写回映射和交换连线由父模块直接处理 |
+| `v86_sensitive_check` / `x87_cr0_gate` | 流水线 common | 执行阶段 | 检查逻辑归属 EXU |
 | `biu_bus_interface_unit` | 27 端口 | 22 端口 | MMU 与无缓存访问两主端口 |
 
 `dec_to_uop` 保留组合微操作转换逻辑和明确的 one-hot 操作码输入。译码转换与 FIFO 之间以既有微操作格式作为自然边界。

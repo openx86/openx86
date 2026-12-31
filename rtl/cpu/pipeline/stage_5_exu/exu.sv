@@ -3249,12 +3249,8 @@ module exu (
     logic [79: 0] fpu_stack_exchange_st0;
     logic [79: 0] fpu_stack_exchange_sti;
 
-    exu_x87_fxch u_fpu_stack_fxch (
-        .i_st0 (fpu_stack_st0_val),
-        .i_sti (fpu_stack_sti_val),
-        .o_st0 (fpu_stack_exchange_st0),
-        .o_sti (fpu_stack_exchange_sti)
-    );
+    assign fpu_stack_exchange_st0 = fpu_stack_sti_val;
+    assign fpu_stack_exchange_sti = fpu_stack_st0_val;
 
     assign fpu_stack_stack_push = fpu_stack_op_load || fpu_stack_op_fld_sti || fpu_stack_op_constant || fpu_stack_op_fxtract || fpu_stack_trans_push;
     assign fpu_stack_stack_pop  = fpu_stack_op_fstp || fpu_stack_op_arith_pop || fpu_stack_trans_pop || fpu_exec_i_x87_subop == `EXE_X87_FCOMP ||

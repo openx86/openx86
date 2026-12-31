@@ -159,93 +159,26 @@ module wbu_pipeline (
     assign eiu_cs_real_mode_valid = i_eiu_cs_valid & ~i_protected_mode;
     assign slu_seg_write_is_cs    = (i_slu_seg_write_index == 3'd1);
 
-    wbu u_wbu (
-        .i_stage4_valid      (i_exu_valid),
-        .o_stage_valid       (),
-        .i_stage5_ready      (1'b1),
-        .o_stage4_ready      (),
-        .i_gpr_write_enable  (1'b0),
-        .i_gpr_write_index   (3'b0),
-        .i_gpr_write_data    (32'h0),
-        .o_gpr_write_enable  (),
-        .o_gpr_write_index   (),
-        .o_gpr_write_data    (),
-        .i_sreg_write_enable (i_slu_seg_write_enable |
-                                   (eiu_cs_real_mode_valid) |
-                                   ((i_exu_seg_es | i_exu_seg_cs | i_exu_seg_ss | i_exu_seg_ds |
-                                     i_exu_seg_fs | i_exu_seg_gs) & ~i_protected_mode)),
-        .i_sreg_write_index      (i_slu_seg_write_enable ? i_slu_seg_write_index :
-                                   ((eiu_cs_real_mode_valid) ? 3'd1 :
-                                    (i_exu_seg_gs ? 3'd5 :
-                                     i_exu_seg_fs ? 3'd4 :
-                                     i_exu_seg_ds ? 3'd3 :
-                                     i_exu_seg_ss ? 3'd2 :
-                                     i_exu_seg_cs ? 3'd1 : 3'd0))),
-        .i_sreg_write_selector   (i_slu_seg_write_enable ? i_slu_seg_write_selector :
-                                   ((eiu_cs_real_mode_valid) ? i_eiu_cs_selector :
-                                    i_exu_seg_selector)),
-        .i_sreg_write_descriptor (i_slu_seg_write_enable ?
-                                   (~i_protected_mode ? slu_real_mode_desc :
-                                                        i_slu_seg_write_descriptor) :
-                                   ((eiu_cs_real_mode_valid) ? eiu_cs_real_desc :
-                                    i_exu_seg_descriptor)),
-        .o_sreg_write_enable     (),
-        .o_sreg_write_index      (),
-        .o_sreg_write_selector   (wbu_seg_selector),
-        .o_sreg_write_descriptor (o_wrb_seg_write_descriptor),
-        .i_flags_write_enable    (i_exu_flags_enable | i_eiu_eflags_we |
-                                   (i_eiu_clear_if & i_eiu_ip_valid)),
-        .i_flags_write_data      (i_eiu_eflags_we ? i_eiu_eflags_data :
-                                   (i_eiu_clear_if ? i_eflags_if_cleared : i_exu_flags_data)),
-        .o_flags_write_enable (o_wrb_FLAGS_write_enable),
-        .o_flags_write_data   (o_wrb_FLAGS_write_data),
-        .i_ip_write_enable    (i_exu_ip_enable |
-                                   (i_eiu_ip_valid & ~i_protected_mode) | i_slu_ip_write_enable),
-        .i_ip_write_data         (i_slu_ip_write_enable ? i_slu_ip_write_data :
-                                   (i_eiu_ip_valid ? i_eiu_new_eip : i_exu_ip_data)),
-        .o_ip_write_enable   (o_wbu_ip_enable),
-        .o_ip_write_data     (o_wbu_ip_data),
-        .i_cr_write_enable   (i_exu_cr_we),
-        .i_cr_write_index    (i_exu_cr_index),
-        .i_cr_write_data     (i_exu_cr_data),
-        .o_cr_write_enable   (),
-        .o_cr_write_index    (),
-        .o_cr_write_data     (wbu_cr_write_data),
-        .i_dr_write_enable   (1'b0),
-        .i_dr_write_index    (3'b0),
-        .i_dr_write_data     (32'h0),
-        .o_dr_write_enable   (),
-        .o_dr_write_index    (),
-        .o_dr_write_data     (),
-        .i_tr_write_enable   (1'b0),
-        .i_tr_write_index    (3'b0),
-        .i_tr_write_data     (32'h0),
-        .o_tr_write_enable   (),
-        .o_tr_write_index    (),
-        .o_tr_write_data     (),
-        .i_gdtr_write_enable (i_exu_gdtr_we),
-        .i_gdtr_write_limit  (i_exu_gdtr_limit),
-        .i_gdtr_write_base   (i_exu_gdtr_base),
-        .o_gdtr_write_enable (o_wrb_gdtr_write_enable),
-        .o_gdtr_write_limit  (o_wrb_gdtr_write_limit),
-        .o_gdtr_write_base   (o_wrb_gdtr_write_base),
-        .i_idtr_write_enable (i_exu_idtr_we),
-        .i_idtr_write_limit  (i_exu_idtr_limit),
-        .i_idtr_write_base   (i_exu_idtr_base),
-        .o_idtr_write_enable (o_wrb_idtr_write_enable),
-        .o_idtr_write_limit  (o_wrb_idtr_write_limit),
-        .o_idtr_write_base   (o_wrb_idtr_write_base),
-        .i_mem_valid         (i_exu_mem_valid),
-        .i_mem_write_enable  (i_exu_mem_we),
-        .i_mem_address       (i_exu_mem_addr),
-        .i_mem_write_data    (i_exu_mem_wdata),
-        .o_mem_valid         (),
-        .o_mem_write_enable  (),
-        .o_mem_address       (),
-        .o_mem_write_data    (),
-        .clk                 (clk),
-        .rst_n               (rst_n)
-    );
+    assign wbu_seg_selector = i_slu_seg_write_enable ? i_slu_seg_write_selector :
+                              eiu_cs_real_mode_valid ? i_eiu_cs_selector : i_exu_seg_selector;
+    assign o_wrb_seg_write_descriptor =
+        i_slu_seg_write_enable ? (~i_protected_mode ? slu_real_mode_desc : i_slu_seg_write_descriptor) :
+        eiu_cs_real_mode_valid ? eiu_cs_real_desc : i_exu_seg_descriptor;
+    assign o_wrb_FLAGS_write_enable = i_exu_flags_enable | i_eiu_eflags_we |
+                                      (i_eiu_clear_if & i_eiu_ip_valid);
+    assign o_wrb_FLAGS_write_data = i_eiu_eflags_we ? i_eiu_eflags_data :
+                                   i_eiu_clear_if ? i_eflags_if_cleared : i_exu_flags_data;
+    assign o_wbu_ip_enable = i_exu_ip_enable | (i_eiu_ip_valid & ~i_protected_mode) |
+                             i_slu_ip_write_enable;
+    assign o_wbu_ip_data = i_slu_ip_write_enable ? i_slu_ip_write_data :
+                           i_eiu_ip_valid ? i_eiu_new_eip : i_exu_ip_data;
+    assign wbu_cr_write_data = i_exu_cr_data;
+    assign o_wrb_gdtr_write_enable = i_exu_gdtr_we;
+    assign o_wrb_gdtr_write_limit = i_exu_gdtr_limit;
+    assign o_wrb_gdtr_write_base = i_exu_gdtr_base;
+    assign o_wrb_idtr_write_enable = i_exu_idtr_we;
+    assign o_wrb_idtr_write_limit = i_exu_idtr_limit;
+    assign o_wrb_idtr_write_base = i_exu_idtr_base;
 
     assign o_wrb_IP_write_enable      = o_wbu_ip_enable;
     assign o_wrb_IP_write_data        = o_wbu_ip_data;

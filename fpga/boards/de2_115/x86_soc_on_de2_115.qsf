@@ -1228,8 +1228,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/mmu/tss/tss_priv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/eiu_exception_interrupt_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/eiu_interrupt_delivery_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/pipeline_controller.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/v86_sensitive_check.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/common/x87_cr0_gate.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/v86_sensitive_check.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/x87_cr0_gate.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_3_uop/uop.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_1_ifu/ifu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_2_dec/dec.sv
@@ -1533,13 +1533,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fucompp.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fwait.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxam.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxch.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxtract.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fyl2x.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fyl2xp1.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_load_store.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/pipeline/stage_6_wbu/wbu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr0.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr1.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/register_file/rf_x86_cr2.sv

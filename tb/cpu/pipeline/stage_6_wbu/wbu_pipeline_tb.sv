@@ -269,6 +269,31 @@ module wbu_pipeline_tb;
         if (!o_wrb_seg_cs_write_enable || o_wrb_seg_write_selector != 16'h1234 ||
             o_wrb_seg_write_descriptor[15: 8] != 8'h9b)
             $fatal(1, "FAIL real mode CS");
+        i_exu_flags_enable = 1'b1;
+        i_exu_flags_data = 32'h1234_5678;
+        i_eiu_eflags_we = 1'b1;
+        i_eiu_eflags_data = 32'h8765_4321;
+        i_exu_ip_enable = 1'b1;
+        i_exu_ip_data = 32'h1000;
+        i_eiu_ip_valid = 1'b1;
+        i_eiu_new_eip = 32'h2000;
+        i_slu_ip_write_enable = 1'b1;
+        i_slu_ip_write_data = 32'h3000;
+        i_exu_gdtr_we = 1'b1;
+        i_exu_gdtr_limit = 16'h1234;
+        i_exu_gdtr_base = 32'h5678_0000;
+        i_exu_idtr_we = 1'b1;
+        i_exu_idtr_limit = 16'habcd;
+        i_exu_idtr_base = 32'h1234_0000;
+        #1;
+        if (!o_wrb_FLAGS_write_enable || o_wrb_FLAGS_write_data != 32'h8765_4321 ||
+            !o_wbu_ip_enable || o_wbu_ip_data != 32'h3000 ||
+            !o_wrb_IP_write_enable || o_wrb_IP_write_data != 32'h3000)
+            $fatal(1, "FAIL flags or IP priority");
+        if (!o_wrb_gdtr_write_enable || o_wrb_gdtr_write_limit != 16'h1234 ||
+            o_wrb_gdtr_write_base != 32'h5678_0000 || !o_wrb_idtr_write_enable ||
+            o_wrb_idtr_write_limit != 16'habcd || o_wrb_idtr_write_base != 32'h1234_0000)
+            $fatal(1, "FAIL descriptor table writeback");
         $display("PASS wbu_pipeline_tb");
         $finish;
     end

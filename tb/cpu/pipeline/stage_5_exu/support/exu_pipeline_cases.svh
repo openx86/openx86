@@ -302,6 +302,11 @@ module exu_pipeline_cases (output logic done);
         if (!dut.o_fpu_st0_we || dut.o_fpu_st0_wdata[63:0] != 64'h1112_1314_1516_1718)
             $fatal(1, "MMX writeback mismatch");
         valid = 1'b0;
+        uop.uop_src2_reg = 3'd1;
+        #1;
+        if (dut.fpu_stack_exchange_st0 != dut.fpu_stack_sti_val ||
+            dut.fpu_stack_exchange_sti != dut.fpu_stack_st0_val)
+            $fatal(1, "x87 exchange wiring mismatch");
         @(negedge clk);
         done = 1'b1;
     end

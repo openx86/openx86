@@ -38,7 +38,7 @@ tb/cpu/mmu/tss/tss_privilege_stack_tb.sv
 tb/cpu/mmu/segmentation/segment_load_unit_tb.sv
 tb/cpu/mmu/mmu_core_tb.sv
 tb/cpu/mmu/mmu_bus_arbiter_tb.sv
-tb/cpu/pipeline/common/v86_sensitive_check_tb.sv
+tb/cpu/pipeline/stage_5_exu/v86_sensitive_check_tb.sv
 tb/cpu/pipeline/stage_2_dec/decode_x87_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_tb.sv
 tb/cpu/pipeline/stage_2_dec/dec_mmx_opcode_tb.sv
@@ -63,13 +63,12 @@ tb/cpu/pipeline/stage_2_dec/dec_x87_subop_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_load_store_tb.sv
-tb/cpu/pipeline/common/x87_cr0_gate_tb.sv
+tb/cpu/pipeline/stage_5_exu/x87_cr0_gate_tb.sv
 tb/cpu/isa/instruction_footprint_tb.sv
 tb/cpu/isa/isa_alu_stack_tb.sv
 tb/cpu/isa/isa_string_io_tb.sv
 tb/cpu/isa/isa_raw_hazard_tb.sv
 tb/cpu/pipeline/stage_4_reg/reg_read_tb.sv
-tb/cpu/pipeline/stage_6_wbu/wbu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_alu_core_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/shift/exu_shift_sar_tb.sv
@@ -776,7 +775,6 @@ tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fchs_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fabs_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fcmov_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxam_tb.sv
-tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxch_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxtract_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fcom_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fcomp_tb.sv

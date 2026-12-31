@@ -915,7 +915,7 @@ module exu_misc_system_dispatch_test_adapter (
         force access.dut.fx_restore = i_fx_restore;
         force access.dut.has_disp = i_has_disp;
         force access.dut.immediate = i_immediate;
-        force access.dut.ldt_selector_r = i_ldt_selector_r;
+        force access.dut.i_sr_ldt_selector = i_ldt_selector_r;
         force access.dut.load_pending_r = i_load_pending_r;
         force access.dut.mem_access = i_mem_access;
         force access.dut.mem_op_complete_eff = i_mem_op_complete_eff;
@@ -930,7 +930,7 @@ module exu_misc_system_dispatch_test_adapter (
         force access.dut.rdtsc_access_fault = i_rdtsc_access_fault;
         force access.dut.src1_data = i_src1_data;
         force access.dut.src2_data = i_src2_data;
-        force access.dut.tr_selector_r = i_tr_selector_r;
+        force access.dut.i_sr_tr_selector = i_tr_selector_r;
         force access.dut.tsc_value = i_tsc_value;
         force access.dut.system_exec_i_segment_word = i_segment_word;
         force access.dut.system_exec_i_dr_read_data = i_dr_read_data;
@@ -1159,7 +1159,7 @@ module exu_system_integration_test_adapter (
         force access.dut.fx_restore = i_fx_restore;
         force access.dut.has_disp = i_has_disp;
         force access.dut.immediate = i_immediate;
-        force access.dut.ldt_selector_r = i_ldt_selector_r;
+        force access.dut.i_sr_ldt_selector = i_ldt_selector_r;
         force access.dut.load_pending_r = i_load_pending_r;
         force access.dut.mem_access = i_mem_access;
         force access.dut.mem_op_complete_eff = i_mem_op_complete_eff;
@@ -1179,7 +1179,7 @@ module exu_system_integration_test_adapter (
         force access.dut.system_exec_i_fx_save_word = i_system_exec_i_fx_save_word;
         force access.dut.system_exec_i_segment_word = i_system_exec_i_segment_word;
         force access.dut.system_exec_i_testreg_read_data = i_system_exec_i_testreg_read_data;
-        force access.dut.tr_selector_r = i_tr_selector_r;
+        force access.dut.i_sr_tr_selector = i_tr_selector_r;
         force access.dut.tsc_value = i_tsc_value;
     end
 endmodule

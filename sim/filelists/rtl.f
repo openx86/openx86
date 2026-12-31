@@ -38,8 +38,8 @@ rtl/cpu/pipeline/common/eiu_interrupt_delivery_unit.sv
 rtl/cpu/pipeline/common/eiu_pipeline.sv
 rtl/cpu/pipeline/common/pipeline_bus_arbiter.sv
 rtl/cpu/pipeline/common/pipeline_controller.sv
-rtl/cpu/pipeline/common/v86_sensitive_check.sv
-rtl/cpu/pipeline/common/x87_cr0_gate.sv
+rtl/cpu/pipeline/stage_5_exu/v86_sensitive_check.sv
+rtl/cpu/pipeline/stage_5_exu/x87_cr0_gate.sv
 rtl/cpu/pipeline/stage_3_uop/uop.sv
 rtl/cpu/pipeline/stage_1_ifu/ifu.sv
 rtl/cpu/pipeline/stage_2_dec/dec.sv
@@ -349,13 +349,11 @@ rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fucomp.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fucompp.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fwait.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxam.sv
-rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxch.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fxtract.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fyl2x.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_fyl2xp1.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_load_store.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans.sv
-rtl/cpu/pipeline/stage_6_wbu/wbu.sv
 rtl/cpu/pipeline/stage_6_wbu/wbu_pipeline.sv
 rtl/cpu/register_file/rf_x86_cr0.sv
 rtl/cpu/register_file/rf_x86_cr1.sv
