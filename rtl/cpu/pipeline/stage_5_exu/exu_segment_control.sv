@@ -94,25 +94,20 @@ module exu_segment_control (
     input  logic         rst_n
 );
 
-    logic                     idu_slu_req;
+    wire logic                     idu_slu_req = i_eiu_cs_valid & i_protected_mode;
     logic                     slu_active_r;
     logic                     slu_idu_owner_r;
     logic [ 1: 0]             slu_op_type_r;
-    logic [31: 0]             slu_req_far_offset;
-    logic [15: 0]             slu_req_far_selector;
-    logic [ 1: 0]             slu_req_op_type;
-    logic [15: 0]             slu_req_selector;
+    wire logic [31: 0]             slu_req_far_offset = idu_slu_req ? i_eiu_new_eip : i_exu_seg_load_far_offset;
+    wire logic [15: 0]             slu_req_far_selector = idu_slu_req ? i_eiu_cs_selector : i_exu_seg_load_far_selector;
+    wire logic [ 1: 0]             slu_req_op_type = idu_slu_req ? 2'b01 : i_exu_seg_load_op_type;
+    wire logic [15: 0]             slu_req_selector = idu_slu_req ? i_eiu_cs_selector : i_exu_seg_load_selector;
     logic [ 2: 0]             slu_req_target_index;
     logic                     slu_start_pulse;
 
-    assign idu_slu_req = i_eiu_cs_valid & i_protected_mode;
     // Present live EXU/EIU request on the start pulse — SLU latches on rise;
     // delayed slu_*_r would feed stale op/selector/offset (often 0 → #GP/null).
-    assign slu_req_op_type      = idu_slu_req ? 2'b01 : i_exu_seg_load_op_type;
-    assign slu_req_far_offset   = idu_slu_req ? i_eiu_new_eip : i_exu_seg_load_far_offset;
-    assign slu_req_far_selector = idu_slu_req ? i_eiu_cs_selector : i_exu_seg_load_far_selector;
     assign slu_req_target_index = idu_slu_req ? `sreg_index_CS : i_exu_seg_load_target_index;
-    assign slu_req_selector     = idu_slu_req ? i_eiu_cs_selector : i_exu_seg_load_selector;
     assign slu_start_pulse      = ((i_exu_seg_load_valid & i_protected_mode) |
                               idu_slu_req) & ~slu_active_r;
     // Include start pulse so bus mux/ready see SLU on the latch cycle.

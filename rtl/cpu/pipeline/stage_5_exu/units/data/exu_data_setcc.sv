@@ -50,10 +50,9 @@ module exu_data_setcc (
 );
 
     logic         condition_met;
-    logic [31: 0] result_full;
+    wire logic [31: 0] result_full = condition_met ? 32'd1 : 32'd0;
 
     assign condition_met = compute_condition(i_tttn, i_of, i_cf, i_zf, i_sf, i_pf);
-    assign result_full   = condition_met ? 32'd1 : 32'd0;
 
     assign o_result.result           = result_full;
     assign o_result.cf               = 1'b0;

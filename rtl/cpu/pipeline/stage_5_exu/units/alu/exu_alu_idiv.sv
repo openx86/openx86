@@ -47,10 +47,8 @@ module exu_alu_idiv (
 
     logic signed [64: 0] dividend;
     logic signed [64: 0] divisor;
-    logic signed [64: 0] quotient;
-    logic signed [64: 0] remainder;
-    logic                quotient_fits;
-    logic [31: 0]         quotient_result;
+    wire logic signed [64: 0] quotient = (divisor != 65'sd0) ? dividend / divisor : 65'sd0;
+    wire logic signed [64: 0] remainder = (divisor != 65'sd0) ? dividend % divisor : 65'sd0;
 
     // Functional block: Sign-extend the dividend and divisor to the IDIV working width for the operand size.
     always_comb begin
@@ -70,20 +68,15 @@ module exu_alu_idiv (
         endcase
     end
 
-    logic         mem_size_is_byte;
-    logic         mem_size_is_word;
-    logic         mem_size_is_dword;
-    assign mem_size_is_byte  = (i_mem_size == 2'b00);
-    assign mem_size_is_word  = (i_mem_size == 2'b01);
-    assign mem_size_is_dword = (i_mem_size == 2'b10);
+    wire logic         mem_size_is_byte = (i_mem_size == 2'b00);
+    wire logic         mem_size_is_word = (i_mem_size == 2'b01);
+    wire logic         mem_size_is_dword = (i_mem_size == 2'b10);
 
-    assign quotient        = (divisor != 65'sd0) ? dividend / divisor : 65'sd0;
-    assign remainder       = (divisor != 65'sd0) ? dividend % divisor : 65'sd0;
-    assign quotient_fits   = (mem_size_is_byte) ? (quotient[64: 8] == {57{quotient[7]}}) :
+    wire logic                quotient_fits = (mem_size_is_byte) ? (quotient[64: 8] == {57{quotient[7]}}) :
                              (mem_size_is_word) ? (quotient[64: 16] == {49{quotient[15]}}) :
                                                       (quotient[64: 32] == {33{quotient[31]}});
     assign o_divide_error  = (divisor == 65'sd0) || !quotient_fits;
-    assign quotient_result = (mem_size_is_byte) ?
+    wire logic [31: 0]         quotient_result = (mem_size_is_byte) ?
                              {16'h0, remainder[7: 0], quotient[7: 0]} : quotient[31: 0];
     assign o_result        = '{result: quotient_result, default: '0};
     assign o_result_high   = remainder[31: 0];

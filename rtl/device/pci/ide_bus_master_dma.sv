@@ -84,26 +84,23 @@ module ide_bus_master_dma (
     logic [23: 0] transfer_left;
     logic end_table;
     logic [15: 0] read_word;
-    logic [16: 0] count_value;
-    logic [16: 0] boundary_end;
-    logic active;
-    logic transfer_step;
-    logic stop_request;
-    logic descriptor_bad;
-    logic abort_pending;
-    logic abort_fault;
-
-    assign active = dma_state != ST_IDLE;
-    assign stop_request = i_reg_valid && i_reg_write && !i_reg_select &&
-                          i_reg_be[0] && !i_reg_wdata[0];
-    assign count_value = i_mem_rdata[15:1] == 15'h0000 && !i_mem_rdata[0] ?
+    wire logic [16: 0] count_value = i_mem_rdata[15:1] == 15'h0000 && !i_mem_rdata[0] ?
                          17'd65536 : {1'b0, i_mem_rdata[15:1], 1'b0};
-    assign boundary_end = {1'b0, descriptor_addr[15:0]} + count_value;
-    assign descriptor_bad = descriptor_addr[0] || i_mem_rdata[0] ||
+    wire logic [16: 0] boundary_end = {1'b0, descriptor_addr[15:0]} + count_value;
+    wire logic active = dma_state != ST_IDLE;
+    wire logic transfer_step = (dma_state == ST_TRANSFER && direction && i_disk_word_valid &&
+                            i_mem_ready && !i_mem_error) ||
+                           (dma_state == ST_DELIVER && i_memory_word_ready);
+    wire logic stop_request = i_reg_valid && i_reg_write && !i_reg_select &&
+                          i_reg_be[0] && !i_reg_wdata[0];
+    wire logic descriptor_bad = descriptor_addr[0] || i_mem_rdata[0] ||
                             boundary_end > 17'd65536 ||
                             (25'(count_value) > {1'b0, transfer_left}) ||
                             (i_mem_rdata[31] && 25'(count_value) != {1'b0, transfer_left}) ||
                             (!i_mem_rdata[31] && 25'(count_value) == {1'b0, transfer_left});
+    logic abort_pending;
+    logic abort_fault;
+
     assign o_disk_to_memory = direction;
     assign o_mem_valid = (dma_state == ST_FETCH_ADDR || dma_state == ST_FETCH_COUNT) ||
                          (dma_state == ST_TRANSFER && (!direction || i_disk_word_valid));
@@ -116,9 +113,6 @@ module ide_bus_master_dma (
     assign o_disk_word_ready = dma_state == ST_TRANSFER && direction && i_mem_ready && !i_mem_error;
     assign o_memory_word_valid = dma_state == ST_DELIVER;
     assign o_memory_word = read_word;
-    assign transfer_step = (dma_state == ST_TRANSFER && direction && i_disk_word_valid &&
-                            i_mem_ready && !i_mem_error) ||
-                           (dma_state == ST_DELIVER && i_memory_word_ready);
 
     always_comb begin
         o_reg_rdata = 32'h0000_0000;

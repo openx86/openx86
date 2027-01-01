@@ -47,12 +47,10 @@ module v86_sensitive_check (
     output logic        o_trap_gp
 );
 
-    logic sensitive;
-    logic iopl_lt_3;
-
-    assign sensitive  = i_op_cli | i_op_sti | i_op_pushf | i_op_popf |
+    wire logic sensitive = i_op_cli | i_op_sti | i_op_pushf | i_op_popf |
                         i_op_int | i_op_iret | i_op_in | i_op_out;
-    assign iopl_lt_3  = (i_iopl < 2'd3);
+    wire logic iopl_lt_3 = (i_iopl < 2'd3);
+
     // V86: IOPL < 3 makes listed ops trap to #GP (monitor)
     assign o_trap_gp  = i_vm & sensitive & iopl_lt_3;
 

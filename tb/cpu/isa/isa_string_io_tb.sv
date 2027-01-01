@@ -45,20 +45,18 @@ module isa_string_io_tb;
     logic         clk;
     logic         rst_n;
     logic         mmu_valid;
-    logic         mmu_ready;
+    wire logic         mmu_ready = 1'b1;
     logic [31: 0] mmu_address;
-    logic [31: 0] mmu_data_read;
+    wire logic [31: 0] mmu_data_read = 32'h0;
     logic         code_valid;
-    logic         code_ready;
+    wire logic         code_ready = code_valid;
     logic [31: 0] code_address;
-    logic [31: 0] code_data_read;
     logic         data_valid;
-    logic         data_ready;
+    wire logic         data_ready = data_valid;
     logic         data_write_enable;
     logic         data_io_access;
     logic [ 1: 0] data_size;
     logic [31: 0] data_address;
-    logic [31: 0] data_data_read;
     logic [31: 0] data_data_write;
 
     logic [31: 0] code_mem [ 0: 255];
@@ -244,11 +242,7 @@ module isa_string_io_tb;
                      dut.u_exu_pipeline.u_exu.i_eip);
     end
 
-    assign mmu_ready      = 1'b1;
-    assign mmu_data_read  = 32'h0;
-    assign code_ready     = code_valid;
-    assign code_data_read = code_mem[code_address[ 9: 2]];
-    assign data_ready     = data_valid;
+    wire logic [31: 0] code_data_read = code_mem[code_address[ 9: 2]];
 
     // Data memory: writes merged by size+lane, reads return the naturally lane-aligned dword.
     // Sensitivity: posedge clk.
@@ -278,8 +272,7 @@ module isa_string_io_tb;
     end
 
     // IO: reads return a sequential word stream (low 16-bit payload, BIU convention); writes are logged byte by byte
-    logic [15: 0] io_rd_word;
-    assign io_rd_word = (io_rd_ptr < 16) ? io_rd_fifo[io_rd_ptr] : 16'h0;
+    wire logic [15: 0] io_rd_word = (io_rd_ptr < 16) ? io_rd_fifo[io_rd_ptr] : 16'h0;
 
     // Concurrent sequential logic driving io_rd_ptr, io_wr_cnt for the verification environment.
     // Sensitivity: posedge clk.
@@ -299,10 +292,9 @@ module isa_string_io_tb;
             end
         end
     end
-    logic [63: 0] data_read_window;
+    wire logic [63: 0] data_read_window = {data_mem[data_address[11: 2] + 10'd1], data_mem[data_address[11: 2]]};
     bit           check_wrapped_address;
-    assign data_read_window = {data_mem[data_address[11: 2] + 10'd1], data_mem[data_address[11: 2]]};
-    assign data_data_read   = data_io_access ? {16'h0, io_rd_word} :
+    wire logic [31: 0] data_data_read = data_io_access ? {16'h0, io_rd_word} :
                             (data_size == 2'b01 && data_address[ 1: 0] == 2'b11) ?
                             {16'h0, data_mem[data_address[11: 2] + 10'd1][ 7: 0],
                              data_mem[data_address[11: 2]][31: 24]} :

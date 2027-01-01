@@ -62,12 +62,11 @@ module chip_mc146818_rtc_tb;
     logic        rtc_irq;
     logic        nmi_mask;
 
-    logic rtc_hit;
+    wire logic rtc_hit = (io_addr == 16'h0070) | (io_addr == 16'h0071);
     logic cs_n;
     logic wr_n;
     logic rd_n;
 
-    assign rtc_hit = (io_addr == 16'h0070) | (io_addr == 16'h0071);
     assign cs_n    = !(io_valid && rtc_hit);
     assign wr_n    = !(io_valid && io_we && rtc_hit);
     assign rd_n    = !(io_valid && !io_we && rtc_hit);

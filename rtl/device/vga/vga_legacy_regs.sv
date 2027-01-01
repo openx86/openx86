@@ -72,20 +72,14 @@ module vga_legacy_regs (
     logic display_enable;
     logic dac_read_mode;
     logic dac_pending;
-    logic color_ports;
-    logic status_sel;
-    logic crtc_index_sel;
-    logic crtc_data_sel;
-    logic dac_read;
-    logic accept;
+    wire logic color_ports = misc[0];
+    wire logic status_sel = i_addr == (color_ports ? 16'h03DA : 16'h03BA);
+    wire logic crtc_index_sel = i_addr == (color_ports ? 16'h03D4 : 16'h03B4);
+    wire logic crtc_data_sel = i_addr == (color_ports ? 16'h03D5 : 16'h03B5);
+    wire logic dac_read = i_valid && !i_write && i_addr == 16'h03C9;
+    wire logic accept = i_valid && o_ready;
 
-    assign color_ports = misc[0];
-    assign status_sel = i_addr == (color_ports ? 16'h03DA : 16'h03BA);
-    assign crtc_index_sel = i_addr == (color_ports ? 16'h03D4 : 16'h03B4);
-    assign crtc_data_sel = i_addr == (color_ports ? 16'h03D5 : 16'h03B5);
-    assign dac_read = i_valid && !i_write && i_addr == 16'h03C9;
     assign o_ready = !dac_read || dac_pending;
-    assign accept = i_valid && o_ready;
     assign o_misc = misc;
     assign o_dac_mask = dac_mask;
     assign o_display_enable = display_enable;

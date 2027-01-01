@@ -55,11 +55,10 @@ module vga_plane_datapath (
     logic [31: 0] latch_data;
     logic [ 7: 0] mismatch;
     logic [ 7: 0] rotated;
-    logic [ 3: 0] direct_mask;
+    wire logic [ 3: 0] direct_mask = 4'b0001 << i_plane_select;
 
     assign rotated = (i_wdata >> i_rotate) |
                      (i_wdata << (4'd8 - {1'b0, i_rotate}));
-    assign direct_mask = 4'b0001 << i_plane_select;
     assign o_write_planes = i_plane_mask & (i_chain4 ? direct_mask : 4'hF);
 
     function automatic logic [7: 0] f_write_plane (

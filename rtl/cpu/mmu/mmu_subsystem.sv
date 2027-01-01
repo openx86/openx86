@@ -107,7 +107,8 @@ module mmu_subsystem (
     logic         lsu_mmu_bus_ready;
     logic [31: 0] lsu_mmu_bus_addr;
     logic         cr3_flush_pulse;
-    logic         tlb_flush_all;
+    wire logic         tlb_flush_all = i_cr3_write_enable | cr3_flush_pulse |
+                           i_cr0_write_enable;
 
     mmu_core #(
         .P_READ_FROM_FETCH (1'b1)
@@ -199,6 +200,4 @@ module mmu_subsystem (
     end
 
     // MOV CR3 reload or any CR0 write invalidates all TLB entries.
-    assign tlb_flush_all = i_cr3_write_enable | cr3_flush_pulse |
-                           i_cr0_write_enable;
 endmodule

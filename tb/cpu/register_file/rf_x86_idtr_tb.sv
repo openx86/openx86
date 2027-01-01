@@ -35,10 +35,9 @@ module rf_x86_idtr_tb;
     logic rst_n;
     logic write_enable;
     logic [LP_WIDTH-1: 0] write_data;
-    logic [LP_WIDTH-1: 0] read_data;
     logic [15: 0] limit_view;
     logic [31: 0] base_view;
-    assign read_data = {base_view, limit_view};
+    wire logic [LP_WIDTH-1: 0] read_data = {base_view, limit_view};
 
     rf_x86_idtr dut (
         .i_write_enable     (write_enable),

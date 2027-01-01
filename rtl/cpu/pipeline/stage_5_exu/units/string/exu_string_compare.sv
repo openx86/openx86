@@ -45,7 +45,7 @@ module exu_string_compare (
     logic [31: 0] rhs;
     logic [31: 0] difference;
     logic [ 4: 0] sign_index;
-    logic [ 4: 0] nibble_difference;
+    wire logic [ 4: 0] nibble_difference = {1'b0, lhs[3: 0]} - {1'b0, rhs[3: 0]};
 
     always_comb begin
         case (i_size)
@@ -68,7 +68,6 @@ module exu_string_compare (
     end
 
     assign difference        = lhs - rhs;
-    assign nibble_difference = {1'b0, lhs[3: 0]} - {1'b0, rhs[3: 0]};
 
     always_comb begin
         o_result        = '0;

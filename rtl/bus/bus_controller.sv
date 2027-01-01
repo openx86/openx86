@@ -273,114 +273,132 @@ module bus_controller #(
     // ============================================================
     // address decode signals
     // ============================================================
-    logic is_memory_access;
     logic is_io_access;
     logic is_ram_access;
-    logic is_vram_access;
-    logic is_ext_bios_access;
-    logic is_sys_bios_access;
     logic is_sdram_access;
     logic is_vga_io_access;
-    logic is_other_io_access;
-    logic is_chipset_io;
-    logic sysport_a20_en;
+    wire logic is_other_io_access = is_io_access && !is_vga_io_access;
+    wire logic sysport_a20_en = i_dev_sysport_a20_en;
     logic [31: 0] decode_addr;
-    logic decode_ram_low_hit;
-    logic decode_ext_ram_hit;
-    logic decode_vram_hit;
-    logic decode_ext_bios_hit;
-    logic decode_sys_bios_hit;
-    logic decode_bios_hi_hit;
-    logic decode_sdram_hit;
-    logic is_main_mem_access;
-    logic vram_write_access;
-    logic vram_read_access;
-    logic [19: 0] vram_offset;
+    wire logic decode_ram_low_hit = (decode_addr <= LP_MEM_END_RAM);
+    wire logic decode_ext_ram_hit = (decode_addr >= LP_MEM_BASE_EXT_RAM) &&
+                             (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h00BF_FFFF : LP_MEM_END_EXT_RAM));
+    wire logic decode_vram_hit = (decode_addr >= LP_MEM_BASE_VRAM) &&
+                             (decode_addr <= LP_MEM_END_VRAM);
+    wire logic decode_ext_bios_hit = (decode_addr >= LP_MEM_BASE_EXT_BIOS) &&
+                             (decode_addr <= LP_MEM_END_EXT_BIOS);
+    wire logic decode_sys_bios_hit = (decode_addr >= LP_MEM_BASE_SYS_BIOS) &&
+                             (decode_addr <= LP_MEM_END_SYS_BIOS);
+    wire logic decode_bios_hi_hit = (decode_addr >= LP_MEM_BASE_BIOS_HI);
+    wire logic decode_sdram_hit = (decode_addr >= LP_MEM_BASE_SDRAM) &&
+                             (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h01BF_FFFF : LP_MEM_END_SDRAM));
+    wire logic is_main_mem_access = is_ram_access | is_sdram_access;
+    wire logic [19: 0] vram_offset = decode_addr[19: 0] - LP_MEM_BASE_VRAM[19: 0];
     logic chip_sel_gate;
     logic chip_rd_gate;
     logic chip_wr_gate;
     logic [15: 0] chip_io_addr;
-    logic io_pic_m_range_hit;
-    logic io_pic_s_range_hit;
-    logic io_com1_range_hit;
-    logic io_com2_range_hit;
-    logic io_com3_range_hit;
-    logic io_com4_range_hit;
-    logic io_lpt1_range_hit;
-    logic io_lpt2_range_hit;
-    logic io_vga_range_hit;
-    logic io_chipset_low_hit;
-    logic io_chipset_dma_hit;
-    logic io_chipset_pic_hit;
-    logic io_chipset_pit_hit;
-    logic io_chipset_kbd_hit;
-    logic io_chipset_rtc_hit;
-    logic [2: 0] pci_ide_command;
-    logic [191: 0] pci_ide_bars;
+    wire logic io_pic_m_range_hit = (chip_io_addr >= 16'h0020) &&
+                                (chip_io_addr <= 16'h0021);
+    wire logic io_pic_s_range_hit = (chip_io_addr >= 16'h00A0) &&
+                                (chip_io_addr <= 16'h00A1);
+    wire logic io_com1_range_hit = (chip_io_addr >= 16'h03F8) &&
+                                (chip_io_addr <= 16'h03FF);
+    wire logic io_com2_range_hit = (chip_io_addr >= 16'h02F8) &&
+                                (chip_io_addr <= 16'h02FF);
+    wire logic io_com3_range_hit = (chip_io_addr >= 16'h03E8) &&
+                                (chip_io_addr <= 16'h03EF);
+    wire logic io_com4_range_hit = (chip_io_addr >= 16'h02E8) &&
+                                (chip_io_addr <= 16'h02EF);
+    wire logic io_lpt1_range_hit = (chip_io_addr >= 16'h0378) &&
+                                (chip_io_addr <= 16'h037F);
+    wire logic io_lpt2_range_hit = (chip_io_addr >= 16'h0278) &&
+                                (chip_io_addr <= 16'h027F);
+    wire logic io_vga_range_hit = (chip_io_addr >= LP_IO_BASE_VGA) &&
+                            (chip_io_addr <= LP_IO_END_VGA);
+    wire logic io_chipset_low_hit = (chip_io_addr <= 16'h000F);
+    wire logic io_chipset_dma_hit = ((chip_io_addr >= 16'h0080) && (chip_io_addr <= 16'h008F)) ||
+                                ((chip_io_addr >= 16'h00C0) && (chip_io_addr <= 16'h00DF));
+    wire logic io_chipset_pic_hit = io_pic_m_range_hit | io_pic_s_range_hit;
+    wire logic io_chipset_pit_hit = (chip_io_addr >= 16'h0040) &&
+                                (chip_io_addr <= 16'h0043);
+    wire logic io_chipset_kbd_hit = (chip_io_addr == 16'h0060) ||
+                                (chip_io_addr == 16'h0064);
+    wire logic io_chipset_rtc_hit = (chip_io_addr >= 16'h0070) &&
+                                (chip_io_addr <= 16'h0071);
+    wire logic [2: 0] pci_ide_command = i_dev_pci_ide_command;
+    wire logic [191: 0] pci_ide_bars = i_dev_pci_ide_bars;
     logic pci_ide_native, pci_ide_busy, pci_ide_hit;
     logic pci_ide_cmd_hit, pci_ide_ctrl_hit, pci_ide_bm_hit;
-    logic [15: 0] pci_ide_addr;
+    wire logic [15: 0] pci_ide_addr = pci_ide_ctrl_hit ? 16'h03F6 :
+                          pci_ide_native ? {13'h03E, chip_io_addr[2: 0]} : chip_io_addr;
     logic [31: 0] pci_ide_bm_rdata, pci_ide_bm_wdata;
-    logic [3: 0] pci_ide_bm_be;
-    logic pci_ide_bm_select;
+    wire logic pci_ide_bm_select = chip_io_addr[2];
     logic pci_ide_legacy_irq, pci_ide_native_irq;
-    logic pci_elcr_hit;
+    wire logic pci_elcr_hit = chip_io_addr == 16'h04D0 || chip_io_addr == 16'h04D1;
     logic [7: 0] pci_elcr_rdata;
     logic [15: 0] pci_irq_lines, pci_elcr;
     logic pci_dma_valid, pci_dma_write, pci_dma_ready, pci_dma_error;
     logic pci_dma_selected, pci_dma_addr_valid;
     logic [31: 0] pci_dma_addr, pci_dma_wdata;
-    logic [3: 0] pci_dma_be;
-    logic ide_irq;
+    wire logic [3: 0] pci_dma_be = i_dev_pci_dma_be;
+    wire logic ide_irq = i_dev_ide_irq;
     logic pci_cfg_valid;
-    logic pci_cfg_write;
+    wire logic pci_cfg_write = i_dev_pci_cfg_write;
     logic [23: 0] pci_cfg_addr;
-    logic [3: 0] pci_cfg_be;
-    logic [31: 0] pci_cfg_wdata;
+    wire logic [3: 0] pci_cfg_be = i_dev_pci_cfg_be;
+    wire logic [31: 0] pci_cfg_wdata = i_dev_pci_cfg_wdata;
     logic [31: 0] pci_cfg_rdata;
     logic [31: 0] pci_ide_rdata;
     logic pci_ide_select;
-    logic io_chipset_ide_hit;
-    logic io_chipset_lpt_hit;
-    logic io_chipset_uart_hit;
-    logic io_chipset_sysport_hit;
-    logic io_chipset_dbgcon_hit;
-    logic io_chipset_pci_hit;
-    logic io_chipset_system_hit;
-    logic io_chipset_periph_hit;
-    logic io_chipset_serial_hit;
+    wire logic io_chipset_ide_hit = pci_ide_hit;
+    wire logic io_chipset_lpt_hit = io_lpt1_range_hit | io_lpt2_range_hit;
+    wire logic io_chipset_uart_hit = io_com1_range_hit | io_com2_range_hit |
+                                io_com3_range_hit | io_com4_range_hit;
+    wire logic io_chipset_sysport_hit = (chip_io_addr == 16'h0061) ||
+                                (chip_io_addr == 16'h0092);
+    wire logic io_chipset_dbgcon_hit = (chip_io_addr == 16'h0402);
+    wire logic io_chipset_pci_hit = (chip_io_addr >= 16'h0CF8) &&
+                                (chip_io_addr <= 16'h0CFF);
+    wire logic io_chipset_system_hit = pci_elcr_hit | io_chipset_low_hit | io_chipset_dma_hit |
+                               io_chipset_pic_hit | io_chipset_pit_hit |
+                               io_chipset_kbd_hit | io_chipset_rtc_hit |
+                               io_chipset_sysport_hit | io_chipset_dbgcon_hit;
+    wire logic io_chipset_periph_hit = io_chipset_ide_hit | io_chipset_lpt_hit |
+                               io_chipset_pci_hit;
+    wire logic io_chipset_serial_hit = io_chipset_uart_hit;
     logic chipset_hit_system;
     logic chipset_hit_serial;
     logic chipset_hit_storage;
-    logic chipset_hit_any;
-    logic hit_ide_range;
-    logic hit_ide_ctrl;
+    wire logic chipset_hit_any = chipset_hit_system | chipset_hit_serial | chipset_hit_storage;
+    wire logic hit_ide_range = (chip_io_addr >= 16'h01F0) &&
+                                (chip_io_addr <= 16'h01F7);
+    wire logic hit_ide_ctrl = (chip_io_addr == 16'h03F6);
 
-    logic         dma_master_valid;
-    logic         dma_master_we;
+    wire logic         dma_master_valid = i_dev_dma_master_valid;
+    wire logic         dma_master_we = i_dev_dma_master_we;
     logic         dma_selected;
-    logic [31: 0] dma_master_addr;
-    logic [ 7: 0] dma_master_wdata;
-    logic [ 7: 0] dma_master_rdata;
-    logic         dma_master_ready;
-    logic         mux_valid;
-    logic         mux_we;
-    logic         mux_io;
-    logic [31: 0] mux_addr;
-    logic [31: 0] mux_wdata;
+    wire logic [31: 0] dma_master_addr = i_dev_dma_master_addr;
+    wire logic [ 7: 0] dma_master_wdata = i_dev_dma_master_wdata;
+    wire logic [ 7: 0] dma_master_rdata = i_sdram_rdata[8 * dma_master_addr[1:0] +: 8];
+    wire logic         dma_master_ready = dma_selected && i_sdram_ready;
+    wire logic         mux_valid = i_bus_valid && !dma_selected && !pci_dma_selected;
+    wire logic         mux_we = i_bus_write_enable;
+    wire logic         mux_io = i_bus_io_access;
+    wire logic [31: 0] mux_addr = i_bus_address;
+    wire logic [31: 0] mux_wdata = i_bus_data_write;
 
     logic vga_selected, vga_valid, vga_write, vga_ready;
     logic [31: 0] vga_addr, vga_wdata, vga_cfg_rdata, vga_lfb_base;
-    logic [3: 0] vga_be;
+    wire logic [3: 0] vga_be = i_dev_vga_be;
     logic [15: 0] vga_bank, vga_io_rdata;
-    logic [2: 0] vga_command;
-    logic [31: 0] vga_rom_base;
+    wire logic [2: 0] vga_command = i_dev_vga_command;
+    wire logic [31: 0] vga_rom_base = i_dev_vga_rom_base;
     logic vga_rom_enable, vga_rom_hit;
-    logic vga_legacy_write;
-    logic [15: 0] vga_legacy_addr;
-    logic [7: 0] vga_legacy_wdata;
+    wire logic vga_legacy_write = i_dev_vga_legacy_write;
+    wire logic [15: 0] vga_legacy_addr = i_dev_vga_legacy_addr;
+    wire logic [7: 0] vga_legacy_wdata = i_dev_vga_legacy_wdata;
     logic vga_cfg_select, vga_io_ready, vga_dispi_hit, vga_lfb_hit, vga_bank_hit;
-    logic [23: 0] vga_cpu_offset;
     localparam logic [23: 0] LP_VRAM_BASE = 24'hC0_0000;
 
     sdram_request_arbiter u_sdram_arbiter (
@@ -398,11 +416,6 @@ module bus_controller #(
     );
 
     assign vga_ready = vga_selected && i_sdram_ready;
-    assign mux_valid = i_bus_valid && !dma_selected && !pci_dma_selected;
-    assign mux_we    = i_bus_write_enable;
-    assign mux_io    = i_bus_io_access;
-    assign mux_addr  = i_bus_address;
-    assign mux_wdata = i_bus_data_write;
 
     // ============================================================
     // address decode logic
@@ -413,320 +426,185 @@ module bus_controller #(
     // - i_bus_io_access = 0: memory access
     // - i_bus_io_access = 1: I/O port access (lower 16 bits are I/O port address)
 
-assign is_memory_access   = !mux_io;
+    wire logic is_memory_access = !mux_io;
 
 // A20 gate (system port 0x92 bit 1): when disabled, masks physical bit 20,
 // real-mode 1 MiB wraparound matches a real PC with A20 disabled.
 assign decode_addr         = sysport_a20_en ? mux_addr : (mux_addr & 32'hFFEF_FFFF);
-assign decode_ram_low_hit  = (decode_addr <= LP_MEM_END_RAM);
-assign decode_ext_ram_hit  = (decode_addr >= LP_MEM_BASE_EXT_RAM) &&
-                             (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h00BF_FFFF : LP_MEM_END_EXT_RAM));
-assign decode_vram_hit     = (decode_addr >= LP_MEM_BASE_VRAM) &&
-                             (decode_addr <= LP_MEM_END_VRAM);
-assign decode_ext_bios_hit = (decode_addr >= LP_MEM_BASE_EXT_BIOS) &&
-                             (decode_addr <= LP_MEM_END_EXT_BIOS);
-assign decode_sys_bios_hit = (decode_addr >= LP_MEM_BASE_SYS_BIOS) &&
-                             (decode_addr <= LP_MEM_END_SYS_BIOS);
-assign decode_bios_hi_hit  = (decode_addr >= LP_MEM_BASE_BIOS_HI);
-assign decode_sdram_hit    = (decode_addr >= LP_MEM_BASE_SDRAM) &&
-                             (decode_addr <= (P_ENABLE_PCI_VGA ? 32'h01BF_FFFF : LP_MEM_END_SDRAM));
 assign is_ram_access      = is_memory_access && (decode_ram_low_hit | decode_ext_ram_hit);
-assign is_vram_access     = is_memory_access && decode_vram_hit && !vga_bank_hit &&
+    wire logic is_vram_access = is_memory_access && decode_vram_hit && !vga_bank_hit &&
                            (!P_ENABLE_PCI_VGA || vga_command[1]);
 assign vga_rom_hit = P_ENABLE_PCI_VGA && vga_rom_enable && vga_command[1] &&
                      vga_rom_base != 0 && decode_addr[31:16] == vga_rom_base[31:16];
-assign is_ext_bios_access = is_memory_access && (decode_ext_bios_hit || vga_rom_hit);
-assign is_sys_bios_access = is_memory_access && (decode_sys_bios_hit | decode_bios_hi_hit);
+    wire logic is_ext_bios_access = is_memory_access && (decode_ext_bios_hit || vga_rom_hit);
+    wire logic is_sys_bios_access = is_memory_access && (decode_sys_bios_hit | decode_bios_hi_hit);
 assign is_sdram_access    = is_memory_access && (decode_sdram_hit || vga_lfb_hit || vga_bank_hit);
 assign vga_lfb_hit = P_ENABLE_PCI_VGA && vga_command[1] && vga_lfb_base != 0 &&
                      decode_addr[31:22] == vga_lfb_base[31:22];
 assign vga_bank_hit = P_ENABLE_PCI_VGA && i_dev_pci_vga_active && vga_command[1] &&
                       decode_addr[31:16] == 16'h000A;
-assign vga_cpu_offset = vga_bank_hit ? LP_VRAM_BASE + {2'b00, vga_bank[5:0], decode_addr[15:0]} :
+    wire logic [23: 0] vga_cpu_offset = vga_bank_hit ? LP_VRAM_BASE + {2'b00, vga_bank[5:0], decode_addr[15:0]} :
                         LP_VRAM_BASE + {2'b00, decode_addr[21:0]};
 
 assign is_io_access       = mux_io;
 assign chip_io_addr       = mux_addr[15: 0];
-assign io_vga_range_hit   = (chip_io_addr >= LP_IO_BASE_VGA) &&
-                            (chip_io_addr <= LP_IO_END_VGA);
 assign vga_dispi_hit = P_ENABLE_PCI_VGA && (chip_io_addr == 16'h01CE || chip_io_addr == 16'h01CF);
 assign is_vga_io_access   = is_io_access && (io_vga_range_hit || vga_dispi_hit) &&
                            (!P_ENABLE_PCI_VGA || vga_command[0]);
-assign is_other_io_access = is_io_access && !is_vga_io_access;
 
-assign io_chipset_low_hit     = (chip_io_addr <= 16'h000F);
-assign io_chipset_dma_hit     = ((chip_io_addr >= 16'h0080) && (chip_io_addr <= 16'h008F)) ||
-                                ((chip_io_addr >= 16'h00C0) && (chip_io_addr <= 16'h00DF));
-assign io_pic_m_range_hit     = (chip_io_addr >= 16'h0020) &&
-                                (chip_io_addr <= 16'h0021);
-assign io_pic_s_range_hit     = (chip_io_addr >= 16'h00A0) &&
-                                (chip_io_addr <= 16'h00A1);
-assign io_chipset_pic_hit     = io_pic_m_range_hit | io_pic_s_range_hit;
-assign io_chipset_pit_hit     = (chip_io_addr >= 16'h0040) &&
-                                (chip_io_addr <= 16'h0043);
-assign io_chipset_kbd_hit     = (chip_io_addr == 16'h0060) ||
-                                (chip_io_addr == 16'h0064);
-assign io_chipset_rtc_hit     = (chip_io_addr >= 16'h0070) &&
-                                (chip_io_addr <= 16'h0071);
-assign hit_ide_range          = (chip_io_addr >= 16'h01F0) &&
-                                (chip_io_addr <= 16'h01F7);
-assign hit_ide_ctrl           = (chip_io_addr == 16'h03F6);
-assign io_chipset_ide_hit     = pci_ide_hit;
-assign io_lpt1_range_hit      = (chip_io_addr >= 16'h0378) &&
-                                (chip_io_addr <= 16'h037F);
-assign io_lpt2_range_hit      = (chip_io_addr >= 16'h0278) &&
-                                (chip_io_addr <= 16'h027F);
-assign io_chipset_lpt_hit     = io_lpt1_range_hit | io_lpt2_range_hit;
-assign io_com1_range_hit      = (chip_io_addr >= 16'h03F8) &&
-                                (chip_io_addr <= 16'h03FF);
-assign io_com2_range_hit      = (chip_io_addr >= 16'h02F8) &&
-                                (chip_io_addr <= 16'h02FF);
-assign io_com3_range_hit      = (chip_io_addr >= 16'h03E8) &&
-                                (chip_io_addr <= 16'h03EF);
-assign io_com4_range_hit      = (chip_io_addr >= 16'h02E8) &&
-                                (chip_io_addr <= 16'h02EF);
-assign io_chipset_uart_hit    = io_com1_range_hit | io_com2_range_hit |
-                                io_com3_range_hit | io_com4_range_hit;
-assign io_chipset_sysport_hit = (chip_io_addr == 16'h0061) ||
-                                (chip_io_addr == 16'h0092);
-assign io_chipset_dbgcon_hit  = (chip_io_addr == 16'h0402);
-assign io_chipset_pci_hit     = (chip_io_addr >= 16'h0CF8) &&
-                                (chip_io_addr <= 16'h0CFF);
-assign pci_elcr_hit = chip_io_addr == 16'h04D0 || chip_io_addr == 16'h04D1;
-assign io_chipset_system_hit = pci_elcr_hit | io_chipset_low_hit | io_chipset_dma_hit |
-                               io_chipset_pic_hit | io_chipset_pit_hit |
-                               io_chipset_kbd_hit | io_chipset_rtc_hit |
-                               io_chipset_sysport_hit | io_chipset_dbgcon_hit;
-assign io_chipset_periph_hit = io_chipset_ide_hit | io_chipset_lpt_hit |
-                               io_chipset_pci_hit;
-assign io_chipset_serial_hit = io_chipset_uart_hit;
-assign is_chipset_io = is_other_io_access &
+    wire logic is_chipset_io = is_other_io_access &
                        (io_chipset_system_hit | io_chipset_periph_hit | io_chipset_serial_hit);
     logic [ 7: 0] chipset_io_rdata;
-    logic         chipset_io_hit;
+    wire logic         chipset_io_hit = chip_sel_gate & chipset_hit_any;
 
     // ============================================================
     // data selection signals
     // ============================================================
-    logic [31: 0] bios_data_selected;
-    logic [31: 0] ext_bios_data_selected;
-    logic [31: 0] io_data_selected;
+    wire logic [31: 0] bios_data_selected = is_sys_bios_access ? i_bios_rdata : 32'h0;
+    wire logic [31: 0] ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
 
 // Ready signal
-logic vram_ready_internal;
-logic bios_ready_internal;
-logic ext_bios_ready_internal;
-logic sdram_ready_internal;
-logic io_ready_internal;
+wire logic bios_ready_internal = is_sys_bios_access ? i_bios_ready : 1'b0;
+wire logic ext_bios_ready_internal = is_ext_bios_access ? i_ext_bios_ready : 1'b0;
+wire logic sdram_ready_internal = (is_main_mem_access) ? i_sdram_ready : 1'b0;
+wire logic io_ready_internal = is_vga_io_access ? (P_ENABLE_PCI_VGA ? vga_io_ready :
+                           (o_vga_io_en_w | o_vga_io_en_r)) : is_other_io_access;
 logic vram_rd_pend_r;
 logic vram_rd_ready_r;
 logic         vram_wr_busy_r;
 logic [ 2: 0] vram_wr_count_r;
 logic [19: 0] vram_wr_addr_r;
 logic [31: 0] vram_wr_wdata_r;
-logic [ 2: 0] vram_be_count;
-logic [ 7: 0] vram_wr_lane_data;
-logic [ 3: 0] mux_be_act;
-logic [ 7: 0] io_byte_data;
+wire logic [ 7: 0] vram_wr_lane_data = (vram_wr_addr_r[ 1: 0] == 2'b01) ? vram_wr_wdata_r[15: 8] :
+                           (vram_wr_addr_r[ 1: 0] == 2'b10) ? vram_wr_wdata_r[23: 16] :
+                           (vram_wr_addr_r[ 1: 0] == 2'b11) ? vram_wr_wdata_r[31: 24] :
+                                                              vram_wr_wdata_r[ 7: 0];
+wire logic [ 3: 0] mux_be_act = ~i_bus_be_n;
+wire logic [ 7: 0] io_byte_data = is_vga_io_access ? i_vga_io_data_r :
+                      (chipset_io_hit ? chipset_io_rdata : 8'hFF);
 
-assign mux_be_act = ~i_bus_be_n;
-assign is_main_mem_access = is_ram_access | is_sdram_access;
-assign vram_write_access  = is_vram_access & mux_valid & mux_we;
-assign vram_read_access   = is_vram_access & mux_valid & ~mux_we;
-assign vram_offset        = decode_addr[19: 0] - LP_MEM_BASE_VRAM[19: 0];
-assign vram_be_count = {2'b0, mux_be_act[0]} + {2'b0, mux_be_act[1]} +
+    wire logic vram_write_access = is_vram_access & mux_valid & mux_we;
+    wire logic vram_read_access = is_vram_access & mux_valid & ~mux_we;
+wire logic [ 2: 0] vram_be_count = {2'b0, mux_be_act[0]} + {2'b0, mux_be_act[1]} +
                        {2'b0, mux_be_act[2]} + {2'b0, mux_be_act[3]};
 
-assign bios_data_selected = is_sys_bios_access ? i_bios_rdata : 32'h0;
-assign ext_bios_data_selected = is_ext_bios_access ? i_ext_bios_rdata : 32'h0;
-assign vram_ready_internal = vram_wr_busy_r ? (vram_wr_count_r == 3'd1) :
+wire logic vram_ready_internal = vram_wr_busy_r ? (vram_wr_count_r == 3'd1) :
                              ((vram_write_access) ? (vram_be_count <= 3'd1) :
                                                     vram_rd_ready_r);
-assign bios_ready_internal = is_sys_bios_access ? i_bios_ready : 1'b0;
-assign ext_bios_ready_internal = is_ext_bios_access ? i_ext_bios_ready : 1'b0;
-assign sdram_ready_internal = (is_main_mem_access) ? i_sdram_ready : 1'b0;
-assign io_ready_internal = is_vga_io_access ? (P_ENABLE_PCI_VGA ? vga_io_ready :
-                           (o_vga_io_en_w | o_vga_io_en_r)) : is_other_io_access;
 
-logic         chip_io_vld;
-logic         chip_io_we;
+wire logic         chip_io_vld = mux_valid && mux_io && is_chipset_io;
+wire logic         chip_io_we = mux_we;
 
-assign chip_io_vld  = mux_valid && mux_io && is_chipset_io;
-assign chip_io_we   = mux_we;
 
 logic [ 7: 0] r_dma, r_pic_m, r_pic_s, r_pit, r_ps2, r_sysport, r_rtc, r_com, r_com2, r_com3, r_com4, r_lpt, r_lpt2;
-logic [15: 0] r_ide;
-logic [31: 0] r_pci;
+wire logic [15: 0] r_ide = i_dev_r_ide;
+wire logic [31: 0] r_pci = i_dev_r_pci;
 
-logic hit_dma;
-logic hit_pic_m;
-logic hit_pic_s;
-logic hit_pit;
-logic hit_ps2;
-logic hit_sysport;
-logic hit_rtc;
-logic hit_com;
-logic hit_com2;
-logic hit_com3;
-logic hit_com4;
-logic hit_lpt;
-logic hit_lpt2;
-logic hit_ide;
-logic hit_pci;
+wire logic hit_dma = io_chipset_low_hit | io_chipset_dma_hit;
+wire logic hit_pic_m = io_pic_m_range_hit;
+wire logic hit_pic_s = io_pic_s_range_hit;
+wire logic hit_pit = io_chipset_pit_hit;
+wire logic hit_ps2 = io_chipset_kbd_hit;
+wire logic hit_sysport = io_chipset_sysport_hit;
+wire logic hit_rtc = io_chipset_rtc_hit;
+wire logic hit_com = io_com1_range_hit;
+wire logic hit_com2 = io_com2_range_hit;
+wire logic hit_com3 = io_com3_range_hit;
+wire logic hit_com4 = io_com4_range_hit;
+wire logic hit_lpt = io_lpt1_range_hit;
+wire logic hit_lpt2 = io_lpt2_range_hit;
+wire logic hit_ide = io_chipset_ide_hit;
+wire logic hit_pci = io_chipset_pci_hit;
 
 assign chipset_hit_system  = pci_elcr_hit | hit_dma | hit_pic_m | hit_pic_s | hit_pit |
                              hit_ps2 | hit_sysport | hit_rtc;
 assign chipset_hit_serial  = hit_com | hit_com2 | hit_com3 | hit_com4 |
                              hit_lpt | hit_lpt2;
 assign chipset_hit_storage = hit_ide | hit_pci;
-assign chipset_hit_any     = chipset_hit_system | chipset_hit_serial | chipset_hit_storage;
-assign chipset_io_hit      = chip_sel_gate & chipset_hit_any;
 
-logic cs_dma_n;
-logic rd_dma_n;
-logic wr_dma_n;
+wire logic cs_dma_n = !(chip_sel_gate & hit_dma);
+wire logic rd_dma_n = !(chip_rd_gate & hit_dma);
+wire logic wr_dma_n = !(chip_wr_gate & hit_dma);
 
-logic cs_pic_m_n;
-logic rd_pic_m_n;
-logic wr_pic_m_n;
+wire logic cs_pic_m_n = !(chip_sel_gate & hit_pic_m);
+wire logic rd_pic_m_n = !(chip_rd_gate & hit_pic_m);
+wire logic wr_pic_m_n = !(chip_wr_gate & hit_pic_m);
 
-logic cs_pic_s_n;
-logic rd_pic_s_n;
-logic wr_pic_s_n;
+wire logic cs_pic_s_n = !(chip_sel_gate & hit_pic_s);
+wire logic rd_pic_s_n = !(chip_rd_gate & hit_pic_s);
+wire logic wr_pic_s_n = !(chip_wr_gate & hit_pic_s);
 
-logic cs_pit_n;
-logic rd_pit_n;
-logic wr_pit_n;
+wire logic cs_pit_n = !(chip_sel_gate & hit_pit);
+wire logic rd_pit_n = !(chip_rd_gate & hit_pit);
+wire logic wr_pit_n = !(chip_wr_gate & hit_pit);
 
-logic cs_ps2_n;
-logic rd_ps2_n;
-logic wr_ps2_n;
+wire logic cs_ps2_n = !(chip_sel_gate & hit_ps2);
+wire logic rd_ps2_n = !(chip_rd_gate & hit_ps2);
+wire logic wr_ps2_n = !(chip_wr_gate & hit_ps2);
 
-logic cs_sysport_n;
-logic rd_sysport_n;
-logic wr_sysport_n;
+wire logic cs_sysport_n = !(chip_sel_gate & hit_sysport);
+wire logic rd_sysport_n = !(chip_rd_gate & hit_sysport);
+wire logic wr_sysport_n = !(chip_wr_gate & hit_sysport);
 
-logic cs_rtc_n;
-logic rd_rtc_n;
-logic wr_rtc_n;
+wire logic cs_rtc_n = !(chip_sel_gate & hit_rtc);
+wire logic rd_rtc_n = !(chip_rd_gate & hit_rtc);
+wire logic wr_rtc_n = !(chip_wr_gate & hit_rtc);
 
-logic cs_com_n;
-logic rd_com_n;
-logic wr_com_n;
+wire logic cs_com_n = !(chip_sel_gate & hit_com);
+wire logic rd_com_n = !(chip_rd_gate & hit_com);
+wire logic wr_com_n = !(chip_wr_gate & hit_com);
 
-logic cs_com2_n;
-logic rd_com2_n;
-logic wr_com2_n;
+wire logic cs_com2_n = !(chip_sel_gate & hit_com2);
+wire logic rd_com2_n = !(chip_rd_gate & hit_com2);
+wire logic wr_com2_n = !(chip_wr_gate & hit_com2);
 
-logic cs_com3_n;
-logic rd_com3_n;
-logic wr_com3_n;
+wire logic cs_com3_n = !(chip_sel_gate & hit_com3);
+wire logic rd_com3_n = !(chip_rd_gate & hit_com3);
+wire logic wr_com3_n = !(chip_wr_gate & hit_com3);
 
-logic cs_com4_n;
-logic rd_com4_n;
-logic wr_com4_n;
+wire logic cs_com4_n = !(chip_sel_gate & hit_com4);
+wire logic rd_com4_n = !(chip_rd_gate & hit_com4);
+wire logic wr_com4_n = !(chip_wr_gate & hit_com4);
 
-logic cs_lpt_n;
-logic rd_lpt_n;
-logic wr_lpt_n;
+wire logic cs_lpt_n = !(chip_sel_gate & hit_lpt);
+wire logic rd_lpt_n = !(chip_rd_gate & hit_lpt);
+wire logic wr_lpt_n = !(chip_wr_gate & hit_lpt);
 
-logic cs_lpt2_n;
-logic rd_lpt2_n;
-logic wr_lpt2_n;
+wire logic cs_lpt2_n = !(chip_sel_gate & hit_lpt2);
+wire logic rd_lpt2_n = !(chip_rd_gate & hit_lpt2);
+wire logic wr_lpt2_n = !(chip_wr_gate & hit_lpt2);
 
-logic cs_ide_n;
-logic rd_ide_n;
-logic wr_ide_n;
+wire logic cs_ide_n = !(chip_sel_gate & (pci_ide_cmd_hit | pci_ide_ctrl_hit) & pci_ide_command[0]);
+wire logic rd_ide_n = !(chip_rd_gate & (pci_ide_cmd_hit | pci_ide_ctrl_hit) & pci_ide_command[0]);
+wire logic wr_ide_n = !(chip_wr_gate & (pci_ide_cmd_hit | pci_ide_ctrl_hit) & pci_ide_command[0]);
 
-logic cs_pci_n;
-logic rd_pci_n;
-logic wr_pci_n;
+wire logic cs_pci_n = !(chip_sel_gate & hit_pci);
+wire logic rd_pci_n = !(chip_rd_gate & hit_pci);
+wire logic wr_pci_n = !(chip_wr_gate & hit_pci);
 
-assign hit_dma = io_chipset_low_hit | io_chipset_dma_hit;
-assign hit_pic_m = io_pic_m_range_hit;
-assign hit_pic_s = io_pic_s_range_hit;
-assign hit_pit = io_chipset_pit_hit;
-assign hit_ps2 = io_chipset_kbd_hit;
-assign hit_sysport = io_chipset_sysport_hit;
-assign hit_rtc = io_chipset_rtc_hit;
-assign hit_com = io_com1_range_hit;
-assign hit_com2 = io_com2_range_hit;
-assign hit_com3 = io_com3_range_hit;
-assign hit_com4 = io_com4_range_hit;
-assign hit_lpt = io_lpt1_range_hit;
-assign hit_lpt2 = io_lpt2_range_hit;
-assign hit_ide = io_chipset_ide_hit;
-assign hit_pci = io_chipset_pci_hit;
 
 assign chip_sel_gate = chip_io_vld;
 assign chip_rd_gate  = chip_io_vld & ~chip_io_we;
 assign chip_wr_gate  = chip_io_vld &  chip_io_we;
 
-assign cs_dma_n = !(chip_sel_gate & hit_dma);
-assign rd_dma_n = !(chip_rd_gate & hit_dma);
-assign wr_dma_n = !(chip_wr_gate & hit_dma);
-assign cs_pic_m_n = !(chip_sel_gate & hit_pic_m);
-assign rd_pic_m_n = !(chip_rd_gate & hit_pic_m);
-assign wr_pic_m_n = !(chip_wr_gate & hit_pic_m);
-assign cs_pic_s_n = !(chip_sel_gate & hit_pic_s);
-assign rd_pic_s_n = !(chip_rd_gate & hit_pic_s);
-assign wr_pic_s_n = !(chip_wr_gate & hit_pic_s);
-assign cs_pit_n = !(chip_sel_gate & hit_pit);
-assign rd_pit_n = !(chip_rd_gate & hit_pit);
-assign wr_pit_n = !(chip_wr_gate & hit_pit);
-assign cs_ps2_n = !(chip_sel_gate & hit_ps2);
-assign rd_ps2_n = !(chip_rd_gate & hit_ps2);
-assign wr_ps2_n = !(chip_wr_gate & hit_ps2);
-assign cs_sysport_n = !(chip_sel_gate & hit_sysport);
-assign rd_sysport_n = !(chip_rd_gate & hit_sysport);
-assign wr_sysport_n = !(chip_wr_gate & hit_sysport);
-assign cs_rtc_n = !(chip_sel_gate & hit_rtc);
-assign rd_rtc_n = !(chip_rd_gate & hit_rtc);
-assign wr_rtc_n = !(chip_wr_gate & hit_rtc);
-assign cs_com_n = !(chip_sel_gate & hit_com);
-assign rd_com_n = !(chip_rd_gate & hit_com);
-assign wr_com_n = !(chip_wr_gate & hit_com);
-assign cs_com2_n = !(chip_sel_gate & hit_com2);
-assign rd_com2_n = !(chip_rd_gate & hit_com2);
-assign wr_com2_n = !(chip_wr_gate & hit_com2);
-assign cs_com3_n = !(chip_sel_gate & hit_com3);
-assign rd_com3_n = !(chip_rd_gate & hit_com3);
-assign wr_com3_n = !(chip_wr_gate & hit_com3);
-assign cs_com4_n = !(chip_sel_gate & hit_com4);
-assign rd_com4_n = !(chip_rd_gate & hit_com4);
-assign wr_com4_n = !(chip_wr_gate & hit_com4);
-assign cs_lpt_n = !(chip_sel_gate & hit_lpt);
-assign rd_lpt_n = !(chip_rd_gate & hit_lpt);
-assign wr_lpt_n = !(chip_wr_gate & hit_lpt);
-assign cs_lpt2_n = !(chip_sel_gate & hit_lpt2);
-assign rd_lpt2_n = !(chip_rd_gate & hit_lpt2);
-assign wr_lpt2_n = !(chip_wr_gate & hit_lpt2);
-assign cs_ide_n = !(chip_sel_gate & (pci_ide_cmd_hit | pci_ide_ctrl_hit) & pci_ide_command[0]);
-assign rd_ide_n = !(chip_rd_gate & (pci_ide_cmd_hit | pci_ide_ctrl_hit) & pci_ide_command[0]);
-assign wr_ide_n = !(chip_wr_gate & (pci_ide_cmd_hit | pci_ide_ctrl_hit) & pci_ide_command[0]);
-assign cs_pci_n = !(chip_sel_gate & hit_pci);
-assign rd_pci_n = !(chip_rd_gate & hit_pci);
-assign wr_pci_n = !(chip_wr_gate & hit_pci);
 
 // Writes to the ISA debug console port complete as ordinary I/O.
 
-logic pit_out0;   // PIT channel 0 OUT to IRQ0
+wire logic pit_out0 = i_dev_pit_out0;   // PIT channel 0 OUT to IRQ0
 logic       intr_m, intr_s;  // master/slave PIC INTR
-logic [ 7: 0] inta_vector_m;
-logic [ 7: 0] inta_vector_s;
+wire logic [ 7: 0] inta_vector_m = i_dev_inta_vector_m;
+wire logic [ 7: 0] inta_vector_s = i_dev_inta_vector_s;
 
 logic [ 7: 0] ir_m;            // master PIC IRR input vector
-logic       rtc_irq;           // aggregated RTC alarm/periodic interrupt sources
+wire logic       rtc_irq = i_dev_rtc_irq;           // aggregated RTC alarm/periodic interrupt sources
 // INTA vector: slave IRQ (cascaded on IR2) takes the slave vector; all others take the master vector
-logic pic_cascade_selected;
-assign pic_cascade_selected = intr_m && (inta_vector_m[2:0] == 3'd2);
+wire logic pic_cascade_selected = intr_m && (inta_vector_m[2:0] == 3'd2);
 assign o_pic_inta_vector = pic_cascade_selected ? inta_vector_s : inta_vector_m;
-logic       rtc_nmi_mask;      // 0x70 bit 7 (0 = NMI enabled)
-logic       ps2_kbd_irq;       // 8042 keyboard output buffer full
-logic       ps2_aux_irq;       // 8042 AUX OBF
-logic [ 7: 0] pic_slave_ir_merged; // slave IR lines merged onto master IR2
+wire logic       rtc_nmi_mask = i_dev_rtc_nmi_mask;      // 0x70 bit 7 (0 = NMI enabled)
+wire logic       ps2_kbd_irq = i_dev_ps2_kbd_irq;       // 8042 keyboard output buffer full
+wire logic       ps2_aux_irq = i_dev_ps2_aux_irq;       // 8042 AUX OBF
+wire logic [ 7: 0] pic_slave_ir_merged = {1'b0, pci_ide_legacy_irq, 1'b0, ps2_aux_irq, 1'b0, 2'b0, rtc_irq} | pci_irq_lines[15: 8]; // slave IR lines merged onto master IR2
 
-assign pic_slave_ir_merged = {1'b0, pci_ide_legacy_irq, 1'b0, ps2_aux_irq, 1'b0, 2'b0, rtc_irq} | pci_irq_lines[15: 8];
 
 assign ir_m[0]    = pit_out0;
 assign ir_m[1]    = ps2_kbd_irq;
@@ -767,22 +645,18 @@ pci_config_router #(
     assign pci_ide_bm_hit = pci_ide_command[0] && pci_ide_bars[159: 128] != 0 &&
                             chip_io_addr[15: 4] == pci_ide_bars[143: 132];
     assign pci_ide_hit = (pci_ide_command[0] && (pci_ide_cmd_hit || pci_ide_ctrl_hit)) || pci_ide_bm_hit;
-    assign pci_ide_addr = pci_ide_ctrl_hit ? 16'h03F6 :
-                          pci_ide_native ? {13'h03E, chip_io_addr[2: 0]} : chip_io_addr;
     assign pci_ide_legacy_irq = !pci_ide_native && ide_irq;
     assign pci_ide_native_irq = pci_ide_native && ide_irq;
-    assign pci_ide_bm_select = chip_io_addr[2];
-    assign pci_ide_bm_be = mux_be_act << chip_io_addr[1: 0];
+    wire logic [3: 0] pci_ide_bm_be = mux_be_act << chip_io_addr[1: 0];
     assign pci_ide_bm_wdata = mux_wdata << {chip_io_addr[1: 0], 3'b000};
 
-    logic [31: 0] pci_ide_raw_cfg;
-    logic [31: 0] pci_ide_io_rdata;
-    assign pci_ide_rdata = pci_ide_select && pci_cfg_addr[7: 2] == 6'h02 ?
-                           {16'h0101, 7'b1000001, pci_ide_native, 8'h00} : pci_ide_raw_cfg;
-    assign pci_ide_io_rdata = pci_ide_bm_hit ?
+    wire logic [31: 0] pci_ide_raw_cfg = i_dev_pci_ide_raw_cfg;
+    wire logic [31: 0] pci_ide_io_rdata = pci_ide_bm_hit ?
                              (chip_io_addr[3] ? 32'hFFFF_FFFF :
                               pci_ide_bm_rdata >> {chip_io_addr[1: 0], 3'b000}) :
                              {16'h0000, r_ide};
+    assign pci_ide_rdata = pci_ide_select && pci_cfg_addr[7: 2] == 6'h02 ?
+                           {16'h0101, 7'b1000001, pci_ide_native, 8'h00} : pci_ide_raw_cfg;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
@@ -883,10 +757,6 @@ always_ff @(posedge clk or negedge rst_n) begin
     end
 end
 
-assign vram_wr_lane_data = (vram_wr_addr_r[ 1: 0] == 2'b01) ? vram_wr_wdata_r[15: 8] :
-                           (vram_wr_addr_r[ 1: 0] == 2'b10) ? vram_wr_wdata_r[23: 16] :
-                           (vram_wr_addr_r[ 1: 0] == 2'b11) ? vram_wr_wdata_r[31: 24] :
-                                                              vram_wr_wdata_r[ 7: 0];
 assign o_vga_mem_en_w = vram_wr_busy_r ||
                         (vram_write_access);
 assign o_vga_mem_en_r = vram_read_access;
@@ -950,10 +820,8 @@ assign o_vga_io_data_w = P_ENABLE_PCI_VGA && vga_legacy_write ? vga_legacy_wdata
 // BIOS data
 
 // I/O data: a hit device returns its byte; unimplemented ports return 0xFF for 16/32-bit IN (prevents PCI from misreading 0x00FF as a present device)
-assign io_byte_data = is_vga_io_access ? i_vga_io_data_r :
-                      (chipset_io_hit ? chipset_io_rdata : 8'hFF);
 // PCI host bridge already aligns the selected configuration byte or word to lane zero.
-assign io_data_selected = is_io_access ?
+    wire logic [31: 0] io_data_selected = is_io_access ?
                           (hit_pci && chip_io_vld ? r_pci :
                            (hit_ide && chip_io_vld ? pci_ide_io_rdata :
                             (P_ENABLE_PCI_VGA && is_vga_io_access && (vga_dispi_hit || i_dev_pci_vga_active ||
@@ -1006,8 +874,6 @@ always_comb begin
     end
 end
 
-assign dma_master_ready = dma_selected && i_sdram_ready;
-assign dma_master_rdata = i_sdram_rdata[8 * dma_master_addr[1:0] +: 8];
 assign o_bus_ready      = !dma_selected && !pci_dma_selected && (!vga_selected || !is_main_mem_access) && bus_ready_internal;
 
 // SDRAM busy: asserted by the controller during multi-cycle transactions
@@ -1033,15 +899,8 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign o_dev_cs_ps2_n = cs_ps2_n;
     assign o_dev_cs_rtc_n = cs_rtc_n;
     assign o_dev_cs_sysport_n = cs_sysport_n;
-    assign dma_master_addr = i_dev_dma_master_addr;
     assign o_dev_dma_master_rdata = dma_master_rdata;
     assign o_dev_dma_master_ready = dma_master_ready;
-    assign dma_master_valid = i_dev_dma_master_valid;
-    assign dma_master_wdata = i_dev_dma_master_wdata;
-    assign dma_master_we = i_dev_dma_master_we;
-    assign ide_irq = i_dev_ide_irq;
-    assign inta_vector_m = i_dev_inta_vector_m;
-    assign inta_vector_s = i_dev_inta_vector_s;
     assign intr_m = i_dev_intr_m;
     assign intr_s = i_dev_intr_s;
     assign o_dev_ir_m = ir_m;
@@ -1051,13 +910,9 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign o_dev_mux_wdata = mux_wdata;
     assign o_dev_mux_we = mux_we;
     assign pci_cfg_addr = i_dev_pci_cfg_addr;
-    assign pci_cfg_be = i_dev_pci_cfg_be;
     assign o_dev_pci_cfg_rdata = pci_cfg_rdata;
     assign pci_cfg_valid = i_dev_pci_cfg_valid;
-    assign pci_cfg_wdata = i_dev_pci_cfg_wdata;
-    assign pci_cfg_write = i_dev_pci_cfg_write;
     assign pci_dma_addr = i_dev_pci_dma_addr;
-    assign pci_dma_be = i_dev_pci_dma_be;
     assign o_dev_pci_dma_error = pci_dma_error;
     assign o_dev_pci_dma_ready = pci_dma_ready;
     assign pci_dma_valid = i_dev_pci_dma_valid;
@@ -1065,31 +920,23 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign pci_dma_write = i_dev_pci_dma_write;
     assign o_dev_pci_elcr = pci_elcr;
     assign o_dev_pci_ide_addr = pci_ide_addr;
-    assign pci_ide_bars = i_dev_pci_ide_bars;
     assign o_dev_pci_ide_bm_be = pci_ide_bm_be;
     assign o_dev_pci_ide_bm_hit = pci_ide_bm_hit;
     assign pci_ide_bm_rdata = i_dev_pci_ide_bm_rdata;
     assign o_dev_pci_ide_bm_select = pci_ide_bm_select;
     assign o_dev_pci_ide_bm_wdata = pci_ide_bm_wdata;
     assign pci_ide_busy = i_dev_pci_ide_busy;
-    assign pci_ide_command = i_dev_pci_ide_command;
     assign o_dev_pci_ide_native_irq = pci_ide_native_irq;
-    assign pci_ide_raw_cfg = i_dev_pci_ide_raw_cfg;
     assign o_dev_pci_ide_select = pci_ide_select;
     assign o_dev_pic_cascade_selected = pic_cascade_selected;
     assign o_dev_pic_slave_ir_merged = pic_slave_ir_merged;
-    assign pit_out0 = i_dev_pit_out0;
-    assign ps2_aux_irq = i_dev_ps2_aux_irq;
-    assign ps2_kbd_irq = i_dev_ps2_kbd_irq;
     assign r_com = i_dev_r_com;
     assign r_com2 = i_dev_r_com2;
     assign r_com3 = i_dev_r_com3;
     assign r_com4 = i_dev_r_com4;
     assign r_dma = i_dev_r_dma;
-    assign r_ide = i_dev_r_ide;
     assign r_lpt = i_dev_r_lpt;
     assign r_lpt2 = i_dev_r_lpt2;
-    assign r_pci = i_dev_r_pci;
     assign r_pic_m = i_dev_r_pic_m;
     assign r_pic_s = i_dev_r_pic_s;
     assign r_pit = i_dev_r_pit;
@@ -1111,23 +958,14 @@ assign o_bus_busy = dma_selected | pci_dma_selected |
     assign o_dev_rd_ps2_n = rd_ps2_n;
     assign o_dev_rd_rtc_n = rd_rtc_n;
     assign o_dev_rd_sysport_n = rd_sysport_n;
-    assign rtc_irq = i_dev_rtc_irq;
-    assign rtc_nmi_mask = i_dev_rtc_nmi_mask;
-    assign sysport_a20_en = i_dev_sysport_a20_en;
     assign vga_addr = i_dev_vga_addr;
     assign vga_bank = i_dev_vga_bank;
-    assign vga_be = i_dev_vga_be;
     assign vga_cfg_rdata = i_dev_vga_cfg_rdata;
     assign o_dev_vga_cfg_select = vga_cfg_select;
-    assign vga_command = i_dev_vga_command;
     assign vga_io_rdata = i_dev_vga_io_rdata;
     assign vga_io_ready = i_dev_vga_io_ready;
-    assign vga_legacy_addr = i_dev_vga_legacy_addr;
-    assign vga_legacy_wdata = i_dev_vga_legacy_wdata;
-    assign vga_legacy_write = i_dev_vga_legacy_write;
     assign vga_lfb_base = i_dev_vga_lfb_base;
     assign o_dev_vga_ready = vga_ready;
-    assign vga_rom_base = i_dev_vga_rom_base;
     assign vga_rom_enable = i_dev_vga_rom_enable;
     assign vga_valid = i_dev_vga_valid;
     assign vga_wdata = i_dev_vga_wdata;

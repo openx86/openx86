@@ -47,13 +47,12 @@ module exu_data_cmpxchg (
     logic [31: 0] dest;
     logic [31: 0] accumulator;
     logic [31: 0] diff;
-    logic         equal;
+    wire logic         equal = (dest == accumulator);
     logic [31: 0] result;
 
     assign dest = i_src1_data;
     assign accumulator = i_src2_data;
     assign diff = dest - accumulator;
-    assign equal = (dest == accumulator);
     assign result = equal ? i_src2_data : i_src1_data;
 
     assign o_result.result           = result;

@@ -35,10 +35,9 @@ module rf_x86_seg_es_tb;
     logic rst_n;
     logic write_enable;
     logic [LP_WIDTH-1: 0] write_data;
-    logic [LP_WIDTH-1: 0] read_data;
     logic [15: 0] selector;
     logic [63: 0] descriptor;
-    assign read_data = {selector, descriptor};
+    wire logic [LP_WIDTH-1: 0] read_data = {selector, descriptor};
 
     rf_x86_seg_es dut (
         .i_write_enable     (write_enable),

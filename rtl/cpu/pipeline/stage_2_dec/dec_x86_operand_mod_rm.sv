@@ -125,14 +125,14 @@ module dec_x86_operand_mod_rm (
 
     // When o_sib_present=1 (32-bit addressing with rm=100), a SIB byte follows, so the base/index/seg outputs here are only partially valid
 
-    logic rm_000;
-    logic rm_001;
-    logic rm_010;
-    logic rm_011;
-    logic rm_100;
-    logic rm_101;
-    logic rm_110;
-    logic rm_111;
+    wire logic rm_000 = (i_rm == 3'b000);
+    wire logic rm_001 = (i_rm == 3'b001);
+    wire logic rm_010 = (i_rm == 3'b010);
+    wire logic rm_011 = (i_rm == 3'b011);
+    wire logic rm_100 = (i_rm == 3'b100);
+    wire logic rm_101 = (i_rm == 3'b101);
+    wire logic rm_110 = (i_rm == 3'b110);
+    wire logic rm_111 = (i_rm == 3'b111);
 
     wire logic rm_bp_pair         = rm_010 | rm_011;
     wire logic rm_bp_base_group   = rm_bp_pair | rm_110;
@@ -143,14 +143,6 @@ module dec_x86_operand_mod_rm (
     wire logic mod_01                    = (i_mod == 2'b01);
     wire logic mod_10                    = (i_mod == 2'b10);
     wire logic mod_11                    = (i_mod == 2'b11);
-    assign rm_000                        = (i_rm == 3'b000);
-    assign rm_001                        = (i_rm == 3'b001);
-    assign rm_010                        = (i_rm == 3'b010);
-    assign rm_011                        = (i_rm == 3'b011);
-    assign rm_100                        = (i_rm == 3'b100);
-    assign rm_101                        = (i_rm == 3'b101);
-    assign rm_110                        = (i_rm == 3'b110);
-    assign rm_111                        = (i_rm == 3'b111);
     wire logic default_operation_size_16 = ~i_address_size_32;
     wire logic default_operation_size_32 = i_address_size_32;
     wire logic operand_size_16           = ~i_operand_size_32;

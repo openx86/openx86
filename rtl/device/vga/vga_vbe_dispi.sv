@@ -81,16 +81,13 @@ module vga_vbe_dispi #(
     logic [31: 0] dividend;
     logic [31: 0] quotient;
     logic [18: 0] remainder;
-    logic [19: 0] remainder_next;
+    wire logic [19: 0] remainder_next = {remainder, dividend[31]};
     logic [5: 0] divide_count;
     logic [15: 0] reg_data;
-    logic [15: 0] write_data;
-    logic [15: 0] write_mask;
-    logic [15: 0] merged_data;
-    logic data_write;
-    logic caps;
+    wire logic [15: 0] write_mask = {{8{i_be[1]}}, {8{i_be[0]}}};
+    wire logic data_write = i_valid && i_write && o_ready && i_addr == 16'h01CF;
+    wire logic caps = enable_reg[1];
 
-    assign caps = enable_reg[1];
     assign o_ready = vbe_state == ST_IDLE;
     assign o_clear_request = vbe_state == ST_CLEAR;
     assign o_enabled = enable_reg[0] && vbe_state != ST_CLEAR;
@@ -102,11 +99,8 @@ module vga_vbe_dispi #(
     assign o_x_offset = x_offset;
     assign o_y_offset = y_offset;
     assign o_pitch = pitch;
-    assign data_write = i_valid && i_write && o_ready && i_addr == 16'h01CF;
-    assign write_mask = {{8{i_be[1]}}, {8{i_be[0]}}};
-    assign write_data = (reg_data & ~write_mask) | (i_wdata & write_mask);
-    assign merged_data = (index_reg == 16'hFFFF) ? 16'h0000 : write_data;
-    assign remainder_next = {remainder, dividend[31]};
+    wire logic [15: 0] write_data = (reg_data & ~write_mask) | (i_wdata & write_mask);
+    wire logic [15: 0] merged_data = (index_reg == 16'hFFFF) ? 16'h0000 : write_data;
 
     always_comb begin
         reg_data = 16'h0000;

@@ -73,9 +73,9 @@ module tlb_simple #(
     logic [19: 0] tag_r    [0: P_ENTRIES - 1];
     logic [19: 0] phys_r   [0: P_ENTRIES - 1];
     logic [LP_VICTIM_W - 1: 0] victim_r;
-    logic [19: 0] lookup_tag;
-    logic [19: 0] fill_tag;
-    logic [19: 0] inv_tag;
+    wire logic [19: 0] lookup_tag = i_lookup_linear[31: 12];
+    wire logic [19: 0] fill_tag = i_fill_linear[31: 12];
+    wire logic [19: 0] inv_tag = i_invlpg_linear[31: 12];
     logic         hit_comb;
     logic [31: 0] hit_phys;
     logic         hit_rw_comb;
@@ -83,9 +83,6 @@ module tlb_simple #(
     logic         fill_hit;
     logic [LP_VICTIM_W - 1: 0] fill_slot;
 
-    assign lookup_tag = i_lookup_linear[31: 12];
-    assign fill_tag   = i_fill_linear[31: 12];
-    assign inv_tag    = i_invlpg_linear[31: 12];
 
     // Functional block: Search the TLB for the lookup and fill tags, returning hit data, permissions, and the victim slot.
     always_comb begin

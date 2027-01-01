@@ -105,18 +105,13 @@ module segment_descriptor_decode (
     // ============================================================
     // descriptor field fragments (corresponding to Fig 4-5 bit fields)
     // ============================================================
-    logic [15: 0] o_base_15__0;
-    logic [ 7: 0] o_base_23_16;
-    logic [ 7: 0] o_base_31_24;
+    wire logic [15: 0] o_base_15__0 = i_descriptor[63: 48];
+    wire logic [ 7: 0] o_base_23_16 = i_descriptor[ 7: 0];
+    wire logic [ 7: 0] o_base_31_24 = i_descriptor[31: 24];
 
-    logic [15: 0] o_limit_15__0;
-    logic [ 3: 0] o_limit_19_16;
+    wire logic [15: 0] o_limit_15__0 = i_descriptor[47: 32];
+    wire logic [ 3: 0] o_limit_19_16 = i_descriptor[19: 16];
 
-assign o_base_15__0                         = i_descriptor[63: 48];
-assign o_base_23_16                         = i_descriptor[ 7: 0];
-assign o_base_31_24                         = i_descriptor[31: 24];
-assign o_limit_15__0                        = i_descriptor[47: 32];
-assign o_limit_19_16                        = i_descriptor[19: 16];
 
 assign o_base                                = {o_base_31_24, o_base_23_16, o_base_15__0};
 assign o_limit                               = {o_limit_19_16, o_limit_15__0};

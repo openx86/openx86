@@ -51,11 +51,9 @@ module eiu_exception_interrupt_unit_tb;
     logic [31: 0] error_code;
     logic         idu_busy;
     logic         mem_valid;
-    logic         mem_ready;
     logic         mem_write_enable;
     logic [31: 0] mem_address;
     logic [31: 0] mem_write_data;
-    logic [31: 0] mem_rdata;
 
     logic [31: 0] mem [ 0: 16383];
     logic         mem_ready_r;
@@ -68,7 +66,7 @@ module eiu_exception_interrupt_unit_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    assign mem_rdata = mem[mem_address[15: 2]];
+    wire logic [31: 0] mem_rdata = mem[mem_address[15: 2]];
 
     // Concurrent sequential logic driving mem_ready_r for the verification environment.
     // Sensitivity: posedge clk or negedge rst_n.
@@ -86,7 +84,7 @@ module eiu_exception_interrupt_unit_tb;
         end
     end
 
-    assign mem_ready = mem_ready_r;
+    wire logic         mem_ready = mem_ready_r;
 
     // Verify external interrupts are gated during EIP reload and accepted afterwards.
     // Verification objectives:

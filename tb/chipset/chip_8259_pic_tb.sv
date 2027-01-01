@@ -52,15 +52,12 @@ module chip_8259_pic_tb;
     logic [ 7: 0] ir;
     logic         intr, inta;
     logic [ 7: 0] vector;
-    logic         hit;
+    wire logic         hit = (addr >= 16'h0020) && (addr <= 16'h0021);
     logic         cs_n;
-    logic         wr_n;
-    logic         rd_n;
+    wire logic         wr_n = !(valid && we && hit);
+    wire logic         rd_n = !(valid && !we && hit);
 
-    assign hit  = (addr >= 16'h0020) && (addr <= 16'h0021);
     assign cs_n = !(valid && hit);
-    assign wr_n = !(valid && we && hit);
-    assign rd_n = !(valid && !we && hit);
 
     chip_8259_pic dut (
         .i_cs_n        ( cs_n ),

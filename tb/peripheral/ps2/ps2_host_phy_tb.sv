@@ -65,19 +65,16 @@ module ps2_host_phy_tb;
     logic host_clk_oe, host_clk_out;
     logic host_dat_oe, host_dat_out;
     logic dev_pull_clk, dev_pull_dat;
-    logic bus_clk;
-    logic bus_dat;
+    wire logic bus_clk = !((host_clk_oe & ~host_clk_out) | dev_pull_clk);
+    wire logic bus_dat = !((host_dat_oe & ~host_dat_out) | dev_pull_dat);
 
     logic use_logic_model;
     logic manual_clk = 1'b1;
     logic manual_dat = 1'b1;
     logic pin_clk_in;
-    logic pin_dat_in;
+    wire logic pin_dat_in = use_logic_model ? bus_dat : manual_dat;
 
-    assign bus_clk    = !((host_clk_oe & ~host_clk_out) | dev_pull_clk);
-    assign bus_dat    = !((host_dat_oe & ~host_dat_out) | dev_pull_dat);
     assign pin_clk_in = use_logic_model ? bus_clk : manual_clk;
-    assign pin_dat_in = use_logic_model ? bus_dat : manual_dat;
 
     ps2_host_phy #(
         .P_CLK_HZ ( CLK_HZ )

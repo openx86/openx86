@@ -47,24 +47,18 @@ module exu_x87_compare (
     output logic [5: 0]  o_exceptions
 );
 
-    logic local_compare_nan_lhs;
-    logic local_compare_nan_rhs;
-    logic local_compare_bad_lhs;
-    logic local_compare_bad_rhs;
-    logic [79: 0] local_compare_lhs;
-    logic [79: 0] local_compare_rhs;
-
-    assign local_compare_nan_lhs = i_st0[78: 64] == 15'h7fff &&
+    wire logic local_compare_nan_lhs = i_st0[78: 64] == 15'h7fff &&
                              i_st0[63] && (|i_st0[62: 0]);
-    assign local_compare_nan_rhs = i_operand[78: 64] == 15'h7fff &&
+    wire logic local_compare_nan_rhs = i_operand[78: 64] == 15'h7fff &&
                              i_operand[63] && (|i_operand[62: 0]);
-    assign local_compare_bad_lhs = i_st0[78: 64] != 15'd0 && !i_st0[63];
-    assign local_compare_bad_rhs = i_operand[78: 64] != 15'd0 && !i_operand[63];
-    assign o_unordered           = local_compare_nan_lhs || local_compare_nan_rhs || local_compare_bad_lhs || local_compare_bad_rhs;
-    assign local_compare_lhs     = (i_st0[78: 64] == 15'd0 && i_st0[63]) ?
+    wire logic local_compare_bad_lhs = i_st0[78: 64] != 15'd0 && !i_st0[63];
+    wire logic local_compare_bad_rhs = i_operand[78: 64] != 15'd0 && !i_operand[63];
+    wire logic [79: 0] local_compare_lhs = (i_st0[78: 64] == 15'd0 && i_st0[63]) ?
                          {i_st0[79], 15'd1, i_st0[63: 0]} : i_st0;
-    assign local_compare_rhs = (i_operand[78: 64] == 15'd0 && i_operand[63]) ?
+    wire logic [79: 0] local_compare_rhs = (i_operand[78: 64] == 15'd0 && i_operand[63]) ?
                          {i_operand[79], 15'd1, i_operand[63: 0]} : i_operand;
+
+    assign o_unordered           = local_compare_nan_lhs || local_compare_nan_rhs || local_compare_bad_lhs || local_compare_bad_rhs;
     assign o_equal = (local_compare_lhs == local_compare_rhs) ||
                            ((local_compare_lhs[78: 0] == 79'd0) && (local_compare_rhs[78: 0] == 79'd0));
     assign o_less = (local_compare_lhs[79] != local_compare_rhs[79]) ?

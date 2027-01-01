@@ -121,7 +121,7 @@ module mmu_core #(
     logic         seg_np_fault;
     logic         seg_ss_fault;
     logic         seg_gp_fault;
-    logic         seg_any_fault;
+    wire logic         seg_any_fault = seg_np_fault | seg_ss_fault | seg_gp_fault;
     logic         pg_fault;
     logic         pg_fault_present;
     logic [31: 0] pg_fault_linear;
@@ -145,7 +145,6 @@ module mmu_core #(
         .rst_n                     (rst_n)
     );
 
-    assign seg_any_fault = seg_np_fault | seg_ss_fault | seg_gp_fault;
 
     paging_unit paging_unit (
         .i_valid                (paging_valid),

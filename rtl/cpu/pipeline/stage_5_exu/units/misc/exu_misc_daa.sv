@@ -40,18 +40,13 @@ module exu_misc_daa (
     output exu_result_t         o_result
 );
 
-    logic [ 7: 0] al_in;
+    wire logic [ 7: 0] al_in = i_src1_data[ 7: 0];
     logic [ 7: 0] al_adj;
-    logic         af_in;
-    logic         cf_in;
-    logic         al_nibble_gt9;
-    logic         al_gt99;
+    wire logic         af_in = i_af;
+    wire logic         cf_in = i_cf;
+    wire logic         al_nibble_gt9 = (al_in[ 3: 0] > 4'h9);
+    wire logic         al_gt99 = (al_in > 8'h99);
 
-    assign al_in         = i_src1_data[ 7: 0];
-    assign af_in         = i_af;
-    assign cf_in         = i_cf;
-    assign al_nibble_gt9 = (al_in[ 3: 0] > 4'h9);
-    assign al_gt99       = (al_in > 8'h99);
 
     always_comb begin
         o_result = '0;

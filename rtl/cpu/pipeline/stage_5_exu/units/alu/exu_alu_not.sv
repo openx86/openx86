@@ -40,10 +40,9 @@ module exu_alu_not (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] operand;
+    wire logic [31: 0] operand = i_src1_data;
     logic [31: 0] result;
 
-    assign operand = i_src1_data;
     assign result = ~operand;
 
     assign o_result.result           = result;

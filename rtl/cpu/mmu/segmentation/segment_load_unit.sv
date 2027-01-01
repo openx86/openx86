@@ -146,8 +146,7 @@ module segment_load_unit (
     input  logic         rst_n
 );
 
-    logic real_mode_active;
-    assign real_mode_active = ~i_protected_mode;
+    wire logic real_mode_active = ~i_protected_mode;
     localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00;
     localparam logic [ 1: 0] LP_OP_FAR_JMP  = 2'b01;
     localparam logic [ 1: 0] LP_OP_FAR_CALL = 2'b10;
@@ -165,7 +164,7 @@ module segment_load_unit (
     seg_load_state_t seg_load_state;
 
     logic         i_valid_r;
-    logic         i_valid_rise;
+    wire logic         i_valid_rise = i_valid & ~i_valid_r;
     logic [ 1: 0] latched_op_type;
     logic [ 1: 0] latched_cpl;
     logic [15: 0] latched_selector;
@@ -178,16 +177,22 @@ module segment_load_unit (
     logic [31: 0] ldtr_base;
     logic [19: 0] ldtr_limit;
     logic [31: 0] table_base;
-    logic [15: 0] table_limit;
-    logic [12: 0] selector_index;
-    logic         selector_ti;
-    logic [ 1: 0] selector_rpl;
-    logic [31: 0] descriptor_addr;
+    wire logic [12: 0] selector_index = latched_selector[15: 3];
+    wire logic         selector_ti = latched_selector[2];
+    wire logic [ 1: 0] selector_rpl = latched_selector[ 1: 0];
+    wire logic [31: 0] descriptor_addr = table_base + (32'(selector_index) << 3);
     logic [31: 0] desc_lo_r;
     logic [31: 0] desc_hi_r;
-    logic [31: 0] desc_hi_next;
+    wire logic [31: 0] desc_hi_next = i_bus_data_read;
     logic [31: 0] ret_offset_r;
-    logic [63: 0] assembled_descriptor;
+    wire logic [63: 0] assembled_descriptor = {
+        desc_lo_r[31: 16],
+        desc_lo_r[15: 0],
+        desc_hi_r[31: 24],
+        desc_hi_r[23: 16],
+        desc_hi_r[15: 8],
+        desc_hi_r[ 7: 0]
+    };
     logic [63: 0] assembled_descriptor_next;
 
     logic         fault_np_r;
@@ -210,11 +215,13 @@ module segment_load_unit (
     logic         dec_readable;
     logic         dec_conforming;
 
-    logic [ 1: 0] effective_privilege;
+    wire logic [ 1: 0] effective_privilege = (latched_cpl > selector_rpl) ? latched_cpl : selector_rpl;
     logic         is_target_cs;
     logic         is_target_ss;
-    logic         is_far_control;
-    logic         load_cs;
+    wire logic         is_far_control = (latched_op_type == LP_OP_FAR_JMP) |
+                            (latched_op_type == LP_OP_FAR_CALL) |
+                            (latched_op_type == LP_OP_FAR_RET);
+    wire logic         load_cs = is_far_control | is_target_cs;
     logic         entry_selector_fault_ss;
     logic         entry_selector_fault_gp;
     logic [15: 0] entry_selector;
@@ -228,7 +235,6 @@ module segment_load_unit (
     logic [15: 0] dec_unused;
     logic [ 1: 0] dec_unused_dpl;
 
-    assign i_valid_rise = i_valid & ~i_valid_r;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
@@ -238,9 +244,6 @@ module segment_load_unit (
         end
     end
 
-    assign selector_index = latched_selector[15: 3];
-    assign selector_ti    = latched_selector[2];
-    assign selector_rpl   = latched_selector[ 1: 0];
 
     segment_descriptor_decode u_ldtr_descriptor_decode (
         .o_base                                (ldtr_base),
@@ -261,19 +264,9 @@ module segment_load_unit (
     );
 
     assign table_base      = selector_ti ? ldtr_base : latched_gdtr_base;
-    assign table_limit     = selector_ti ? ldtr_limit[15: 0] : latched_gdtr_limit;
-    assign descriptor_addr = table_base + (32'(selector_index) << 3);
+    wire logic [15: 0] table_limit = selector_ti ? ldtr_limit[15: 0] : latched_gdtr_limit;
 
-    assign assembled_descriptor = {
-        desc_lo_r[31: 16],
-        desc_lo_r[15: 0],
-        desc_hi_r[31: 24],
-        desc_hi_r[23: 16],
-        desc_hi_r[15: 8],
-        desc_hi_r[ 7: 0]
-    };
 
-    assign desc_hi_next              = i_bus_data_read;
     assign assembled_descriptor_next = {
         desc_lo_r[31: 16],
         desc_lo_r[15: 0],
@@ -285,12 +278,7 @@ module segment_load_unit (
 
     assign is_target_cs   = (latched_target_seg_index == `sreg_index_CS);
     assign is_target_ss   = (latched_target_seg_index == `sreg_index_SS);
-    assign is_far_control = (latched_op_type == LP_OP_FAR_JMP) |
-                            (latched_op_type == LP_OP_FAR_CALL) |
-                            (latched_op_type == LP_OP_FAR_RET);
-    assign load_cs        = is_far_control | is_target_cs;
 
-    assign effective_privilege = (latched_cpl > selector_rpl) ? latched_cpl : selector_rpl;
 
     segment_descriptor_decode u_segment_descriptor_decode (
         .o_base                                (dec_base),

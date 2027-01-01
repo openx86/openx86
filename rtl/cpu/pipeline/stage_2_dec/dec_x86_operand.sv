@@ -709,13 +709,9 @@ module dec_x86_operand (
     );
 
     // Displacement and immediate size mapping for disp_imm module
-    logic disp_size_1b;
-    logic disp_size_2b;
-    logic disp_size_4b;
-    logic imm_size_1b;
-    logic imm_size_2b;
-    logic imm_size_4b;
-    logic imm_size_full;
+    wire logic disp_size_1b = field_disp_size_8b |
+                       (field_modrm_present & modrm_disp_size_8b) |
+                       (sib_present_eff & sib_disp_size_1b);
 
     // Combine displacement sizes from field, modrm, and sib.
     // Far JMP/CALL direct: ptr16:16 (opsz16) or ptr16:32 (opsz32 / 0x66 in real mode).
@@ -741,15 +737,12 @@ module dec_x86_operand (
     // Functional block: Classify displacement sizes from ModRM/SIB and opcode form for the operand field decoder.
     // Gate ModRM/SIB displacement sizes — raw mod/rm bits are don't-care
     // when the opcode has no ModRM (e.g. far JMP EA / Jcc rel8).
-    assign disp_size_1b = field_disp_size_8b |
-                       (field_modrm_present & modrm_disp_size_8b) |
-                       (sib_present_eff & sib_disp_size_1b);
-    assign disp_size_2b = (field_modrm_present & modrm_disp_size_16b) |
+    wire logic disp_size_2b = (field_modrm_present & modrm_disp_size_16b) |
                        (field_disp_size_full & far_direct_ptr16) |
                        (field_disp_size_full & near_rel_full_16) |
                        (field_disp_size_full & acc_moffs_form & ~effective_adsz32) |
                        (field_disp_size_full & enter_form);
-    assign disp_size_4b = (field_disp_size_full & ~far_direct_ptr & ~near_rel_full_16 &
+    wire logic disp_size_4b = (field_disp_size_full & ~far_direct_ptr & ~near_rel_full_16 &
                         ~(acc_moffs_form & ~effective_adsz32) &
                         ~enter_form) |
                        (field_disp_size_full & far_direct_ptr32) |
@@ -802,12 +795,12 @@ module dec_x86_operand (
     wire logic imm_opsz = field_imm_size_full & ~alu_grp1_imm_ib & ~alu_wbit_imm_ib &
                       ~mov_imm_ib & ~push_imm_ib & ~imul_imm_ib;
 
-    assign imm_size_1b         = field_imm_size_8b | alu_grp1_imm_ib | alu_wbit_imm_ib |
+    wire logic imm_size_1b = field_imm_size_8b | alu_grp1_imm_ib | alu_wbit_imm_ib |
                            mov_imm_ib | push_imm_ib | imul_imm_ib;
-    assign imm_size_2b         = field_imm_size_16b | (imm_opsz & ~effective_opsz32);
+    wire logic imm_size_2b = field_imm_size_16b | (imm_opsz & ~effective_opsz32);
     wire logic imm_size_opsz32 = imm_opsz & effective_opsz32;
-    assign imm_size_4b         = imm_size_opsz32;
-    assign imm_size_full       = imm_size_opsz32;
+    wire logic imm_size_4b = imm_size_opsz32;
+    wire logic imm_size_full = imm_size_opsz32;
 
     // Disp/imm window starts after opcode (+ ModRM + SIB when present)
     logic [ 7: 0][ 7: 0] disp_imm_instruction_bytes;

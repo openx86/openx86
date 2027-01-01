@@ -137,19 +137,18 @@ module ifu (
     // ============================================================
     // fetch control signals
     // ============================================================
-    logic         fetch_request;
 
     logic [31: 0][ 7: 0] fetch_instruction;
     logic                fetch_instruction_ready;
     logic [ 1: 0]        fetch_skip_r;
-    logic [ 2: 0]        fetch_last_word;
+    wire logic [ 2: 0]        fetch_last_word = (|fetch_skip_r) ? 3'd5 : 3'd3;
     logic [ 4: 0]        fetch_push_bytes_r;
     logic [31: 0][ 7: 0] fetch_push_data;
     logic [31: 0]        fetch_eip_r;
-    logic [31: 0]        fetch_eip_next;
     // 16-bit code segment (real mode or protected-mode D=0 segment): EIP wraps within the 64 KB segment (8086/286 behavior).
     // Otherwise execution would run past 0xFFFF into out-of-segment garbage (the root cause of the FreeDOS boot sector runaway).
-    logic                 eip_wrap16;
+    wire logic                 eip_wrap16 = ~(i_protected_mode &
+                          i_segment_descriptor[`index_reg_seg__CS][22]);
 
     // ============================================================
     // FIFO signals
@@ -165,43 +164,32 @@ module ifu (
     // ============================================================
     // decode interface signals
     // ============================================================
-    logic                ifu_valid;
-    logic [ 5: 0]        dec_consume_bytes_ext;
+    wire logic                ifu_valid = (fifo_count >= 6'd15);
+    wire logic [ 5: 0]        dec_consume_bytes_ext = {2'b0, i_dec_consume_bytes};
 
     // ============================================================
     // MMU request gating and signals
     // ============================================================
-    logic         fetch_need_mmu;
-    logic [31: 0] fetch_linear_addr;
-    logic [31: 0] fetch_base_aligned;
+    wire logic         fetch_need_mmu = fetch_active_r & ~fetch_code_phase;
+    wire logic [31: 0] fetch_base_aligned = {fetch_eip_r[31: 2], 2'b00};
 
     // Prefetch appends at eip+fifo_count. Do not clear leftovers — they remain
     // a valid prefix of the instruction stream.
     // skip=0 → 4 dwords (16B) so EIP=FFF0 does not fetch past BIOS at 0x100000.
     // skip!=0 → 6 dwords (24B raw).
-    logic [15: 0] fetch_eip_next_16;
-    logic [ 5: 0] fifo_free_count;
-    logic [ 4: 0] fetch_push_bytes;
-    logic [ 4: 0] fetch_empty_push_bytes;
-    logic [ 4: 0] fetch_append_push_bytes;
-    assign eip_wrap16 = ~(i_protected_mode &
-                          i_segment_descriptor[`index_reg_seg__CS][22]);
-    assign fetch_eip_next_16 = eip_r[15: 0] + {10'h0, fifo_count};
-    assign fetch_eip_next    = eip_wrap16 ? {16'h0, fetch_eip_next_16} :
+    wire logic [15: 0] fetch_eip_next_16 = eip_r[15: 0] + {10'h0, fifo_count};
+    wire logic [ 5: 0] fifo_free_count = 6'd32 - fifo_count;
+    wire logic [ 4: 0] fetch_empty_push_bytes = (|eip_r[ 1: 0]) ?
+                                    (5'd24 - {3'b0, eip_r[ 1: 0]}) : 5'd16;
+    wire logic [ 4: 0] fetch_append_push_bytes = (fifo_free_count < 6'd16) ?
+                                     fifo_free_count[ 4: 0] : 5'd16;
+    wire logic [31: 0]        fetch_eip_next = eip_wrap16 ? {16'h0, fetch_eip_next_16} :
                                 (eip_r + {26'h0, fifo_count});
-    assign fetch_base_aligned = {fetch_eip_r[31: 2], 2'b00};
-    assign fetch_linear_addr  = fetch_base_aligned + {27'h0, fetch_word_idx_r, 2'b00};
-    assign fetch_need_mmu          = fetch_active_r & ~fetch_code_phase;
+    wire logic [31: 0] fetch_linear_addr = fetch_base_aligned + {27'h0, fetch_word_idx_r, 2'b00};
     assign o_mmu_req_valid         = fetch_need_mmu;
     assign o_mmu_effective_address = fetch_linear_addr;
-    assign fetch_last_word    = (|fetch_skip_r) ? 3'd5 : 3'd3;
-    assign fifo_free_count    = 6'd32 - fifo_count;
     // Empty fill: take all useful bytes from the burst. Append fill: up to 16B.
-    assign fetch_empty_push_bytes = (|eip_r[ 1: 0]) ?
-                                    (5'd24 - {3'b0, eip_r[ 1: 0]}) : 5'd16;
-    assign fetch_append_push_bytes = (fifo_free_count < 6'd16) ?
-                                     fifo_free_count[ 4: 0] : 5'd16;
-    assign fetch_push_bytes = fifo_empty ? fetch_empty_push_bytes :
+    wire logic [ 4: 0] fetch_push_bytes = fifo_empty ? fetch_empty_push_bytes :
                                            fetch_append_push_bytes;
 
     always_comb begin
@@ -218,7 +206,7 @@ module ifu (
     // Fetch initiation is blocked on a reload cycle: eip_r/fifo_count still hold old values, and fetch_eip_r would be
     // poisoned by the stale sum (the later assignment overrides the reload branch), pushing stale bytes into the FIFO and skewing decode
     // (the INT10 stub once started decoding at 0x9203 instead of 0x9200 for this reason).
-    assign fetch_request           = started_r & i_start & ~fetch_active_r &
+    wire logic         fetch_request = started_r & i_start & ~fetch_active_r &
                                      ~fetch_instruction_ready_r & ~i_stall &
                                      ~i_reload_eip &
                                      (fifo_empty | (fifo_count < 6'd15)) &
@@ -232,8 +220,6 @@ module ifu (
     // ============================================================
     // decode interface assignments
     // ============================================================
-    assign dec_consume_bytes_ext = {2'b0, i_dec_consume_bytes};
-    assign ifu_valid             = (fifo_count >= 6'd15);
 
     assign o_instruction          = fifo_window;
     assign o_instruction_valid    = ifu_valid;
@@ -405,9 +391,7 @@ module ifu (
     );
 
     /* verilator lint_off UNUSEDSIGNAL */
-    logic unused_ifu;
-    assign unused_ifu =
-        fifo_push_ready ^ fifo_pop_ready ^ fifo_full ^ i_dec_ready ^ i_dec_error ^
+    wire logic unused_ifu = fifo_push_ready ^ fifo_pop_ready ^ fifo_full ^ i_dec_ready ^ i_dec_error ^
         i_mmu_fault_present;
     /* verilator lint_on UNUSEDSIGNAL */
 

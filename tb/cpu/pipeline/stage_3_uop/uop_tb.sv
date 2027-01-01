@@ -35,8 +35,6 @@ module uop_tb;
     logic                    instruction_valid;
     logic [5: 0]             count;
     logic [31: 0]            eip;
-    logic                    dec_ready;
-    logic                    dec_fire;
     logic [3: 0]             consume;
     logic                    dec_error;
     logic                    flush;
@@ -311,8 +309,8 @@ module uop_tb;
     // to the FSM (can_fire_to_uop & ~i_dec_stall), keeping all four parties in agreement on the same cycle; during stalls
     // decode stays in READY, and backpressure is shared by o_stage2_ready (queue full) and i_stall
     // together.
-    assign dec_ready = ifu_dec_ready_raw;
-    assign dec_fire  = ifu_dec_fire_raw;
+    wire logic                    dec_ready = ifu_dec_ready_raw;
+    wire logic                    dec_fire = ifu_dec_fire_raw;
 
     dec u_dec (
         .i_ifu_instruction            (instruction),

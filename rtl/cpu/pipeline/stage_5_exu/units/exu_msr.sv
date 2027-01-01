@@ -48,8 +48,7 @@ module exu_msr (
     output logic [31: 0]            o_sysenter_eip
 );
     logic [63: 0] read_data;
-    logic [2: 0] mtrr_idx;
-    assign mtrr_idx = i_address[3: 1];
+    wire logic [2: 0] mtrr_idx = i_address[3: 1];
     // Functional block: Return the value of the addressed MSR, including indexed MTRR base and mask registers.
     always_comb begin
         read_data = 64'd0;

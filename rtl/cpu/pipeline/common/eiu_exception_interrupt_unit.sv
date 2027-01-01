@@ -133,17 +133,21 @@ module eiu_exception_interrupt_unit (
     } eiu_state_t;
 
     eiu_state_t state;
-    logic       state_is_tss;
-    logic       state_is_idu;
-    logic       state_active;
+    wire logic       state_is_tss = (state == EIU_TSS);
+    wire logic       state_is_idu = (state == EIU_IDU);
+    wire logic       state_active = (state != EIU_IDLE);
 
-    logic         pending_intr;
-    logic         pending_iret;
+    wire logic         pending_intr = i_exception_valid |
+                          i_nmi |
+                          (i_external_intr & i_if_flag & ~i_reload_in_flight) |
+                          i_software_int_valid;
+    wire logic         pending_iret = i_iret_valid & ~pending_intr;
     logic         pending_external;
     logic [ 7: 0] pending_vector;
     logic         pending_has_ec;
     logic [31: 0] pending_error_code;
-    logic         need_tss_fetch;
+    wire logic         need_tss_fetch = pending_intr & ~pending_iret & i_protected_mode &
+                            (i_cpl != 2'b00) & (i_tss_base != 32'h0);
     logic         request_latched_r;
     logic         latched_is_iret;
     logic         latched_is_external;
@@ -161,7 +165,7 @@ module eiu_exception_interrupt_unit (
     logic [31: 0] latched_ss_base;
 
     logic         idu_busy;
-    logic         idu_start;
+    wire logic         idu_start = state_is_idu & ~idu_busy & request_latched_r;
     logic         idu_mem_valid;
     logic         idu_mem_we;
     logic [ 1: 0] idu_mem_size;
@@ -181,7 +185,6 @@ module eiu_exception_interrupt_unit (
 
     logic         tss_busy;
     logic         tss_done;
-    logic         tss_start;
     logic [31: 0] tss_new_esp;
     logic [15: 0] tss_new_ss;
     logic         tss_bus_valid;
@@ -189,12 +192,7 @@ module eiu_exception_interrupt_unit (
     logic [31: 0] tss_bus_addr;
     logic [31: 0] tss_bus_wdata;
 
-    assign pending_intr = i_exception_valid |
-                          i_nmi |
-                          (i_external_intr & i_if_flag & ~i_reload_in_flight) |
-                          i_software_int_valid;
 
-    assign pending_iret = i_iret_valid & ~pending_intr;
 
     // Functional block: Arbitrate pending exception, external interrupt, and software interrupt sources into one delivery request.
     always_comb begin
@@ -218,14 +216,9 @@ module eiu_exception_interrupt_unit (
 
     // Privilege change toward ring 0: fetch ESP0/SS0 from TSS when base is valid
     // (protected mode only — real-mode INT must not touch TSS)
-    assign need_tss_fetch = pending_intr & ~pending_iret & i_protected_mode &
-                            (i_cpl != 2'b00) & (i_tss_base != 32'h0);
 
     assign o_idu_busy = state_active | idu_busy | tss_busy;
 
-    assign state_is_tss       = (state == EIU_TSS);
-    assign state_is_idu       = (state == EIU_IDU);
-    assign state_active       = (state != EIU_IDLE);
     assign o_mem_valid        = state_is_tss ? tss_bus_valid : idu_mem_valid;
     assign o_mem_write_enable = state_is_tss ? tss_bus_we    : idu_mem_we;
     assign o_mem_size         = state_is_tss ? 2'b10         : idu_mem_size;
@@ -234,8 +227,7 @@ module eiu_exception_interrupt_unit (
 
     logic         tss_started_r;
 
-    assign idu_start = state_is_idu & ~idu_busy & request_latched_r;
-    assign tss_start = state_is_tss & ~tss_started_r;
+    wire logic         tss_start = state_is_tss & ~tss_started_r;
 
     // Functional block: Exception/interrupt FSM: latch the winning vector, gate delivery, and save state for the handler.
     always_ff @(posedge clk or negedge rst_n) begin

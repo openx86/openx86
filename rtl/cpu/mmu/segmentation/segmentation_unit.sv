@@ -72,9 +72,10 @@ module segmentation_unit #(
     // current segment descriptor (selected by index)
     // ============================================================
     logic  [63: 0] segment_descriptor;
-    logic  [15: 0] current_selector;
-    logic  [ 1: 0] selector_rpl;
-    logic  [ 1: 0] effective_privilege;
+    wire logic  [15: 0] current_selector = i_segment_selector[i_segment_index];
+    wire logic  [ 1: 0] selector_rpl = current_selector[1: 0];
+    wire logic  [ 1: 0] effective_privilege = (i_current_privilege_level > selector_rpl) ?
+                                     i_current_privilege_level : selector_rpl;
 
     // ============================================================
     // decoded descriptor fields
@@ -118,58 +119,48 @@ module segmentation_unit #(
     // ============================================================
     // segment type detection
     // ============================================================
-    logic is_index_CS;
-    logic is_index_SS;
-    logic is_data_segment;
-    logic is_read;
-    logic is_write;
+    wire logic is_index_CS = (i_segment_index == 3'b001);
+    wire logic is_index_SS = (i_segment_index == 3'b010);
+    wire logic is_data_segment = segment_type & ~data_or_code_executable;
+    wire logic is_read = ~i_write_enable;
+    wire logic is_write = i_write_enable;
 
     // ============================================================
     // granularity detection
     // ============================================================
-    logic is_granularity_byte;
-    logic is_granularity_page;
+    wire logic is_granularity_byte = ~data_or_code_granularity;
+    wire logic is_granularity_page = data_or_code_granularity;
 
     // Limit check: offset versus limit at byte/page granularity (including expand-down data segments)
     logic exception_limit;
-    logic [31: 0] limit_page_scaled;
-    logic [31: 0] expand_down_max;
-    logic         expand_down_fault;
+    wire logic [31: 0] limit_page_scaled = {limit, 12'hFFF};
+    wire logic [31: 0] expand_down_max = is_data_segment & data_expansion_direction &
+                                    data_or_code_default_operation_size ?
+                                    32'hFFFF_FFFF : 32'h0000_FFFF;
 
     // Privilege check: CPL/RPL versus DPL
     logic exception_rpl_cpl;
-    logic exception_ss_privilege;
+    wire logic exception_ss_privilege = i_protected_mode & is_index_SS &
+                                      (i_current_privilege_level != data_or_code_privilege_level);
 
-    logic exception_read;
-    logic exception_write;
+    wire logic exception_read = is_read & ~P_READ_FROM_FETCH &
+                                      data_or_code_executable & ~code_readable;
+    wire logic exception_write = (is_write & is_index_CS) |
+                                      (is_write & is_data_segment & ~data_writable);
 
-    logic exception_not_present;
-    logic fault_limit_ss;
-    logic fault_limit_gp;
-    logic fault_access_ss;
-    logic fault_access_gp;
+    wire logic exception_not_present = i_protected_mode & ~data_or_code_present;
+    wire logic fault_limit_ss = i_protected_mode & is_index_SS & exception_limit;
+    wire logic fault_limit_gp = i_protected_mode & ~is_index_SS & exception_limit;
+    wire logic fault_access_ss = i_protected_mode & is_index_SS &
+                                      (exception_ss_privilege | exception_read | exception_write);
+    wire logic fault_access_gp = i_protected_mode & ~is_index_SS &
+                                      (exception_rpl_cpl | exception_read | exception_write);
 
     assign segment_descriptor      = i_segment_descriptor[i_segment_index];
-    assign current_selector        = i_segment_selector[i_segment_index];
-    assign selector_rpl            = current_selector[1: 0];
-    assign effective_privilege     = (i_current_privilege_level > selector_rpl) ?
-                                     i_current_privilege_level : selector_rpl;
-    assign is_index_CS            = (i_segment_index == 3'b001);
-    assign is_index_SS            = (i_segment_index == 3'b010);
-    assign is_data_segment        = segment_type & ~data_or_code_executable;
-    assign is_read                 = ~i_write_enable;
-    assign is_write                = i_write_enable;
-    assign is_granularity_byte    = ~data_or_code_granularity;
-    assign is_granularity_page    = data_or_code_granularity;
-    logic [31: 0] limit_ext;
-    assign limit_ext              = {12'h0, limit};
+    wire logic [31: 0] limit_ext = {12'h0, limit};
     // G=1: limit is in 4KB units; scale and fill low 12 bits (Intel SDM)
-    assign limit_page_scaled      = {limit, 12'hFFF};
     // Expand-down data segments: valid offsets are limit+1 .. 64K-1/4G-1.
-    assign expand_down_max        = is_data_segment & data_expansion_direction &
-                                    data_or_code_default_operation_size ?
-                                    32'hFFFF_FFFF : 32'h0000_FFFF;
-    assign expand_down_fault      = is_data_segment & data_expansion_direction &
+    wire logic         expand_down_fault = is_data_segment & data_expansion_direction &
                                     ((i_effective_address <= (is_granularity_page ?
                                                                limit_page_scaled : limit_ext)) |
                                      (i_effective_address > expand_down_max));
@@ -177,9 +168,6 @@ module segmentation_unit #(
                                     (~(is_data_segment & data_expansion_direction) &
                                      ((is_granularity_byte & (i_effective_address > limit_ext)) |
                                       (is_granularity_page & (i_effective_address > limit_page_scaled))));
-    assign exception_not_present    = i_protected_mode & ~data_or_code_present;
-    assign exception_ss_privilege   = i_protected_mode & is_index_SS &
-                                      (i_current_privilege_level != data_or_code_privilege_level);
     assign exception_rpl_cpl        = i_protected_mode & ~exception_not_present & (
                                       (data_or_code_executable & ~code_conforming &
                                        (i_current_privilege_level < data_or_code_privilege_level)) |
@@ -188,17 +176,7 @@ module segmentation_unit #(
                                       );
     // Only code segments require the readable bit for data reads; data segments
     // are always readable (R/W bit only controls write access).
-    assign exception_read           = is_read & ~P_READ_FROM_FETCH &
-                                      data_or_code_executable & ~code_readable;
-    assign exception_write          = (is_write & is_index_CS) |
-                                      (is_write & is_data_segment & ~data_writable);
 
-    assign fault_limit_ss           = i_protected_mode & is_index_SS & exception_limit;
-    assign fault_limit_gp           = i_protected_mode & ~is_index_SS & exception_limit;
-    assign fault_access_ss          = i_protected_mode & is_index_SS &
-                                      (exception_ss_privilege | exception_read | exception_write);
-    assign fault_access_gp          = i_protected_mode & ~is_index_SS &
-                                      (exception_rpl_cpl | exception_read | exception_write);
 
     assign o_segment_not_present    = exception_not_present;
     assign o_stack_segment_fault    = fault_limit_ss | fault_access_ss;
@@ -209,8 +187,7 @@ module segmentation_unit #(
     // all real-mode segment-load paths (MOV/POP/FAR JMP/CALL/RET/IRET/LxS) maintain it as
     // sel<<4, and the transition after clearing PE depends on the hidden base remaining continuous (x86 architectural behavior).
     // Protected mode: base from descriptor cache/decode.
-    logic [31: 0] effective_base;
-    assign effective_base   = (i_protected_mode & ~i_virtual_8086_mode) ?
+    wire logic [31: 0] effective_base = (i_protected_mode & ~i_virtual_8086_mode) ?
                               base : {12'h0, current_selector, 4'h0};
     assign o_linear_address = effective_base + i_effective_address;
 

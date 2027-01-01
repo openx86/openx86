@@ -128,11 +128,9 @@ module chip_mc146818_rtc #(
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic io_write_strobe;
-    logic io_read_strobe;
+    wire logic io_write_strobe = !i_cs_n && !i_wr_n;
+    wire logic io_read_strobe = !i_cs_n && !i_rd_n;
 
-    assign io_write_strobe = !i_cs_n && !i_wr_n;
-    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // CMOS RAM and index register
@@ -145,17 +143,13 @@ module chip_mc146818_rtc #(
     // ============================================================
     logic dm_bin;
     logic mode_24h;
-    logic set_stop;
-    logic pie_en;
-    logic aie_en;
-    logic uie_en;
+    wire logic set_stop = cmos_ram[11][7];
+    wire logic pie_en = cmos_ram[11][6];
+    wire logic aie_en = cmos_ram[11][5];
+    wire logic uie_en = cmos_ram[11][4];
 
     assign dm_bin   = cmos_ram[11][2];
     assign mode_24h = cmos_ram[11][1];
-    assign set_stop = cmos_ram[11][7];
-    assign pie_en   = cmos_ram[11][6];
-    assign aie_en   = cmos_ram[11][5];
-    assign uie_en   = cmos_ram[11][4];
 
     // ============================================================
     // binary time values
@@ -188,10 +182,9 @@ module chip_mc146818_rtc #(
     // alarm and read control
     // ============================================================
     logic        alarm_check_pending;
-    logic read_c_pulse;
+    wire logic read_c_pulse = io_read_strobe && i_a0 && (index_reg[ 6: 0] == 7'h0C);
     logic read_c_d1;
 
-    assign read_c_pulse = io_read_strobe && i_a0 && (index_reg[ 6: 0] == 7'h0C);
 
     function automatic logic [ 7: 0] u8_to_bcd(input logic [ 7: 0] v);
         logic [ 7: 0] t;
@@ -376,26 +369,18 @@ module chip_mc146818_rtc #(
         endcase
     end
 
-    logic [ 7: 0] enc_sec;
-    logic [ 7: 0] enc_min;
-    logic [ 7: 0] enc_hourv;
-    logic [ 7: 0] enc_dom;
-    logic [ 7: 0] enc_mon;
-    logic [ 7: 0] enc_year;
-    logic [ 7: 0] enc_dow;
+    wire logic [ 7: 0] enc_sec = enc_sec_min(sec_bin, dm_bin);
+    wire logic [ 7: 0] enc_min = enc_sec_min(min_bin, dm_bin);
+    wire logic [ 7: 0] enc_hourv = enc_hour(hour_bin, dm_bin, mode_24h);
+    wire logic [ 7: 0] enc_dom = dm_bin ? {3'b0, dom_bin} : u8_to_bcd({3'b0, dom_bin});
+    wire logic [ 7: 0] enc_mon = dm_bin ? {4'b0, month_bin} : u8_to_bcd({4'b0, month_bin});
+    wire logic [ 7: 0] enc_year = dm_bin ? year_bin : u8_to_bcd(year_bin);
+    wire logic [ 7: 0] enc_dow = {5'b0, dow_bin};
 
-    logic alarm_now;  // All alarm fields match (including 'don't care' bit 7)
-
-    assign enc_sec = enc_sec_min(sec_bin, dm_bin);
-    assign enc_min = enc_sec_min(min_bin, dm_bin);
-    assign enc_hourv = enc_hour(hour_bin, dm_bin, mode_24h);
-    assign enc_dom = dm_bin ? {3'b0, dom_bin} : u8_to_bcd({3'b0, dom_bin});
-    assign enc_mon = dm_bin ? {4'b0, month_bin} : u8_to_bcd({4'b0, month_bin});
-    assign enc_year = dm_bin ? year_bin : u8_to_bcd(year_bin);
-    assign enc_dow = {5'b0, dow_bin};
-    assign alarm_now = (cmos_ram[1][7] || cmos_ram[1] == enc_sec) &&
+    wire logic alarm_now = (cmos_ram[1][7] || cmos_ram[1] == enc_sec) &&
                        (cmos_ram[3][7] || cmos_ram[3] == enc_min) &&
-                       (cmos_ram[5][7] || cmos_ram[5] == enc_hourv);
+                       (cmos_ram[5][7] || cmos_ram[5] == enc_hourv);  // All alarm fields match (including 'don't care' bit 7)
+
 
     logic [ 6: 0] rd_idx;
     // Read data port: indexed register or encoded RAM/special register value.

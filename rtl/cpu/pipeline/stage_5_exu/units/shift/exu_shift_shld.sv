@@ -47,31 +47,23 @@ module exu_shift_shld (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] dest;
-    logic [31: 0] src;
+    wire logic [31: 0] dest = i_src1_data;
+    wire logic [31: 0] src = i_src2_data;
     logic [ 4: 0] shift_count;
-    logic [63: 0] combined;
-    logic [63: 0] shifted;
+    wire logic [63: 0] combined = (i_mem_size == 2'b01) ?
+                                {32'h0, dest[15: 0], src[15: 0]} : {dest, src};
+    wire logic [63: 0] shifted = combined << shift_count;
     logic [31: 0] result;
-    logic         result_flags_valid;
-    logic         carry_out_bit;
-    logic         result_msb;
-    logic         dest_msb;
+    wire logic         result_flags_valid = (shift_count != 5'd0);
+    wire logic         carry_out_bit = (i_mem_size == 2'b01) ?
+                                dest[(5'd16 - shift_count) & 5'h0f] : dest[5'd0 - shift_count];
+    wire logic         result_msb = (i_mem_size == 2'b01) ? result[15] : result[31];
+    wire logic         dest_msb = (i_mem_size == 2'b01) ? dest[15] : dest[31];
 
-    assign dest               = i_src1_data;
-    assign src                = i_src2_data;
     // Imm form: count in immediate; CL form: count in CL (not fill reg)
     assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_ecx);
-    assign combined           = (i_mem_size == 2'b01) ?
-                                {32'h0, dest[15: 0], src[15: 0]} : {dest, src};
-    assign shifted            = combined << shift_count;
     assign result             = (i_mem_size == 2'b01) ?
                                 {16'h0, shifted[31: 16]} : shifted[63: 32];
-    assign result_flags_valid = (shift_count != 5'd0);
-    assign carry_out_bit      = (i_mem_size == 2'b01) ?
-                                dest[(5'd16 - shift_count) & 5'h0f] : dest[5'd0 - shift_count];
-    assign result_msb         = (i_mem_size == 2'b01) ? result[15] : result[31];
-    assign dest_msb           = (i_mem_size == 2'b01) ? dest[15] : dest[31];
 
     assign o_result.result           = result;
     assign o_result.cf               = result_flags_valid ? carry_out_bit : 1'b0;

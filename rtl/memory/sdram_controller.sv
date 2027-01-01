@@ -179,15 +179,12 @@ module sdram_controller #(
     logic [22: 0] phy_halfword_addr;
     logic         split_second;
 
-    logic [12: 0] row;   // row address (for ACTIVE)
-    logic [ 1: 0] bank;  // bank number
-    logic [ 8: 0] col;   // starting column address (first column of BL=2 burst)
+    wire logic [12: 0] row = phy_halfword_addr[22: 10];   // row address (for ACTIVE)
+    wire logic [ 1: 0] bank = phy_halfword_addr[ 9: 8];  // bank number
+    wire logic [ 8: 0] col = {1'b0, phy_halfword_addr[ 7: 0]};   // starting column address (first column of BL=2 burst)
 
     assign halfword_addr     = lat_addr_off[23: 1];
     assign phy_halfword_addr = halfword_addr + 23'(split_second);
-    assign row               = phy_halfword_addr[22: 10];
-    assign bank              = phy_halfword_addr[ 9: 8];
-    assign col               = {1'b0, phy_halfword_addr[ 7: 0]};
 
     // ------------------------------------------------------------------------
     // Mode register value: BL=2, burst sequential, P_CAS=P_CAS, write burst=programmed
@@ -252,14 +249,10 @@ module sdram_controller #(
     // Host data and enables use dword lanes. At an odd halfword, lanes 2/3
     // precede lanes 0/1 of the next dword. BL=2 wraps within a column pair,
     // so use a second command and mask the unwanted beat of each burst.
-    logic         lat_halfword_odd;
-    logic         split_available;
-    assign lat_halfword_odd = lat_addr_off[1];
-    assign split_available  = lat_halfword_odd && (halfword_addr != 23'h7F_FFFF);
-    logic [ 1: 0] beat0_mask;
-    logic [ 1: 0] beat1_mask;
-    assign beat0_mask = lat_halfword_odd ? (split_second ? lat_be_n[1: 0] : lat_be_n[3: 2]) : lat_be_n[1: 0];
-    assign beat1_mask = lat_halfword_odd ? 2'b11 : lat_be_n[3: 2];
+    wire logic         lat_halfword_odd = lat_addr_off[1];
+    wire logic         split_available = lat_halfword_odd && (halfword_addr != 23'h7F_FFFF);
+    wire logic [ 1: 0] beat0_mask = lat_halfword_odd ? (split_second ? lat_be_n[1: 0] : lat_be_n[3: 2]) : lat_be_n[1: 0];
+    wire logic [ 1: 0] beat1_mask = lat_halfword_odd ? 2'b11 : lat_be_n[3: 2];
     // DQM masks the two byte lanes of the current 16-bit write beat.
     assign o_sdram_controller_phy_dqm = (lat_we && dq_oe_r) ?
                          ((sdram_state == ST_WRITE_BEAT0) ? beat0_mask : beat1_mask) : 2'b00;
@@ -269,34 +262,27 @@ module sdram_controller #(
     logic [31: 0]                          behav_mem [0: LP_BEHAVIORAL_DEPTH - 1];
     logic [LP_BEHAVIORAL_INDEX_WIDTH - 1: 0] behav_word_idx0;
     logic [LP_BEHAVIORAL_INDEX_WIDTH - 1: 0] behav_word_idx1;
-    logic                                  behav_valid0;
-    logic                                  behav_valid1;
-    logic [31: 0]                          behav_rdata0;
-    logic [31: 0]                          behav_rdata1;
-    logic [31: 0]                          behav_mask0;
-    logic [31: 0]                          behav_mask1;
-    assign behav_word_idx0  = LP_BEHAVIORAL_INDEX_WIDTH'(lat_addr_off[23: 2]);
-    assign behav_word_idx1  = LP_BEHAVIORAL_INDEX_WIDTH'(lat_addr_off[23: 2] + 23'(lat_halfword_odd));
-    assign behav_valid0     = {10'd0, lat_addr_off[23: 2]} < 32'(LP_BEHAVIORAL_DEPTH);
-    assign behav_valid1     = 32'(lat_addr_off[23: 2] + 23'(lat_halfword_odd)) < 32'(LP_BEHAVIORAL_DEPTH);
-    assign behav_rdata0     = behav_valid0 ? behav_mem[behav_word_idx0] : 32'h0;
-    assign behav_rdata1     = behav_valid1 ? behav_mem[behav_word_idx1] : 32'h0;
-    assign behav_mask0      = lat_halfword_odd ?
+    wire logic                                  behav_valid0 = {10'd0, lat_addr_off[23: 2]} < 32'(LP_BEHAVIORAL_DEPTH);
+    wire logic                                  behav_valid1 = 32'(lat_addr_off[23: 2] + 23'(lat_halfword_odd)) < 32'(LP_BEHAVIORAL_DEPTH);
+    wire logic [31: 0]                          behav_rdata0 = behav_valid0 ? behav_mem[behav_word_idx0] : 32'h0;
+    wire logic [31: 0]                          behav_rdata1 = behav_valid1 ? behav_mem[behav_word_idx1] : 32'h0;
+    wire logic [31: 0]                          behav_mask0 = lat_halfword_odd ?
                               {{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}}, {16{1'b0}}} :
                               {{16{1'b0}}, {8{~lat_be_n[1]}}, {8{~lat_be_n[0]}}};
-    assign behav_mask1      = lat_halfword_odd ?
+    wire logic [31: 0]                          behav_mask1 = lat_halfword_odd ?
                               {{16{1'b0}}, {8{~lat_be_n[1]}}, {8{~lat_be_n[0]}}} :
                               {{8{~lat_be_n[3]}}, {8{~lat_be_n[2]}}, {16{1'b0}}};
+    assign behav_word_idx0  = LP_BEHAVIORAL_INDEX_WIDTH'(lat_addr_off[23: 2]);
+    assign behav_word_idx1  = LP_BEHAVIORAL_INDEX_WIDTH'(lat_addr_off[23: 2] + 23'(lat_halfword_odd));
 
     // Reserve time for the longest in-flight transfer before its refresh deadline.
     localparam int LP_REFRESH_MARGIN = 2 * (P_T_RCD + P_CAS + P_T_WR + P_T_RP + 8);
     localparam int LP_REFRESH_TRIGGER = P_REFRESH_CYCLES > LP_REFRESH_MARGIN ?
                                         P_REFRESH_CYCLES - LP_REFRESH_MARGIN : 1;
-    logic refresh_due;
     logic init_done;
     int unsigned refresh_ctr;
 
-    assign refresh_due = (refresh_ctr >= LP_REFRESH_TRIGGER);
+    wire logic refresh_due = (refresh_ctr >= LP_REFRESH_TRIGGER);
 
     // Write path: DQ output register and output enable
     logic [15: 0] dq_out_r;

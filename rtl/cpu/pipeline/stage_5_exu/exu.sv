@@ -287,7 +287,6 @@ module exu (
     logic [31: 0] src3_data;
     logic [31: 0] immediate;
     logic [31: 0] displacement;
-    logic [ 2: 0] dest_reg;
     logic [ 3: 0] tttn;
     logic         has_imm;
     logic         has_disp;
@@ -320,8 +319,6 @@ module exu (
     logic         load_pending_r;
     logic         seg_load_pending_r;
     logic         seg_load_complete_r;
-    logic         seg_load_complete_eff;
-    logic         seg_load_start_wait;
     logic [ 2: 0] load_dest_r;
     logic         mem_op_complete_r;
     logic [ 7: 0] mem_op_gen_r;
@@ -363,28 +360,18 @@ module exu (
     logic [31: 0] pusha_esp_base_r;
     logic [ 1: 0] pusha_size_r;
     logic [31: 0] pusha_size_bytes;
-    logic [31: 0] pusha_cur_size;
-    logic [31: 0] pusha_step_count;
+    wire logic [31: 0] pusha_step_count = pusha_active_r ? {28'h0, pusha_step_r} : 32'd0;
     logic [31: 0] pusha_offset_bytes;
     logic [31: 0] pusha_pop_offset_bytes;
-    logic [31: 0] pusha_push_addr;
-    logic [31: 0] pusha_pop_addr;
-    logic         wrb_data_valid;
+    wire logic         wrb_data_valid = (i_uop_valid && ~load_pending_r) |
+                                     (load_pending_r & i_mem_done);
     logic         uop_issue_ok;
-    logic         seg_load_reg_issue;
-    logic         seg_load_mem_done;
-    logic         seg_load_far_done;
-    logic         mem_valid_hold;
+    wire logic         seg_load_reg_issue = uop_issue_ok & ~seg_load_pending_r;
+    wire logic         seg_load_mem_done = load_pending_r & i_mem_done;
     logic         xchg_acc_wb;
     logic         str_io_hold;
-    logic         mem_valid_issue;
-    logic [ 1: 0] mem_size_far_call;
-    logic [31: 0] mem_write_data_hold;
-    logic [15: 0] far_ret_sp16;
     logic         str_ins_phase0;
     logic         str_outs_phase1;
-    logic         str_ds_force;
-    logic [31: 0] pusha_push_data;
     logic         pusha_finish_r;
     // ENTER multi-cycle stack FSM (C8: push EBP; level>0 copies outer frame pointers; ESP -= alloc)
     logic         enter_active_r;
@@ -409,13 +396,11 @@ module exu (
     logic         far_ind_gdtr_commit_r;
     logic         far_ind_beat2_ok;
     logic         far_ptr16;
-    logic         far_jmp_ptr16;
-    logic         far_call_ptr16;
     logic         far_ret_real;
-    logic         far_ret_load_done;
-    logic         far_ret_commit;
+    wire logic         far_ret_load_done = far_ret_real && load_pending_r && i_mem_done;
+    wire logic         far_ret_commit = far_ret_load_done && (far_ind_step_r != 2'd0);
     logic [15: 0] far_ret_slot_bytes;
-    logic [31: 0] far_ret_selector_address;
+    wire logic [31: 0] far_ret_selector_address = {16'h0, far_ind_addr_r[15: 0] + far_ret_slot_bytes};
     logic [31: 0] stack_slot_bytes;
     logic         uop_is_misc;
     logic         uop_is_pop;
@@ -471,48 +456,49 @@ module exu (
     logic         imm_sub_is_cpuid;
     logic         mem_size_is_byte;
     logic         mem_size_is_word;
-    logic         mem_size_is_dword;
     logic         reg_form_sticky_exempt_opcode;
-    logic         reg_form_sticky_exempt;
-    logic         stack_mem_push_call;
+    wire logic         reg_form_sticky_exempt = reg_form_sticky_exempt_opcode & ~mem_access;
+    wire logic         stack_mem_push_call = (uop_is_push) || (uop_is_call);
     logic [31: 0] stack_mem_push_addr;
     logic [31: 0] pop_mem_advance_addr;
     logic [31: 0] pop_mem_base_term;
     logic [31: 0] pop_mem_index_term;
-    logic [31: 0] pop_mem_disp_term;
-    logic [31: 0] far_ret_disp_adjust;
-    logic [31: 0] far_call_mem_addr;
-    logic [31: 0] far_ret_next_addr;
-    logic         far_ptr_misc_inst;
-    logic         far_ind_second_beat_wait;
+    wire logic [31: 0] pop_mem_disp_term = displacement;
+    wire logic [31: 0] far_ret_disp_adjust = has_disp ? displacement : 32'd0;
+    wire logic [31: 0] far_ret_next_addr = far_ret_real ? far_ret_selector_address :
+                                              (far_ind_addr_r + 32'd4);
+    wire logic         far_ptr_misc_inst = (misc_is_far_jmp) |
+                               (misc_is_far_call) |
+                               far_ret_real;
+    wire logic         far_ind_second_beat_wait = load_pending_r & uop_is_misc &
+        (((misc_is_lgdt) | (misc_is_lidt)) ?
+         ~(far_ind_beat2_ok & i_mem_done) :
+         (far_ptr_misc_inst & ~far_ptr16 & (far_ind_step_r == 2'd0)));
     logic         seg_load_valid;
     logic [ 1: 0] seg_load_op_type;
     logic [ 2: 0] seg_load_target_index;
     logic [15: 0] seg_load_selector;
     logic [31: 0] seg_load_far_offset;
     logic [15: 0] seg_load_far_selector;
-    logic [31: 0] ret_next_sp;
-    logic [31: 0] ret_stack_bytes;
-    logic [31: 0] ret_argument_bytes;
-    logic         stack_mem_source;
+    wire logic [31: 0] ret_stack_bytes = stack_slot_bytes;
+    wire logic [31: 0] ret_argument_bytes = has_imm ? {16'h0, immediate[15: 0]} : 32'd0;
+    wire logic         stack_mem_source = stack_mem_push_call && mem_access;
     logic         stack_mem_store_r;
     logic         stack_mem_stack16;
     logic [31: 0] stack_mem_next_sp;
     logic [31: 0] near_call_target_r;
-    logic         stack_segment_override;
-    logic         pop_mem_inst;
+    wire logic         pop_mem_inst = (uop_is_pop) && mem_access;
     logic         pop_mem_store_r;
     logic         pop_mem_stack16;
-    logic [31: 0] pop_mem_next_sp;
     logic [31: 0] pop_mem_base;
     logic [31: 0] pop_mem_ea_full;
     logic [31: 0] pop_mem_ea;
-    logic         far_call_inst;
-    logic         far_call_op16;
+    wire logic         far_call_inst = uop_is_misc &&
+                                     (imm_sub_is_far_call);
+    wire logic         far_call_op16 = immediate[24];
     logic         far_call_stack16;
     logic [31: 0] far_call_slot_bytes;
     logic [31: 0] far_call_stack_after_cs;
-    logic [31: 0] far_call_stack_after_ip;
     logic         far_call_pending_r;
     logic [ 1: 0] far_call_step_r;
     logic [31: 0] far_call_esp_base_r;
@@ -538,8 +524,8 @@ module exu (
     // stale moc_eff=1).
     logic [63: 0] uop_fp;
     logic [63: 0] uop_fp_r;
-    logic         uop_changed;
-    logic [ 7: 0] mem_op_gen_eff;
+    wire logic         uop_changed = i_uop_valid & (uop_fp != uop_fp_r);
+    wire logic [ 7: 0] mem_op_gen_eff = mem_op_gen_r + (uop_changed ? 8'd1 : 8'd0);
     logic         mem_op_complete_eff;
     // Include src1/has_imm/EIP[7:0] so consecutive identical PUSH encodings at
     // different PCs stay distinct (SeaBIOS insert_e820 / function prologs).
@@ -555,12 +541,10 @@ module exu (
                      i_uop.uop_seq[15: 0], i_uop.uop_immediate[23: 0],
                      i_uop.uop_reg_high, i_uop.uop_rm_high,
                      i_uop.uop_mem_size};
-    assign uop_changed    = i_uop_valid & (uop_fp != uop_fp_r);
-    assign seg_load_complete_eff = seg_load_complete_r & ~uop_changed;
-    assign seg_load_start_wait = i_uop_valid & i_cr0_data[0] & seg_load_valid &
+    wire logic         seg_load_complete_eff = seg_load_complete_r & ~uop_changed;
+    wire logic         seg_load_start_wait = i_uop_valid & i_cr0_data[0] & seg_load_valid &
                                  ~load_pending_r & ~far_call_pending_r &
                                  ~seg_load_pending_r & ~seg_load_complete_eff;
-    assign mem_op_gen_eff = mem_op_gen_r + (uop_changed ? 8'd1 : 8'd0);
     // ALU / register Jcc after IN/OUT must not inherit sticky complete.
     // Memory JMP/CALL (FF /4) still need sticky complete so the load is not
     // re-issued forever (SeaBIOS putc: jmp *(%eax) into BIOS ROM).
@@ -572,7 +556,6 @@ module exu (
                                            uop_is_mmx | uop_is_cmpxchg8b |
                                            uop_is_cmov | uop_is_movbe |
                                            (uop_opcode == `UOP_EMMS) | (uop_opcode == `UOP_NOR);
-    assign reg_form_sticky_exempt = reg_form_sticky_exempt_opcode & ~mem_access;
     assign mem_op_complete_eff    = mem_op_complete_r &
                                  (mem_op_complete_gen_r == mem_op_gen_eff) &
                                  // Register forms (~mem_access) do not consume sticky - sticky only
@@ -590,25 +573,19 @@ module exu (
         (far_ind_step_r != 2'd0) &&
         (mem_hold_addr_r == (far_ind_addr_r + 32'd4));
     assign stack_slot_bytes     = exu_stack_slot_bytes(i_uop.uop_mem_size);
-    assign ret_stack_bytes      = stack_slot_bytes;
-    assign ret_argument_bytes   = has_imm ? {16'h0, immediate[15: 0]} : 32'd0;
-    assign ret_next_sp          = src1_data + ret_stack_bytes + ret_argument_bytes;
-    assign stack_mem_push_call  = (uop_is_push) || (uop_is_call);
-    assign stack_mem_source     = stack_mem_push_call && mem_access;
+    wire logic [31: 0] ret_next_sp = src1_data + ret_stack_bytes + ret_argument_bytes;
     assign stack_mem_stack16    = !i_stack_addr_32;
     assign stack_mem_push_addr  = i_gpr_esp - stack_slot_bytes;
     assign stack_mem_next_sp    = f_stack_wrap(stack_mem_push_addr, stack_mem_stack16);
-    assign pop_mem_inst         = (uop_is_pop) && mem_access;
     assign pop_mem_stack16      = !i_cr0_data[0] || mem_size_is_word;
     assign pop_mem_advance_addr = src1_data + stack_slot_bytes;
-    assign pop_mem_next_sp      = f_stack_wrap(pop_mem_advance_addr, pop_mem_stack16);
+    wire logic [31: 0] pop_mem_next_sp = f_stack_wrap(pop_mem_advance_addr, pop_mem_stack16);
     // POP [ESP] addresses its destination after the stack pointer advances.
     assign pop_mem_base = i_uop.uop_src2_reg == `index_reg_gpr_ESP ?
                           (pop_mem_stack16 ? {src1_data[31: 16], pop_mem_next_sp[15: 0]} :
                                              pop_mem_next_sp) : src2_data;
     assign pop_mem_base_term  = i_uop.uop_agu_base ? pop_mem_base : 32'd0;
     assign pop_mem_index_term = i_uop.uop_agu_index ? (src3_data << i_uop.uop_sib_scale) : 32'd0;
-    assign pop_mem_disp_term  = displacement;
     assign pop_mem_ea_full    = pop_mem_base_term + pop_mem_index_term + pop_mem_disp_term;
     assign pop_mem_ea         = f_stack_wrap(pop_mem_ea_full, !i_uop.uop_addr_32);
     // Decoded uop opcode / immediate predicates shared across EXU logic.
@@ -666,39 +643,23 @@ module exu (
     assign imm_sub_is_cpuid    = (immediate[ 7: 0] == `MISC_SUB_CPUID);
     assign mem_size_is_byte    = (i_uop.uop_mem_size == 2'b00);
     assign mem_size_is_word    = (i_uop.uop_mem_size == 2'b01);
-    assign mem_size_is_dword   = (i_uop.uop_mem_size == 2'b10);
-    assign far_call_inst       = uop_is_misc &&
-                                     (imm_sub_is_far_call);
-    assign far_call_op16           = immediate[24];
+    wire logic         mem_size_is_dword = (i_uop.uop_mem_size == 2'b10);
     assign far_call_stack16        = !i_cr0_data[0] || far_call_op16;
     assign far_call_slot_bytes     = far_call_op16 ? 32'd2 : 32'd4;
     assign far_call_stack_after_cs = f_stack_wrap(far_call_esp_base_r - far_call_slot_bytes,
                                                   far_call_stack16);
-    assign far_call_stack_after_ip = f_stack_wrap(far_call_stack_after_cs - far_call_slot_bytes,
+    wire logic [31: 0] far_call_stack_after_ip = f_stack_wrap(far_call_stack_after_cs - far_call_slot_bytes,
                                                   far_call_stack16);
-    assign far_jmp_ptr16 = uop_is_misc &&
+    wire logic         far_jmp_ptr16 = uop_is_misc &&
                             (misc_is_far_jmp) && immediate[8];
-    assign far_call_ptr16 = uop_is_misc &&
+    wire logic         far_call_ptr16 = uop_is_misc &&
                             (misc_is_far_call) && far_call_op16;
     assign far_ptr16    = far_jmp_ptr16 || far_call_ptr16;
     assign far_ret_real = !i_cr0_data[0] && uop_is_misc &&
                           (immediate[ 7: 0] == `MISC_SUB_FAR_RET);
-    assign far_ret_load_done        = far_ret_real && load_pending_r && i_mem_done;
-    assign far_ret_commit           = far_ret_load_done && (far_ind_step_r != 2'd0);
     assign far_ret_slot_bytes       = stack_slot_bytes[15: 0];
-    assign far_ret_selector_address = {16'h0, far_ind_addr_r[15: 0] + far_ret_slot_bytes};
-    assign far_ret_disp_adjust      = has_disp ? displacement : 32'd0;
-    assign far_call_mem_addr        = (far_call_step_r == 2'd0) ?
+    wire logic [31: 0] far_call_mem_addr = (far_call_step_r == 2'd0) ?
                                far_call_stack_after_cs : far_call_stack_after_ip;
-    assign far_ret_next_addr = far_ret_real ? far_ret_selector_address :
-                                              (far_ind_addr_r + 32'd4);
-    assign far_ptr_misc_inst = (misc_is_far_jmp) |
-                               (misc_is_far_call) |
-                               far_ret_real;
-    assign far_ind_second_beat_wait = load_pending_r & uop_is_misc &
-        (((misc_is_lgdt) | (misc_is_lidt)) ?
-         ~(far_ind_beat2_ok & i_mem_done) :
-         (far_ptr_misc_inst & ~far_ptr16 & (far_ind_step_r == 2'd0)));
 
     logic         mov_seg_real_enable;
     logic [ 2: 0] mov_seg_real_index;
@@ -731,16 +692,15 @@ module exu (
     logic [79: 0] trans_result;
     logic [79: 0] trans_aux;
     logic [79: 0] trans_phys [0: 7];
-    logic [15: 0] trans_fsw;
-    logic [15: 0] trans_fcw;
-    logic [10: 0] trans_opcode;
+    wire logic [15: 0] trans_fsw = i_fpu_fsw;
+    wire logic [15: 0] trans_fcw = i_fpu_fcw;
+    wire logic [10: 0] trans_opcode = i_uop.uop_immediate[10: 0];
     logic         x87_compare_flags_we;
     logic         x87_stack_fault_unmasked;
     logic         x87_store_fault_unmasked;
     logic         x87_abort_store;
     logic         x87_mem64;
     logic         x87_mem80;
-    logic [47: 0] x87_mem_wdata_hi;
     exu_result_t  x87_result;
     logic [79: 0] x87_st0_out;
     logic [79: 0] x87_st1_out;
@@ -760,7 +720,6 @@ module exu (
     logic         x87_st7_we;
     logic [15: 0] x87_fsw_out;
     logic         x87_fsw_we;
-    logic [15: 0] x87_fcw_out;
     logic         x87_fcw_we;
 
     logic [31: 0] cpuid_eax;
@@ -772,11 +731,8 @@ module exu (
     // MMX / system extension datapath signals
     // ============================================================
     logic [  7: 0] mmx_subop;
-    logic [  7: 0] mmx_imm8;
+    wire logic [  7: 0] mmx_imm8 = i_uop.uop_immediate[15: 8];
     logic [  2: 0] mmx_src_idx;
-    logic [ 63: 0] mmx_dest_val;
-    logic [ 63: 0] mmx_src_reg_val;
-    logic [ 63: 0] mmx_src_val;
     logic [ 63: 0] mmx_store_val;
     logic [ 63: 0] mmx_result;
     logic          mmx_rf_we;
@@ -785,10 +741,11 @@ module exu (
     logic [  2: 0] mmx_rf_waddr;
     logic [ 63: 0] mmx_rf_wdata;
     logic          aux_wb_done_r;
-    logic          aux_reg_beat;
+    wire logic          aux_reg_beat = i_uop_valid & ~load_pending_r & ~mem_op_complete_eff &
+                           (~aux_wb_done_r | uop_changed) & ~mem_access;
     logic          aux_mem_beat;
-    logic          aux_wr_en;
-    logic [ 63: 0] tsc_value;
+    wire logic          aux_wr_en = aux_reg_beat | aux_mem_beat;
+    wire logic [ 63: 0] tsc_value = i_sr_msr_tsc;
     logic [ 31: 0] msr_eax;
     logic [ 31: 0] msr_edx;
     logic [ 31: 0] msr_sysenter_cs;
@@ -797,14 +754,14 @@ module exu (
     assign fast_seg_allowed = i_cr0_data[0] && !i_vm && (msr_sysenter_cs[15: 2] != 14'h0000) &&
                               ((immediate[7: 0] != `MISC_SUB_SYSEXIT) || (i_cpl == 2'b00));
     logic          msr_valid;
-    logic          msr_write;
+    wire logic          msr_write = (imm_sub_is_wrmsr);
     logic          msr_address_valid;
-    logic          msr_access_fault;
-    logic          rdtsc_access_fault;
+    wire logic          msr_access_fault = !msr_address_valid || i_vm || (i_cr0_data[0] && (i_cpl != 2'b00));
+    wire logic          rdtsc_access_fault = i_cr4_data[2] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00)));
     logic          rdpmc_access_fault;
     logic          pmc_valid;
     logic [63: 0]  pmc_data;
-    logic [ 31: 0] msr_address;
+    wire logic [ 31: 0] msr_address = src2_data;
     logic          wide_active_r;
     logic [  2: 0] wide_beats_r;
     logic [  2: 0] wide_beat_r;
@@ -829,14 +786,13 @@ module exu (
     logic         fx_op;
     logic         fx_restore;
     logic         fx_done;
-    logic         fx_commit;
     logic         fx_env_op;
     logic         fx_env_r;
     logic         fx_env_full_r;
     logic         fx_env_32_r;
     logic         fx_env_real_r;
-    logic         fx_env_commit;
-    logic         fx_env_save_done;
+    wire logic         fx_env_commit = fx_done && fx_restore_r && fx_env_r;
+    wire logic         fx_env_save_done = fx_done && !fx_restore_r && fx_env_r;
     logic [6: 0] fx_last_beat_r;
     logic [2303: 0] fx_env_save_image;
     logic [15: 0] fx_full_tags_r;
@@ -853,7 +809,8 @@ module exu (
     logic [31: 0] fx_env_linear_dp;
     logic [79: 0] fx_env_restore_st [0: 7];
     logic [79: 0] fx_new_st [0: 7];
-    logic [7: 0] fx_new_we;
+    wire logic [7: 0] fx_new_we = {x87_st7_we, x87_st6_we, x87_st5_we, x87_st4_we,
+                        x87_st3_we, x87_st2_we, x87_st1_we, x87_st0_we};
 
     function automatic logic [1: 0] f_x87_tag(input logic [79: 0] value);
         if (value[78: 0] == 79'd0) return 2'b01;
@@ -861,8 +818,6 @@ module exu (
         return 2'b10;
     endfunction
 
-    assign fx_new_we = {x87_st7_we, x87_st6_we, x87_st5_we, x87_st4_we,
-                        x87_st3_we, x87_st2_we, x87_st1_we, x87_st0_we};
     assign fx_new_st[0] = x87_st0_out;
     assign fx_new_st[1] = x87_st1_out;
     assign fx_new_st[2] = x87_st2_out;
@@ -964,11 +919,13 @@ module exu (
                                          80 * int'(3'(gen_env_restore_st_index - fx_env_fsw[13: 11])) +: 80];
         end
     endgenerate
-    logic         mmx_state_op;
-    logic [ 95: 0] wide_rdata_final;
-    logic          wide_done_now;
+    wire logic         mmx_state_op = uop_is_mmx;
+    wire logic [ 95: 0] wide_rdata_final = wide_rdata_r |
+                              ((load_pending_r & i_mem_done & wide_active_r) ?
+                               ({64'h0, i_mem_rdata} << (wide_beat_r * 32)) : 96'h0);
+    wire logic          wide_done_now = load_pending_r & i_mem_done & wide_active_r &
+                           (wide_beat_r + 3'd1 == wide_beats_r);
     logic          bound_outside;
-    logic [  2: 0] wide_req_beats;
     logic [ 95: 0] wide_req_wdata;
     logic         table_store;
     logic          ldt_we;
@@ -985,9 +942,11 @@ module exu (
     logic          cmpxchg8b_store_r;
     logic [63: 0]  cmpxchg8b_store_data;
     logic          rdtsc_wb;
-    logic          rdmsr_wb;
+    wire logic          rdmsr_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
+                      (uop_is_misc) & !msr_access_fault & (imm_sub_is_rdmsr);
     logic          rdpmc_wb;
-    logic          cmpxchg8b_wb;
+    wire logic          cmpxchg8b_wb = wide_done_now & (uop_is_cmpxchg8b) &
+                          ~cmpxchg8b_store_r & ~cmpxchg8b_eq;
     logic [ 31: 0] desc_lar_result;
     logic [ 31: 0] desc_lsl_result;
     logic          desc_match;
@@ -1000,27 +959,23 @@ module exu (
     assign src3_data    = i_src3_data;
     assign immediate    = i_uop.uop_immediate;
     assign displacement = i_uop.uop_displacement;
-    assign dest_reg     = i_uop.uop_dest_reg;
+    wire logic [ 2: 0] dest_reg = i_uop.uop_dest_reg;
     assign tttn         = i_uop.uop_tttn;
     assign has_imm      = i_uop.uop_has_imm;
     assign has_disp     = i_uop.uop_has_disp;
     assign mem_access   = i_uop.uop_mem_access;
     assign is_store     = i_uop.uop_is_store;
     assign uop_opcode   = i_uop.uop_opcode;
-    logic [31: 0] branch_count_dec;
-    logic         branch_count_zero;
-    logic         branch_count_dec_zero;
-    assign branch_count_dec = i_uop.uop_addr_32 ? src1_data - 32'd1 :
+    wire logic [31: 0] branch_count_dec = i_uop.uop_addr_32 ? src1_data - 32'd1 :
                               {src1_data[31: 16], src1_data[15: 0] - 16'd1};
-    assign branch_count_zero = i_uop.uop_addr_32 ?
+    wire logic         branch_count_zero = i_uop.uop_addr_32 ?
                                (src1_data == 32'd0) : (src1_data[15: 0] == 16'd0);
-    assign branch_count_dec_zero = i_uop.uop_addr_32 ?
+    wire logic         branch_count_dec_zero = i_uop.uop_addr_32 ?
                                    (branch_count_dec == 32'd0) : (branch_count_dec[15: 0] == 16'd0);
 
     logic [ 2: 0] string_kind;
-    logic         string_is_str;
+    wire logic         string_is_str = (uop_is_string);
     assign string_kind   = i_uop.uop_immediate[ 4: 2];
-    assign string_is_str = (uop_is_string);
     // For these string operations, phase0 accesses use the DS segment (loads of MOVS/CMPS/LODS/OUTS); others use the uop segment
     function automatic logic f_str_kind_uses_ds (input logic [ 2: 0] kind);
         f_str_kind_uses_ds = (kind == `STRING_KIND_MOVS) | (kind == `STRING_KIND_CMPS) |
@@ -1038,22 +993,16 @@ module exu (
         endcase
     endfunction
     // Shared STRING FSM stepping and pointer advance (64 KB wraparound in 16-bit mode)
-    logic [31: 0] str_step;
-    logic [31: 0] str_step_size;
-    logic [31: 0] str_step_neg;
+    wire logic [31: 0] str_step_size = (movs_size_r == 2'b00) ? 32'd1 :
+                              (movs_size_r == 2'b01) ? 32'd2 : 32'd4;
+    wire logic [31: 0] str_step_neg = ~str_step_size + 32'd1;
     logic [31: 0] str_si_n;
     logic [31: 0] str_di_n;
     logic [31: 0] str_cx_n;
-    logic [31: 0] str_src1_addr;
-    logic [31: 0] str_src2_addr;
-    logic [31: 0] str_repeat_count;
-    assign str_src1_addr    = i_uop.uop_addr_32 ? src1_data : {16'h0, src1_data[15: 0]};
-    assign str_src2_addr    = i_uop.uop_addr_32 ? src2_data : {16'h0, src2_data[15: 0]};
-    assign str_repeat_count = i_uop.uop_addr_32 ? src3_data : {16'h0, src3_data[15: 0]};
-    assign str_step_size    = (movs_size_r == 2'b00) ? 32'd1 :
-                              (movs_size_r == 2'b01) ? 32'd2 : 32'd4;
-    assign str_step_neg = ~str_step_size + 32'd1;
-    assign str_step     = movs_df_r ? str_step_neg : str_step_size;
+    wire logic [31: 0] str_src1_addr = i_uop.uop_addr_32 ? src1_data : {16'h0, src1_data[15: 0]};
+    wire logic [31: 0] str_src2_addr = i_uop.uop_addr_32 ? src2_data : {16'h0, src2_data[15: 0]};
+    wire logic [31: 0] str_repeat_count = i_uop.uop_addr_32 ? src3_data : {16'h0, src3_data[15: 0]};
+    wire logic [31: 0] str_step = movs_df_r ? str_step_neg : str_step_size;
     assign str_si_n     = movs_addr32_r ? (movs_si_r + str_step) :
                       {16'h0, movs_si_r[15: 0] + str_step[15: 0]};
     assign str_di_n = movs_addr32_r ? (movs_di_r + str_step) :
@@ -1061,22 +1010,17 @@ module exu (
     assign str_cx_n = movs_cx_r - 32'd1;
     // Load element for this cycle: memory loads rotate lanes by low EA bits; for I/O loads (INS phase0) the BIU payload is already aligned low
     logic [31: 0] str_lane;
-    logic         str_lane_full_width;
-    logic [ 1: 0] str_lane_byte_off;
-    logic [31: 0] str_lane_shift8;
-    logic [31: 0] str_lane_shift16;
-    logic [31: 0] str_lane_shift24;
-    logic [31: 0] str_elem;
-    exu_result_t string_compare_result;
-    logic [31: 0] str_elem_byte;
-    logic [31: 0] str_elem_word;
-    assign str_lane_full_width = mem_hold_io_r || (movs_size_r == 2'b10) ||
+    wire logic         str_lane_full_width = mem_hold_io_r || (movs_size_r == 2'b10) ||
                                  ((movs_size_r == 2'b01) &&
                                   (mem_hold_addr_r[ 1: 0] == 2'b11));
-    assign str_lane_byte_off = mem_hold_addr_r[ 1: 0];
-    assign str_lane_shift8   = { 8'h0, i_mem_rdata[31: 8]};
-    assign str_lane_shift16  = {16'h0, i_mem_rdata[31: 16]};
-    assign str_lane_shift24  = {24'h0, i_mem_rdata[31: 24]};
+    wire logic [ 1: 0] str_lane_byte_off = mem_hold_addr_r[ 1: 0];
+    wire logic [31: 0] str_lane_shift8 = { 8'h0, i_mem_rdata[31: 8]};
+    wire logic [31: 0] str_lane_shift16 = {16'h0, i_mem_rdata[31: 16]};
+    wire logic [31: 0] str_lane_shift24 = {24'h0, i_mem_rdata[31: 24]};
+    logic [31: 0] str_elem;
+    exu_result_t string_compare_result;
+    wire logic [31: 0] str_elem_byte = {24'h0, str_lane[ 7: 0]};
+    wire logic [31: 0] str_elem_word = {16'h0, str_lane[15: 0]};
     assign str_lane          = str_lane_full_width ? i_mem_rdata :
                       (str_lane_byte_off == 2'b01) ? str_lane_shift8 :
                       (str_lane_byte_off == 2'b10) ? str_lane_shift16 :
@@ -1089,8 +1033,6 @@ module exu (
         .o_result (string_compare_result)
     );
 
-    assign str_elem_byte = {24'h0, str_lane[ 7: 0]};
-    assign str_elem_word = {16'h0, str_lane[15: 0]};
     assign str_elem      = (movs_size_r == 2'b00) ? str_elem_byte :
                       (movs_size_r == 2'b01) ? str_elem_word : str_lane;
 
@@ -1121,31 +1063,24 @@ module exu (
     // EA = base + (index << scale) + disp. Index-only SIB (e.g. jmp *disp(,%ecx,4))
     // uses agu_index + src2; plain [reg] uses agu_base + src1.
     logic [31: 0] agu_addr;
-    logic [31: 0] agu_addr_full;
-    logic [31: 0] agu_index_term;
-    assign agu_index_term = i_uop.uop_agu_index ?
+    wire logic [31: 0] agu_index_term = i_uop.uop_agu_index ?
                             (src2_data << i_uop.uop_sib_scale) : 32'h0;
-    assign agu_addr_full = (i_uop.uop_agu_base ? src1_data : 32'h0) +
+    wire logic [31: 0] agu_addr_full = (i_uop.uop_agu_base ? src1_data : 32'h0) +
                            agu_index_term + (has_disp ? displacement : 32'h0);
     assign agu_addr = i_uop.uop_addr_32 ? agu_addr_full : {16'h0, agu_addr_full[15: 0]};
     logic bit_mem_access;
-    logic [31: 0] bit_mem_index;
-    logic [31: 0] bit_mem_offset;
-    logic [31: 0] bit_mem_addr_full;
-    logic [31: 0] bit_mem_addr;
+    wire logic [31: 0] bit_mem_index = has_imm ? immediate : src3_data;
+    wire logic [31: 0] bit_mem_offset = has_imm ? 32'd0 : mem_size_is_word ?
+        {{19{bit_mem_index[15]}}, bit_mem_index[15: 4], 1'b0} :
+        {{3{bit_mem_index[31]}}, bit_mem_index[31: 5], 2'b0};
+    wire logic [31: 0] bit_mem_addr_full = agu_addr_full + bit_mem_offset;
+    wire logic [31: 0] bit_mem_addr = i_uop.uop_addr_32 ? bit_mem_addr_full : {16'd0, bit_mem_addr_full[15: 0]};
     logic [31: 0] bit_mem_result;
     logic bit_mem_cf;
     logic [31: 0] mem_operand;
     assign bit_mem_access = mem_access && (uop_opcode == `UOP_BT || uop_opcode == `UOP_BTS ||
                                            uop_opcode == `UOP_BTR || uop_opcode == `UOP_BTC);
-    assign bit_mem_index  = has_imm ? immediate : src3_data;
-    assign bit_mem_offset = has_imm ? 32'd0 : mem_size_is_word ?
-        {{19{bit_mem_index[15]}}, bit_mem_index[15: 4], 1'b0} :
-        {{3{bit_mem_index[31]}}, bit_mem_index[31: 5], 2'b0};
-    assign bit_mem_addr_full = agu_addr_full + bit_mem_offset;
-    assign bit_mem_addr      = i_uop.uop_addr_32 ? bit_mem_addr_full : {16'd0, bit_mem_addr_full[15: 0]};
-    logic [ 4: 0] bit_mem_i_index;
-    assign bit_mem_i_index = bit_mem_index[4: 0] & (mem_size_is_word ? 5'h0f : 5'h1f);
+    wire logic [ 4: 0] bit_mem_i_index = bit_mem_index[4: 0] & (mem_size_is_word ? 5'h0f : 5'h1f);
     // Bit mem dispatch
     exu_result_t bit_mem_result_bt;
     exu_bit_bt u_bit_mem_bt (
@@ -1193,7 +1128,10 @@ module exu (
 
     // A cache read spanning two dwords returns the assembled operand in low bits.
     logic [31: 0] mem_operand_lane;
-    logic [31: 0] load_lane_data;
+    wire logic [31: 0] load_lane_data = (mem_hold_io_r ||
+                             (mem_hold_addr_r[1: 0] == 2'b11 && mem_size_is_word) ||
+                             (mem_hold_addr_r[1: 0] != 2'b00 && mem_size_is_dword)) ?
+                            i_mem_rdata : i_mem_rdata >> {mem_hold_addr_r[1: 0], 3'b000};
     exu_result_t movzx_load_result;
     exu_result_t movsx_load_result;
     exu_result_t movbe_result;
@@ -1225,10 +1163,6 @@ module exu (
         endcase
     end
 
-    assign load_lane_data = (mem_hold_io_r ||
-                             (mem_hold_addr_r[1: 0] == 2'b11 && mem_size_is_word) ||
-                             (mem_hold_addr_r[1: 0] != 2'b00 && mem_size_is_dword)) ?
-                            i_mem_rdata : i_mem_rdata >> {mem_hold_addr_r[1: 0], 3'b000};
     exu_data_movzx u_movzx_load (
         .i_src1_data (32'd0),
         .i_src2_data (load_lane_data),
@@ -1281,7 +1215,7 @@ module exu (
     logic [ 4: 0] alu_sign_index;
     logic [31: 0] alu_a;
     logic [31: 0] alu_b;
-    logic         alu_ci;
+    wire logic         alu_ci = ((uop_is_adc) || (uop_is_sbb)) && i_cf;
     logic [32: 0] alu_sum33;
     logic [32: 0] alu_diff33;
     logic [ 4: 0] alu_low_nibble_sum;
@@ -1294,7 +1228,7 @@ module exu (
     logic         alu_sf;
     logic         alu_pf;
     logic         alu_is_sub;   // subtract-class operations (SUB/SBB/CMP/DEC/NEG)
-    logic         alu_no_flags; // NOT
+    wire logic         alu_no_flags = (uop_is_not); // NOT
     logic [31: 0] exchange_a;
     logic [31: 0] exchange_b;
     exu_result_t exchange_add_result;
@@ -1395,21 +1329,17 @@ module exu (
     assign alu_size       = i_uop.uop_mem_size;
     assign alu_sign_index = (mem_size_is_byte) ? 5'd7 : (mem_size_is_word) ? 5'd15 : 5'd31;
     // Memory-form ALU completion cycle: a/b switch to memory operand versus register value; other cycles use register-file data
-    logic         alu_done_beat;
-    logic         alu_load_dir;
-    logic         alu_rmw_load;
-    logic [31: 0] alu_mem_val;
-    logic [31: 0] alu_reg_val;
-    assign alu_done_beat = load_pending_r & i_mem_done & exu_opcode_is_alu(uop_opcode) &
+    wire logic         alu_done_beat = load_pending_r & i_mem_done & exu_opcode_is_alu(uop_opcode) &
                            mem_access;
-    assign alu_load_dir = ~has_imm & immediate[8];
+    wire logic         alu_load_dir = ~has_imm & immediate[8];
+    logic         alu_rmw_load;
+    wire logic [31: 0] alu_mem_val = exu_lane_extract(mem_operand, alu_size, 1'b0);
+    wire logic [31: 0] alu_reg_val = has_imm ? exu_lane_extract(immediate, alu_size, 1'b0) :
+                           exu_lane_extract(src3_data, alu_size, i_uop.uop_reg_high);
     assign alu_rmw_load = load_pending_r && mem_access && !alu_rmw_store_r &&
                           ((exu_opcode_is_alu(uop_opcode) && !alu_load_dir &&
                             uop_opcode != `UOP_CMP && uop_opcode != `UOP_TEST) ||
                            (bit_mem_access && uop_opcode != `UOP_BT) || exchange_mem);
-    assign alu_mem_val = exu_lane_extract(mem_operand, alu_size, 1'b0);
-    assign alu_reg_val = has_imm ? exu_lane_extract(immediate, alu_size, 1'b0) :
-                           exu_lane_extract(src3_data, alu_size, i_uop.uop_reg_high);
     // Dispatcher (register-form) inputs: src1 = r/m (dest), src2/imm = register field
     assign alu_a = uop_is_neg ? 32'h0000_0000 :
                    alu_done_beat ? (alu_load_dir ? alu_reg_val : alu_mem_val) :
@@ -1420,11 +1350,9 @@ module exu (
                    ((uop_is_neg) ? 32'h0 :
                     (has_imm ? exu_lane_extract(immediate, alu_size, 1'b0) :
                      exu_lane_extract(src2_data, alu_size, i_uop.uop_reg_high)));
-    assign alu_ci     = ((uop_is_adc) || (uop_is_sbb)) && i_cf;
     assign alu_is_sub = (uop_is_sub) | (uop_is_sbb) |
                         (uop_is_cmp) | (uop_is_dec) |
                         (uop_is_neg);
-    assign alu_no_flags = (uop_is_not);
 
     assign alu_sum33           = {1'b0, alu_a} + {1'b0, alu_b} + {32'h0, alu_ci};
     assign alu_diff33          = {1'b0, alu_a} - {1'b0, alu_b} - {32'h0, alu_ci};
@@ -1494,19 +1422,16 @@ module exu (
         end
     end
     // Write dispatcher results back by width/lane (*H writeback port takes [15:8])
-    logic         alu_dest_high;
-    logic [31: 0] alu_disp_result;
-    assign alu_dest_high = (mem_size_is_byte) &
+    wire logic         alu_dest_high = (mem_size_is_byte) &
                            (mem_access && !exchange_mem ? i_uop.uop_reg_high : i_uop.uop_rm_high);
-    assign alu_disp_result = ~alu_mask_en ? 32'd0 :
+    wire logic [31: 0] alu_disp_result = ~alu_mask_en ? 32'd0 :
                              (mem_size_is_byte) ?
                              (alu_dest_high ? {16'h0, alu_res[ 7: 0], 8'h0}
                                             : {24'h0, alu_res[ 7: 0]}) :
                              (mem_size_is_word) ? {16'h0, alu_res[15: 0]} :
                              alu_res;
     // Memory completion-cycle result: place load-direction results in the dest lane; RMW uses low-aligned store data
-    logic [31: 0] alu_done_result;
-    assign alu_done_result = (mem_size_is_byte) ?
+    wire logic [31: 0] alu_done_result = (mem_size_is_byte) ?
                              ((alu_load_dir & alu_dest_high) ?
                               {16'h0, alu_res[ 7: 0], 8'h0} : {24'h0, alu_res[ 7: 0]}) :
                              (mem_size_is_word) ? {16'h0, alu_res[15: 0]} :
@@ -1516,16 +1441,15 @@ module exu (
     // PUSHA/POPA/ENTER stack FSM datapath
     // ============================================================
     assign pusha_size_bytes = (pusha_size_r == 2'b01) ? 32'd2 : 32'd4;
-    assign pusha_cur_size   = pusha_active_r ? pusha_size_bytes :
+    wire logic [31: 0] pusha_cur_size = pusha_active_r ? pusha_size_bytes :
                             ((mem_size_is_word) ? 32'd2 : 32'd4);
-    assign pusha_step_count       = pusha_active_r ? {28'h0, pusha_step_r} : 32'd0;
     assign pusha_offset_bytes     = (pusha_step_count + 32'd1) * pusha_cur_size;
     assign pusha_pop_offset_bytes = pusha_step_count * pusha_cur_size;
-    assign pusha_push_addr        = f_stack_wrap((pusha_active_r ? pusha_esp_base_r : i_gpr_esp) -
+    wire logic [31: 0] pusha_push_addr = f_stack_wrap((pusha_active_r ? pusha_esp_base_r : i_gpr_esp) -
                                           pusha_offset_bytes,
                                           (pusha_active_r ? pusha_size_r :
                                            i_uop.uop_mem_size) == 2'b01);
-    assign pusha_pop_addr = f_stack_wrap((pusha_active_r ? pusha_esp_base_r : i_gpr_esp) +
+    wire logic [31: 0] pusha_pop_addr = f_stack_wrap((pusha_active_r ? pusha_esp_base_r : i_gpr_esp) +
                                          pusha_pop_offset_bytes,
                                          (pusha_active_r ? pusha_size_r :
                                           i_uop.uop_mem_size) == 2'b01);
@@ -1552,45 +1476,41 @@ module exu (
             default: f_pusha_data = i_gpr_edi;
         endcase
     endfunction
-    assign pusha_push_data = f_pusha_data(pusha_step_r);
+    wire logic [31: 0] pusha_push_data = f_pusha_data(pusha_step_r);
 
-    logic         disp_handled;
     exu_dispatch_out_t disp_out;
 
-    logic [63: 0] muldiv_dividend;
-    logic [31: 0] muldiv_hi_r;
-    logic [31: 0] muldiv_hi_wb;
-    logic         muldiv_wb;
-
-    // Byte DIV/MUL use AX only; word uses DX:AX; dword uses EDX:EAX.
-    assign muldiv_dividend = (mem_size_is_byte) ?
+    wire logic [63: 0] muldiv_dividend = (mem_size_is_byte) ?
                              {48'h0, i_gpr_eax[15: 0]} :
                              (mem_size_is_word) ?
                              {32'h0, i_gpr_edx[15: 0], i_gpr_eax[15: 0]} :
                              {i_gpr_edx, i_gpr_eax};
+    logic [31: 0] muldiv_hi_r;
+    logic [31: 0] muldiv_hi_wb;
 
-    logic [31: 0] mul_mem_multiplicand;
+    // Byte DIV/MUL use AX only; word uses DX:AX; dword uses EDX:EAX.
+
+    wire logic [31: 0] mul_mem_multiplicand = exu_lane_extract(i_gpr_eax, i_uop.uop_mem_size, 1'b0);
     exu_result_t mul_mem_result;
     logic [31: 0] mul_mem_high;
     logic          divide_inst;
     logic          divide_error;
-    logic [31: 0]  divide_operand;
     logic          shift_high_byte;
     logic          imul_inst;
     logic          imul_accumulator;
-    logic          mov_extend_inst;
-    logic          muldiv_accumulator;
-    logic [31: 0]  imul_left_operand;
-    logic [31: 0]  imul_right_operand;
+    wire logic          mov_extend_inst = (uop_is_movsx) || (uop_is_movzx);
+    wire logic          muldiv_accumulator = (uop_is_mul) || divide_inst || imul_accumulator;
+    wire logic [31: 0]  imul_left_operand = mem_access ? (has_imm ? mem_operand : src3_data) : src1_data;
     logic [31: 0]  dispatch_src2_data;
-    logic [31: 0]  dispatch_src1_data;
-    logic [31: 0]  dispatch_src1_shift;
-    logic [31: 0]  divide_src_lane;
-    logic [31: 0]  src2_lane_ext;
-    logic          muldiv_wb_reg_issue;
-    logic          muldiv_wb_mem_done;
+    wire logic [31: 0]  dispatch_src1_shift = shift_high_byte ? {24'h0, src1_data[15: 8]} : src1_data;
+    wire logic [31: 0]  divide_src_lane = exu_lane_extract(src1_data, i_uop.uop_mem_size,
+                                                 i_uop.uop_rm_high);
+    wire logic [31: 0]  src2_lane_ext = exu_lane_extract(src2_data, i_uop.uop_mem_size,
+                                               i_uop.uop_rm_high);
+    wire logic          muldiv_wb_reg_issue = i_uop_valid && !mem_access && !load_pending_r &&
+                                 !far_call_pending_r && !mem_op_complete_eff;
+    wire logic          muldiv_wb_mem_done = load_pending_r && i_mem_done && mem_access;
 
-    assign mul_mem_multiplicand = exu_lane_extract(i_gpr_eax, i_uop.uop_mem_size, 1'b0);
     exu_alu_mul u_mul_mem (
         .i_src1_data   (mul_mem_multiplicand),
         .i_src2_data   (mem_operand),
@@ -1598,26 +1518,15 @@ module exu (
         .o_result_high (mul_mem_high)
     );
     assign divide_inst     = (uop_opcode == `UOP_DIV) || (uop_opcode == `UOP_IDIV);
-    assign divide_src_lane = exu_lane_extract(src1_data, i_uop.uop_mem_size,
-                                                 i_uop.uop_rm_high);
-    assign divide_operand  = mem_access ? mem_operand : divide_src_lane;
+    wire logic [31: 0]  divide_operand = mem_access ? mem_operand : divide_src_lane;
     assign shift_high_byte = exu_opcode_is_shift(uop_opcode) &&
                              (mem_size_is_byte) && i_uop.uop_rm_high;
     assign imul_inst           = (uop_opcode == `UOP_IMUL);
     assign imul_accumulator    = imul_inst && i_uop.uop_eee[5];
-    assign mov_extend_inst     = (uop_is_movsx) || (uop_is_movzx);
-    assign muldiv_accumulator  = (uop_is_mul) || divide_inst || imul_accumulator;
-    assign muldiv_wb_reg_issue = i_uop_valid && !mem_access && !load_pending_r &&
-                                 !far_call_pending_r && !mem_op_complete_eff;
-    assign muldiv_wb_mem_done = load_pending_r && i_mem_done && mem_access;
-    assign muldiv_wb          = muldiv_accumulator && write_gpr &&
+    wire logic         muldiv_wb = muldiv_accumulator && write_gpr &&
                        (muldiv_wb_reg_issue || muldiv_wb_mem_done);
-    assign src2_lane_ext = exu_lane_extract(src2_data, i_uop.uop_mem_size,
-                                               i_uop.uop_rm_high);
-    assign imul_left_operand   = mem_access ? (has_imm ? mem_operand : src3_data) : src1_data;
-    assign imul_right_operand  = mem_access ? mem_operand : src2_lane_ext;
-    assign dispatch_src1_shift = shift_high_byte ? {24'h0, src1_data[15: 8]} : src1_data;
-    assign dispatch_src1_data  = alu_mask_en ? alu_a :
+    wire logic [31: 0]  imul_right_operand = mem_access ? mem_operand : src2_lane_ext;
+    wire logic [31: 0]  dispatch_src1_data = alu_mask_en ? alu_a :
                                 uop_is_mul ? exu_lane_extract(src1_data, i_uop.uop_mem_size, 1'b0) :
                                 divide_inst ? divide_operand :
                                 imul_inst ? imul_left_operand :
@@ -1638,18 +1547,14 @@ module exu (
         end
     end
 
-    logic int_exec_i_valid;
-    assign int_exec_i_valid = i_uop_valid & ~load_pending_r;
+    wire logic int_exec_i_valid = i_uop_valid & ~load_pending_r;
     logic [31: 0] int_exec_i_immediate;
     assign int_exec_i_immediate = alu_mask_en ? exu_lane_extract(immediate, alu_size, 1'b0) : immediate;
     logic [ 1: 0] int_exec_i_mem_size;
     assign int_exec_i_mem_size = i_uop.uop_mem_size;
-    logic int_exec_i_agu_base;
-    assign int_exec_i_agu_base = i_uop.uop_agu_base;
-    logic int_exec_i_agu_index;
-    assign int_exec_i_agu_index = i_uop.uop_agu_index;
-    logic [ 1: 0] int_exec_i_sib_scale;
-    assign int_exec_i_sib_scale = i_uop.uop_sib_scale;
+    wire logic int_exec_i_agu_base = i_uop.uop_agu_base;
+    wire logic int_exec_i_agu_index = i_uop.uop_agu_index;
+    wire logic [ 1: 0] int_exec_i_sib_scale = i_uop.uop_sib_scale;
     logic int_exec_i_rep;
     assign int_exec_i_rep = i_uop.uop_rep;
     logic int_exec_i_repne;
@@ -1712,10 +1617,7 @@ module exu (
     logic [31: 0] int_exec_imul_hi_r;
     logic [31: 0] int_exec_div_hi_r;
     logic [31: 0] int_exec_idiv_hi_r;
-    logic [31: 0] int_exec_mul_src1_data;
-    logic [31: 0] int_exec_mul_src2_data;
     logic         int_exec_handled_opcode;
-    logic         int_exec_mov_mem_access;
     logic         int_exec_mov_ext_mem_access;
     logic         int_exec_branch_mem_access;
     logic         int_exec_uop_is_mov;
@@ -1723,32 +1625,29 @@ module exu (
     logic         int_exec_uop_is_cmov;
     logic         int_exec_uop_is_movbe;
     logic         int_exec_mem_size_is_word;
-    logic         int_exec_movbe_mem_access;
-    logic         int_exec_cmov_mem_access;
+    wire logic         int_exec_movbe_mem_access = int_exec_uop_is_movbe & mem_access;
+    wire logic         int_exec_cmov_mem_access = int_exec_uop_is_cmov & mem_access;
 
     exu_dispatch_out_t int_exec_xchg_entry;
     exu_dispatch_out_t int_exec_branch_entry;
     exu_dispatch_out_t int_exec_call_entry;
     exu_dispatch_out_t int_exec_ret_entry;
 
-    logic         int_exec_reg_mov_only;
+    wire logic         int_exec_reg_mov_only = int_exec_uop_is_mov & ~mem_access;
     logic         int_exec_misc_simple;
     logic         int_exec_condition_met;
-    logic [31: 0] int_exec_branch_target;
-    logic [31: 0] int_exec_call_target;
+    wire logic [31: 0] int_exec_branch_target = has_disp ? displacement : dispatch_src1_data;
+    wire logic [31: 0] int_exec_call_target = has_disp ? displacement : dispatch_src1_data;
 
     assign int_exec_uop_is_mov       = (uop_opcode == `UOP_MOV);
     assign int_exec_uop_is_xchg      = (uop_opcode == `UOP_XCHG);
     assign int_exec_uop_is_cmov      = (uop_opcode == `UOP_CMOV);
     assign int_exec_uop_is_movbe     = (uop_opcode == `UOP_MOVBE);
     assign int_exec_mem_size_is_word = (int_exec_i_mem_size == 2'b01);
-    assign int_exec_reg_mov_only     = int_exec_uop_is_mov & ~mem_access;
     assign int_exec_misc_simple      = (uop_opcode == `UOP_MISC) &
                           exu_opcode_is_misc_simple(int_exec_i_immediate[ 7: 0]);
-    assign int_exec_branch_target = has_disp ? displacement : dispatch_src1_data;
     // Near CALL: disp = direct target; !has_disp → indirect reg target in src1.
     // (Immediate always holds the return EIP from dec_to_uop.)
-    assign int_exec_call_target   = has_disp ? displacement : dispatch_src1_data;
     assign int_exec_condition_met = (has_imm & (int_exec_i_immediate[ 2: 0] == `UOP_BRANCH_ALWAYS)) |
                            compute_condition(tttn, i_of, i_cf, i_zf, i_sf, i_pf);
 
@@ -2046,8 +1945,8 @@ module exu (
         .o_result    (int_exec_pop_r)
     );
 
-    assign int_exec_mul_src1_data = int_exec_mem_size_is_word ? {16'h0, dispatch_src1_data[15: 0]} : dispatch_src1_data;
-    assign int_exec_mul_src2_data = int_exec_mem_size_is_word ? {16'h0, dispatch_src2_data[15: 0]} : dispatch_src2_data;
+    wire logic [31: 0] int_exec_mul_src1_data = int_exec_mem_size_is_word ? {16'h0, dispatch_src1_data[15: 0]} : dispatch_src1_data;
+    wire logic [31: 0] int_exec_mul_src2_data = int_exec_mem_size_is_word ? {16'h0, dispatch_src2_data[15: 0]} : dispatch_src2_data;
     exu_alu_mul u_int_exec_mul (
         .i_src1_data   (int_exec_mul_src1_data),
         .i_src2_data   (int_exec_mul_src2_data),
@@ -2113,8 +2012,7 @@ module exu (
         .o_result    (int_exec_xadd_r)
     );
 
-    logic [31: 0] int_exec_bit_index;
-    assign int_exec_bit_index = (has_imm ? int_exec_i_immediate : dispatch_src2_data) &
+    wire logic [31: 0] int_exec_bit_index = (has_imm ? int_exec_i_immediate : dispatch_src2_data) &
                        ((int_exec_i_mem_size == 2'b01) ? 32'h0000_000f : 32'h0000_001f);
 
     exu_bit_bt u_int_exec_bt (
@@ -2545,13 +2443,11 @@ module exu (
                             (uop_opcode == `UOP_NOR) |
                             int_exec_uop_is_cmov |
                             int_exec_uop_is_movbe;
-    assign int_exec_mov_mem_access     = int_exec_uop_is_mov & mem_access;
+    wire logic         int_exec_mov_mem_access = int_exec_uop_is_mov & mem_access;
     assign int_exec_mov_ext_mem_access = ((uop_opcode == `UOP_MOVZX) |
                                  (uop_opcode == `UOP_MOVSX)) & mem_access;
     assign int_exec_branch_mem_access = (uop_opcode == `UOP_BRANCH) & mem_access;
-    assign int_exec_movbe_mem_access  = int_exec_uop_is_movbe & mem_access;
-    assign int_exec_cmov_mem_access   = int_exec_uop_is_cmov & mem_access;
-    assign disp_handled               = int_exec_i_valid & int_exec_handled_opcode &
+    wire logic         disp_handled = int_exec_i_valid & int_exec_handled_opcode &
                        ~(int_exec_mov_mem_access | int_exec_mov_ext_mem_access | int_exec_branch_mem_access |
                          int_exec_movbe_mem_access | int_exec_cmov_mem_access);
 
@@ -2571,10 +2467,7 @@ module exu (
     assign fx_restore = (fx_env_op && i_uop.uop_immediate[5: 3] == 3'b100) ||
                         (uop_is_misc && immediate[7: 0] == `MISC_SUB_FXRSTOR);
     assign fx_done          = fx_active_r && load_pending_r && i_mem_done && fx_beat_r == fx_last_beat_r;
-    assign fx_commit        = fx_done && fx_restore_r && !fx_env_r;
-    assign fx_env_commit    = fx_done && fx_restore_r && fx_env_r;
-    assign fx_env_save_done = fx_done && !fx_restore_r && fx_env_r;
-    assign mmx_state_op     = uop_is_mmx;
+    wire logic         fx_commit = fx_done && fx_restore_r && !fx_env_r;
     assign fx_st[0]         = i_fpu_st0;
     assign fx_st[1]         = i_fpu_st1;
     assign fx_st[2]         = i_fpu_st2;
@@ -2714,14 +2607,11 @@ module exu (
             end
         end
     end
-    assign trans_opcode = i_uop.uop_immediate[10: 0];
     assign trans_req    = i_uop_valid && uop_opcode == `UOP_X87 && i_uop.uop_eee == `EXE_X87_FNOP &&
                        trans_opcode[10: 4] == 7'h1f &&
                        (trans_opcode[3: 0] <= 4'h3 || trans_opcode[3: 0] == 4'h9 ||
                         trans_opcode[3: 0] == 4'hb || trans_opcode[3: 0] == 4'he ||
                         trans_opcode[3: 0] == 4'hf);
-    assign trans_fsw     = i_fpu_fsw;
-    assign trans_fcw     = i_fpu_fcw;
     assign trans_phys[0] = i_fpu_st0;
     assign trans_phys[1] = i_fpu_st1;
     assign trans_phys[2] = i_fpu_st2;
@@ -2865,43 +2755,28 @@ module exu (
                                       x87_mem64 ? wide_done_now : (load_pending_r & i_mem_done)) :
                         (~load_pending_r & (~aux_wb_done_r | uop_changed)));
 
-    logic [ 5: 0] fpu_exec_i_x87_subop;
-    assign fpu_exec_i_x87_subop = i_uop.uop_eee;
+    wire logic [ 5: 0] fpu_exec_i_x87_subop = i_uop.uop_eee;
     logic [10: 0] fpu_exec_i_x87_opcode;
     assign fpu_exec_i_x87_opcode = i_uop.uop_immediate[10: 0];
-    logic [ 2: 0] fpu_exec_i_sti_index;
-    assign fpu_exec_i_sti_index = i_uop.uop_src2_reg;
-    logic [79: 0] fpu_exec_i_mem_data;
-    assign fpu_exec_i_mem_data = x87_mem64 ? wide_rdata_final[79: 0] :
+    wire logic [ 2: 0] fpu_exec_i_sti_index = i_uop.uop_src2_reg;
+    wire logic [79: 0] fpu_exec_i_mem_data = x87_mem64 ? wide_rdata_final[79: 0] :
                           mem_size_is_word ? {48'd0, {16{mem_operand[15]}}, mem_operand[15: 0]} :
                                              {48'd0, i_mem_rdata};
-    logic fpu_exec_i_integer_mem;
-    assign fpu_exec_i_integer_mem = i_uop.uop_immediate[11];
-    logic [79: 0] fpu_exec_i_st0;
-    assign fpu_exec_i_st0 = i_fpu_st0;
-    logic [79: 0] fpu_exec_i_st1;
-    assign fpu_exec_i_st1 = i_fpu_st1;
-    logic [79: 0] fpu_exec_i_st2;
-    assign fpu_exec_i_st2 = i_fpu_st2;
-    logic [79: 0] fpu_exec_i_st3;
-    assign fpu_exec_i_st3 = i_fpu_st3;
-    logic [79: 0] fpu_exec_i_st4;
-    assign fpu_exec_i_st4 = i_fpu_st4;
-    logic [79: 0] fpu_exec_i_st5;
-    assign fpu_exec_i_st5 = i_fpu_st5;
-    logic [79: 0] fpu_exec_i_st6;
-    assign fpu_exec_i_st6 = i_fpu_st6;
-    logic [79: 0] fpu_exec_i_st7;
-    assign fpu_exec_i_st7 = i_fpu_st7;
-    logic [15: 0] fpu_exec_i_fcw;
-    assign fpu_exec_i_fcw = i_fpu_fcw;
-    logic [15: 0] fpu_exec_i_fsw;
-    assign fpu_exec_i_fsw = i_fpu_fsw;
+    wire logic fpu_exec_i_integer_mem = i_uop.uop_immediate[11];
+    wire logic [79: 0] fpu_exec_i_st0 = i_fpu_st0;
+    wire logic [79: 0] fpu_exec_i_st1 = i_fpu_st1;
+    wire logic [79: 0] fpu_exec_i_st2 = i_fpu_st2;
+    wire logic [79: 0] fpu_exec_i_st3 = i_fpu_st3;
+    wire logic [79: 0] fpu_exec_i_st4 = i_fpu_st4;
+    wire logic [79: 0] fpu_exec_i_st5 = i_fpu_st5;
+    wire logic [79: 0] fpu_exec_i_st6 = i_fpu_st6;
+    wire logic [79: 0] fpu_exec_i_st7 = i_fpu_st7;
+    wire logic [15: 0] fpu_exec_i_fcw = i_fpu_fcw;
+    wire logic [15: 0] fpu_exec_i_fsw = i_fpu_fsw;
     // X87
     logic         fpu_exec_mem_valid;
     logic         fpu_exec_mem_we;
     logic [79: 0] fpu_exec_mem_wdata;
-    logic [ 2: 0] fpu_exec_compare_flags;
 
     logic fpu_stack_o_stack_push;
     logic fpu_stack_o_stack_pop;
@@ -2911,8 +2786,8 @@ module exu (
     logic [ 7: 0] fpu_stack_st_we;
     logic [ 2: 0] fpu_stack_stack_top;
     logic [ 2: 0] fpu_stack_phys_sti;
-    logic [79: 0] fpu_stack_st0_val;
-    logic [79: 0] fpu_stack_sti_val;
+    wire logic [79: 0] fpu_stack_st0_val = fpu_stack_st_phys[fpu_stack_stack_top];
+    wire logic [79: 0] fpu_stack_sti_val = fpu_stack_st_phys[fpu_stack_phys_sti[2: 0]];
     logic [79: 0] fpu_stack_alu_result;
     logic [79: 0] fpu_stack_ls_result;
     logic [ 5: 0] fpu_stack_alu_exceptions;
@@ -2922,7 +2797,6 @@ module exu (
     logic [5: 0]  fpu_stack_store_exceptions;
     logic [5: 0]  fpu_stack_load_exceptions;
     logic         fpu_stack_store_rounded_up;
-    logic         fpu_stack_result_suppressed;
     logic [5: 0]  fpu_stack_operation_exceptions;
     logic [15: 0] fpu_stack_fsw_next;
     logic [ 2: 0] fpu_stack_top_next;
@@ -2940,8 +2814,10 @@ module exu (
     logic fpu_stack_op_fxam;
     logic fpu_stack_op_fxtract;
     logic fpu_stack_op_trans;
-    logic fpu_stack_trans_push;
-    logic fpu_stack_trans_pop;
+    wire logic fpu_stack_trans_push = fpu_stack_op_trans && (fpu_exec_i_x87_opcode[3: 0] == 4'h2 || fpu_exec_i_x87_opcode[3: 0] == 4'hb) &&
+                        !trans_range;
+    wire logic fpu_stack_trans_pop = fpu_stack_op_trans && (fpu_exec_i_x87_opcode[3: 0] == 4'h1 || fpu_exec_i_x87_opcode[3: 0] == 4'h3 ||
+                                    fpu_exec_i_x87_opcode[3: 0] == 4'h9);
     logic fpu_stack_op_fprem;
     logic fpu_stack_op_fprem1;
     logic fpu_stack_op_fscale;
@@ -2952,11 +2828,8 @@ module exu (
     logic [2: 0] fpu_stack_examine_class;
     logic [79: 0] fpu_stack_extract_significand;
     logic [79: 0] fpu_stack_extract_exponent;
-    logic [5: 0] fpu_stack_extract_exceptions;
 
     logic fpu_stack_op_dst_sti;
-    logic fpu_stack_op_arith_pop;
-    logic fpu_stack_op_load;
     logic fpu_stack_op_store;
     logic fpu_stack_op_fld_sti;
     logic fpu_stack_op_fxch;
@@ -2978,8 +2851,10 @@ module exu (
     logic fpu_stack_stack_pop;
     logic fpu_stack_stack_need_st0;
     logic fpu_stack_stack_need_sti;
-    logic fpu_stack_stack_overflow;
-    logic fpu_stack_stack_fault;
+    wire logic fpu_stack_stack_overflow = fpu_stack_stack_push && fx_tags_r[3'(fpu_stack_stack_top - 3'd1)];
+    wire logic fpu_stack_stack_fault = fpu_stack_stack_overflow || (fpu_stack_stack_need_st0 && !fx_tags_r[fpu_stack_stack_top]) ||
+                         (fpu_stack_stack_need_sti && !fx_tags_r[fpu_stack_phys_sti]) ||
+                         ((fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale || fpu_stack_trans_pop) && !fx_tags_r[3'(fpu_stack_stack_top + 3'd1)]);
 
     assign fpu_stack_stack_top = fpu_exec_i_fsw[13: 11];
     assign fpu_stack_phys_sti  = fpu_stack_stack_top + fpu_exec_i_sti_index;
@@ -2993,8 +2868,6 @@ module exu (
     assign fpu_stack_st_phys[6] = fpu_exec_i_st6;
     assign fpu_stack_st_phys[7] = fpu_exec_i_st7;
 
-    assign fpu_stack_st0_val = fpu_stack_st_phys[fpu_stack_stack_top];
-    assign fpu_stack_sti_val = fpu_stack_st_phys[fpu_stack_phys_sti[2: 0]];
 
     exu_x87_mem_req_t fpu_stack_mem_req;
 
@@ -3141,10 +3014,6 @@ module exu (
                       (fpu_exec_i_x87_opcode[3: 0] <= 4'h3 || fpu_exec_i_x87_opcode[3: 0] == 4'h9 ||
                        fpu_exec_i_x87_opcode[3: 0] == 4'hb || fpu_exec_i_x87_opcode[3: 0] == 4'he ||
                        fpu_exec_i_x87_opcode[3: 0] == 4'hf);
-    assign fpu_stack_trans_push = fpu_stack_op_trans && (fpu_exec_i_x87_opcode[3: 0] == 4'h2 || fpu_exec_i_x87_opcode[3: 0] == 4'hb) &&
-                        !trans_range;
-    assign fpu_stack_trans_pop = fpu_stack_op_trans && (fpu_exec_i_x87_opcode[3: 0] == 4'h1 || fpu_exec_i_x87_opcode[3: 0] == 4'h3 ||
-                                    fpu_exec_i_x87_opcode[3: 0] == 4'h9);
     assign fpu_stack_op_fprem  = fpu_stack_arith_req.rem;
     assign fpu_stack_op_fprem1 = fpu_stack_arith_req.rem_nearest;
     assign fpu_stack_op_fscale = fpu_stack_arith_req.scale;
@@ -3159,7 +3028,7 @@ module exu (
         .o_exceptions  (fpu_stack_fxtract_exceptions)
     );
 
-    assign fpu_stack_extract_exceptions = fpu_stack_op_fxtract ? fpu_stack_fxtract_exceptions : 6'd0;
+    wire logic [5: 0] fpu_stack_extract_exceptions = fpu_stack_op_fxtract ? fpu_stack_fxtract_exceptions : 6'd0;
     exu_x87_fcmov u_fpu_stack_fcmov (
         .i_opcode (fpu_exec_i_x87_opcode),
         .i_cf     (i_cf),
@@ -3173,9 +3042,9 @@ module exu (
         .o_class (fpu_stack_examine_class)
     );
     exu_x87_compare_req_t fpu_stack_compare_req;
-    assign fpu_stack_op_arith_pop    = fpu_stack_arith_req.pop;
+    wire logic fpu_stack_op_arith_pop = fpu_stack_arith_req.pop;
     assign fpu_stack_op_dst_sti      = fpu_stack_arith_req.dst_sti;
-    assign fpu_stack_op_load         = fpu_stack_mem_req.load;
+    wire logic fpu_stack_op_load = fpu_stack_mem_req.load;
     assign fpu_stack_op_store        = fpu_stack_mem_req.store;
     assign fpu_stack_op_fld_sti      = fpu_stack_mem_req.fld_sti;
     assign fpu_stack_op_fxch         = fpu_exec_i_x87_subop == `EXE_X87_FXCH;
@@ -3252,11 +3121,9 @@ module exu (
     );
     assign fpu_stack_sign_value = (fpu_exec_i_x87_subop == `EXE_X87_FCHS) ? fpu_stack_fchs_value : fpu_stack_fabs_value;
 
-    logic [79: 0] fpu_stack_exchange_st0;
-    logic [79: 0] fpu_stack_exchange_sti;
+    wire logic [79: 0] fpu_stack_exchange_st0 = fpu_stack_sti_val;
+    wire logic [79: 0] fpu_stack_exchange_sti = fpu_stack_st0_val;
 
-    assign fpu_stack_exchange_st0 = fpu_stack_sti_val;
-    assign fpu_stack_exchange_sti = fpu_stack_st0_val;
 
     assign fpu_stack_stack_push = fpu_stack_op_load || fpu_stack_op_fld_sti || fpu_stack_op_constant || fpu_stack_op_fxtract || fpu_stack_trans_push;
     assign fpu_stack_stack_pop  = fpu_stack_op_fstp || fpu_stack_op_arith_pop || fpu_stack_trans_pop || fpu_exec_i_x87_subop == `EXE_X87_FCOMP ||
@@ -3268,10 +3135,6 @@ module exu (
     assign fpu_stack_stack_need_sti = fpu_stack_op_fld_sti || fpu_stack_op_fxch || fpu_stack_op_fcmov ||
                             (!mem_access && (fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div ||
                              (fpu_stack_op_compare && fpu_exec_i_x87_subop != `EXE_X87_FTST)));
-    assign fpu_stack_stack_overflow = fpu_stack_stack_push && fx_tags_r[3'(fpu_stack_stack_top - 3'd1)];
-    assign fpu_stack_stack_fault    = fpu_stack_stack_overflow || (fpu_stack_stack_need_st0 && !fx_tags_r[fpu_stack_stack_top]) ||
-                         (fpu_stack_stack_need_sti && !fx_tags_r[fpu_stack_phys_sti]) ||
-                         ((fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale || fpu_stack_trans_pop) && !fx_tags_r[3'(fpu_stack_stack_top + 3'd1)]);
 
     // X87 compare dispatch
     exu_x87_compare_req_t fpu_compare_req_req_fcom;
@@ -3381,8 +3244,7 @@ module exu (
 
     assign fpu_stack_compare_quiet = fpu_stack_compare_req.quiet;
 
-    logic               [79: 0] fpu_arith_req_i_st1;
-    assign fpu_arith_req_i_st1 = fpu_stack_st_phys[3'(fpu_stack_stack_top + 3'd1)];
+    wire logic               [79: 0] fpu_arith_req_i_st1 = fpu_stack_st_phys[3'(fpu_stack_stack_top + 3'd1)];
     // X87 arith dispatch
     exu_x87_arith_req_t fpu_arith_req_req_fadd;
     exu_x87_arith_req_t fpu_arith_req_req_fadd_sti;
@@ -3614,7 +3476,7 @@ module exu (
         if (|(fpu_stack_store_exceptions[4: 0] & ~fpu_exec_i_fcw[4: 0]))
             fpu_stack_operation_exceptions[5] = 1'b0;
     end
-    assign fpu_stack_result_suppressed = |(fpu_stack_operation_exceptions & ~fpu_exec_i_fcw[5: 0] & 6'h07) ||
+    wire logic         fpu_stack_result_suppressed = |(fpu_stack_operation_exceptions & ~fpu_exec_i_fcw[5: 0] & 6'h07) ||
                                |(fpu_stack_store_exceptions & ~fpu_exec_i_fcw[5: 0] & 6'h18) ||
                                (fpu_stack_stack_fault && !fpu_exec_i_fcw[0]);
 
@@ -3823,11 +3685,11 @@ module exu (
     assign x87_st6_out              = fpu_stack_st_next[6];
     assign x87_st7_out              = fpu_stack_st_next[7];
     assign x87_fsw_out              = fpu_stack_fsw_next;
-    assign x87_fcw_out              = fpu_stack_fcw_next;
+    wire logic [15: 0] x87_fcw_out = fpu_stack_fcw_next;
     assign x87_compare_flags_we     = x87_valid && fpu_stack_compare_eflags && !fpu_stack_result_suppressed;
     assign x87_stack_fault_unmasked = fpu_stack_stack_fault && !fpu_exec_i_fcw[0];
     assign x87_store_fault_unmasked = |(fpu_stack_store_exceptions & ~fpu_exec_i_fcw[5: 0] & 6'h1f);
-    assign fpu_exec_compare_flags   = {fpu_stack_stack_fault || fpu_stack_compare_unordered || fpu_stack_compare_equal,
+    wire logic [ 2: 0] fpu_exec_compare_flags = {fpu_stack_stack_fault || fpu_stack_compare_unordered || fpu_stack_compare_equal,
                               fpu_stack_stack_fault || fpu_stack_compare_unordered,
                               fpu_stack_stack_fault || fpu_stack_compare_unordered || (!fpu_stack_compare_equal && fpu_stack_compare_less)};
 
@@ -3865,7 +3727,7 @@ module exu (
     assign x87_result.mem_write_enable = fpu_exec_mem_we;
     assign x87_result.mem_address      = 32'd0;
     assign x87_result.mem_write_data   = fpu_exec_mem_wdata[31: 0];
-    assign x87_mem_wdata_hi            = fpu_exec_mem_wdata[79: 32];
+    wire logic [47: 0] x87_mem_wdata_hi = fpu_exec_mem_wdata[79: 32];
 
     logic [ 7: 0] fpu_st_we_comb;
     logic [79: 0] fpu_st_wdata_comb [0: 7];
@@ -3979,16 +3841,11 @@ module exu (
 
     exu_misc_system_effect_t misc_system_effect;
 
-    logic                    [31: 0] system_exec_i_segment_word;
-    assign system_exec_i_segment_word = f_seg_selector_word(immediate[10: 8]);
-    logic                    [31: 0] system_exec_i_dr_read_data;
-    assign system_exec_i_dr_read_data = i_sr_dr_data[i_uop.uop_eee[2: 0]];
-    logic                    [31: 0] system_exec_i_testreg_read_data;
-    assign system_exec_i_testreg_read_data = i_sr_testreg_data[i_uop.uop_eee[2: 0]];
-    logic                    [ 2: 0] system_exec_i_eee;
-    assign system_exec_i_eee = i_uop.uop_eee[2: 0];
-    logic                    [31: 0] system_exec_i_fx_save_word;
-    assign system_exec_i_fx_save_word = fx_save_image[31: 0];
+    wire logic                    [31: 0] system_exec_i_segment_word = f_seg_selector_word(immediate[10: 8]);
+    wire logic                    [31: 0] system_exec_i_dr_read_data = i_sr_dr_data[i_uop.uop_eee[2: 0]];
+    wire logic                    [31: 0] system_exec_i_testreg_read_data = i_sr_testreg_data[i_uop.uop_eee[2: 0]];
+    wire logic                    [ 2: 0] system_exec_i_eee = i_uop.uop_eee[2: 0];
+    wire logic                    [31: 0] system_exec_i_fx_save_word = fx_save_image[31: 0];
     // Misc system dispatch
     exu_misc_system_effect_t system_exec_effect_invd;
     exu_misc_system_effect_t system_exec_effect_wbinvd;
@@ -4463,14 +4320,10 @@ module exu (
 
     exu_string_req_t string_req;
 
-    logic            [ 2: 0] string_req_i_kind;
-    assign string_req_i_kind = (load_pending_r && movs_active_r) ? movs_kind_r : string_kind;
-    logic string_req_i_hold;
-    assign string_req_i_hold = load_pending_r && movs_active_r;
-    logic string_req_i_suppress;
-    assign string_req_i_suppress = (i_uop.uop_rep || i_uop.uop_repne) && (str_repeat_count == 32'd0) && !movs_active_r;
-    logic            [ 1: 0] string_req_i_size;
-    assign string_req_i_size = i_uop.uop_mem_size;
+    wire logic            [ 2: 0] string_req_i_kind = (load_pending_r && movs_active_r) ? movs_kind_r : string_kind;
+    wire logic string_req_i_hold = load_pending_r && movs_active_r;
+    wire logic string_req_i_suppress = (i_uop.uop_rep || i_uop.uop_repne) && (str_repeat_count == 32'd0) && !movs_active_r;
+    wire logic            [ 1: 0] string_req_i_size = i_uop.uop_mem_size;
     // String dispatch
     exu_string_req_t string_req_req_movs;
     exu_string_req_t string_req_req_stos;
@@ -4568,8 +4421,7 @@ module exu (
     logic branch_count_we;
     logic [31: 0] branch_count_value;
 
-    logic [ 2: 0] branch_count_i_kind;
-    assign branch_count_i_kind = immediate[2: 0];
+    wire logic [ 2: 0] branch_count_i_kind = immediate[2: 0];
     // Branch count dispatch
     logic branch_count_taken_cxz;
     logic branch_count_we_cxz;
@@ -5581,15 +5433,14 @@ module exu (
     endfunction
 
     assign mmx_subop   = i_uop.uop_immediate[ 7: 0];
-    assign mmx_imm8    = i_uop.uop_immediate[15: 8];
     assign mmx_src_idx = ((uop_is_mmx) && is_store) ?
                          i_uop.uop_src3_reg : i_uop.uop_src1_reg;
-    assign mmx_dest_val    = f_mm_read(i_uop.uop_dest_reg);
-    assign mmx_src_reg_val = f_mm_read(mmx_src_idx);
-    assign mmx_src_val     = (mem_access && !is_store && (uop_is_mmx)) ?
+    wire logic [ 63: 0] mmx_dest_val = f_mm_read(i_uop.uop_dest_reg);
+    wire logic [ 63: 0] mmx_src_reg_val = f_mm_read(mmx_src_idx);
+    wire logic [ 63: 0] mmx_src_val = (mem_access && !is_store && (uop_is_mmx)) ?
                              wide_rdata_final[63: 0] : mmx_src_reg_val;
     assign mmx_store_val  = f_mm_read(i_uop.uop_src3_reg);
-    assign wide_req_beats = f_wide_beats(mmx_subop);
+    wire logic [  2: 0] wide_req_beats = f_wide_beats(mmx_subop);
     assign table_store    = uop_is_misc && ((immediate[7: 0] == `MISC_SUB_SGDT) ||
                                          (immediate[7: 0] == `MISC_SUB_SIDT));
     assign wide_req_wdata = table_store ?
@@ -5599,11 +5450,6 @@ module exu (
                              x87_mem64 ? {16'd0, x87_mem_wdata_hi, x87_result.mem_write_data} :
                              (uop_is_mmx) ? {32'h0, mmx_store_val} :
                              96'h0;
-    assign wide_rdata_final = wide_rdata_r |
-                              ((load_pending_r & i_mem_done & wide_active_r) ?
-                               ({64'h0, i_mem_rdata} << (wide_beat_r * 32)) : 96'h0);
-    assign wide_done_now = load_pending_r & i_mem_done & wide_active_r &
-                           (wide_beat_r + 3'd1 == wide_beats_r);
     exu_bound_check u_bound_check (
         .i_word    (mem_size_is_word),
         .i_value   (src3_data),
@@ -5611,10 +5457,7 @@ module exu (
         .i_upper   (mem_operand),
         .o_outside (bound_outside)
     );
-    assign aux_reg_beat = i_uop_valid & ~load_pending_r & ~mem_op_complete_eff &
-                           (~aux_wb_done_r | uop_changed) & ~mem_access;
     assign aux_mem_beat = wide_done_now;
-    assign aux_wr_en    = aux_reg_beat | aux_mem_beat;
 
     // Mmx
     logic [63: 0] mmx_exec_result_paddb;
@@ -6004,17 +5847,12 @@ module exu (
     assign o_sr_testreg_we = testreg_we;
     assign o_sr_testreg_widx = testreg_widx;
     assign o_sr_testreg_wdata = testreg_wdata;
-    assign tsc_value = i_sr_msr_tsc;
 
     assign rdpmc_access_fault = !pmc_valid ||
                                 (!i_cr4_data[8] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00))));
-    assign msr_access_fault   = !msr_address_valid || i_vm || (i_cr0_data[0] && (i_cpl != 2'b00));
-    assign rdtsc_access_fault = i_cr4_data[2] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00)));
     assign msr_valid          = uop_issue_ok & !msr_access_fault & (uop_is_misc) &
                          ((imm_sub_is_rdmsr) |
                           (imm_sub_is_wrmsr));
-    assign msr_write   = (imm_sub_is_wrmsr);
-    assign msr_address = src2_data;
 
     exu_msr u_msr (
         .i_write                (msr_write),
@@ -6098,10 +5936,6 @@ module exu (
                       (uop_is_misc) & !rdtsc_access_fault & (immediate[7: 0] == `MISC_SUB_RDTSC);
     assign rdpmc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
                       (uop_is_misc) & !rdpmc_access_fault & (immediate[7: 0] == `MISC_SUB_RDPMC);
-    assign rdmsr_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & !msr_access_fault & (imm_sub_is_rdmsr);
-    assign cmpxchg8b_wb = wide_done_now & (uop_is_cmpxchg8b) &
-                          ~cmpxchg8b_store_r & ~cmpxchg8b_eq;
 
     // Functional block: Load-completion FSM: track pending loads, segment loads, and control-flow redirections.
     always_ff @(posedge clk or negedge rst_n) begin : ff_load_pending
@@ -6805,17 +6639,10 @@ module exu (
     // All memory ops (loads, stores, IO) wait for mem_done. Stores previously
     // retired while LSU was still translating; after retire exu_mem_* dropped
     // and the store never committed (and LSU saw wrong seg/addr).
-    logic mem_needs_wait;
-    logic multi_beat_mid;
-    assign mem_needs_wait = mem_valid ||
+    wire logic mem_needs_wait = mem_valid ||
                             (far_call_inst && !mem_access && !mem_op_complete_eff &&
                              !far_call_pending_r);
-    // Keep multi-beat uops in EXU until the final data beat retires.
-    // LGDT/LIDT: retain the uop through the registered table-write strobe.
-    // Far-ind JMP/CALL: retire only after selector beat (step!=0 + done).
-    // MOVS REP: keep uop until all elements finish.
-    assign multi_beat_mid =
-        (movs_active_r & ~movs_finish_r) |
+    wire logic multi_beat_mid = (movs_active_r & ~movs_finish_r) |
         (fx_active_r & ~fx_done) |
         (wide_active_r & load_pending_r & ~wide_done_now) |
         (wide_done_now & uop_is_cmpxchg8b & ~cmpxchg8b_store_r) |
@@ -6829,6 +6656,10 @@ module exu (
         far_ind_second_beat_wait |
         (load_pending_r & i_mem_done & far_ind_beat2_ok &
          (misc_is_lgdt | misc_is_lidt));
+    // Keep multi-beat uops in EXU until the final data beat retires.
+    // LGDT/LIDT: retain the uop through the registered table-write strobe.
+    // Far-ind JMP/CALL: retire only after selector beat (step!=0 + done).
+    // MOVS REP: keep uop until all elements finish.
 
     // Allow ready on the mem_done beat even while load_pending is still set,
     // otherwise IN/OUT never handshake and re-issue forever after each done pulse.
@@ -7278,15 +7109,13 @@ module exu (
         end
     end
 
-    logic [31: 0] xchg_acc_data;
+    wire logic [31: 0] xchg_acc_data = (mem_size_is_word) ?
+                           {src1_data[31: 16], src2_data[15: 0]} : src2_data;
     assign xchg_acc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
                            (uop_is_xchg) & (dest_reg != 3'd0) &
                            (i_uop.uop_src1_reg == 3'd0);
-    assign xchg_acc_data = (mem_size_is_word) ?
-                           {src1_data[31: 16], src2_data[15: 0]} : src2_data;
 
-    logic         cpuid_wb;
-    assign cpuid_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
+    wire logic         cpuid_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
                       (uop_is_misc) & (imm_sub_is_cpuid);
 
     assign o_wrb_gpr_data_EAX = (exchange_aux_wb && exchange_aux_reg == 3'd0) ? exchange_aux_data :
@@ -7369,7 +7198,7 @@ module exu (
                                 ((enter_step_r == 6'd0) ? mem_hold_addr_r :
                                                          enter_frame_r) :
                                 tmp_result;
-    assign far_ret_sp16 = i_gpr_esp[15: 0] + far_ret_slot_bytes + far_ret_slot_bytes +
+    wire logic [15: 0] far_ret_sp16 = i_gpr_esp[15: 0] + far_ret_slot_bytes + far_ret_slot_bytes +
                           (has_disp ? displacement[15: 0] : 16'd0);
     assign o_wrb_gpr_data_SP  = far_ret_commit ? far_ret_sp16 : o_wrb_gpr_data_ESP[15: 0];
     assign o_wrb_gpr_data_BP  = o_wrb_gpr_data_EBP[15: 0];
@@ -7400,9 +7229,7 @@ module exu (
 
     // Start SLU once; hold off while pending/complete so ready→idle does not re-pulse.
     assign uop_issue_ok       = i_uop_valid & ~load_pending_r & ~far_call_pending_r;
-    assign seg_load_reg_issue = uop_issue_ok & ~seg_load_pending_r;
-    assign seg_load_mem_done  = load_pending_r & i_mem_done;
-    assign seg_load_far_done  = far_call_pending_r & i_mem_done & (far_call_step_r == 2'd1);
+    wire logic         seg_load_far_done = far_call_pending_r & i_mem_done & (far_call_step_r == 2'd1);
     assign o_seg_load_valid   = seg_load_valid & ~seg_load_complete_eff &
                                     (seg_load_reg_issue | seg_load_mem_done | seg_load_far_done);
     assign o_seg_load_op_type      = seg_load_op_type;
@@ -7410,8 +7237,6 @@ module exu (
     assign o_seg_load_selector     = seg_load_selector;
     assign o_seg_load_far_offset   = seg_load_far_offset;
     assign o_seg_load_far_selector = seg_load_far_selector;
-    assign wrb_data_valid          = (i_uop_valid && ~load_pending_r) |
-                                     (load_pending_r & i_mem_done);
     assign o_exc_ud_valid          = exc_ud_valid & uop_issue_ok;
     assign o_exc_de_valid          = exc_de_valid && !far_call_pending_r && wrb_data_valid;
     assign o_exc_gp_valid          = exc_gp_valid & uop_issue_ok;
@@ -7434,14 +7259,14 @@ module exu (
     // one-cycle pulse (holding it high re-fires lsu_memory_stage forever).
     // Drop valid on mem_done / mem_op_complete so lsu_access_memory cannot re-enter
     // S_WAIT from S_IDLE while EXU still has load_pending set.
-    assign mem_valid_hold = (mem_hold_io_r & ~str_io_hold) ? 1'b0 :
+    wire logic         mem_valid_hold = (mem_hold_io_r & ~str_io_hold) ? 1'b0 :
                             (mem_hold_valid_r & ~i_mem_done);
-    assign mem_valid_issue = (i_uop_valid | far_call_pending_r) && mem_valid;
+    wire logic         mem_valid_issue = (i_uop_valid | far_call_pending_r) && mem_valid;
     assign o_mem_valid     = mem_op_complete_eff ? 1'b0 :
                              load_pending_r ? mem_valid_hold : mem_valid_issue;
     assign o_mem_write_enable = load_pending_r ? mem_hold_we_r :
                                 (i_uop_valid && mem_write_enable);
-    assign mem_size_far_call = far_call_op16 ? 2'b01 : 2'b10;
+    wire logic [ 1: 0] mem_size_far_call = far_call_op16 ? 2'b01 : 2'b10;
     // Each table-register load beat is a dword, including at unaligned addresses.
     assign o_mem_size        =
                                (uop_is_misc && ((immediate[7: 0] == `MISC_SUB_LGDT) ||
@@ -7457,31 +7282,30 @@ module exu (
                                (movs_active_r | movs_finish_r) ? movs_size_r :
                                i_uop.uop_mem_size;
     assign o_mem_address       = load_pending_r ? mem_hold_addr_r : mem_address;
-    assign mem_write_data_hold = fx_active_r ? fx_image_r[fx_beat_r * 32 +: 32] :
+    wire logic [31: 0] mem_write_data_hold = fx_active_r ? fx_image_r[fx_beat_r * 32 +: 32] :
                                  wide_active_r ?
                                  wide_wdata_r[wide_beat_r * 32 +: 32] : mem_hold_wdata_r;
     assign o_mem_write_data = load_pending_r ? mem_write_data_hold : mem_write_data;
     assign o_data_io_access = load_pending_r ? mem_hold_io_r : data_io_access;
     // STRING segment selection: phase0 loads use the decoded source segment;
     // MOVS store, CMPS second load, and STOS/SCAS/INS use the uop segment (ES).
-    logic str_ds_phase;
+    wire logic str_ds_phase = movs_active_r ?
+                          (f_str_kind_uses_ds(movs_kind_r) & ~movs_store_phase_r) :
+                          (string_is_str & f_str_kind_uses_ds(string_kind));
     // I/O requests in FSM hold phases (INS loop phase0 read, OUTS phase1 write):
     // use the same multi-cycle handshake as memory accesses until done (MISC IN/OUT remain single-pulse at issue)
     assign str_ins_phase0  = (movs_kind_r == `STRING_KIND_INS) & ~movs_store_phase_r;
     assign str_outs_phase1 = (movs_kind_r == `STRING_KIND_OUTS) & movs_store_phase_r;
     assign str_io_hold     = movs_active_r & mem_hold_io_r &
                          (str_ins_phase0 | str_outs_phase1);
-    assign str_ds_phase = movs_active_r ?
-                          (f_str_kind_uses_ds(movs_kind_r) & ~movs_store_phase_r) :
-                          (string_is_str & f_str_kind_uses_ds(string_kind));
     // Memory-form PUSH/CALL first reads its operand segment. POP to memory
     // writes its operand segment after reading the stack.
-    assign stack_segment_override = far_call_pending_r || far_ret_real ||
+    wire logic         stack_segment_override = far_call_pending_r || far_ret_real ||
                                     (((uop_is_push || uop_is_call || uop_is_pop) && !mem_access) ||
                                      uop_is_ret || (uop_is_misc && (misc_is_push_seg || misc_is_pop_seg))) ||
                                     (stack_mem_source && stack_mem_store_r) ||
                                     (pop_mem_inst && !pop_mem_store_r);
-    assign str_ds_force    = str_ds_phase && (load_pending_r || mem_valid);
+    wire logic         str_ds_force = str_ds_phase && (load_pending_r || mem_valid);
     assign o_lsu_seg_force = stack_segment_override || str_ds_force;
     assign o_lsu_seg_index = stack_segment_override ? `index_reg_seg__SS : i_uop.uop_eee[2:0];
 

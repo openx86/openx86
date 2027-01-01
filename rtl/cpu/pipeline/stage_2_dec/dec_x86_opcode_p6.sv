@@ -54,7 +54,7 @@ module dec_x86_opcode_p6 (
     input  logic [3: 0][7: 0] i_instruction
 );
 
-    logic [ 7: 0] op;
+    wire logic [ 7: 0] op = i_instruction[1][7: 0];
 
     // Instruction field comparisons.
     wire logic instr_b2_eq_82         = (i_instruction[2][ 7: 0] == 8'h82);
@@ -64,7 +64,6 @@ module dec_x86_opcode_p6 (
     wire logic instr_b2_bits_7_6_ne_3 = (i_instruction[2][ 7: 6] != 2'b11);
 
     wire logic esc_0f                 = (i_instruction[0][7: 0] == 8'h0F);
-    assign op                         = i_instruction[1][7: 0];
     wire logic [ 2: 0] modrm_reg      = i_instruction[2][5: 3];
     wire logic         is_0f38_opcode = esc_0f & (op == 8'h38);
 

@@ -112,7 +112,7 @@ module sdcard_native_host_4bit #(
     logic initialized, high_capacity, speed_up_pending, start_d, latched_write;
     logic sd_clk;
     logic [31: 0] clock_count;
-    logic [31: 0] clock_divisor;
+    wire logic [31: 0] clock_divisor = initialized ? 32'(LP_TRANSFER_DIV) : 32'(LP_INIT_DIV);
     logic sd_rise, sd_fall;
     logic [ 5: 0] command_index;
     logic [31: 0] command_argument;
@@ -167,7 +167,6 @@ module sdcard_native_host_4bit #(
         return {crc[14: 0], 1'b0} ^ (feedback ? 16'h1021 : 16'h0000);
     endfunction
 
-    assign clock_divisor = initialized ? 32'(LP_TRANSFER_DIV) : 32'(LP_INIT_DIV);
     assign sd_rise = (clock_count == clock_divisor - 32'd1) && !sd_clk;
     assign sd_fall = (clock_count == clock_divisor - 32'd1) && sd_clk;
     assign o_sdcard_native_host_4bit_phy_clk = sd_clk;

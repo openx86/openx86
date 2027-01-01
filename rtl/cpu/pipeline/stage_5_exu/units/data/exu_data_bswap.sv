@@ -38,10 +38,9 @@ module exu_data_bswap (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] operand;
+    wire logic [31: 0] operand = i_src1_data;
     logic [31: 0] result;
 
-    assign operand = i_src1_data;
     assign result = {operand[ 7: 0], operand[15: 8], operand[23:16], operand[31:24]};
 
     assign o_result.result           = result;

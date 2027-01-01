@@ -65,9 +65,8 @@ module chip_centronics_lpt (
     // ============================================================
     // register index
     // ============================================================
-    logic [ 2: 0] off;
+    wire logic [ 2: 0] off = i_a;
 
-    assign off = i_a;
 
     // ============================================================
     // data and control registers
@@ -78,9 +77,8 @@ module chip_centronics_lpt (
     // ============================================================
     // write strobe
     // ============================================================
-    logic io_write_strobe;
+    wire logic io_write_strobe = !i_cs_n && !i_wr_n;
 
-    assign io_write_strobe = !i_cs_n && !i_wr_n;
 
     // ============================================================
     // write data/control registers
@@ -106,9 +104,8 @@ module chip_centronics_lpt (
     // ============================================================
     // read strobe
     // ============================================================
-    logic io_read_strobe;
+    wire logic io_read_strobe = !i_cs_n && !i_rd_n;
 
-    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // read data/status/control ports

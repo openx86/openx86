@@ -108,11 +108,9 @@ module vga_port #(
     // ============================================================
     // row/column visible area flags (excluding blanking)
     // ============================================================
-    logic h_visible;
-    logic v_visible;
+    wire logic h_visible = (o_h_count < LP_W_H_CNT'(LP_H_VISIBLE));
+    wire logic v_visible = (o_v_count < LP_W_V_CNT'(LP_V_VISIBLE));
 
-    assign h_visible = (o_h_count < LP_W_H_CNT'(LP_H_VISIBLE));
-    assign v_visible = (o_v_count < LP_W_V_CNT'(LP_V_VISIBLE));
 
     // ============================================================
     // pixel/row/frame counter: 800x525 scan counter

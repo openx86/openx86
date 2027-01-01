@@ -43,9 +43,7 @@ module cpu_core_tb;
     logic clk;
     logic rst_n;
     logic         mmu_valid;
-    logic         mmu_ready;
     logic [31: 0] mmu_address;
-    logic [31: 0] mmu_data_read;
     logic         code_valid;
     logic         code_ready;
     logic [31: 0] code_address;
@@ -75,7 +73,7 @@ module cpu_core_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    assign mmu_data_read = mmu_mem[mmu_address >> 2];
+    wire logic [31: 0] mmu_data_read = mmu_mem[mmu_address >> 2];
 
     // Concurrent sequential logic driving mmu_ready_r for the verification environment.
     // Sensitivity: posedge clk or negedge rst_n.
@@ -89,7 +87,7 @@ module cpu_core_tb;
         end
     end
 
-    assign mmu_ready = pf_test_phase ? mmu_ready_r : 1'b1;
+    wire logic         mmu_ready = pf_test_phase ? mmu_ready_r : 1'b1;
 
     // Set up a flat protected-mode paging environment with a valid PDE/PTE pair for fault tests.
     // Operation:

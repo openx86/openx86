@@ -85,7 +85,7 @@ module chip_8237_dma (
     logic         high_byte, rd, wr, primary_hit, page_hit, secondary_hit;
     logic [ 1: 0] channel;
     logic         count_reg, device_done, transfer;
-    logic [ 7: 0] device_mode;
+    wire logic [ 7: 0] device_mode = mode[LP_DEVICE_CH];
 
     assign rd            = !i_cs_n && !i_rd_n;
     assign wr            = !i_cs_n && !i_wr_n;
@@ -94,7 +94,6 @@ module chip_8237_dma (
     assign secondary_hit = i_addr >= 16'h00C0 && i_addr <= 16'h00DF;
     assign channel       = i_addr[2:1];
     assign count_reg     = i_addr[0];
-    assign device_mode   = mode[LP_DEVICE_CH];
 
     assign o_master_valid = i_drq && !device_done && !command[2] && !mask[LP_DEVICE_CH] &&
                            (device_mode[3:2] == 2'b01 || device_mode[3:2] == 2'b10);

@@ -37,11 +37,9 @@ module exu_misc_aam (
     output exu_result_t         o_result
 );
 
-    logic [ 7: 0] al_in;
-    logic [ 7: 0] aam_remainder;
+    wire logic [ 7: 0] al_in = i_src1_data[ 7: 0];
+    wire logic [ 7: 0] aam_remainder = al_in % 8'd10;
 
-    assign al_in         = i_src1_data[ 7: 0];
-    assign aam_remainder = al_in % 8'd10;
 
     always_comb begin
         o_result = '0;

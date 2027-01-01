@@ -63,10 +63,8 @@ module mmu_core_tb;
     logic         fault_present;
     logic [31: 0] fault_linear_address;
     logic         bus_valid;
-    logic         bus_ready;
     logic         bus_we;
     logic [31: 0] bus_addr;
-    logic [31: 0] bus_rdata;
     logic [31: 0] bus_wdata;
 
     logic [31: 0] mem [0: 4095];
@@ -80,7 +78,7 @@ module mmu_core_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    assign bus_rdata = mem[bus_addr >> 2];
+    wire logic [31: 0] bus_rdata = mem[bus_addr >> 2];
 
     // Concurrent sequential logic driving bus_ready_r for the verification environment.
     // Sensitivity: posedge clk or negedge rst_n.
@@ -94,7 +92,7 @@ module mmu_core_tb;
         end
     end
 
-    assign bus_ready = bus_ready_r;
+    wire logic         bus_ready = bus_ready_r;
 
     mmu_core dut (
         .i_valid                   (valid),

@@ -91,9 +91,8 @@ module chip_8254_pit #(
 
     localparam int LP_TICK_WIDTH = P_TICK_DIV > 1 ? $clog2(P_TICK_DIV) : 1;
     logic [LP_TICK_WIDTH-1:0] tick_div;
-    logic pit_tick;
+    wire logic pit_tick = tick_div == LP_TICK_WIDTH'(P_TICK_DIV - 1);
 
-    assign pit_tick = tick_div == LP_TICK_WIDTH'(P_TICK_DIV - 1);
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)
             tick_div <= '0;
@@ -142,11 +141,9 @@ module chip_8254_pit #(
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic io_write_strobe;
-    logic io_read_strobe;
+    wire logic io_write_strobe = (!i_cs_n) && (!i_wr_n);
+    wire logic io_read_strobe = (!i_cs_n) && (!i_rd_n);
 
-    assign io_write_strobe     = (!i_cs_n) && (!i_wr_n);
-    assign io_read_strobe     = (!i_cs_n) && (!i_rd_n);
 
     assign o_out0 = out_r[0];
     assign o_out2 = out_r[2];

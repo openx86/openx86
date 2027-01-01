@@ -77,16 +77,12 @@ module vga_scanout #(
     logic busy;
     logic [31: 0] fetch_addr;
     logic [10: 0] word_number, word_count;
-    logic [15: 0] line_bytes;
-    logic [31: 0] line_addr;
+    wire logic [31: 0] line_addr = i_base + 32'(requested_line) * 32'(i_pitch);
     logic [2: 0] mem_bpp, pixel_bpp;
-    logic [15: 0] pixel_byte;
     logic [12: 0] byte_pos;
-    logic [10: 0] word_pos;
+    wire logic [10: 0] word_pos = byte_pos[12: 2];
     logic [LP_PAIR_WIDTH-1: 0] even_addr, odd_addr;
-    logic [1: 0] lane;
-    logic [63: 0] pixel_pair;
-    logic [23: 0] pixel_word;
+    wire logic [1: 0] lane = byte_pos[1: 0];
     logic [2: 0] format_q;
     logic [1: 0] lane_q;
     logic bank_q, parity_q, line_ok, pixel_ok, pixel_ok_q;
@@ -114,21 +110,18 @@ module vga_scanout #(
 
     assign mem_bpp = f_bytes(i_format);
     assign pixel_bpp = f_bytes(format_sync2);
-    assign line_bytes = f_size(i_width, mem_bpp);
-    assign line_addr = i_base + 32'(requested_line) * 32'(i_pitch);
+    wire logic [15: 0] line_bytes = f_size(i_width, mem_bpp);
     assign o_mem_valid = busy;
     assign o_mem_addr = fetch_addr + {19'd0, word_number, 2'b00};
-    assign pixel_byte = f_size(16'(i_x), pixel_bpp);
+    wire logic [15: 0] pixel_byte = f_size(16'(i_x), pixel_bpp);
     assign byte_pos = 13'(pixel_byte) + 13'(bank_lane[i_y[0]]);
-    assign word_pos = byte_pos[12: 2];
-    assign lane = byte_pos[1: 0];
     assign even_addr = LP_PAIR_WIDTH'((word_pos + 11'd1) >> 1);
     assign odd_addr = LP_PAIR_WIDTH'(word_pos >> 1);
     assign pixel_ok = enable_sync2 && i_active &&
                       (i_line_start ? (bank_valid[i_y[0]] && bank_line[i_y[0]] == i_y) : line_ok);
-    assign pixel_pair = parity_q ? {even_q[bank_q], odd_q[bank_q]} :
+    wire logic [63: 0] pixel_pair = parity_q ? {even_q[bank_q], odd_q[bank_q]} :
                                    {odd_q[bank_q], even_q[bank_q]};
-    assign pixel_word = 24'(pixel_pair >> {lane_q, 3'b000});
+    wire logic [23: 0] pixel_word = 24'(pixel_pair >> {lane_q, 3'b000});
     assign o_index = pixel_word[7: 0];
     assign o_indexed = format_q == 3'd0;
     assign o_pixel_valid = pixel_ok_q;

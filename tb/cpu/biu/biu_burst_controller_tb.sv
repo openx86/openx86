@@ -56,14 +56,13 @@ module biu_burst_controller_tb;
     logic         bready_n;
     logic         bus_valid;
     logic [31: 0] bus_address;
-    logic [31: 0] bus_data;
     int unsigned  bus_reads;
 
     // Free-running clock generator with a 1 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
-    assign bus_data = 32'h0000_005A + bus_reads;
+    wire logic [31: 0] bus_data = 32'h0000_005A + bus_reads;
 
     // Concurrent sequential monitor updating bus_reads and checking for protocol/data violations.
     // Sensitivity: posedge clk or negedge rst_n.

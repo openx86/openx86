@@ -49,9 +49,8 @@ module sdram_request_arbiter (
         OWNER_VGA
     } owner_state_t;
     owner_state_t owner_state;
-    logic          can_grant;
+    wire logic          can_grant = owner_state == OWNER_CPU && !i_sdram_busy && !i_sdram_ready;
 
-    assign can_grant      = owner_state == OWNER_CPU && !i_sdram_busy && !i_sdram_ready;
     assign o_isa_selected = (owner_state == OWNER_ISA) || (can_grant && i_isa_valid);
     assign o_pci_selected = (owner_state == OWNER_PCI) || (can_grant && !i_isa_valid && i_pci_valid);
     assign o_vga_selected = (owner_state == OWNER_VGA) ||

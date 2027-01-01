@@ -109,7 +109,8 @@ module bios_flash_controller #(
     (* ramstyle = "M9K" *)
     logic [35: 0] vga_shadow_mem [0:(P_SEPARATE_VGA_ROM ? 16384 : 1)-1];
     logic [35: 0] shadow_read_r;
-    logic [31: 0] shadow_word;
+    wire logic [31: 0] shadow_word = {shadow_read_r[34: 27], shadow_read_r[25: 18],
+                          shadow_read_r[16: 9], shadow_read_r[7: 0]};
     logic [14: 0] clear_addr_r;
     bios_state_t  state_r;
     logic [16: 0] req_addr_r;
@@ -121,15 +122,11 @@ module bios_flash_controller #(
     logic         req_is_sys_r;
     logic         ready_meta;
     logic         ready_sync;
-    logic         bios_read_req;
-    logic [16: 0] req_word_addr;
+    wire logic         bios_read_req = i_sys_bios_req || i_ext_bios_req;
+    wire logic [16: 0] req_word_addr = i_sys_bios_req ? {i_sys_bios_byte_off[16: 2], 2'b00} :
+                                           {i_ext_bios_byte_off[16: 2], 2'b00};
 
     // System ROM aliases its high and low windows. Optional VGA ROM has independent backing.
-    assign bios_read_req = i_sys_bios_req || i_ext_bios_req;
-    assign req_word_addr = i_sys_bios_req ? {i_sys_bios_byte_off[16: 2], 2'b00} :
-                                           {i_ext_bios_byte_off[16: 2], 2'b00};
-    assign shadow_word = {shadow_read_r[34: 27], shadow_read_r[25: 18],
-                          shadow_read_r[16: 9], shadow_read_r[7: 0]};
     always_comb begin
         flash_word_next = flash_word_r;
         if (shadow_read_r[9 * byte_idx_r + 8])

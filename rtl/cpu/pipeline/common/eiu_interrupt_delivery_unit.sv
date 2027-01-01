@@ -147,22 +147,29 @@ module eiu_interrupt_delivery_unit (
     logic [ 1: 0] gate_dpl_r;
     logic [15: 0] new_ss_r;
 
-    logic [ 7: 0] gate_access;
-    logic [ 3: 0] gate_type;
-    logic [31: 0] gate_offset;
-    logic [15: 0] gate_selector;
-    logic         clear_if;
-    logic [31: 0] stack_delta;
-    logic [31: 0] stack_lin;
-    logic [ 1: 0] stack_size;
-    logic [31: 0] push_wdata_flags;
-    logic [31: 0] push_wdata_cs;
-    logic [31: 0] push_wdata_ip;
-    logic [31: 0] gate_addr_c;
-    logic [31: 0] stack_lane_rdata;
+    wire logic [ 7: 0] gate_access = gate_hi_r[15: 8];
+    wire logic [ 3: 0] gate_type = gate_access[ 3: 0];
+    wire logic [31: 0] gate_offset = pm_r ?
+                           {gate_hi_r[31: 16], gate_lo_r[15: 0]} :
+                           {16'h0, gate_lo_r[15: 0]};
+    wire logic [15: 0] gate_selector = gate_lo_r[31: 16];
+    wire logic         clear_if = pm_r ?
+                           ((gate_type == 4'hE) | (gate_type == 4'h6)) :
+                           1'b1;
+    wire logic [31: 0] stack_delta = pm_r ? 32'd4 : 32'd2;
+    wire logic [31: 0] stack_lin = pm_r ? esp_r : (ss_base_r + {16'h0, esp_r[15: 0]});
+    wire logic [ 1: 0] stack_size = pm_r ? 2'b10 : 2'b01;
+    wire logic [31: 0] push_wdata_flags = pm_r ? saved_eflags_r : {16'h0, saved_eflags_r[15: 0]};
+    wire logic [31: 0] push_wdata_cs = {16'h0, saved_cs_r};
+    wire logic [31: 0] push_wdata_ip = pm_r ? saved_eip_r : {16'h0, saved_eip_r[15: 0]};
+    wire logic [31: 0] gate_addr_c = pm_r ?
+                         (i_idtr_base + {21'd0, vector_r, 3'b000}) :
+                         ({22'd0, vector_r, 2'b00});
+    wire logic [31: 0] stack_lane_rdata = (pm_r || stack_lin[ 1: 0] == 2'b11) ? i_mem_rdata :
+                              i_mem_rdata >> {stack_lin[ 1: 0], 3'b000};
     logic         mem_issue_r;
-    logic         mem_issue_done;
-    logic         state_active;
+    wire logic         mem_issue_done = mem_issue_r & i_mem_ready;
+    wire logic         state_active = (state != S_IDLE);
 
     // Functional block: Check whether a vector's IDT gate lies beyond the programmed IDT limit.
     function automatic logic f_idt_limit_fault (
@@ -179,32 +186,10 @@ module eiu_interrupt_delivery_unit (
     // Real mode: IVT entry = vector*4 (real-mode interrupts always use 0:vector*4,
     // independent of IDTR so a leftover protected-mode LIDT from the BIOS cannot affect real-mode delivery);
     // Protected: IDT gate = base + vector*8
-    assign gate_addr_c = pm_r ?
-                         (i_idtr_base + {21'd0, vector_r, 3'b000}) :
-                         ({22'd0, vector_r, 2'b00});
-    assign gate_access = gate_hi_r[15: 8];
-    assign gate_type   = gate_access[ 3: 0];
-    assign gate_offset = pm_r ?
-                           {gate_hi_r[31: 16], gate_lo_r[15: 0]} :
-                           {16'h0, gate_lo_r[15: 0]};
-    assign gate_selector = gate_lo_r[31: 16];
-    assign clear_if      = pm_r ?
-                           ((gate_type == 4'hE) | (gate_type == 4'h6)) :
-                           1'b1;
-    assign stack_delta = pm_r ? 32'd4 : 32'd2;
-    assign stack_size  = pm_r ? 2'b10 : 2'b01;
     // Real mode: linear = SS.base + SP; PM: ESP is already a flat linear address
-    assign stack_lin        = pm_r ? esp_r : (ss_base_r + {16'h0, esp_r[15: 0]});
-    assign push_wdata_flags = pm_r ? saved_eflags_r : {16'h0, saved_eflags_r[15: 0]};
-    assign push_wdata_cs    = {16'h0, saved_cs_r};
-    assign push_wdata_ip    = pm_r ? saved_eip_r : {16'h0, saved_eip_r[15: 0]};
     // Cache responses for cross-dword accesses already place the operand in the low bits.
-    assign stack_lane_rdata = (pm_r || stack_lin[ 1: 0] == 2'b11) ? i_mem_rdata :
-                              i_mem_rdata >> {stack_lin[ 1: 0], 3'b000};
     // Release the completed request before issuing the next stack or gate access.
     assign o_mem_valid      = mem_issue_r;
-    assign state_active     = (state != S_IDLE);
-    assign mem_issue_done   = mem_issue_r & i_mem_ready;
     assign o_busy           = state_active;
     assign o_flush_pipeline = state_active;
     assign o_inta_req       = (state == S_INTA);

@@ -117,7 +117,6 @@ module vga_graphics_adapter (
     // ============================================================
     // current display mode: graphics / color text / intense text
     // ============================================================
-    logic [ 1: 0] vga_mode;
     logic [ 4: 0] attr_index;
     logic         attr_data_phase;
     logic         display_enable;
@@ -127,7 +126,7 @@ module vga_graphics_adapter (
     logic [ 7: 0] gc_index;
     logic [ 7: 0] gc_misc;
 
-    assign vga_mode = gc_misc[0] ? (seq_memory_mode[3] ? LP_MODE_13H : LP_MODE_GRAPHICS) :
+    wire logic [ 1: 0] vga_mode = gc_misc[0] ? (seq_memory_mode[3] ? LP_MODE_13H : LP_MODE_GRAPHICS) :
                       (attr_mode[3] ? LP_MODE_TEXT_COLOR : LP_MODE_TEXT_INTENSE);
 
     // ============================================================
@@ -135,12 +134,11 @@ module vga_graphics_adapter (
     // ============================================================
     logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_rd_addr;
     logic [ 7: 0]                 vram_rd_data;
-    logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_cpu_addr;
+    wire logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_cpu_addr = i_mem_addr[LP_VRAM_ADDR_WIDTH-1:0];
     logic [LP_VRAM_ADDR_WIDTH-1: 0] vram_scan_addr;
     logic [LP_VRAM_ADDR_WIDTH-1: 0] text_scan_addr;
     logic [ 7: 0]                 vram_cpu_rdata;
 
-    assign vram_cpu_addr = i_mem_addr[LP_VRAM_ADDR_WIDTH-1:0];
     assign o_mem_data_r    = vram_cpu_rdata;
 
     true_dual_port_ram #(
@@ -172,13 +170,11 @@ module vga_graphics_adapter (
     logic [ 3: 0] vga_r_mode13;
     logic [ 3: 0] vga_g_mode13;
     logic [ 3: 0] vga_b_mode13;
-    logic [15: 0] mode13_vram_addr;
-    logic         mode13_active;
+    wire logic [15: 0] mode13_vram_addr = 16'(v_count) * 16'd320 + 16'(h_count);
+    wire logic         mode13_active = (vga_mode == LP_MODE_13H) && video_active &&
+                              (h_count < 10'd320) && (v_count < 10'd200);
     logic         mode13_read_active;
 
-    assign mode13_active    = (vga_mode == LP_MODE_13H) && video_active &&
-                              (h_count < 10'd320) && (v_count < 10'd200);
-    assign mode13_vram_addr = 16'(v_count) * 16'd320 + 16'(h_count);
     assign vram_scan_addr = (vga_mode == LP_MODE_13H) ? LP_VRAM_ADDR_WIDTH'(mode13_vram_addr) :
                             ((vga_mode == LP_MODE_TEXT_COLOR) || (vga_mode == LP_MODE_TEXT_INTENSE)) ?
                             text_scan_addr : vram_rd_addr;
@@ -206,9 +202,10 @@ module vga_graphics_adapter (
 
     // Fetch the next text cell during the current eight-pixel cell. The first
     // cell of each scan line is prefetched during the preceding horizontal blank.
-    logic [ 9: 0] text_fetch_y;
-    logic [ 6: 0] text_fetch_col;
-    logic [11: 0] text_cell_index;
+    wire logic [ 9: 0] text_fetch_y = (h_count >= 10'd792) ?
+                          ((v_count == 10'd524) ? 10'd0 : v_count + 10'd1) : v_count;
+    wire logic [ 6: 0] text_fetch_col = (h_count >= 10'd792) ? 7'd0 : h_count[9: 3] + 7'd1;
+    wire logic [11: 0] text_cell_index = 12'(text_fetch_y[8: 4]) * 12'd80 + 12'(text_fetch_col);
     logic [ 7: 0] text_char;
     logic [ 7: 0] text_attr_next;
     logic [ 7: 0] text_attr;
@@ -217,10 +214,6 @@ module vga_graphics_adapter (
     logic [ 3: 0] font_row_index;
     logic [11: 0] text_rgb;
 
-    assign text_fetch_y = (h_count >= 10'd792) ?
-                          ((v_count == 10'd524) ? 10'd0 : v_count + 10'd1) : v_count;
-    assign text_fetch_col = (h_count >= 10'd792) ? 7'd0 : h_count[9: 3] + 7'd1;
-    assign text_cell_index = 12'(text_fetch_y[8: 4]) * 12'd80 + 12'(text_fetch_col);
     assign text_scan_addr = LP_VRAM_ADDR_WIDTH'(19'h18000) +
                             (LP_VRAM_ADDR_WIDTH'(text_cell_index) << 1) +
                             LP_VRAM_ADDR_WIDTH'(h_count[0]);
@@ -249,15 +242,12 @@ module vga_graphics_adapter (
 
     // Prefetch the next pixel's palette entry for the synchronous ROM.
     logic [ 4: 0] palette_addr;
-    logic         palette_pixel_on;
-    logic         palette_intense;
-    logic [ 3: 0] palette_color;
-    assign palette_pixel_on = h_count[2: 0] == 3'd7 ? font_data[7] :
+    wire logic         palette_pixel_on = h_count[2: 0] == 3'd7 ? font_data[7] :
                               text_glyph[3'd6 - h_count[2: 0]];
-    assign palette_color = h_count[2: 0] == 3'd7 ?
+    wire logic         palette_intense = vga_mode == LP_MODE_TEXT_INTENSE;
+    wire logic [ 3: 0] palette_color = h_count[2: 0] == 3'd7 ?
                            (palette_pixel_on ? text_attr_next[3: 0] : {1'b0, text_attr_next[6: 4]}) :
                            (palette_pixel_on ? text_attr[3: 0] : {1'b0, text_attr[6: 4]});
-    assign palette_intense = vga_mode == LP_MODE_TEXT_INTENSE;
     assign palette_addr = {palette_intense && palette_pixel_on, palette_color};
 
     single_port_rom #(

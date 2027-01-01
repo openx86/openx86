@@ -106,25 +106,27 @@ module pci_vga #(
     logic [7: 0] dac_mask;
     logic legacy_ready;
     logic [7: 0] legacy_rdata;
-    logic legacy_valid;
-    logic [15: 0] legacy_addr;
-    logic [7: 0] legacy_wdata;
-    logic vbe_select;
+    wire logic legacy_valid = (io_state == IO_LOW || io_state == IO_HIGH);
+    wire logic [15: 0] legacy_addr = i_io_addr + (io_state == IO_HIGH ? 16'd1 : 16'd0);
+    wire logic [7: 0] legacy_wdata = io_state == IO_HIGH ? i_io_wdata[15: 8] : i_io_wdata[7: 0];
+    wire logic vbe_select = command[0] && (i_io_addr == 16'h01CE || i_io_addr == 16'h01CF);
     logic vbe_ready;
     logic [15: 0] vbe_rdata;
     logic clear_request;
     logic clear_done;
-    logic clear_active;
+    wire logic clear_active = clear_request && mem_state != MEM_REQUEST;
     logic [15: 0] bank;
     logic [31: 0] clear_addr;
     logic io_high_pending;
     logic [15: 0] io_result;
     logic legacy_window;
     logic [16: 0] legacy_offset;
-    logic chain4;
-    logic odd_even;
-    logic [1: 0] plane_select;
-    logic [3: 0] plane_mask;
+    wire logic chain4 = seq[35];
+    wire logic odd_even = !seq[34] && gc[44] && !chain4;
+    wire logic [1: 0] plane_select = chain4 ? legacy_offset[1: 0] :
+                          odd_even ? {gc[33], legacy_offset[0]} : gc[33: 32];
+    wire logic [3: 0] plane_mask = odd_even ? (seq[19: 16] & (legacy_offset[0] ? 4'b1010 : 4'b0101)) :
+                                   seq[19: 16];
     logic [31: 0] request_addr;
     logic [31: 0] request_data;
     logic [3: 0] request_be;
@@ -135,9 +137,15 @@ module pci_vga #(
     logic [7: 0] plane_rdata;
     logic [31: 0] plane_wdata;
     logic [3: 0] write_planes;
-    logic [31: 0] memory_offset;
-    logic mem_selected;
-    logic mem_planar;
+    wire logic [31: 0] memory_offset = bar_hit[0] ? i_mem_addr - bars[31: 0] :
+                           o_vbe_enabled ? {bank, 16'h0000} + {16'h0000, legacy_offset[15: 0]} :
+                           chain4 ? {15'h0000, legacy_offset[16: 2], 2'b00} :
+                           odd_even ? {14'h0000, legacy_offset[16: 1], 2'b00} :
+                                      {13'h0000, legacy_offset, 2'b00};
+    wire logic mem_selected = command[1] && (bar_hit[0] ||
+                          ((o_vbe_enabled ? (i_mem_addr >= 32'h000A_0000 && i_mem_addr < 32'h000B_0000 &&
+                             bank < 16'((P_VRAM_BYTES + 65535) >> 16)) : legacy_window)));
+    wire logic mem_planar = !o_vbe_enabled && legacy_window;
     logic [1: 0] mem_lane;
 
     pci_config_function #(
@@ -183,10 +191,6 @@ module pci_vga #(
     assign o_lfb_base = bars[31: 0];
     assign o_bank = bank;
     assign o_command = command;
-    assign vbe_select = command[0] && (i_io_addr == 16'h01CE || i_io_addr == 16'h01CF);
-    assign legacy_valid = (io_state == IO_LOW || io_state == IO_HIGH);
-    assign legacy_addr = i_io_addr + (io_state == IO_HIGH ? 16'd1 : 16'd0);
-    assign legacy_wdata = io_state == IO_HIGH ? i_io_wdata[15: 8] : i_io_wdata[7: 0];
     assign o_legacy_write = legacy_valid && legacy_ready && i_io_write;
     assign o_legacy_addr = legacy_addr;
     assign o_legacy_wdata = legacy_wdata;
@@ -310,21 +314,6 @@ module pci_vga #(
         endcase
     end
 
-    assign chain4 = seq[35];
-    assign odd_even = !seq[34] && gc[44] && !chain4;
-    assign plane_select = chain4 ? legacy_offset[1: 0] :
-                          odd_even ? {gc[33], legacy_offset[0]} : gc[33: 32];
-    assign plane_mask = odd_even ? (seq[19: 16] & (legacy_offset[0] ? 4'b1010 : 4'b0101)) :
-                                   seq[19: 16];
-    assign mem_planar = !o_vbe_enabled && legacy_window;
-    assign mem_selected = command[1] && (bar_hit[0] ||
-                          ((o_vbe_enabled ? (i_mem_addr >= 32'h000A_0000 && i_mem_addr < 32'h000B_0000 &&
-                             bank < 16'((P_VRAM_BYTES + 65535) >> 16)) : legacy_window)));
-    assign memory_offset = bar_hit[0] ? i_mem_addr - bars[31: 0] :
-                           o_vbe_enabled ? {bank, 16'h0000} + {16'h0000, legacy_offset[15: 0]} :
-                           chain4 ? {15'h0000, legacy_offset[16: 2], 2'b00} :
-                           odd_even ? {14'h0000, legacy_offset[16: 1], 2'b00} :
-                                      {13'h0000, legacy_offset, 2'b00};
 
     vga_plane_datapath u_plane (
         .i_read_latch    (mem_state == MEM_RESPONSE && request_planar && !request_write),
@@ -349,7 +338,6 @@ module pci_vga #(
         .rst_n           (rst_n)
     );
 
-    assign clear_active = clear_request && mem_state != MEM_REQUEST;
     assign o_vram_valid = clear_active || mem_state == MEM_REQUEST;
     assign o_vram_write = clear_active || request_write;
     assign o_vram_addr = clear_active ? clear_addr : request_addr;

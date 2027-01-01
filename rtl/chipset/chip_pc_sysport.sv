@@ -86,20 +86,14 @@ module chip_pc_sysport (
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic io_write_strobe;
-    logic io_read_strobe;
-    logic wr_port_b;
-    logic rd_port_b;
-    logic wr_port_a92;
-    logic rd_port_a92;
+    wire logic io_write_strobe = !i_cs_n && !i_wr_n;
+    wire logic io_read_strobe = !i_cs_n && !i_rd_n;
+    wire logic wr_port_b = io_write_strobe && (i_addr == LP_PORT_B);
+    wire logic rd_port_b = io_read_strobe && (i_addr == LP_PORT_B);
+    wire logic wr_port_a92 = io_write_strobe && (i_addr == LP_PORT_A92);
+    wire logic rd_port_a92 = io_read_strobe && (i_addr == LP_PORT_A92);
 
-    assign io_write_strobe = !i_cs_n && !i_wr_n;
-    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
-    assign wr_port_b   = io_write_strobe && (i_addr == LP_PORT_B);
-    assign rd_port_b   = io_read_strobe && (i_addr == LP_PORT_B);
-    assign wr_port_a92 = io_write_strobe && (i_addr == LP_PORT_A92);
-    assign rd_port_a92 = io_read_strobe && (i_addr == LP_PORT_A92);
 
     // ============================================================
     // latched registers

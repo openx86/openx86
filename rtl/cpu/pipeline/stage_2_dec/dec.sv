@@ -385,8 +385,8 @@ module dec (
     input  logic               rst_n
 );
 
-    logic [3: 0] decoded_total_bytes;
-    logic        can_fire_to_uop;
+    wire logic        can_fire_to_uop = i_ifu_instruction_valid & i_uop_stage2_ready &
+                             ~i_uop_flush & ~i_dec_stall;
 
     // ============================================================
     // Prefix module outputs
@@ -780,9 +780,7 @@ module dec (
     // ============================================================
     // Decode the current fetch window without storing intermediate stages.
     // The fetch window remains owned by IFU until the operation is accepted.
-    assign decoded_total_bytes = total_byte_count;
-    assign can_fire_to_uop = i_ifu_instruction_valid & i_uop_stage2_ready &
-                             ~i_uop_flush & ~i_dec_stall;
+    wire logic [3: 0] decoded_total_bytes = total_byte_count;
 
     // ============================================================
     // Prefix module outputs to stage 1 registers

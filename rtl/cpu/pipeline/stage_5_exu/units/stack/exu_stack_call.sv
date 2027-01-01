@@ -47,7 +47,6 @@ module exu_stack_call (
 );
 
     logic [31: 0] return_addr;
-    logic [31: 0] new_esp;
     logic [31: 0] stack_delta;
 
     // 16-bit opsize (real mode / 66-prefix): near CALL pushes a 16-bit IP.
@@ -55,7 +54,7 @@ module exu_stack_call (
     // Return address: prefer explicit imm (insn_eip+len from dec_to_uop);
     // fall back to src1 for legacy/indirect forms.
     assign return_addr = exu_select_src2(i_has_imm, i_immediate, i_src1_data);
-    assign new_esp     = i_src2_data - stack_delta;
+    wire logic [31: 0] new_esp = i_src2_data - stack_delta;
 
     assign o_result.result           = new_esp;
     assign o_result.cf               = 1'b0;

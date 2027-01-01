@@ -36,9 +36,8 @@ module exu_misc_cbw (
     output exu_result_t         o_result
 );
 
-    logic [ 7: 0] al_in;
+    wire logic [ 7: 0] al_in = i_src1_data[ 7: 0];
 
-    assign al_in         = i_src1_data[ 7: 0];
 
     always_comb begin
         o_result = '0;

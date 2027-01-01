@@ -46,11 +46,9 @@ module exu_data_lea (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] effective_addr;
-    logic [31: 0] index_term;
+    wire logic [31: 0] index_term = i_agu_index ? (i_src2_data << i_sib_scale) : 32'h0;
 
-    assign index_term     = i_agu_index ? (i_src2_data << i_sib_scale) : 32'h0;
-    assign effective_addr = (i_agu_base ? i_src1_data : 32'h0) +
+    wire logic [31: 0] effective_addr = (i_agu_base ? i_src1_data : 32'h0) +
                             index_term + i_displacement;
 
     assign o_result.result           = effective_addr;

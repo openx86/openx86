@@ -86,20 +86,17 @@ module chip_ns16550_com (
     // ============================================================
     // register index
     // ============================================================
-    logic [ 2: 0] off;
+    wire logic [ 2: 0] off = i_a;
 
-    assign off = i_a;
 
     // ============================================================
     // UART registers
     // ============================================================
-    logic [ 7: 0] rbr;
     logic         rbr_valid;
     logic [7: 0] rx_fifo [0:LP_FIFO_D-1];
     logic [3: 0] rx_wptr, rx_rptr;
     logic [4: 0] rx_count;
     logic         rx_overrun, rx_push, rx_pop, rx_clear, rx_space;
-    logic [7: 0] rx_data;
     logic [4: 0] rx_trigger;
     logic         rd_r, rd_posedge;
     logic [ 7: 0] ier;
@@ -113,17 +110,13 @@ module chip_ns16550_com (
     // ============================================================
     // control signals
     // ============================================================
-    logic         dlab;
-    logic         io_write_strobe;
-    logic         io_read_strobe;
+    wire logic         dlab = lcr[7];
+    wire logic         io_write_strobe = !i_cs_n && !i_wr_n;
+    wire logic         io_read_strobe = !i_cs_n && !i_rd_n;
 
-    assign dlab = lcr[7];
-    assign io_write_strobe   = !i_cs_n && !i_wr_n;
-    assign io_read_strobe   = !i_cs_n && !i_rd_n;
     // Bus may hold WR# for multiple clocks; treat writes as one-cycle edges.
     logic         wr_r;
-    logic         wr_posedge;
-    assign wr_posedge = io_write_strobe & ~wr_r;
+    wire logic         wr_posedge = io_write_strobe & ~wr_r;
 
     // ============================================================
     // transmit status
@@ -139,34 +132,33 @@ module chip_ns16550_com (
     logic [ 3: 0] msr_status;
     logic [ 3: 0] msr_status_prev;
     logic [ 3: 0] msr_delta;
-    logic [ 7: 0] msr;
+    wire logic [ 7: 0] msr = {msr_status, msr_delta};
 
-    assign msr = {msr_status, msr_delta};
 
     // ============================================================
     // interrupt conditions
     // ============================================================
-    logic         irq_line;
-    logic         irq_rda;
-    logic         irq_thre;
-    logic         irq_ms;
+    wire logic         irq_line = ier[2] && rx_overrun;
+    wire logic         irq_rda = ier[0] && rx_count >= (fcr[0] ? rx_trigger : 5'd1);
+    wire logic         irq_thre = ier[1] && thre_irq_pending;
+    wire logic         irq_ms = ier[3] && (|msr_delta);
     logic [ 3: 0] iir_code;
-    logic [ 1: 0] iir_fifo_bits;
-    logic [ 7: 0] iir;
+    wire logic [ 1: 0] iir_fifo_bits = fcr[0] ? 2'b11 : 2'b00;
+    wire logic [ 7: 0] iir = {iir_fifo_bits, 2'b00, iir_code[3: 1], iir_code[0]};
 
     // ============================================================
     // line status register
     // ============================================================
-    logic [ 7: 0] lsr;
+    wire logic [ 7: 0] lsr = {1'b0, tx_empty, thr_empty, 1'b0, 1'b0, 1'b0, rx_overrun, rbr_valid};
 
-    assign rbr           = rbr_valid ? rx_fifo[rx_rptr] : 8'h00;
+    wire logic [ 7: 0] rbr = rbr_valid ? rx_fifo[rx_rptr] : 8'h00;
     assign rbr_valid     = rx_count != 5'd0;
     assign rd_posedge    = io_read_strobe && !rd_r;
     assign rx_pop        = rd_posedge && off == 3'd0 && !dlab && rbr_valid;
     assign rx_clear      = wr_posedge && off == 3'd2 &&
                            ((fcr[0] != i_d[0]) || (i_d[0] && i_d[1]));
     assign rx_push       = i_rx_push || (wr_posedge && off == 3'd0 && !dlab && mcr[4]);
-    assign rx_data       = wr_posedge && off == 3'd0 && !dlab && mcr[4] ? i_d : i_rx_data;
+    wire logic [7: 0] rx_data = wr_posedge && off == 3'd0 && !dlab && mcr[4] ? i_d : i_rx_data;
     assign rx_space      = rx_count < (fcr[0] ? 5'd16 : 5'd1) || rx_pop;
     always_comb begin
         case (fcr[7:6])
@@ -176,13 +168,6 @@ module chip_ns16550_com (
             2'b11: rx_trigger = 5'd14;
         endcase
     end
-    assign irq_line      = ier[2] && rx_overrun;
-    assign irq_rda       = ier[0] && rx_count >= (fcr[0] ? rx_trigger : 5'd1);
-    assign irq_thre      = ier[1] && thre_irq_pending;
-    assign irq_ms        = ier[3] && (|msr_delta);
-    assign iir_fifo_bits = fcr[0] ? 2'b11 : 2'b00;
-    assign iir           = {iir_fifo_bits, 2'b00, iir_code[3: 1], iir_code[0]};
-    assign lsr           = {1'b0, tx_empty, thr_empty, 1'b0, 1'b0, 1'b0, rx_overrun, rbr_valid};
 
     // MSR upper nibble: reflects MCR bits in loopback mode; otherwise unmodeled external modem inputs read as 0.
     always_comb begin

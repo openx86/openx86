@@ -192,21 +192,7 @@ module wbu_pipeline (
     input  logic         rst_n
 );
 
-    logic [63: 0]             eiu_cs_real_desc;
-    logic                     eiu_cs_real_mode_valid;
-    logic [63: 0]             slu_real_mode_desc;
-    logic                     slu_seg_write_cs;
-    logic                     slu_seg_write_ds;
-    logic                     slu_seg_write_es;
-    logic                     slu_seg_write_fs;
-    logic                     slu_seg_write_gs;
-    logic                     slu_seg_write_is_cs;
-    logic                     slu_seg_write_ss;
-    logic [31: 0]             wbu_cr_write_data;
-    logic [15: 0]             wbu_seg_selector;
-
-    // Real-mode INT/IRET CS reload: base = selector<<4, limit = FFFFh, code access
-    assign eiu_cs_real_desc = {
+    wire logic [63: 0]             eiu_cs_real_desc = {
         {i_eiu_cs_selector[11: 0], 4'h0},
         16'hFFFF,
         8'h00,
@@ -214,10 +200,22 @@ module wbu_pipeline (
         8'h9B,
         {4'h0, i_eiu_cs_selector[15: 12]}
     };
+    wire logic                     eiu_cs_real_mode_valid = i_eiu_cs_valid & ~i_protected_mode;
+    wire logic                     slu_seg_write_ds = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd3);
+    wire logic                     slu_seg_write_es = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd0);
+    wire logic                     slu_seg_write_fs = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd4);
+    wire logic                     slu_seg_write_gs = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd5);
+    wire logic                     slu_seg_write_is_cs = (i_slu_seg_write_index == 3'd1);
+    wire logic                     slu_seg_write_ss = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd2);
+    wire logic [31: 0]             wbu_cr_write_data = i_exu_cr_data;
+    wire logic [15: 0]             wbu_seg_selector = i_slu_seg_write_enable ? i_slu_seg_write_selector :
+                              eiu_cs_real_mode_valid ? i_eiu_cs_selector : i_exu_seg_selector;
+
+    // Real-mode INT/IRET CS reload: base = selector<<4, limit = FFFFh, code access
     // Far RET/CALL through the SLU in real mode: the SLU only produces a protected-mode descriptor, so it is replaced here with
     // a real-mode hidden descriptor with base=sel<<4 (the EXU path for FAR_JMP already uses the same form).
 
-    assign slu_real_mode_desc = {
+    wire logic [63: 0]             slu_real_mode_desc = {
         {i_slu_seg_write_selector[11: 0], 4'h0},
         16'hFFFF,
         8'h00,
@@ -226,11 +224,7 @@ module wbu_pipeline (
         {4'h0, i_slu_seg_write_selector[15: 12]}
     };
     // Shared pipeline predicates for real-mode CS writes and MISC uops.
-    assign eiu_cs_real_mode_valid = i_eiu_cs_valid & ~i_protected_mode;
-    assign slu_seg_write_is_cs    = (i_slu_seg_write_index == 3'd1);
 
-    assign wbu_seg_selector = i_slu_seg_write_enable ? i_slu_seg_write_selector :
-                              eiu_cs_real_mode_valid ? i_eiu_cs_selector : i_exu_seg_selector;
     assign o_wrb_seg_write_descriptor =
         i_slu_seg_write_enable ? (~i_protected_mode ? slu_real_mode_desc : i_slu_seg_write_descriptor) :
         eiu_cs_real_mode_valid ? eiu_cs_real_desc : i_exu_seg_descriptor;
@@ -242,7 +236,6 @@ module wbu_pipeline (
                              i_slu_ip_write_enable;
     assign o_wbu_ip_data = i_slu_ip_write_enable ? i_slu_ip_write_data :
                            i_eiu_ip_valid ? i_eiu_new_eip : i_exu_ip_data;
-    assign wbu_cr_write_data = i_exu_cr_data;
     assign o_wrb_gdtr_write_enable = i_exu_gdtr_we & ~i_exu_write_kill;
     assign o_wrb_gdtr_write_limit = i_exu_gdtr_limit;
     assign o_wrb_gdtr_write_base = i_exu_gdtr_base;
@@ -258,12 +251,7 @@ module wbu_pipeline (
     assign o_wrb_cr4_write_enable     = i_exu_cr_we & ~i_exu_write_kill & (i_exu_cr_index == 3'd4);
     assign o_wrb_cr_write_data        = wbu_cr_write_data;
     assign o_wrb_cr2_write_data       = i_page_fault_event ? i_pf_cr2_addr : wbu_cr_write_data;
-    assign slu_seg_write_es           = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd0);
-    assign slu_seg_write_cs           = i_slu_seg_write_enable & slu_seg_write_is_cs;
-    assign slu_seg_write_ss           = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd2);
-    assign slu_seg_write_ds           = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd3);
-    assign slu_seg_write_fs           = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd4);
-    assign slu_seg_write_gs           = i_slu_seg_write_enable & (i_slu_seg_write_index == 3'd5);
+    wire logic                     slu_seg_write_cs = i_slu_seg_write_enable & slu_seg_write_is_cs;
     assign o_wrb_seg_es_write_enable  = (i_exu_seg_es & ~i_protected_mode & ~i_exu_write_kill) | slu_seg_write_es;
     assign o_wrb_gpr_write_enable_ESP = (i_exu_gpr_esp_we & ~i_exu_write_kill) | i_eiu_esp_we | i_slu_far_ret_esp_we;
     assign o_wrb_gpr_write_data_ESP   = i_slu_far_ret_esp_we ? i_slu_far_ret_new_esp_r :

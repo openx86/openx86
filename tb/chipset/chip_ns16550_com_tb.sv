@@ -55,12 +55,11 @@ module chip_ns16550_com_tb;
     logic        rx_push;
     logic [ 7: 0] rx_data;
 
-    logic com_hit;
+    wire logic com_hit = (io_addr >= 16'h03F8) && (io_addr <= 16'h03FF);
     logic cs_n;
     logic wr_n;
     logic rd_n;
 
-    assign com_hit = (io_addr >= 16'h03F8) && (io_addr <= 16'h03FF);
     assign cs_n    = !(io_valid && com_hit);
     assign wr_n    = !(io_valid && io_we && com_hit);
     assign rd_n    = !(io_valid && !io_we && com_hit);

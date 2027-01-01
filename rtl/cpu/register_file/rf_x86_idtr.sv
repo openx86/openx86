@@ -47,7 +47,7 @@ module rf_x86_idtr (
 
 // Real-mode reset default: IDTR base=0, limit=03FFh; snapshot for SIDT read / LIDT write
 logic [47: 0] register_data;
-logic [47: 0] write_data;
+wire logic [47: 0] write_data = {i_write_data_base, i_write_data_limit};
 
 register #(
     .P_WIDTH       (48),
@@ -60,7 +60,6 @@ register #(
     .rst_n          (rst_n)
 );
 
-assign write_data = {i_write_data_base, i_write_data_limit};
 assign o_limit = register_data[15: 0];
 assign o_base  = register_data[47: 16];
 

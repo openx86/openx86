@@ -44,10 +44,9 @@ module exu_bit_bsr (
     logic [31: 0] operand;
     logic [ 4: 0] bit_index;
     logic [31: 0] result;
-    logic         operand_is_zero;
+    wire logic         operand_is_zero = (operand == 32'd0);
 
     assign operand         = i_src1_data;
-    assign operand_is_zero = (operand == 32'd0);
     assign bit_index       = exu_bit_scan_msb(operand);
     assign result          = {27'd0, bit_index};
 

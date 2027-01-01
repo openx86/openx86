@@ -123,13 +123,13 @@ module chip_8259_pic (
     logic [ 7: 0]        isr, isr_n;
     logic [ 7: 0]        inta_vector, inta_vector_n;
     logic [ 7: 0]        ir_prev, ir_prev_n;
-    logic [ 7: 0]        level_mask;
+    wire logic [ 7: 0]        level_mask = i_elcr | {8{ltim}};
 
     // ============================================================
     // interrupt priority and eligibility
     // ============================================================
-    logic                io_write_strobe;
-    logic                io_read_strobe;
+    wire logic                io_write_strobe = !i_cs_n && !i_wr_n;
+    wire logic                io_read_strobe = !i_cs_n && !i_rd_n;
     logic [ 7: 0]        masked_irr;
     logic                pending_valid;
     logic [ 2: 0]        pending_idx;
@@ -137,9 +137,6 @@ module chip_8259_pic (
     logic [ 2: 0]        isr_idx;
     logic                irq_eligible;
 
-    assign level_mask = i_elcr | {8{ltim}};
-    assign io_write_strobe          = !i_cs_n && !i_wr_n;
-    assign io_read_strobe          = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // masked IRR, priority index, and INTR condition

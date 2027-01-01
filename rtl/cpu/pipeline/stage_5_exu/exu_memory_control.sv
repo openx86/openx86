@@ -85,15 +85,12 @@ module exu_memory_control (
     input  logic              rst_n
 );
 
-    logic                     lsu_hold_addr_match;
-    logic                     lsu_hold_addr_mismatch;
     logic [31: 0]             lsu_hold_eff_addr_r;
-    logic                     lsu_mmu_start;
     logic                     lsu_result_hold_r;
     logic [ 2: 0]             lsu_seg_hold_r;
-    logic [ 2: 0]             lsu_seg_index;
     logic [ 2: 0]             lsu_seg_req;
-    logic [31: 0]             mem_phys_addr;
+    wire logic [31: 0]             mem_phys_addr = i_exu_data_io ? i_exu_mem_addr :
+                                          i_lsu_mmu_physical_address;
     logic                     mem_start;
 
     // Requested segment for this EXU mem op (before hold override).
@@ -110,14 +107,14 @@ module exu_memory_control (
                             (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_POP_SEG) |
                             (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_FAR_RET)))
                           ? `index_reg_seg__SS : i_reg_uop.uop_seg_index);
-    assign lsu_hold_addr_match    = lsu_result_hold_r &
+    wire logic                     lsu_hold_addr_match = lsu_result_hold_r &
                                     (i_exu_mem_addr == lsu_hold_eff_addr_r) &
                                     (lsu_seg_req == lsu_seg_hold_r);
-    assign lsu_hold_addr_mismatch = lsu_result_hold_r &
+    wire logic                     lsu_hold_addr_mismatch = lsu_result_hold_r &
                                     ((i_exu_mem_addr != lsu_hold_eff_addr_r) |
                                      (lsu_seg_req != lsu_seg_hold_r));
 
-    assign lsu_mmu_start               = i_exu_mem_valid & ~i_exu_data_io & ~i_lsu_mmu_busy &
+    wire logic                     lsu_mmu_start = i_exu_mem_valid & ~i_exu_data_io & ~i_lsu_mmu_busy &
                            ~i_lsu_mmu_done &
                            (~lsu_result_hold_r | lsu_hold_addr_mismatch);
     assign o_lsu_mmu_start             = lsu_mmu_start;
@@ -128,7 +125,7 @@ module exu_memory_control (
     // cannot change LSU translation while CMP/LGDT still holds mem_valid.
     // A replacement request must present its new segment on the start cycle,
     // even while the previous translation result is still held.
-    assign lsu_seg_index           = lsu_mmu_start ? lsu_seg_req :
+    wire logic [ 2: 0]             lsu_seg_index = lsu_mmu_start ? lsu_seg_req :
                                      (i_lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
                                      lsu_seg_req;
     assign o_lsu_mmu_segment_index = lsu_seg_index;
@@ -136,8 +133,6 @@ module exu_memory_control (
     assign mem_start     = i_exu_data_io ? i_exu_mem_valid :
                             (i_exu_mem_valid & lsu_hold_addr_match &
                              ~i_lsu_mmu_segment_fault & ~i_lsu_mmu_page_fault);
-    assign mem_phys_addr = i_exu_data_io ? i_exu_mem_addr :
-                                          i_lsu_mmu_physical_address;
 
     // Functional block: Hold the LSU/MMU result while the writeback path is stalled, then release it once consumed.
     always_ff @(posedge clk or negedge rst_n) begin

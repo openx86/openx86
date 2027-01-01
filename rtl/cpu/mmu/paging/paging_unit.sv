@@ -104,16 +104,13 @@ module paging_unit (
 );
 
     logic  [ 9: 0] page_directory_index;
-    logic  [ 9: 0] page_table_index;
-    logic  [11: 0] page_frame_offset;
-    logic  [31: 0] page_directory_offset;
+    wire logic  [31: 0] page_directory_offset = i_page_directory_base +
+                                   (32'(page_directory_index) << 2);
     logic  [31: 0] latched_linear_address;
 
     assign page_directory_index  = latched_linear_address[31: 22];
-    assign page_table_index      = latched_linear_address[21: 12];
-    assign page_frame_offset     = latched_linear_address[11: 0];
-    assign page_directory_offset = i_page_directory_base +
-                                   (32'(page_directory_index) << 2);
+    wire logic  [ 9: 0] page_table_index = latched_linear_address[21: 12];
+    wire logic  [11: 0] page_frame_offset = latched_linear_address[11: 0];
 
     function automatic logic [31: 0] frame_base(input logic [31: 0] entry);
         return {entry[31: 12], 12'h0};
@@ -134,10 +131,10 @@ module paging_unit (
     logic         fault_r;
     logic         fault_present_r;
     logic         i_valid_r;
-    logic         i_valid_rise;
+    wire logic         i_valid_rise = i_valid & ~i_valid_r;
     logic [ 1: 0] latched_cpl;
     logic         latched_is_write;
-    logic         tlb_lookup_valid;
+    wire logic         tlb_lookup_valid = i_valid_rise;
     logic         tlb_hit;
     logic [31: 0] tlb_phys_page;
     logic         tlb_hit_rw;
@@ -149,13 +146,9 @@ module paging_unit (
     logic         tlb_fill_us;
     logic         tlb_hit_done_r;
     logic [31: 0] tlb_phys_latched_r;
-    logic         pte_rw_effective;
-    logic         pte_us_effective;
+    wire logic         pte_rw_effective = pde_rw_r & i_bus_data_read[`PTE_BIT_RW];
+    wire logic         pte_us_effective = pde_us_r & i_bus_data_read[`PTE_BIT_US];
 
-    assign i_valid_rise     = i_valid & ~i_valid_r;
-    assign tlb_lookup_valid = i_valid_rise;
-    assign pte_rw_effective = pde_rw_r & i_bus_data_read[`PTE_BIT_RW];
-    assign pte_us_effective = pde_us_r & i_bus_data_read[`PTE_BIT_US];
 
     tlb_simple u_tlb (
         .i_lookup_valid   (tlb_lookup_valid),

@@ -50,10 +50,8 @@ module tss_privilege_stack_tb;
     logic [31: 0] new_esp;
     logic [15: 0] new_ss;
     logic         bus_valid;
-    logic         bus_ready;
     logic         bus_we;
     logic [31: 0] bus_addr;
-    logic [31: 0] bus_rdata;
     logic [31: 0] bus_wdata;
     logic [31: 0] mem [0: 255];
     logic         bus_ready_r;
@@ -64,8 +62,8 @@ module tss_privilege_stack_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    assign bus_rdata = mem[bus_addr[9: 2]];
-    assign bus_ready = bus_ready_r;
+    wire logic [31: 0] bus_rdata = mem[bus_addr[9: 2]];
+    wire logic         bus_ready = bus_ready_r;
 
     // Concurrent sequential logic driving bus_ready_r for the verification environment.
     // Sensitivity: posedge clk or negedge rst_n.

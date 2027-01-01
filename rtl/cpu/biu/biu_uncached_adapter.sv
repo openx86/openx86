@@ -111,35 +111,24 @@ module biu_uncached_adapter (
     logic         data_ready_r;
     logic         prefer_data_r;
     logic         orphan_r;
-    logic [ 1: 0] req_off;
-    logic [ 2: 0] req_nbytes;
-    logic [ 2: 0] req_off_sum;
-    logic         req_crosses;
-    logic [31: 0] aligned_addr;
-    logic [31: 0] next_dword_addr;
-    logic [31: 0] beat_address;
-    logic [31: 0] beat_write_data;
-    logic [ 2: 0] beat_bytes;
-    logic [63: 0] cross_read_wide;
-    logic [31: 0] cross_read_data;
-    logic         can_accept;
-    logic         accept_data;
-    logic         accept_code;
-    logic         last_cross_beat;
-
-    assign req_off     = req_addr_r[1: 0];
-    assign req_nbytes  = (req_size_r == 2'b00) ? 3'd1 :
+    wire logic [ 1: 0] req_off = req_addr_r[1: 0];
+    wire logic [ 2: 0] req_nbytes = (req_size_r == 2'b00) ? 3'd1 :
                          (req_size_r == 2'b01) ? 3'd2 : 3'd4;
-    assign req_off_sum = {1'b0, req_off} + req_nbytes;
-    assign req_crosses = ~req_io_r & (req_off_sum > 3'd4);
-    assign aligned_addr    = {req_addr_r[31: 2], 2'b00};
-    assign next_dword_addr = aligned_addr + 32'd4;
-    assign beat_address    = req_addr_r + {29'h0, beat_idx_r};
-    assign beat_bytes      = (!beat_address[0] && req_nbytes - beat_idx_r >= 3'd2) ? 3'd2 : 3'd1;
-    assign last_cross_beat = beat_idx_r + beat_bytes == req_nbytes;
-    assign beat_write_data = req_wdata_r >> {beat_idx_r[1:0], 3'b000};
-    assign cross_read_wide = {i_mem_rdata, first_dword_r} >> {req_off, 3'b000};
-    assign cross_read_data = cross_read_wide[31: 0];
+    wire logic [ 2: 0] req_off_sum = {1'b0, req_off} + req_nbytes;
+    wire logic         req_crosses = ~req_io_r & (req_off_sum > 3'd4);
+    wire logic [31: 0] aligned_addr = {req_addr_r[31: 2], 2'b00};
+    wire logic [31: 0] next_dword_addr = aligned_addr + 32'd4;
+    wire logic [31: 0] beat_address = req_addr_r + {29'h0, beat_idx_r};
+    wire logic [31: 0] beat_write_data = req_wdata_r >> {beat_idx_r[1:0], 3'b000};
+    wire logic [ 2: 0] beat_bytes = (!beat_address[0] && req_nbytes - beat_idx_r >= 3'd2) ? 3'd2 : 3'd1;
+    wire logic [63: 0] cross_read_wide = {i_mem_rdata, first_dword_r} >> {req_off, 3'b000};
+    wire logic [31: 0] cross_read_data = cross_read_wide[31: 0];
+    wire logic         can_accept = ~busy_r & ~code_ready_r & ~data_ready_r;
+    wire logic         accept_data = can_accept & i_data_valid &
+                         (~i_code_valid | prefer_data_r);
+    wire logic         accept_code = can_accept & i_code_valid & ~accept_data;
+    wire logic         last_cross_beat = beat_idx_r + beat_bytes == req_nbytes;
+
 
     assign o_code_ready = code_ready_r;
     assign o_code_data  = code_data_r;
@@ -175,10 +164,6 @@ module biu_uncached_adapter (
         end
     end
 
-    assign can_accept  = ~busy_r & ~code_ready_r & ~data_ready_r;
-    assign accept_data = can_accept & i_data_valid &
-                         (~i_code_valid | prefer_data_r);
-    assign accept_code = can_accept & i_code_valid & ~accept_data;
 
     // Functional block: Uncached adapter FSM: sequence code/data beats, buffer wide accesses, and discard orphan completions.
     always_ff @(posedge clk or negedge rst_n) begin : ff_adapter

@@ -42,19 +42,14 @@ module exu_alu_mul (
     output logic        [31: 0] o_result_high
 );
 
-    logic [31: 0] operand1;
-    logic [31: 0] operand2;
+    wire logic [31: 0] operand1 = i_src1_data;
+    wire logic [31: 0] operand2 = i_src2_data;
     logic [63: 0] result;
-    logic [31: 0] result_low;
-    logic [31: 0] result_high;
-    logic         result_high_nonzero;
+    wire logic [31: 0] result_low = result[31: 0];
+    wire logic [31: 0] result_high = result[63: 32];
+    wire logic         result_high_nonzero = (result_high != 32'd0);
 
-    assign operand1 = i_src1_data;
-    assign operand2 = i_src2_data;
     assign result = operand1 * operand2;
-    assign result_low  = result[31: 0];
-    assign result_high = result[63: 32];
-    assign result_high_nonzero = (result_high != 32'd0);
 
     assign o_result.result           = result_low;
     assign o_result_high              = result_high;

@@ -50,21 +50,20 @@ module exu_cpuid (
     output logic [31: 0] o_edx
 );
 
-    logic [31: 0] vendor_ebx;
-    logic [31: 0] vendor_edx;
-    logic [31: 0] vendor_ecx;
+    wire logic [31: 0] vendor_ebx = 32'h6E65704F;
+    wire logic [31: 0] vendor_edx = 32'h2D363858;
+    wire logic [31: 0] vendor_ecx = 32'h65657246;
     logic [31: 0] feature_edx;
     logic [31: 0] version_eax;
 
     // Unused on leaf 1; keep port for future leaves
     // verilator lint_off UNUSEDSIGNAL
-    logic unused_ecx;
-    assign unused_ecx = |i_ecx_in;
+    wire logic unused_ecx = |i_ecx_in;
     // verilator lint_on UNUSEDSIGNAL
 
-    assign vendor_ebx = 32'h6E65704F; // "Open"
-    assign vendor_edx = 32'h2D363858; // "X86-"
-    assign vendor_ecx = 32'h65657246; // "Free"
+     // "Open"
+     // "X86-"
+     // "Free"
 
     // Standard leaf-1 EAX: {ExtFamily, ExtModel, Type, Family, Model, Stepping}
     assign version_eax = {

@@ -57,8 +57,8 @@ module exu_string (
 );
 
     logic [31: 0] elem_bytes;
-    logic [31: 0] step;
-    logic         cond_ok;
+    wire logic [31: 0] step = i_df ? (~elem_bytes + 32'd1) : elem_bytes;
+    wire logic         cond_ok = i_repne ? ~i_zf : 1'b1;
 
     always_comb begin
         unique case (i_mem_size)
@@ -67,9 +67,7 @@ module exu_string (
             default: elem_bytes = 32'd4;
         endcase
     end
-    assign step = i_df ? (~elem_bytes + 32'd1) : elem_bytes;
     // REPE continues while ZF=1; REPNE while ZF=0; plain REP ignores ZF
-    assign cond_ok  = i_repne ? ~i_zf : 1'b1;
     assign o_ecx_next = (i_ecx == 32'd0) ? 32'd0 : (i_ecx - 32'd1);
     assign o_rep_restart = (i_rep | i_repne) & (i_ecx > 32'd1) & cond_ok;
 

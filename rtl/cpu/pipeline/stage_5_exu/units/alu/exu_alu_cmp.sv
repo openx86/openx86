@@ -46,13 +46,12 @@ module exu_alu_cmp (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] operand1_raw;
+    wire logic [31: 0] operand1_raw = i_src1_data;
     logic [31: 0] operand2_raw;
     logic [31: 0] operand1;
     logic [31: 0] operand2;
     logic [31: 0] result;
 
-    assign operand1_raw = i_src1_data;
     assign operand2_raw = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
 
     // Functional block: Zero/sign-extend the raw CMP operands to the selected operand width.

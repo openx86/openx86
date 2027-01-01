@@ -242,14 +242,15 @@ module exu_x87_trans (
     int exp_b;
     logic [63: 0] sig_a;
     logic [63: 0] sig_b;
-    logic uses_b;
-    logic trig_op;
+    wire logic uses_b = op_r == 4'h1 || op_r == 4'h3 || op_r == 4'h9;
+    wire logic trig_op = op_r == 4'h2 || op_r == 4'hb || op_r == 4'he || op_r == 4'hf;
     logic special;
     logic [79: 0] special_result;
     logic [79: 0] special_aux;
     logic [5: 0] special_flags;
     logic special_range;
-    logic operand_denormal;
+    wire logic operand_denormal = ((a_r[78: 64] == 15'd0) && (|a_r[62: 0])) ||
+                              (uses_b && (b_r[78: 64] == 15'd0) && (|b_r[62: 0]));
     logic [179: 0] special_angle;
     logic [179: 0] sum_q;
     logic [179: 0] mant_q;
@@ -266,17 +267,16 @@ module exu_x87_trans (
     logic hyper_r;
     logic [1: 0] quadrant_r;
     logic [223: 0] reduce_r;
-    logic [223: 0] reduce_trial;
     logic [5: 0] reduce_idx_r;
     logic signed [179: 0] sin_q;
     logic signed [179: 0] cos_q;
     logic signed [179: 0] angle_q;
     logic signed [179: 0] exp_q;
-    logic [179: 0] abs_x;
-    logic [179: 0] abs_y;
-    logic [179: 0] abs_log;
-    logic [179: 0] abs_sin;
-    logic [179: 0] abs_cos;
+    wire logic [179: 0] abs_x = x_r[179] ? $unsigned(-x_r) : $unsigned(x_r);
+    wire logic [179: 0] abs_y = y_r[179] ? $unsigned(-y_r) : $unsigned(y_r);
+    wire logic [179: 0] abs_log = log_q_r[179] ? $unsigned(-log_q_r) : $unsigned(log_q_r);
+    wire logic [179: 0] abs_sin = sin_q[179] ? $unsigned(-sin_q) : $unsigned(sin_q);
+    wire logic [179: 0] abs_cos = cos_q[179] ? $unsigned(-cos_q) : $unsigned(cos_q);
     logic [341: 0] mul_a_r;
     logic [160: 0] mul_b_r;
     logic [341: 0] mul_acc_r;
@@ -303,16 +303,18 @@ module exu_x87_trans (
     logic [79: 0] aux_r;
     logic [5: 0] exceptions_r;
     logic rounded_r;
-    logic [86: 0] packed_value;
+    wire logic [86: 0] packed_value = f_pack(pack_mag_r, pack_scale_r, pack_sign_r, rc_r, mask_r);
     logic [179: 0] angle_step;
     logic [179: 0] angle_rom_rdata;
     logic [ 8: 0] angle_rom_addr;
-    logic [ 7: 0] angle_iter_next;
+    wire logic [ 7: 0] angle_iter_next = (hyper_r && (iter_r == 8'd4 || iter_r == 8'd13 ||
+                                          iter_r == 8'd40 || iter_r == 8'd121) &&
+                              !repeat_r) ? iter_r : iter_r + 8'd1;
     logic signed [179: 0] x_step;
     logic signed [179: 0] y_step;
     logic signed [179: 0] z_step;
-    logic direction;
-    logic [180: 0] div_trial;
+    wire logic direction = state_r == VECTOR ? !y_r[179] : !z_r[179];
+    wire logic [180: 0] div_trial = div_rem_r - div_den_norm_r;
 
     assign norm_a   = f_norm(a_r);
     assign norm_b   = f_norm(b_r);
@@ -320,8 +322,6 @@ module exu_x87_trans (
     assign exp_b    = int'($signed(norm_b[95: 64]));
     assign sig_a    = norm_a[63: 0];
     assign sig_b    = norm_b[63: 0];
-    assign uses_b   = op_r == 4'h1 || op_r == 4'h3 || op_r == 4'h9;
-    assign trig_op  = op_r == 4'h2 || op_r == 4'hb || op_r == 4'he || op_r == 4'hf;
     assign base_exp = exp_a > 0 ? exp_a : 0;
     assign sum_q    = a_r[79] ? f_qsig(64'h8000_0000_0000_0000, -base_exp) -
                            f_qsig(sig_a, exp_a - base_exp) :
@@ -330,19 +330,11 @@ module exu_x87_trans (
     assign sum_msb      = f_msb180(sum_q);
     assign sum_exp      = base_exp + sum_msb - 160;
     assign mant_q       = sum_msb > 160 ? sum_q >> (sum_msb - 160) : sum_q << (160 - sum_msb);
-    assign abs_x        = x_r[179] ? $unsigned(-x_r) : $unsigned(x_r);
-    assign abs_y        = y_r[179] ? $unsigned(-y_r) : $unsigned(y_r);
-    assign abs_log      = log_q_r[179] ? $unsigned(-log_q_r) : $unsigned(log_q_r);
-    assign abs_sin      = sin_q[179] ? $unsigned(-sin_q) : $unsigned(sin_q);
-    assign abs_cos      = cos_q[179] ? $unsigned(-cos_q) : $unsigned(cos_q);
-    assign reduce_trial = 224'(LP_REDUCE_PIO2) << reduce_idx_r;
+    wire logic [223: 0] reduce_trial = 224'(LP_REDUCE_PIO2) << reduce_idx_r;
     // Precomputed atan/atanh CORDIC step table stored in exu_x87_angle_rom.hex.
     // The angle step ROM is synchronous: present the next iteration's address
     // during the current cycle so angle_step matches iter_r/hyper_r when the
     // CORDIC step is registered at the next clock edge.
-    assign angle_iter_next = (hyper_r && (iter_r == 8'd4 || iter_r == 8'd13 ||
-                                          iter_r == 8'd40 || iter_r == 8'd121) &&
-                              !repeat_r) ? iter_r : iter_r + 8'd1;
     always_comb begin : comb_angle_rom_addr
         angle_rom_addr = 9'd0;
         if (state_r == ROTATE || state_r == VECTOR)
@@ -369,7 +361,6 @@ module exu_x87_trans (
         .clk     ( clk             ),
         .rst_n   ( rst_n           )
     );
-    assign direction    = state_r == VECTOR ? !y_r[179] : !z_r[179];
     always_comb begin
         x_step = x_r;
         y_step = y_r;
@@ -407,10 +398,6 @@ module exu_x87_trans (
     assign exp_q            = x_r + y_r - $signed(LP_ONE);
     assign num_msb          = f_msb180(div_num_r);
     assign den_msb          = f_msb180(div_den_r);
-    assign div_trial        = div_rem_r - div_den_norm_r;
-    assign packed_value     = f_pack(pack_mag_r, pack_scale_r, pack_sign_r, rc_r, mask_r);
-    assign operand_denormal = ((a_r[78: 64] == 15'd0) && (|a_r[62: 0])) ||
-                              (uses_b && (b_r[78: 64] == 15'd0) && (|b_r[62: 0]));
 
     // Resolve invalid and NaN operands before the operation-specific cases.
     // Export the registered operands for the external special-case units.
@@ -448,7 +435,7 @@ module exu_x87_trans (
 
     logic [341: 0] mul_left;
     logic [160: 0] mul_right;
-    logic [341: 0] mul_sum;
+    wire logic [341: 0] mul_sum = mul_acc_r + (mul_b_r[0] ? mul_a_r : 342'd0);
     always_comb begin
         mul_left = 342'd0;
         mul_right = 161'd0;
@@ -480,7 +467,6 @@ module exu_x87_trans (
             default: begin end
         endcase
     end
-    assign mul_sum = mul_acc_r + (mul_b_r[0] ? mul_a_r : 342'd0);
 
     assign o_busy       = state_r != IDLE && state_r != DONE;
     assign o_done       = state_r == DONE;

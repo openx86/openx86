@@ -53,12 +53,11 @@ module chip_centronics_lpt_tb;
     logic [15: 0] io_addr;
     logic [ 7: 0] io_wdata, io_rdata;
 
-    logic        bus_selected;
+    wire logic        bus_selected = (io_addr >= 16'h0378) && (io_addr <= 16'h037F);
     logic        cs_n;
     logic        wr_n;
     logic        rd_n;
 
-    assign bus_selected = (io_addr >= 16'h0378) && (io_addr <= 16'h037F);
     assign cs_n         = !(io_valid && bus_selected);
     assign wr_n         = !(io_valid && io_we && bus_selected);
     assign rd_n         = !(io_valid && !io_we && bus_selected);

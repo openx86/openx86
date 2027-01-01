@@ -70,8 +70,7 @@ module eiu_interrupt_delivery_unit_tb;
     logic [15: 0] idtr_limit;
     logic         protected_mode;
     logic [31: 0] ss_base;
-    logic         inta_vector_valid;
-    logic [ 7: 0] inta_vector;
+    wire logic [ 7: 0] inta_vector = 8'h21;
     logic [ 1: 0] cpl;
     logic [ 1: 0] gate_dpl;
     logic         need_stack_switch;
@@ -97,7 +96,6 @@ module eiu_interrupt_delivery_unit_tb;
     logic [ 1: 0] mem_size;
     logic [31: 0] mem_address;
     logic [31: 0] mem_write_data;
-    logic [31: 0] mem_rdata;
 
     logic [31: 0] mem [ 0: 16383];
     logic         mem_ready_r;
@@ -112,18 +110,14 @@ module eiu_interrupt_delivery_unit_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    logic [31: 0] mem_word_address;
-    logic [31: 0] mem_current_word;
-    logic [31: 0] mem_next_word;
+    wire logic [31: 0] mem_word_address = mem_address >> 2;
+    wire logic [31: 0] mem_current_word = mem[mem_word_address];
+    wire logic [31: 0] mem_next_word = mem[mem_word_address + 32'd1];
 
-    assign mem_word_address  = mem_address >> 2;
-    assign mem_current_word  = mem[mem_word_address];
-    assign mem_next_word     = mem[mem_word_address + 32'd1];
-    assign mem_rdata         = (mem_size == 2'b01 && mem_address[ 1: 0] == 2'b11) ?
+    wire logic [31: 0] mem_rdata = (mem_size == 2'b01 && mem_address[ 1: 0] == 2'b11) ?
                                {16'h0, mem_next_word[ 7: 0], mem_current_word[31: 24]} : mem_current_word;
     assign mem_ready         = mem_ready_r;
-    assign inta_vector       = 8'h21;
-    assign inta_vector_valid = inta_req;
+    wire logic         inta_vector_valid = inta_req;
 
     // Model byte-lane masking and write data for the delivery unit's bus requests.
     // Operation:

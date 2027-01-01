@@ -107,9 +107,9 @@ module fifo #(
     // ============================================================
     // control signals
     // ============================================================
-    logic [LP_COUNT_WIDTH - 1: 0] free_count;
-    logic                         do_push;
-    logic                         do_pop;
+    wire logic [LP_COUNT_WIDTH - 1: 0] free_count = LP_DEPTH_W - count;
+    wire logic                         do_push = i_push_valid & o_push_ready & (i_push_bytes != LP_COUNT_WIDTH'(0)) & ~i_clear;
+    wire logic                         do_pop = i_pop_valid & o_pop_ready & ~i_clear;
 
     // Functional block: Wrap a base index plus offset around the FIFO depth to yield a valid ring address.
     function automatic logic [LP_ADDR_WIDTH - 1: 0] f_wrap_index (
@@ -129,12 +129,9 @@ module fifo #(
         end
     endfunction
 
-    assign free_count   = LP_DEPTH_W - count;
     assign o_push_ready = (i_push_bytes <= free_count) & (i_push_bytes <= LP_COUNT_WIDTH'(P_PUSH_MAX));
     assign o_pop_ready  = (i_pop_bytes != LP_COUNT_WIDTH'(0)) & (i_pop_bytes <= count);
 
-    assign do_push = i_push_valid & o_push_ready & (i_push_bytes != LP_COUNT_WIDTH'(0)) & ~i_clear;
-    assign do_pop  = i_pop_valid & o_pop_ready & ~i_clear;
 
     assign o_count = count;
     assign o_empty = (count == LP_COUNT_WIDTH'(0));

@@ -50,14 +50,12 @@ module mmu_bus_arbiter (
     } mmu_state_t;
 
     mmu_state_t mmu_state;
-    logic        select_ifu;
-    logic        select_lsu;
+    wire logic        select_ifu = (mmu_state == MMU_IFU) ||
+                           (mmu_state == MMU_IDLE && i_ifu_valid);
+    wire logic        select_lsu = (mmu_state == MMU_LSU) ||
+                           (mmu_state == MMU_IDLE && !i_ifu_valid && i_lsu_valid);
     logic [31: 0] address_r;
 
-    assign select_ifu    = (mmu_state == MMU_IFU) ||
-                           (mmu_state == MMU_IDLE && i_ifu_valid);
-    assign select_lsu    = (mmu_state == MMU_LSU) ||
-                           (mmu_state == MMU_IDLE && !i_ifu_valid && i_lsu_valid);
     assign o_mmu_valid   = rst_n && (select_ifu || select_lsu);
     assign o_mmu_address = (mmu_state != MMU_IDLE) ? address_r :
                            select_ifu ? i_ifu_address : i_lsu_address;

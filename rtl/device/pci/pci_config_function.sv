@@ -73,7 +73,7 @@ module pci_config_function #(
     logic [ 7: 0] cache_line;
     logic [ 7: 0] latency;
     logic [31: 0] byte_mask;
-    logic [31: 0] write_masked;
+    wire logic [31: 0] write_masked = i_wdata & byte_mask;
 
     for (genvar lane = 0; lane < 4; lane++) begin : g_byte_mask
         assign byte_mask[lane * 8 +: 8] = {8{i_be[lane]}};
@@ -81,7 +81,6 @@ module pci_config_function #(
     for (genvar index = 0; index < 6; index++) begin : g_bar_output
         assign o_bar_base[index * 32 +: 32] = bar[index];
     end
-    assign write_masked     = i_wdata & byte_mask;
     assign o_command        = command[2: 0];
     assign o_rom_base       = rom;
     assign o_rom_enable     = rom_enable;

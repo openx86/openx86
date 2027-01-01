@@ -58,12 +58,11 @@ module chip_pc_sysport_tb;
     logic        fast_reset;
     logic        speaker;
 
-    logic hit_sysport;
+    wire logic hit_sysport = (addr == 16'h0061) || (addr == 16'h0092);
     logic cs_n;
     logic wr_n;
     logic rd_n;
 
-    assign hit_sysport = (addr == 16'h0061) || (addr == 16'h0092);
     assign cs_n = !(valid && hit_sysport);
     assign wr_n = !(valid && we && hit_sysport);
     assign rd_n = !(valid && !we && hit_sysport);

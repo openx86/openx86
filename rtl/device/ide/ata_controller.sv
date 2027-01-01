@@ -125,40 +125,38 @@ module ata_controller #(
         ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER > 16383) ?
         16383 : ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER);
 
-    logic         async_on;
-    logic [31: 0] mem_bytes;
-    logic [31: 0] byte_addr;
+    wire logic         async_on = P_USE_SDIO_DISK;
+    wire logic [31: 0] mem_bytes = P_SECTOR_BYTES * P_SECTOR_COUNT;
+    wire logic [31: 0] byte_addr = mem_off * 32'(P_SECTOR_BYTES) + { 23'h0, buf_ptr };
     logic [31: 0] command_lba;
-    logic         command_address_valid;
-    logic [15: 0] command_cylinder;
-    logic [ 8: 0] command_count;
-    logic         command_in_range;
-    logic         state_is_wait_sector;
-    logic         state_is_commit_sector;
-    logic [ 7: 0] wdata_low;
+    wire logic         command_address_valid = drv_head[6] ||
+                                   ((lba_lo >= 8'd1) && (lba_lo <= 8'(P_CHS_SECTORS)) &&
+                                    (32'(drv_head[3: 0]) < 32'(P_CHS_HEADS)));
+    wire logic [15: 0] command_cylinder = {lba_hi, lba_mid};
+    wire logic [ 8: 0] command_count = sector_cnt == 8'd0 ? 9'd256 : {1'b0, sector_cnt};
+    wire logic         command_in_range = command_address_valid &&
+                              ({1'b0, command_lba} + 33'(command_count)) <= 33'(P_SECTOR_COUNT);
+    wire logic         state_is_wait_sector = (ata_state == ST_WAIT_SECTOR || ata_state == ST_VERIFY_WAIT);
+    wire logic         state_is_commit_sector = (ata_state == ST_COMMIT_SECTOR);
+    wire logic [ 7: 0] wdata_low = i_wdata[ 7: 0];
     logic         data_port_write_event;
     logic         irq_pending;
     logic         interrupt_disable;
     logic         software_reset;
     logic [7: 0]  features;
-    logic state_is_drq;
-    logic state_is_write_drq;
+    wire logic state_is_drq = (ata_state == ST_DRQ);
+    wire logic state_is_write_drq = (ata_state == ST_WRITE_DRQ);
     logic dma_active;
     logic dma_read;
     logic [23: 0] dma_bytes;
-    logic dma_read_step;
-    logic dma_write_step;
-    logic [15: 0] data_write_word;
+    wire logic dma_read_step = dma_active && dma_read && state_is_drq && i_dma_disk_ready;
+    wire logic dma_write_step = dma_active && !dma_read && state_is_write_drq && i_dma_memory_valid;
+    wire logic [15: 0] data_write_word = dma_active ? i_dma_memory_word : i_wdata;
     logic dma_mode_selected;
     logic multiple_enabled;
 
-    assign async_on         = P_USE_SDIO_DISK;
-    assign mem_bytes        = P_SECTOR_BYTES * P_SECTOR_COUNT;
-    assign byte_addr        = mem_off * 32'(P_SECTOR_BYTES) + { 23'h0, buf_ptr };
     assign o_disk_raddr       = byte_addr;
     assign o_disk_waddr       = byte_addr;
-    assign dma_read_step = dma_active && dma_read && state_is_drq && i_dma_disk_ready;
-    assign dma_write_step = dma_active && !dma_read && state_is_write_drq && i_dma_memory_valid;
     assign o_command_busy = ata_state != ST_IDLE;
     assign o_dma_request = dma_active;
     assign o_dma_error = status_r[0];
@@ -167,49 +165,29 @@ module ata_controller #(
     assign o_dma_disk_valid = dma_active && dma_read && state_is_drq;
     assign o_dma_disk_word = {i_disk_rdata_next, i_disk_rdata};
     assign o_dma_memory_ready = dma_active && !dma_read && state_is_write_drq;
-    assign data_write_word = dma_active ? i_dma_memory_word : i_wdata;
     assign o_disk_we          = data_port_write_event || dma_write_step;
     assign o_disk_we_hi       = o_disk_we;
     assign o_disk_wdata       = data_write_word[7: 0];
     assign o_disk_wdata_hi    = data_write_word[15: 8];
     assign o_disk_sector_write = state_is_commit_sector;
     assign o_disk_sector_req  = async_on && (state_is_wait_sector || state_is_commit_sector);
-    assign command_cylinder = {lba_hi, lba_mid};
     assign command_lba = drv_head[6] ? {4'h0, drv_head[3: 0], lba_hi, lba_mid, lba_lo} :
                          (32'(command_cylinder) * 32'(LP_TRACKS_PER_CYLINDER)) +
                          (32'(drv_head[3: 0]) * 32'(P_CHS_SECTORS)) + 32'(lba_lo) - 32'd1;
-    assign command_address_valid = drv_head[6] ||
-                                   ((lba_lo >= 8'd1) && (lba_lo <= 8'(P_CHS_SECTORS)) &&
-                                    (32'(drv_head[3: 0]) < 32'(P_CHS_HEADS)));
-    assign command_count    = sector_cnt == 8'd0 ? 9'd256 : {1'b0, sector_cnt};
-    assign command_in_range = command_address_valid &&
-                              ({1'b0, command_lba} + 33'(command_count)) <= 33'(P_SECTOR_COUNT);
 
-    logic         io_write_strobe;
-    logic         io_read_strobe;
-    logic         addr_is_data_port;
-    logic         cmd_is_read;
-    logic         cmd_is_write;
-    logic         cmd_is_identify;
-    logic         data_port_read_event;
-
-    assign io_write_strobe = !i_cs_n && !i_wr_n;
-    assign io_read_strobe = !i_cs_n && !i_rd_n;
-    assign addr_is_data_port      = (i_addr == 16'h01F0);
-    assign state_is_drq           = (ata_state == ST_DRQ);
-    assign state_is_write_drq     = (ata_state == ST_WRITE_DRQ);
-    assign state_is_wait_sector   = (ata_state == ST_WAIT_SECTOR || ata_state == ST_VERIFY_WAIT);
-    assign state_is_commit_sector = (ata_state == ST_COMMIT_SECTOR);
-    assign wdata_low              = i_wdata[ 7: 0];
-    assign o_irq = irq_pending && !interrupt_disable && !software_reset;
-    assign cmd_is_read = (wdata_low == 8'h20) || (wdata_low == 8'h21) ||
+    wire logic         io_write_strobe = !i_cs_n && !i_wr_n;
+    wire logic         io_read_strobe = !i_cs_n && !i_rd_n;
+    wire logic         addr_is_data_port = (i_addr == 16'h01F0);
+    wire logic         cmd_is_read = (wdata_low == 8'h20) || (wdata_low == 8'h21) ||
                          (P_ENABLE_DMA && wdata_low == 8'hC8) ||
                          (multiple_enabled && wdata_low == 8'hC4);
-    assign cmd_is_write = (wdata_low == 8'h30) || (wdata_low == 8'h31) ||
+    wire logic         cmd_is_write = (wdata_low == 8'h30) || (wdata_low == 8'h31) ||
                           (P_ENABLE_DMA && wdata_low == 8'hCA) ||
                           (multiple_enabled && wdata_low == 8'hC5);
-    assign cmd_is_identify        = (wdata_low == 8'hEC);
-    assign data_port_read_event   = io_read_strobe & addr_is_data_port & state_is_drq & !dma_active;
+    wire logic         cmd_is_identify = (wdata_low == 8'hEC);
+    wire logic         data_port_read_event = io_read_strobe & addr_is_data_port & state_is_drq & !dma_active;
+
+    assign o_irq = irq_pending && !interrupt_disable && !software_reset;
     assign data_port_write_event  = io_write_strobe & addr_is_data_port & state_is_write_drq & !dma_active;
 
     // ATA registers and state: writes update LBA/command; data-port reads advance the buffer pointer; SDIO waits for sector readiness

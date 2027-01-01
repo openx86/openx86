@@ -138,7 +138,6 @@ module cpu_core (
     logic [63: 0] commit_cs_descriptor;
     logic [15: 0] commit_ss_selector;
     logic [63: 0] commit_ss_descriptor;
-    logic exu_write_kill;
     logic  arb_bus_valid;
     logic  arb_bus_we;
     logic [31: 0] arb_bus_addr;
@@ -170,29 +169,21 @@ module cpu_core (
     logic         fast_seg_valid;
     logic         fast_seg_exit;
     logic [15: 0] fast_seg_base;
-    logic [15: 0] fast_seg_cs_selector;
-    logic [15: 0] fast_seg_ss_selector;
-    logic [63: 0] fast_seg_cs_descriptor;
-    logic [63: 0] fast_seg_ss_descriptor;
+    wire logic [15: 0] fast_seg_cs_selector = fast_seg_exit ? ((fast_seg_base + 16'd16) | 16'h0003) : fast_seg_base;
+    wire logic [15: 0] fast_seg_ss_selector = fast_seg_exit ? ((fast_seg_base + 16'd24) | 16'h0003) : (fast_seg_base + 16'd8);
+    wire logic [63: 0] fast_seg_cs_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_FB00 : 64'h0000_FFFF_00CF_9B00;
+    wire logic [63: 0] fast_seg_ss_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_F300 : 64'h0000_FFFF_00CF_9300;
 
-    assign fast_seg_cs_selector   = fast_seg_exit ? ((fast_seg_base + 16'd16) | 16'h0003) : fast_seg_base;
-    assign fast_seg_ss_selector   = fast_seg_exit ? ((fast_seg_base + 16'd24) | 16'h0003) : (fast_seg_base + 16'd8);
-    assign fast_seg_cs_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_FB00 : 64'h0000_FFFF_00CF_9B00;
-    assign fast_seg_ss_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_F300 : 64'h0000_FFFF_00CF_9300;
 
     // ============================================================
     // flags register write ports
     // ============================================================
-    logic FLAGS_write_enable;
-    logic [31: 0] FLAGS_write_data;
     logic wrb_FLAGS_write_enable;
     logic [31: 0] wrb_FLAGS_write_data;
 
     // ============================================================
     // EIP write ports
     // ============================================================
-    logic IP_write_enable;
-    logic [31: 0] IP_write_data;
     logic wrb_IP_write_enable;
     logic [31: 0] wrb_IP_write_data;
 
@@ -200,13 +191,13 @@ module cpu_core (
     // control registers write ports (individual write enables)
     // ============================================================
     logic wrb_cr0_write_enable;
-    logic wrb_cr1_write_enable;
+    wire logic wrb_cr1_write_enable = 1'b0;
     logic wrb_cr2_write_enable;
     logic wrb_cr3_write_enable;
     logic wrb_cr4_write_enable;
-    logic wrb_cr5_write_enable;
-    logic wrb_cr6_write_enable;
-    logic wrb_cr7_write_enable;
+    wire logic wrb_cr5_write_enable = 1'b0;
+    wire logic wrb_cr6_write_enable = 1'b0;
+    wire logic wrb_cr7_write_enable = 1'b0;
     logic [31: 0] wrb_cr_write_data;
     logic [31: 0] wrb_cr2_write_data;
 
@@ -221,10 +212,6 @@ module cpu_core (
     logic [7: 0][31: 0] gpr_read_data;
 
     // Reserved/unimplemented system-register write channels.
-    assign wrb_cr1_write_enable      = 1'b0;
-    assign wrb_cr5_write_enable      = 1'b0;
-    assign wrb_cr6_write_enable      = 1'b0;
-    assign wrb_cr7_write_enable      = 1'b0;
 
     // ============================================================
     // segment registers (selector + descriptor cache)
@@ -272,14 +259,13 @@ module cpu_core (
     logic [31: 0] cr7_data;
     logic PE, MP, EM, TS, R, PG;
     logic [19: 0] page_directory_base;
-    logic [ 1: 0] cpl;
+    wire logic [ 1: 0] cpl = descriptor_cache[`sreg_index_CS][14:13];
 
     // Internal descriptor layout (segment_descriptor_encode): DPL is [14:13]
-    assign cpl = descriptor_cache[`sreg_index_CS][14:13];
-    assign FLAGS_write_enable = wrb_FLAGS_write_enable;
-    assign FLAGS_write_data   = wrb_FLAGS_write_data;
-    assign IP_write_enable    = wrb_IP_write_enable;
-    assign IP_write_data      = wrb_IP_write_data;
+    wire logic FLAGS_write_enable = wrb_FLAGS_write_enable;
+    wire logic [31: 0] FLAGS_write_data = wrb_FLAGS_write_data;
+    wire logic IP_write_enable = wrb_IP_write_enable;
+    wire logic [31: 0] IP_write_data = wrb_IP_write_data;
 
     // ============================================================
     // debug and test registers
@@ -292,10 +278,9 @@ module cpu_core (
     logic [31: 0] GDTR_base;
     logic [15: 0] IDTR_limit;
     logic [31: 0] IDTR_base;
-    logic [31: 0] tr_base;
+    wire logic [31: 0] tr_base = 32'h0000_0000;
 
     // The soft TR base is not writable in this core.
-    assign tr_base = 32'h0000_0000;
 
     rf_x86_gpr_eax u_rf_gpr_eax (
         .i_write_enable_EAX (gpr_write_enable_dword[0]),
@@ -1101,7 +1086,6 @@ module cpu_core (
     logic [31: 0]        pipe_reg_read_src1;
     logic [31: 0]        pipe_reg_read_src2;
     logic [31: 0]        pipe_reg_read_src3;
-    logic                pipe_reg_stage_ready;
     logic                pipe_reg_stage_valid;
     logic                pipe_exu_stage_ready;
 
@@ -1118,7 +1102,6 @@ module cpu_core (
 
     logic                pipe_exu_valid;
     logic                pipe_mem_busy;
-    logic                pipe_mem_stall;
     logic                pipe_multicycle_stall;
     logic                pipe_branch_taken;
     logic                pipe_pipe_flush;
@@ -1230,20 +1213,19 @@ module cpu_core (
     logic [31: 0]        pipe_pf_cr2_addr;
 
     logic                pipe_halted;
-    logic                pipe_issue_window_valid;
+    wire logic                pipe_issue_window_valid = pipe_ifu_instruction_valid & ~pipe_idu_busy & ~pipe_slu_idu_busy & ~pipe_halted;
     logic                pipe_stall_ifu;
     logic                pipe_stall_dec;
     logic                pipe_stall_reg;
     logic                pipe_stall_exu;
     logic                pipe_dec_reg_ready;
-    assign pipe_issue_window_valid = pipe_ifu_instruction_valid & ~pipe_idu_busy & ~pipe_slu_idu_busy & ~pipe_halted;
     assign pipe_pipe_flush = pipe_pipe_flush_ctrl | pipe_eiu_flush;
-    assign pipe_mem_stall  = pipe_mem_busy | pipe_multicycle_stall | (lsu_mmu_busy & ~pipe_exu_data_io) |
+    wire logic                pipe_mem_stall = pipe_mem_busy | pipe_multicycle_stall | (lsu_mmu_busy & ~pipe_exu_data_io) |
                             pipe_idu_busy;
     // slu_busy is not in mem_stall: EXU seg_load_pending waits for SLU; including
     // slu_busy here deadlocks retirement on the SLU ready cycle.
 
-    assign pipe_reg_stage_ready = pipe_exu_stage_ready & ~pipe_stall_exu;
+    wire logic                pipe_reg_stage_ready = pipe_exu_stage_ready & ~pipe_stall_exu;
     assign pipe_dec_reg_ready   = pipe_reg_stage_ready & ~pipe_stall_reg;
 
     pipeline_controller u_pipe_ctrl (
@@ -2569,7 +2551,7 @@ module cpu_core (
     );
 
     // Interrupt delivery and segment walks may write while handling a fault.
-    assign exu_write_kill = pipe_page_fault_event | pipe_ifu_dec_error | pipe_v86_trap_gp |
+    wire logic exu_write_kill = pipe_page_fault_event | pipe_ifu_dec_error | pipe_v86_trap_gp |
                             pipe_x87_nm | pipe_x87_pending | pipe_mmx_ud | pipe_mmx_nm | pipe_exu_exc_ud_valid |
                             pipe_exu_exc_de_valid | pipe_exu_exc_gp_valid |
                             pipe_exu_exc_br_valid | pipe_slu_seg_gp_fault |

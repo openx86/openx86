@@ -44,12 +44,11 @@ module exu_stack_pop (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] new_esp;
     logic [31: 0] stack_delta;
 
     assign stack_delta = exu_stack_slot_bytes(i_mem_size);
     // 16-bit stack (mem_size=01): SP wraps within 64 KB
-    assign new_esp = (i_mem_size == 2'b01) ?
+    wire logic [31: 0] new_esp = (i_mem_size == 2'b01) ?
                      {16'h0, 16'(i_src1_data + stack_delta)} : (i_src1_data + stack_delta);
 
     assign o_result.result           = new_esp;

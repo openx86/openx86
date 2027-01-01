@@ -41,14 +41,10 @@ module ide_controller_tb;
     logic [15: 0] io_rdata;
 
     logic irq;
-    logic ide_hit;
-    logic cs_n;
-    logic wr_n;
-    logic rd_n;
-    assign ide_hit = ((io_addr >= 16'h01F0) && (io_addr <= 16'h01F7)) || (io_addr == 16'h03F6);
-    assign cs_n    = !(io_valid && ide_hit);
-    assign wr_n    = !(io_valid && io_we && ide_hit);
-    assign rd_n    = !(io_valid && !io_we && ide_hit);
+    wire logic ide_hit = ((io_addr >= 16'h01F0) && (io_addr <= 16'h01F7)) || (io_addr == 16'h03F6);
+    wire logic cs_n = !(io_valid && ide_hit);
+    wire logic wr_n = !(io_valid && io_we && ide_hit);
+    wire logic rd_n = !(io_valid && !io_we && ide_hit);
 
     // Free-running clock generator with a 5 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling

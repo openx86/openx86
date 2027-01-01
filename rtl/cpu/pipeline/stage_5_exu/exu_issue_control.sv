@@ -75,7 +75,7 @@ module exu_issue_control (
 
     logic                     fx_op;
     logic                     mmx_op;
-    logic                     reg_stage_misc_valid;
+    wire logic                     reg_stage_misc_valid = i_reg_stage_valid & o_reg_uop_is_misc;
     logic                     v86_op_cli;
     logic                     v86_op_in;
     logic                     v86_op_int;
@@ -91,7 +91,6 @@ module exu_issue_control (
 
     assign o_issue_valid        = i_reg_stage_valid & ~(o_x87_nm | o_x87_pending | o_mmx_ud | o_mmx_nm);
     assign o_reg_uop_is_misc    = (i_reg_uop.uop_opcode == `UOP_MISC);
-    assign reg_stage_misc_valid = i_reg_stage_valid & o_reg_uop_is_misc;
     assign o_stack_addr_32      = i_protected_mode && !i_vm &&
                            i_segment_descriptor[`index_reg_seg__SS][22];
     assign o_pipe_hlt           = (o_reg_uop_is_misc) &

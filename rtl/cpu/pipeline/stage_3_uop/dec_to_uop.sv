@@ -326,27 +326,19 @@ module dec_to_uop (
     // Micro-op conversion signals
     // ============================================================
     micro_op_t uop_next;
-    logic [31: 0] branch_rel;
-    logic [31: 0] branch_rel8;
-    logic [31: 0] branch_rel16;
-    logic [31: 0] branch_target_abs;
-    logic [ 2: 0] dec_base_reg_sel;
-    logic [ 2: 0] dec_index_reg_sel;
-    logic [ 1: 0] dec_sib_scale_sel;
+    wire logic [31: 0] branch_rel8 = {{24{i_dec_displacement[7]}}, i_dec_displacement[ 7: 0]};
+    wire logic [31: 0] branch_rel16 = i_dec_opsz_32 ? i_dec_displacement :
+                          {{16{i_dec_displacement[15]}}, i_dec_displacement[15: 0]};
+    wire logic [ 2: 0] dec_base_reg_sel = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
+    wire logic [ 2: 0] dec_index_reg_sel = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
+    wire logic [ 1: 0] dec_sib_scale_sel = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
     // Relative control transfers: target = next_eip + sign_extended(rel).
     // OperandSize=16: EIP ← (EIP + Dest) AND 0000FFFFH (SDM near JMP/Jcc/CALL).
-    logic [31: 0] branch_target_raw;
-    assign branch_rel8 = {{24{i_dec_displacement[7]}}, i_dec_displacement[ 7: 0]};
-    assign branch_rel16 = i_dec_opsz_32 ? i_dec_displacement :
-                          {{16{i_dec_displacement[15]}}, i_dec_displacement[15: 0]};
-    assign branch_rel = (i_opcode_jmp_short || i_opcode_jcc_short ||
+    wire logic [31: 0] branch_rel = (i_opcode_jmp_short || i_opcode_jcc_short ||
                          i_opcode_loop || i_opcode_loopz || i_opcode_loopnz || i_opcode_jcxz) ?
                         branch_rel8 : branch_rel16;
-    assign dec_base_reg_sel = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
-    assign dec_index_reg_sel = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
-    assign dec_sib_scale_sel = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
-    assign branch_target_raw = i_insn_eip + {28'h0, i_insn_len} + branch_rel;
-    assign branch_target_abs = i_dec_opsz_32 ? branch_target_raw
+    wire logic [31: 0] branch_target_raw = i_insn_eip + {28'h0, i_insn_len} + branch_rel;
+    wire logic [31: 0] branch_target_abs = i_dec_opsz_32 ? branch_target_raw
                                              : {16'h0, branch_target_raw[15: 0]};
 
     // Functional block: Encode the decoded bit width into the 2-bit memory size field used by the uop.
@@ -413,21 +405,15 @@ module dec_to_uop (
 
     // Shared decode predicates for byte-operand and ModR/M register forms.
     logic         dec_is_byte_op;
-    logic         modrm_is_reg;
-    logic         modrm_is_mem;
-    logic [ 2: 0] rm_reg_parent;
-    logic         rm_reg_high_byte;
-    logic         rm_high_byte_access;
-    logic         reg_field_high_byte;
-    logic [ 1: 0] dec_opsz_mem_size;
-    assign dec_is_byte_op      = (i_gpr_bit_width == `bit_width_gpr__8);
-    assign modrm_is_reg        = (i_dec_modrm_mod == 2'b11);
-    assign modrm_is_mem        = (i_dec_modrm_mod != 2'b11);
-    assign dec_opsz_mem_size   = i_dec_opsz_32 ? 2'b10 : 2'b01;
-    assign rm_reg_parent       = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
-    assign rm_reg_high_byte    = dec_is_byte_op & i_dec_base_reg_index[2];
-    assign rm_high_byte_access = dec_is_byte_op & modrm_is_reg &
+    wire logic         modrm_is_reg = (i_dec_modrm_mod == 2'b11);
+    wire logic         modrm_is_mem = (i_dec_modrm_mod != 2'b11);
+    wire logic [ 2: 0] rm_reg_parent = f_gpr_parent(i_dec_base_reg_index, dec_is_byte_op);
+    wire logic         rm_reg_high_byte = dec_is_byte_op & i_dec_base_reg_index[2];
+    wire logic         rm_high_byte_access = dec_is_byte_op & modrm_is_reg &
                                  i_dec_base_reg_is_present & i_dec_base_reg_index[2];
+    logic         reg_field_high_byte;
+    wire logic [ 1: 0] dec_opsz_mem_size = i_dec_opsz_32 ? 2'b10 : 2'b01;
+    assign dec_is_byte_op      = (i_gpr_bit_width == `bit_width_gpr__8);
     assign reg_field_high_byte = dec_is_byte_op & i_eee[2];
 
     // Default microcode (NOP)

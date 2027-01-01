@@ -47,29 +47,21 @@ module exu_shift_shrd (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] dest;
-    logic [31: 0] src;
+    wire logic [31: 0] dest = i_src1_data;
+    wire logic [31: 0] src = i_src2_data;
     logic [ 4: 0] shift_count;
-    logic [63: 0] combined;
-    logic [63: 0] shifted;
-    logic [31: 0] result;
-    logic         result_flags_valid;
-    logic         carry_out_bit;
-    logic         result_msb;
-    logic         dest_msb;
-
-    assign dest               = i_src1_data;
-    assign src                = i_src2_data;
-    assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_ecx);
-    assign combined           = (i_mem_size == 2'b01) ?
+    wire logic [63: 0] combined = (i_mem_size == 2'b01) ?
                                 {32'h0, src[15: 0], dest[15: 0]} : {src, dest};
-    assign shifted            = combined >> shift_count;
+    wire logic [63: 0] shifted = combined >> shift_count;
+    logic [31: 0] result;
+    wire logic         result_flags_valid = (shift_count != 5'd0);
+    wire logic         carry_out_bit = dest[shift_count - 5'd1];
+    wire logic         result_msb = (i_mem_size == 2'b01) ? result[15] : result[31];
+    wire logic         dest_msb = (i_mem_size == 2'b01) ? dest[15] : dest[31];
+
+    assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_ecx);
     assign result             = (i_mem_size == 2'b01) ?
                                 {16'h0, shifted[15: 0]} : shifted[31: 0];
-    assign result_flags_valid = (shift_count != 5'd0);
-    assign carry_out_bit      = dest[shift_count - 5'd1];
-    assign result_msb         = (i_mem_size == 2'b01) ? result[15] : result[31];
-    assign dest_msb           = (i_mem_size == 2'b01) ? dest[15] : dest[31];
 
     assign o_result.result           = result;
     assign o_result.cf               = result_flags_valid ? carry_out_bit : 1'b0;

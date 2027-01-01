@@ -36,9 +36,8 @@ module exu_misc_cwde (
     output exu_result_t         o_result
 );
 
-    logic [15: 0] ax_in;
+    wire logic [15: 0] ax_in = i_src1_data[15: 0];
 
-    assign ax_in         = i_src1_data[15: 0];
 
     always_comb begin
         o_result = '0;

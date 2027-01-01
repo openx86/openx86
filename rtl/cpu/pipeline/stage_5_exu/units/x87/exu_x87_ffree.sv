@@ -36,8 +36,7 @@ module exu_x87_ffree (
     output logic [7: 0] o_tag_mask
 );
 
-    logic [2: 0] physical_index;
-    assign physical_index = i_top + i_index;
+    wire logic [2: 0] physical_index = i_top + i_index;
     assign o_tag_mask     = ~(8'b0000_0001 << physical_index);
 
 endmodule

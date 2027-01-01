@@ -44,20 +44,18 @@ module isa_alu_stack_tb;
     logic         clk;
     logic         rst_n;
     logic         mmu_valid;
-    logic         mmu_ready;
+    wire logic         mmu_ready = 1'b1;
     logic [31: 0] mmu_address;
-    logic [31: 0] mmu_data_read;
+    wire logic [31: 0] mmu_data_read = 32'h0;
     logic         code_valid;
-    logic         code_ready;
+    wire logic         code_ready = code_valid;
     logic [31: 0] code_address;
-    logic [31: 0] code_data_read;
     logic         data_valid;
-    logic         data_ready;
+    wire logic         data_ready = data_valid;
     logic         data_write_enable;
     logic         data_io_access;
     logic [ 1: 0] data_size;
     logic [31: 0] data_address;
-    logic [31: 0] data_data_read;
     logic [31: 0] data_data_write;
 
     logic [31: 0] code_mem [ 0: 255];
@@ -126,11 +124,7 @@ module isa_alu_stack_tb;
     // are driven at a stable, deterministic rate throughout the simulation.
     always #1 clk = ~clk;
 
-    assign mmu_ready      = 1'b1;
-    assign mmu_data_read  = 32'h0;
-    assign code_ready     = code_valid;
-    assign code_data_read = code_mem[code_address[ 9: 2]];
-    assign data_ready     = data_valid;
+    wire logic [31: 0] code_data_read = code_mem[code_address[ 9: 2]];
 
     // Data memory: writes merged by size+lane, reads return the naturally lane-aligned dword.
     // Sensitivity: posedge clk.
@@ -158,7 +152,7 @@ module isa_alu_stack_tb;
         end
     end
 
-    assign data_data_read = data_mem[data_address[11: 2]];
+    wire logic [31: 0] data_data_read = data_mem[data_address[11: 2]];
 
     // Concurrent sequential logic driving t, pa, sz, wd for the verification environment.
     // Sensitivity: posedge clk.

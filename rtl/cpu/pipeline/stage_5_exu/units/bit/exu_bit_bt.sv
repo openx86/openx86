@@ -39,10 +39,9 @@ module exu_bit_bt (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] operand;
+    wire logic [31: 0] operand = i_src1_data;
     logic [ 4: 0] bit_index;
 
-    assign operand = i_src1_data;
     assign bit_index = exu_select_count(i_has_imm, i_immediate, i_src2_data);
 
     assign o_result.result           = 32'd0;

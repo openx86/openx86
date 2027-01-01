@@ -47,19 +47,17 @@ module exu_shift_sar (
     output exu_result_t         o_result
 );
 
-    logic signed [31: 0] shift_operand;
+    wire logic signed [31: 0] shift_operand = (i_mem_size == 2'b00) ? $signed({{24{i_src1_data[7]}}, i_src1_data[7: 0]}) :
+                                (i_mem_size == 2'b01) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
+                                                       $signed(i_src1_data);
     logic [ 4: 0] shift_count;
     logic signed [31: 0] result;
     logic [31: 0] result_unsigned;
-    logic         result_flags_valid;
+    wire logic         result_flags_valid = (shift_count != 5'd0);
 
-    assign shift_operand      = (i_mem_size == 2'b00) ? $signed({{24{i_src1_data[7]}}, i_src1_data[7: 0]}) :
-                                (i_mem_size == 2'b01) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
-                                                       $signed(i_src1_data);
     assign shift_count        = exu_select_count(i_has_imm, i_immediate, i_src2_data);
     assign result             = shift_operand >>> shift_count;
     assign result_unsigned    = result;
-    assign result_flags_valid = (shift_count != 5'd0);
 
     assign o_result.result           = result_unsigned;
     assign o_result.cf               = result_flags_valid ? shift_operand[shift_count - 1'b1] : 1'b0;

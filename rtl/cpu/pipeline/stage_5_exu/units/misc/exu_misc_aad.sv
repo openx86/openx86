@@ -37,12 +37,10 @@ module exu_misc_aad (
     output exu_result_t         o_result
 );
 
-    logic [ 7: 0] al_in;
-    logic [ 7: 0] ah_in;
+    wire logic [ 7: 0] al_in = i_src1_data[ 7: 0];
+    wire logic [ 7: 0] ah_in = i_src1_data[15: 8];
     logic [ 7: 0] al_adj;
 
-    assign al_in         = i_src1_data[ 7: 0];
-    assign ah_in         = i_src1_data[15: 8];
 
     always_comb begin
         o_result = '0;

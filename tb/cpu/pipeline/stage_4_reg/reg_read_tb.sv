@@ -53,8 +53,6 @@ module reg_read_tb;
     // ============================================================
     logic i_uop_valid;
     micro_op_t i_uop;
-    logic o_stage3_ready;
-    logic o_stage_ready;
     logic o_stage_valid;
     logic i_exu_ready;
 
@@ -106,8 +104,8 @@ module reg_read_tb;
     logic [31: 0] read_src2;
     logic [31: 0] read_src3;
 
-    assign o_stage3_ready = i_exu_ready;
-    assign o_stage_ready  = i_exu_ready;
+    wire logic o_stage3_ready = i_exu_ready;
+    wire logic o_stage_ready = i_exu_ready;
 
     reg_read dut (
         .i_uop       (i_uop),

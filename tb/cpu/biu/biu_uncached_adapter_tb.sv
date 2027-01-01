@@ -68,7 +68,6 @@ module biu_uncached_adapter_tb;
     int           beat_count;
     logic         mem_ready_r;
     logic [31: 0] last_io_wdata;
-    logic [31: 0] bus_dword;
     logic [31: 0] bus_lanes;
     logic [ 3: 0] bus_be_n;
     logic [31: 0] aligned_word_addr;
@@ -105,7 +104,7 @@ module biu_uncached_adapter_tb;
 
     assign mem_ready = mem_ready_r;
     assign aligned_word_addr = {26'h0, mem_address[5: 2], 2'b00};
-    assign bus_dword = {memory[aligned_word_addr + 32'd3],
+    wire logic [31: 0] bus_dword = {memory[aligned_word_addr + 32'd3],
                         memory[aligned_word_addr + 32'd2],
                         memory[aligned_word_addr + 32'd1],
                         memory[aligned_word_addr + 32'd0]};

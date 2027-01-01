@@ -47,25 +47,19 @@ module pci_host_bridge (
 
     logic [31: 0] cfg_addr;
     logic [ 7: 0] pam [0:6];
-    logic [ 3: 0] port_be;
-    logic [31: 0] port_wdata;
+    wire logic [ 3: 0] port_be = (~i_be_n) << i_port[1: 0];
+    wire logic [31: 0] port_wdata = i_wdata << {i_port[1: 0], 3'b000};
     logic [31: 0] host_rdata;
-    logic [31: 0] port_rdata;
-    logic         host_sel;
-    logic         cfg_data_sel;
-    logic         port_write;
+    wire logic         host_sel = cfg_addr[31] && (cfg_addr[23: 8] == 16'h0000);
+    wire logic         cfg_data_sel = !i_cs_n && i_port[2] && cfg_addr[31];
+    wire logic         port_write = !i_cs_n && !i_wr_n;
 
-    assign port_be    = (~i_be_n) << i_port[1: 0];
-    assign port_wdata = i_wdata << {i_port[1: 0], 3'b000};
-    assign host_sel   = cfg_addr[31] && (cfg_addr[23: 8] == 16'h0000);
-    assign cfg_data_sel = !i_cs_n && i_port[2] && cfg_addr[31];
-    assign port_write = !i_cs_n && !i_wr_n;
     assign o_cfg_valid = cfg_data_sel && !host_sel;
     assign o_cfg_write = o_cfg_valid && !i_wr_n;
     assign o_cfg_addr  = {cfg_addr[23: 8], cfg_addr[7: 2], 2'b00};
     assign o_cfg_be    = port_be;
     assign o_cfg_wdata = port_wdata;
-    assign port_rdata  = !i_port[2] ? cfg_addr :
+    wire logic [31: 0] port_rdata = !i_port[2] ? cfg_addr :
                          !cfg_addr[31] ? 32'hFFFF_FFFF :
                          host_sel ? host_rdata : i_cfg_rdata;
     assign o_rdata = (!i_cs_n && !i_rd_n) ?

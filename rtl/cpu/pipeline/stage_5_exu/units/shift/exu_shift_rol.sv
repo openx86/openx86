@@ -44,29 +44,23 @@ module exu_shift_rol (
 );
 
     logic [31: 0] shift_operand;
-    logic         mem_size_is_byte;
-    logic         mem_size_is_word;
+    wire logic         mem_size_is_byte = (i_mem_size == 2'b00);
+    wire logic         mem_size_is_word = (i_mem_size == 2'b01);
     logic [ 4: 0] shift_count;
     logic [ 5: 0] effective_count;
-    logic [ 5: 0] operand_width;
-    logic [31: 0] rotated_value;
+    wire logic [ 5: 0] operand_width = mem_size_is_byte ? 6'd8 :
+                             mem_size_is_word ? 6'd16 : 6'd32;
+    wire logic [31: 0] rotated_value = (shift_operand << effective_count) |
+                             (shift_operand >> (operand_width - effective_count));
     logic [31: 0] result;
-    logic         result_msb;
-    logic         result_lsb;
+    wire logic         result_msb = mem_size_is_byte ? result[ 7] :
+                             mem_size_is_word ? result[15] : result[31];
+    wire logic         result_lsb = result[0];
 
-    assign mem_size_is_byte  = (i_mem_size == 2'b00);
-    assign mem_size_is_word  = (i_mem_size == 2'b01);
     assign shift_operand   = exu_width_mask(i_src1_data, i_mem_size);
     assign shift_count     = exu_select_count(i_has_imm, i_immediate, i_src2_data);
     assign effective_count = exu_rotate_count(shift_count, i_mem_size);
-    assign operand_width   = mem_size_is_byte ? 6'd8 :
-                             mem_size_is_word ? 6'd16 : 6'd32;
-    assign rotated_value   = (shift_operand << effective_count) |
-                             (shift_operand >> (operand_width - effective_count));
     assign result          = (effective_count == 6'd0) ? shift_operand : rotated_value;
-    assign result_msb      = mem_size_is_byte ? result[ 7] :
-                             mem_size_is_word ? result[15] : result[31];
-    assign result_lsb      = result[0];
 
     assign o_result.result           = result;
     assign o_result.cf               = (shift_count != 5'd0) ? result_lsb : 1'b0;

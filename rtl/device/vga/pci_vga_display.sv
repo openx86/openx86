@@ -87,7 +87,7 @@ module pci_vga_display #(
     logic [17: 0] pitch;
     logic [2: 0] format;
     logic [2: 0] bytes_per_pixel;
-    logic [31: 0] base;
+    wire logic [31: 0] base = 32'(y_offset) * 32'(pitch) + 32'(x_offset) * 32'(bytes_per_pixel);
     logic [10: 0] x;
     logic [9: 0] y;
     logic active, hblank, vretrace, hsync, vsync;
@@ -116,7 +116,6 @@ module pci_vga_display #(
     end
 
     assign o_vbe_enabled = vbe_enabled;
-    assign base = 32'(y_offset) * 32'(pitch) + 32'(x_offset) * 32'(bytes_per_pixel);
     assign cpu_vrdata = master_rdata[31: 0];
     assign scan_data = master_rdata[63: 32];
     assign cpu_vready = master_ready[0];

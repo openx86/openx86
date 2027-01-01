@@ -110,11 +110,9 @@ module chip_i8042_ps2 #(
     // ============================================================
     // bus transaction signals
     // ============================================================
-    logic io_write_strobe;
-    logic io_read_strobe;
+    wire logic io_write_strobe = !i_cs_n && !i_wr_n;
+    wire logic io_read_strobe = !i_cs_n && !i_rd_n;
 
-    assign io_write_strobe = !i_cs_n && !i_wr_n;
-    assign io_read_strobe = !i_cs_n && !i_rd_n;
 
     // ============================================================
     // FIFO depth parameters
@@ -133,26 +131,19 @@ module chip_i8042_ps2 #(
     logic [ 4: 0] kbd_count;
     logic [ 3: 0] aux_wptr, aux_rptr;
     logic [ 4: 0] aux_count;
-    logic         kbd_fifo_empty;
-    logic         aux_fifo_empty;
-    logic         fifos_empty;
-    logic         kbd_fifo_has_space;
-    logic         aux_fifo_has_space;
-    assign kbd_fifo_empty = (kbd_count == 5'h0);
-    assign aux_fifo_empty = (aux_count == 5'h0);
-    assign fifos_empty    = kbd_fifo_empty & aux_fifo_empty;
-    assign kbd_fifo_has_space = (kbd_count < LP_KBD_D_W);
-    assign aux_fifo_has_space = (aux_count < LP_AUX_D_W);
+    wire logic         kbd_fifo_empty = (kbd_count == 5'h0);
+    wire logic         aux_fifo_empty = (aux_count == 5'h0);
+    wire logic         fifos_empty = kbd_fifo_empty & aux_fifo_empty;
+    wire logic         kbd_fifo_has_space = (kbd_count < LP_KBD_D_W);
+    wire logic         aux_fifo_has_space = (aux_count < LP_AUX_D_W);
     logic       use_aux_out;
 
     // ============================================================
     // output buffer full flags
     // ============================================================
-    logic kbd_obf;
-    logic aux_obf;
+    wire logic kbd_obf = (kbd_count != 5'h0);
+    wire logic aux_obf = (aux_count != 5'h0);
 
-    assign kbd_obf = (kbd_count != 5'h0);
-    assign aux_obf = (aux_count != 5'h0);
 
     // ============================================================
     // interface enable and control signals
@@ -199,27 +190,20 @@ module chip_i8042_ps2 #(
     logic [ 7: 0]  aux_tx_hold;
     logic        rd_data_port_d;  // one-cycle delayed alignment for FIFO pop after a read
 
-    logic         obf_stat;       // Status port: aggregated output buffer full
-    logic         obf_from_aux;   // Selects whether AUX or KBD data is currently presented
+    wire logic         obf_stat = kbd_obf | aux_obf;       // Status port: aggregated output buffer full
+    wire logic         obf_from_aux = aux_obf && (use_aux_out || !kbd_obf);   // Selects whether AUX or KBD data is currently presented
     logic         ibf_stat;       // Input buffer full (host to device)
-    logic         phy_tx_activity; // Keeps the TX request/data path marked as consumed when no PHY is configured
-    logic [ 7: 0] kbd_head;
-    logic [ 7: 0] aux_head;
+    wire logic         phy_tx_activity = kbd_tx_req | aux_tx_req | kbd_tx_byte[0] | aux_tx_byte[0]; // Keeps the TX request/data path marked as consumed when no PHY is configured
+    wire logic [ 7: 0] kbd_head = kbd_fifo[kbd_rptr];
+    wire logic [ 7: 0] aux_head = aux_fifo[aux_rptr];
 
-    assign obf_stat       = kbd_obf | aux_obf;
-    assign obf_from_aux   = aux_obf && (use_aux_out || !kbd_obf);
-    assign phy_tx_activity = kbd_tx_req | aux_tx_req | kbd_tx_byte[0] | aux_tx_byte[0];
     assign ibf_stat       = kbd_tx_pending | aux_tx_pending | next_wr_to_aux | cmd_d2_pending | cmd_d3_pending |
                             (1'b0 & phy_tx_activity);
-    assign kbd_head       = kbd_fifo[kbd_rptr];
-    assign aux_head       = aux_fifo[aux_rptr];
 
     assign o_kbd_irq = kbd_if_en && kbd_irq_en && kbd_obf;
     assign o_aux_irq = aux_if_en && aux_irq_en && aux_obf;
 
-    logic [ 7: 0] status_rd;  // 0x64 read status bit concatenation
-
-    assign status_rd = {
+    wire logic [ 7: 0] status_rd = {
         kbd_parity_err | aux_parity_err,
         1'b0,
         obf_from_aux,
@@ -228,7 +212,8 @@ module chip_i8042_ps2 #(
         1'b0,
         ibf_stat,
         obf_stat
-    };
+    };  // 0x64 read status bit concatenation
+
 
     assign kbd_pop_event = rd_data_port_d && !(io_read_strobe && !i_a0) && !obf_from_aux && kbd_obf;
     assign aux_pop_event = rd_data_port_d && !(io_read_strobe && !i_a0) && obf_from_aux && aux_obf;

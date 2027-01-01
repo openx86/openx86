@@ -153,7 +153,6 @@ module lsu_mmu_translate (
         end
     end
 
-    logic unused_lsu_mmu;
-    assign unused_lsu_mmu = mmu_bus_we ^ mmu_bus_wdata[0];
+    wire logic unused_lsu_mmu = mmu_bus_we ^ mmu_bus_wdata[0];
 
 endmodule

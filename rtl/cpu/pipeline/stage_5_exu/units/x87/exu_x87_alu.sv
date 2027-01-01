@@ -183,24 +183,25 @@ module exu_x87_alu (
         return {increment, flags, sign, encoded_exp, sig};
     endfunction
 
-    logic [95: 0] norm_a;
-    logic [95: 0] norm_b;
+    wire logic [95: 0] norm_a = f_normalize(i_st0);
+    wire logic [95: 0] norm_b = f_normalize(i_sti);
     int exp_a;
     int exp_b;
     logic [63: 0] sig_a;
     logic [63: 0] sig_b;
-    logic zero_a;
-    logic zero_b;
-    logic inf_a;
-    logic inf_b;
-    logic nan_a;
-    logic nan_b;
-    logic unsupported_a;
-    logic unsupported_b;
-    logic sign_b;
-    logic a_larger;
-    logic [127: 0] large_mag;
-    logic [127: 0] small_mag;
+    wire logic zero_a = i_st0[78: 0] == 79'd0;
+    wire logic zero_b = i_sti[78: 0] == 79'd0;
+    wire logic inf_a = i_st0[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};
+    wire logic inf_b = i_sti[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};
+    wire logic nan_a = i_st0[78: 64] == 15'h7fff && i_st0[63] && !inf_a;
+    wire logic nan_b = i_sti[78: 64] == 15'h7fff && i_sti[63] && !inf_b;
+    wire logic unsupported_a = i_st0[78: 64] != 15'd0 && !i_st0[63];
+    wire logic unsupported_b = i_sti[78: 64] != 15'd0 && !i_sti[63];
+    wire logic sign_b = i_sti[79] ^ i_op_sub;
+    wire logic a_larger = (exp_a > exp_b) || ((exp_a == exp_b) && (sig_a >= sig_b));
+    wire logic [127: 0] large_mag = a_larger ? {61'd0, sig_a, 3'd0} : {61'd0, sig_b, 3'd0};
+    wire logic [127: 0] small_mag = a_larger ? f_shift_jam({61'd0, sig_b, 3'd0}, exp_a - exp_b) :
+                                 f_shift_jam({61'd0, sig_a, 3'd0}, exp_b - exp_a);
     logic [127: 0] magnitude;
     logic [127: 0] numerator;
     logic [127: 0] quotient;
@@ -230,25 +231,10 @@ module exu_x87_alu (
     logic rounded_up;
     int scale;
 
-    assign norm_a = f_normalize(i_st0);
-    assign norm_b = f_normalize(i_sti);
     assign exp_a = int'(norm_a[95: 64]);
     assign exp_b = int'(norm_b[95: 64]);
     assign sig_a = norm_a[63: 0];
     assign sig_b = norm_b[63: 0];
-    assign zero_a = i_st0[78: 0] == 79'd0;
-    assign zero_b = i_sti[78: 0] == 79'd0;
-    assign inf_a = i_st0[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};
-    assign inf_b = i_sti[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};
-    assign nan_a = i_st0[78: 64] == 15'h7fff && i_st0[63] && !inf_a;
-    assign nan_b = i_sti[78: 64] == 15'h7fff && i_sti[63] && !inf_b;
-    assign unsupported_a = i_st0[78: 64] != 15'd0 && !i_st0[63];
-    assign unsupported_b = i_sti[78: 64] != 15'd0 && !i_sti[63];
-    assign sign_b = i_sti[79] ^ i_op_sub;
-    assign a_larger = (exp_a > exp_b) || ((exp_a == exp_b) && (sig_a >= sig_b));
-    assign large_mag = a_larger ? {61'd0, sig_a, 3'd0} : {61'd0, sig_b, 3'd0};
-    assign small_mag = a_larger ? f_shift_jam({61'd0, sig_b, 3'd0}, exp_a - exp_b) :
-                                 f_shift_jam({61'd0, sig_a, 3'd0}, exp_b - exp_a);
     assign o_divide_by_zero = o_exceptions[2];
     assign o_invalid_op = o_exceptions[0];
 

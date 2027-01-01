@@ -46,7 +46,7 @@ module rf_x86_seg_ss (
 );
 
 logic [79: 0] register_data;
-logic [79: 0] write_data;
+wire logic [79: 0] write_data = {i_write_selector, i_write_descriptor};
 
 register #(
     .P_WIDTH       (80),
@@ -59,7 +59,6 @@ register #(
     .rst_n          (rst_n)
 );
 
-assign write_data   = {i_write_selector, i_write_descriptor};
 assign o_selector   = register_data[79: 64];
 assign o_descriptor = register_data[63: 0];
 

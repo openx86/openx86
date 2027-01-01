@@ -141,55 +141,41 @@ module eiu_pipeline (
 
     logic [31: 0]             current_eflags;
     logic                     eiu_inta_req;
-    logic [31: 0]             eiu_ss_base;
-    logic [31: 0]             exc_error_code;
-    logic                     exc_has_ec;
-    logic                     exc_valid;
-    logic [ 7: 0]             exc_vector;
-    logic [31: 0]             external_resume_eip;
-    logic [ 7: 0]             inta_vector_mux;
-    logic                     inta_vector_valid;
-    logic [31: 0]             pf_error_code;
-    logic                     pf_from_ifu;
-    logic                     pf_present;
-    logic                     pf_write;
-    logic [31: 0]             retired_next_eip;
-    logic                     seg_fault_event;
-    logic                     seg_gp_fault_event;
-    logic                     seg_np_event;
-    logic                     seg_ss_fault_event;
-    logic [31: 0]             sequential_next_eip;
-
-    // SS.base from descriptor cache: {base31:24, base23:16, base15:0}
-    assign eiu_ss_base        = {
+    wire logic [31: 0]             eiu_ss_base = {
         i_segment_descriptor[`index_reg_seg__SS][31: 24],
         i_segment_descriptor[`index_reg_seg__SS][ 7: 0],
         i_segment_descriptor[`index_reg_seg__SS][63: 48]
     };
-    assign seg_np_event       = i_ifu_mmu_segment_not_present |
-                                i_lsu_mmu_segment_not_present |
-                                i_slu_seg_np_fault;
-    assign seg_ss_fault_event = i_ifu_mmu_stack_segment_fault |
-                                i_lsu_mmu_stack_segment_fault |
-                                i_slu_seg_ss_fault;
-    assign seg_gp_fault_event = i_ifu_mmu_segment_fault |
+    wire logic [ 7: 0]             inta_vector_mux = (i_inta_vector != 8'h00) ? i_inta_vector : 8'h20;
+    wire logic                     inta_vector_valid = eiu_inta_req;
+    wire logic                     pf_from_ifu = i_ifu_page_fault;
+    wire logic                     pf_present = pf_from_ifu ? i_ifu_mmu_fault_present :
+                                              i_lsu_mmu_fault_present;
+    wire logic                     pf_write = ~pf_from_ifu & i_lsu_mmu_page_fault & i_exu_mem_we;
+    logic [31: 0]             retired_next_eip;
+    wire logic                     seg_gp_fault_event = i_ifu_mmu_segment_fault |
                                 i_lsu_mmu_segment_fault |
                                 i_slu_seg_gp_fault;
-    assign seg_fault_event    = seg_np_event | seg_ss_fault_event | seg_gp_fault_event;
+    wire logic                     seg_np_event = i_ifu_mmu_segment_not_present |
+                                i_lsu_mmu_segment_not_present |
+                                i_slu_seg_np_fault;
+    wire logic                     seg_ss_fault_event = i_ifu_mmu_stack_segment_fault |
+                                i_lsu_mmu_stack_segment_fault |
+                                i_slu_seg_ss_fault;
+    logic [31: 0]             sequential_next_eip;
+
+    // SS.base from descriptor cache: {base31:24, base23:16, base15:0}
+    wire logic                     seg_fault_event = seg_np_event | seg_ss_fault_event | seg_gp_fault_event;
     assign o_page_fault_event = i_ifu_page_fault | i_lsu_mmu_page_fault;
-    assign pf_from_ifu        = i_ifu_page_fault;
     assign o_pf_cr2_addr      = pf_from_ifu ? i_ifu_fault_linear :
                                               i_lsu_mmu_fault_linear_address;
-    assign pf_present         = pf_from_ifu ? i_ifu_mmu_fault_present :
-                                              i_lsu_mmu_fault_present;
-    assign pf_write           = ~pf_from_ifu & i_lsu_mmu_page_fault & i_exu_mem_we;
-    assign pf_error_code      = {29'h0, i_cpl[0], pf_write, pf_present};
+    wire logic [31: 0]             pf_error_code = {29'h0, i_cpl[0], pf_write, pf_present};
 
-    assign exc_valid      = seg_fault_event | o_page_fault_event |
+    wire logic                     exc_valid = seg_fault_event | o_page_fault_event |
                             i_exu_exc_ud_valid | i_exu_exc_de_valid | i_exu_exc_gp_valid | i_exu_exc_br_valid |
                             i_ifu_dec_error | i_x87_pending |
                             i_v86_trap_gp | i_x87_nm | i_mmx_ud | i_mmx_nm;
-    assign exc_vector     = i_exu_exc_de_valid ? 8'd0 :
+    wire logic [ 7: 0]             exc_vector = i_exu_exc_de_valid ? 8'd0 :
                             i_exu_exc_br_valid ? 8'd5 :
                             (i_x87_nm || i_mmx_nm) ? 8'd7 :
                             (i_exu_exc_ud_valid || i_mmx_ud) ? 8'd6 :
@@ -199,24 +185,22 @@ module eiu_pipeline (
                             seg_ss_fault_event ? 8'd12 :
                             (seg_gp_fault_event | i_v86_trap_gp | i_exu_exc_gp_valid) ? 8'd13 :
                             o_page_fault_event ? 8'd14 : 8'd13;
-    assign exc_has_ec     = o_page_fault_event | (i_protected_mode & i_exu_exc_gp_valid) |
+    wire logic                     exc_has_ec = o_page_fault_event | (i_protected_mode & i_exu_exc_gp_valid) |
                             (i_protected_mode & seg_fault_event);
-    assign exc_error_code = o_page_fault_event ? pf_error_code : 32'h0;
+    wire logic [31: 0]             exc_error_code = o_page_fault_event ? pf_error_code : 32'h0;
 
     assign current_eflags      = pack_eflags_status(
         {14'h0, i_vm, 1'b0, 1'b0, 1'b0, i_iopl, 1'b0, i_df, i_if_flag, 1'b0,
          1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0},
         i_cf, i_pf, i_af, i_zf, i_sf, i_of);
     assign o_eflags_if_cleared = current_eflags & ~32'h0000_0200;
-    assign inta_vector_mux     = (i_inta_vector != 8'h00) ? i_inta_vector : 8'h20;
-    assign inta_vector_valid   = eiu_inta_req;
     assign o_inta              = eiu_inta_req;
     // A sequential instruction does not drive the EXU branch target. Track
     // the architectural boundary separately so IRQ delivery can resume it.
     assign sequential_next_eip = (!i_protected_mode ||
                                   !i_segment_descriptor[`index_reg_seg__CS][22]) ?
                                  {16'h0, i_reg_uop.uop_next_eip[15:0]} : i_reg_uop.uop_next_eip;
-    assign external_resume_eip = i_exu_valid ? sequential_next_eip : retired_next_eip;
+    wire logic [31: 0]             external_resume_eip = i_exu_valid ? sequential_next_eip : retired_next_eip;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)

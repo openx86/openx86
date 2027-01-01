@@ -45,11 +45,10 @@ module exu_alu_nor (
     output exu_result_t         o_result
 );
 
-    logic [31: 0] operand1;
+    wire logic [31: 0] operand1 = i_src1_data;
     logic [31: 0] operand2;
     logic [31: 0] result;
 
-    assign operand1 = i_src1_data;
     assign operand2 = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
     assign result   = ~(operand1 | operand2);
 
