@@ -38,7 +38,7 @@ module dec_x86_opcode_p5 (
     output logic              o_opcode_x86_RDMSR,  // read_from_model_specific_reg
     output logic              o_opcode_x86_WRMSR,  // write_to_model_specific_register
     output logic              o_opcode_x86_RSM,    // resume_from_system_management_mode
-    input  logic [3: 0][7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     // Pentium (P5) new instructions

@@ -30,8 +30,8 @@
 // ============================================================================
 
 module exu_x87_fchs (
-    input  logic [79: 0] i_st0,
-    output logic [79: 0] o_value
+    input  logic [79: 0] i_st0, // Value of x87 stack register ST0
+    output logic [79: 0] o_value // Value
 );
 
     assign o_value = {~i_st0[79], i_st0[78: 0]};

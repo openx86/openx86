@@ -30,17 +30,17 @@
 // ============================================================================
 
 module mmu_bus_arbiter (
-    input  logic         i_ifu_valid,
-    output logic         o_ifu_ready,
-    input  logic [31: 0] i_ifu_address,
-    input  logic         i_lsu_valid,
-    output logic         o_lsu_ready,
-    input  logic [31: 0] i_lsu_address,
-    output logic         o_mmu_valid,
-    input  logic         i_mmu_ready,
-    output logic [31: 0] o_mmu_address,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_ifu_valid, // Indicates a valid instruction fetch unit transfer
+    output logic         o_ifu_ready, // Indicates readiness for instruction fetch unit
+    input  logic [31: 0] i_ifu_address, // Instruction fetch unit address
+    input  logic         i_lsu_valid, // Indicates a valid load/store unit transfer
+    output logic         o_lsu_ready, // Indicates readiness for load/store unit
+    input  logic [31: 0] i_lsu_address, // Load/store unit address
+    output logic         o_mmu_valid, // Indicates a valid MMU transfer
+    input  logic         i_mmu_ready, // Indicates readiness for MMU
+    output logic [31: 0] o_mmu_address, // MMU address
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [1: 0] {

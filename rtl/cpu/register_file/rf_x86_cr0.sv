@@ -35,17 +35,17 @@
 // ============================================================================
 
 module rf_x86_cr0 (
-    input  logic         i_write_enable,
-    input  logic [31: 0] i_write_data,
-    output logic [31: 0] o_data,
-    output logic         o_PE,
-    output logic         o_MP,
-    output logic         o_EM,
-    output logic         o_TS,
-    output logic         o_R,
-    output logic         o_PG,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_write_enable, // Enables write
+    input  logic [31: 0] i_write_data, // Write data
+    output logic [31: 0] o_data, // Output data
+    output logic         o_PE, // Protection enable bit
+    output logic         o_MP, // Monitor coprocessor bit
+    output logic         o_EM, // Emulation bit
+    output logic         o_TS, // Task switched bit
+    output logic         o_R, // Extension type bit
+    output logic         o_PG, // Paging enable bit
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

@@ -28,11 +28,11 @@
 // ============================================================================
 
 module exu_bound_check (
-    input  logic         i_word,
-    input  logic [31: 0] i_value,
-    input  logic [31: 0] i_lower,
-    input  logic [31: 0] i_upper,
-    output logic         o_outside
+    input  logic         i_word, // Word
+    input  logic [31: 0] i_value, // Value
+    input  logic [31: 0] i_lower, // Lower
+    input  logic [31: 0] i_upper, // Upper
+    output logic         o_outside // Outside
 );
 
     assign o_outside = i_word ?

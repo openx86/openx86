@@ -39,26 +39,26 @@
 // ============================================================================
 
 module exu_x87_alu (
-    input  logic         i_op_add,
-    input  logic         i_op_sub,
-    input  logic         i_op_mul,
-    input  logic         i_op_div,
-    input  logic         i_op_sqrt,
-    input  logic         i_op_round,
-    input  logic         i_op_rem,
-    input  logic         i_rem_nearest,
-    input  logic         i_op_scale,
-    input  logic [1: 0]  i_round_mode,
-    input  logic [1: 0]  i_precision,
-    input  logic [5: 0]  i_exception_mask,
-    input  logic [79: 0] i_st0,
-    input  logic [79: 0] i_sti,
-    output logic [79: 0] o_result,
-    output logic [5: 0]  o_exceptions,
-    output logic         o_rounded_up,
-    output logic         o_divide_by_zero,
-    output logic         o_invalid_op,
-    output logic [3: 0]  o_remainder_cc
+    input  logic         i_op_add, // Selects the add operation
+    input  logic         i_op_sub, // Selects the subtraction operation
+    input  logic         i_op_mul, // Selects the multiplication operation
+    input  logic         i_op_div, // Selects the division operation
+    input  logic         i_op_sqrt, // Selects the square root operation
+    input  logic         i_op_round, // Selects the rounding operation
+    input  logic         i_op_rem, // Selects the remainder operation
+    input  logic         i_rem_nearest, // Selects nearest-integer rounding for the remainder
+    input  logic         i_op_scale, // Selects the scale operation
+    input  logic [1: 0]  i_round_mode, // Rounding mode
+    input  logic [1: 0]  i_precision, // Precision
+    input  logic [5: 0]  i_exception_mask, // Exception mask
+    input  logic [79: 0] i_st0, // Value of x87 stack register ST0
+    input  logic [79: 0] i_sti, // Value of the selected x87 stack register
+    output logic [79: 0] o_result, // Computed result
+    output logic [5: 0]  o_exceptions, // Exception flags for the result
+    output logic         o_rounded_up, // Indicates the result was rounded up
+    output logic         o_divide_by_zero, // Indicates a divide-by-zero exception
+    output logic         o_invalid_op, // Indicates an invalid operation
+    output logic [3: 0]  o_remainder_cc // Remainder condition codes
 );
 
     function automatic logic [95: 0] f_normalize(input logic [79: 0] value);

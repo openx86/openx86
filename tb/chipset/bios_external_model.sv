@@ -28,28 +28,28 @@
 // ============================================================================
 
 module bios_external_model #(
-    parameter P_ROM_INIT_FILE = "",
-    parameter bit P_SEPARATE_VGA_ROM = 1'b0,
-    parameter P_VGA_ROM_INIT_FILE = ""
+    parameter P_ROM_INIT_FILE = "", // ROM init file
+    parameter bit P_SEPARATE_VGA_ROM = 1'b0, // Separate VGA ROM
+    parameter P_VGA_ROM_INIT_FILE = "" // VGA ROM init file
 ) (
-    input  logic [16: 0] i_sys_bios_byte_off,
-    output logic [31: 0] o_sys_bios_rdata,
-    output logic         o_sys_bios_ready,
-    input  logic         i_sys_bios_we,
-    input  logic [3: 0]  i_sys_bios_wstrb,
-    input  logic [31: 0] i_sys_bios_wdata,
-    input  logic [16: 0] i_ext_bios_byte_off,
-    output logic [31: 0] o_ext_bios_rdata,
-    output logic         o_ext_bios_ready,
-    input  logic         i_ext_bios_we,
-    input  logic         i_ext_bios_rom,
-    input  logic [3: 0]  i_ext_bios_wstrb,
-    input  logic [31: 0] i_ext_bios_wdata,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic [16: 0] i_sys_bios_byte_off, // Sys BIOS byte offset
+    output logic [31: 0] o_sys_bios_rdata, // Sys BIOS read data
+    output logic         o_sys_bios_ready, // Indicates readiness for sys BIOS
+    input  logic         i_sys_bios_we, // Sys BIOS write enable
+    input  logic [3: 0]  i_sys_bios_wstrb, // Sys BIOS write byte strobes
+    input  logic [31: 0] i_sys_bios_wdata, // Sys BIOS write data
+    input  logic [16: 0] i_ext_bios_byte_off, // External BIOS byte offset
+    output logic [31: 0] o_ext_bios_rdata, // External BIOS read data
+    output logic         o_ext_bios_ready, // Indicates readiness for external BIOS
+    input  logic         i_ext_bios_we, // External BIOS write enable
+    input  logic         i_ext_bios_rom, // External BIOS ROM
+    input  logic [3: 0]  i_ext_bios_wstrb, // External BIOS write byte strobes
+    input  logic [31: 0] i_ext_bios_wdata, // External BIOS write data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam int unsigned LP_EEPROM_BYTES = 131072;
+    localparam int unsigned LP_EEPROM_BYTES = 131072; // Eeprom bytes
 
     logic [ 7: 0] mem [0:LP_EEPROM_BYTES - 1] /* verilator public_flat_rw */;
     logic [ 7: 0] shadow_mem [0:LP_EEPROM_BYTES - 1];

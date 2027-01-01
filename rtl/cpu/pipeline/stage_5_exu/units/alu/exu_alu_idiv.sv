@@ -37,12 +37,12 @@
 `include "exu_common.h.sv"
 
 module exu_alu_idiv (
-    input  logic        [31: 0] i_src1_data,
-    input  logic        [63: 0] i_dividend,
-    input  logic        [1: 0]  i_mem_size,
-    output exu_result_t         o_result,
-    output logic        [31: 0] o_result_high,
-    output logic                o_divide_error
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic        [63: 0] i_dividend, // Dividend
+    input  logic        [1: 0]  i_mem_size, // Memory size
+    output exu_result_t         o_result, // Computed result
+    output logic        [31: 0] o_result_high, // Result high
+    output logic                o_divide_error // Divide error
 );
 
     logic signed [64: 0] dividend;

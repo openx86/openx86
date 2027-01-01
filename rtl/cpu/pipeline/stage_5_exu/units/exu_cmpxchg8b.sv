@@ -31,11 +31,11 @@
 // ============================================================================
 
 module exu_cmpxchg8b (
-    input  logic [63: 0] i_accumulator,
-    input  logic [63: 0] i_source,
-    input  logic [63: 0] i_memory,
-    output logic         o_equal,
-    output logic [63: 0] o_store_data
+    input  logic [63: 0] i_accumulator, // Accumulator
+    input  logic [63: 0] i_source, // Source
+    input  logic [63: 0] i_memory, // Memory
+    output logic         o_equal, // Equal
+    output logic [63: 0] o_store_data // Store data
 );
 
     assign o_equal      = i_accumulator == i_memory;

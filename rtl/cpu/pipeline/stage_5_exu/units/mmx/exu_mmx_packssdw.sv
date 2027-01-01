@@ -30,9 +30,9 @@
 // ============================================================================
 
 module exu_mmx_packssdw (
-    input  logic [63: 0] i_src1,
-    input  logic [63: 0] i_src2,
-    output logic [63: 0] o_result
+    input  logic [63: 0] i_src1, // Source 1
+    input  logic [63: 0] i_src2, // Source 2
+    output logic [63: 0] o_result // Computed result
 );
 
     logic signed [31: 0] s32_a;

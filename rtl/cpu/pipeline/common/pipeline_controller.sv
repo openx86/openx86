@@ -42,22 +42,22 @@
 // ============================================================================
 
 module pipeline_controller (
-    input  logic  i_branch_taken,
-    input  logic  i_mem_stall,
-    input  logic  i_multicycle_stall,
-    input  logic  i_exception_valid,
-    input  logic  i_hlt,
-    output logic  o_stall_ifu,
-    output logic  o_stall_dec,
-    output logic  o_stall_reg,
-    output logic  o_stall_exu,
-    output logic  o_flush_ifu,
-    output logic  o_flush_dec,
-    output logic  o_flush_reg,
-    output logic  o_flush_exu,
-    output logic  o_halted,
-    input  logic  clk,
-    input  logic  rst_n
+    input  logic  i_branch_taken, // Branch taken
+    input  logic  i_mem_stall, // Memory stall
+    input  logic  i_multicycle_stall, // Multicycle stall
+    input  logic  i_exception_valid, // Indicates a valid exception transfer
+    input  logic  i_hlt, // Hlt
+    output logic  o_stall_ifu, // Stall instruction fetch unit
+    output logic  o_stall_dec, // Stall decode
+    output logic  o_stall_reg, // Stall register
+    output logic  o_stall_exu, // Stall execution unit
+    output logic  o_flush_ifu, // Flush instruction fetch unit
+    output logic  o_flush_dec, // Flush decode
+    output logic  o_flush_reg, // Flush register
+    output logic  o_flush_exu, // Flush execution unit
+    output logic  o_halted, // Halted
+    input  logic  clk, // Module clock
+    input  logic  rst_n // Active-low reset
 );
 
     logic halted_r;

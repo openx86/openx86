@@ -30,52 +30,52 @@
 // ============================================================================
 
 module pci_vga_display #(
-    parameter int P_VRAM_BYTES = 4 * 1024 * 1024,
-    parameter bit P_DIVIDE_640_PIXEL = 1'b0
+    parameter int P_VRAM_BYTES = 4 * 1024 * 1024, // Video memory bytes
+    parameter bit P_DIVIDE_640_PIXEL = 1'b0 // Divide 640 pixel
 ) (
-    input  logic          i_cfg_select,
-    input  logic          i_cfg_write,
-    input  logic [5: 0]   i_cfg_reg,
-    input  logic [3: 0]   i_cfg_be,
-    input  logic [31: 0]  i_cfg_wdata,
-    output logic [31: 0]  o_cfg_rdata,
-    input  logic          i_io_valid,
-    input  logic          i_io_write,
-    input  logic [15: 0]  i_io_addr,
-    input  logic [1: 0]   i_io_be,
-    input  logic [15: 0]  i_io_wdata,
-    output logic          o_io_ready,
-    output logic [15: 0]  o_io_rdata,
-    output logic          o_legacy_write,
-    output logic [15: 0]  o_legacy_addr,
-    output logic [7: 0]   o_legacy_wdata,
-    input  logic          i_mem_valid,
-    input  logic          i_mem_write,
-    input  logic [31: 0]  i_mem_addr,
-    input  logic [7: 0]   i_mem_wdata,
-    output logic          o_mem_ready,
-    output logic [7: 0]   o_mem_rdata,
-    output logic          o_vram_valid,
-    output logic          o_vram_write,
-    output logic [31: 0]  o_vram_addr,
-    output logic [31: 0]  o_vram_wdata,
-    output logic [3: 0]   o_vram_be,
-    input  logic          i_vram_ready,
-    input  logic [31: 0]  i_vram_rdata,
-    output logic [23: 0]  o_rgb,
-    output logic          o_hsync,
-    output logic          o_vsync,
-    output logic          o_underflow,
-    output logic          o_vbe_enabled,
-    output logic [31: 0]  o_lfb_base,
-    output logic [31: 0]  o_rom_base,
-    output logic          o_rom_enable,
-    output logic [15: 0]  o_bank,
-    output logic [2: 0]   o_command,
-    input  logic          i_mem_clk,
-    input  logic          i_mem_rst_n,
-    input  logic          i_pixel_clk,
-    input  logic          i_pixel_rst_n
+    input  logic          i_cfg_select, // Configuration select
+    input  logic          i_cfg_write, // Configuration write
+    input  logic [5: 0]   i_cfg_reg, // Configuration register
+    input  logic [3: 0]   i_cfg_be, // Configuration byte enable
+    input  logic [31: 0]  i_cfg_wdata, // Configuration write data
+    output logic [31: 0]  o_cfg_rdata, // Configuration read data
+    input  logic          i_io_valid, // Indicates a valid I/O transfer
+    input  logic          i_io_write, // I/O write
+    input  logic [15: 0]  i_io_addr, // I/O address
+    input  logic [1: 0]   i_io_be, // I/O byte enable
+    input  logic [15: 0]  i_io_wdata, // I/O write data
+    output logic          o_io_ready, // Indicates readiness for I/O
+    output logic [15: 0]  o_io_rdata, // I/O read data
+    output logic          o_legacy_write, // Legacy write
+    output logic [15: 0]  o_legacy_addr, // Legacy address
+    output logic [7: 0]   o_legacy_wdata, // Legacy write data
+    input  logic          i_mem_valid, // Indicates a valid memory transfer
+    input  logic          i_mem_write, // Memory write
+    input  logic [31: 0]  i_mem_addr, // Memory address
+    input  logic [7: 0]   i_mem_wdata, // Memory write data
+    output logic          o_mem_ready, // Indicates readiness for memory
+    output logic [7: 0]   o_mem_rdata, // Memory read data
+    output logic          o_vram_valid, // Indicates a valid video memory transfer
+    output logic          o_vram_write, // Video memory write
+    output logic [31: 0]  o_vram_addr, // Video memory address
+    output logic [31: 0]  o_vram_wdata, // Video memory write data
+    output logic [3: 0]   o_vram_be, // Video memory byte enable
+    input  logic          i_vram_ready, // Indicates readiness for video memory
+    input  logic [31: 0]  i_vram_rdata, // Video memory read data
+    output logic [23: 0]  o_rgb, // RGB
+    output logic          o_hsync, // Horizontal sync
+    output logic          o_vsync, // Vertical sync
+    output logic          o_underflow, // Underflow
+    output logic          o_vbe_enabled, // Vbe enabled
+    output logic [31: 0]  o_lfb_base, // Lfb base
+    output logic [31: 0]  o_rom_base, // ROM base
+    output logic          o_rom_enable, // Enables ROM
+    output logic [15: 0]  o_bank, // Bank
+    output logic [2: 0]   o_command, // Command
+    input  logic          i_mem_clk, // Memory clock
+    input  logic          i_mem_rst_n, // Memory reset (active-low)
+    input  logic          i_pixel_clk, // Pixel clock
+    input  logic          i_pixel_rst_n // Pixel reset (active-low)
 );
     logic cpu_vvalid, cpu_vwrite, cpu_vready, scan_valid, scan_ready;
     logic [31: 0] cpu_vaddr, cpu_vdata, cpu_vrdata, scan_addr, scan_data;

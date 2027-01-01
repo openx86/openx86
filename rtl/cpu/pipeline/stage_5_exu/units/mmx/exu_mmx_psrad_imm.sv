@@ -30,9 +30,9 @@
 // ============================================================================
 
 module exu_mmx_psrad_imm (
-    input  logic [63: 0] i_src1,
-    input  logic [7: 0]  i_imm8,
-    output logic [63: 0] o_result
+    input  logic [63: 0] i_src1, // Source 1
+    input  logic [7: 0]  i_imm8, // Imm8
+    output logic [63: 0] o_result // Computed result
 );
 
     logic [ 7: 0] shamt;

@@ -32,10 +32,10 @@
 // ============================================================================
 
 module x87_cr0_gate (
-    input  logic  i_x87_op,
-    input  logic  i_cr0_em,
-    input  logic  i_cr0_ts,
-    output logic  o_nm_exception
+    input  logic  i_x87_op, // X87 operation
+    input  logic  i_cr0_em, // CR0 em
+    input  logic  i_cr0_ts, // CR0 ts
+    output logic  o_nm_exception // Nm exception
 );
 
     assign o_nm_exception = i_x87_op & (i_cr0_em | i_cr0_ts);

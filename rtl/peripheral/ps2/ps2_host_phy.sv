@@ -59,47 +59,47 @@
 // ============================================================================
 
 module ps2_host_phy #(
-    parameter int P_CLK_HZ = 50_000_000
+    parameter int P_CLK_HZ = 50_000_000 // Clock frequency in Hz
 ) (
     // =========================
     // PS/2 PHY interface (open-drain model)
     // =========================
-    input  logic        i_ps2_host_phy_clk_in,
-    input  logic        i_ps2_host_phy_dat_in,
-    output logic        o_ps2_host_phy_clk_out,
-    output logic        o_ps2_host_phy_clk_oe,
-    output logic        o_ps2_host_phy_dat_out,
-    output logic        o_ps2_host_phy_dat_oe,
+    input  logic        i_ps2_host_phy_clk_in, // Clock in
+    input  logic        i_ps2_host_phy_dat_in, // Data in
+    output logic        o_ps2_host_phy_clk_out, // Clock out
+    output logic        o_ps2_host_phy_clk_oe, // Clock output enable
+    output logic        o_ps2_host_phy_dat_out, // Data out
+    output logic        o_ps2_host_phy_dat_oe, // Data output enable
     // =========================
     // host to device transmit interface
     // =========================
-    input  logic        i_tx_req,
-    input  logic [7: 0] i_tx_byte,
-    output logic        o_tx_busy,
-    output logic        o_tx_done,
-    output logic        o_tx_err,
+    input  logic        i_tx_req, // Tx request
+    input  logic [7: 0] i_tx_byte, // Tx byte
+    output logic        o_tx_busy, // Indicates tx is busy
+    output logic        o_tx_done, // Tx done
+    output logic        o_tx_err, // Tx err
     // =========================
     // device to host receive interface
     // =========================
-    output logic        o_rx_strobe,
-    output logic [7: 0] o_rx_byte,
-    output logic        o_rx_err,
+    output logic        o_rx_strobe, // Rx strobe
+    output logic [7: 0] o_rx_byte, // Rx byte
+    output logic        o_rx_err, // Rx err
     // =========================
     // clock and reset
     // =========================
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
 
     // ============================================================
     // timing constants (proportional to P_CLK_HZ)
     // ============================================================
     localparam int LP_CYCLES_INHIBIT_150US =
-        (P_CLK_HZ / 1_000) * 150 / 1000 > 0 ? (P_CLK_HZ / 1_000) * 150 / 1000 : 64;
+        (P_CLK_HZ / 1_000) * 150 / 1000 > 0 ? (P_CLK_HZ / 1_000) * 150 / 1000 : 64; // Number of clock cycles for inhibit 150 user/supervisor
     localparam int LP_CYCLES_ACK_TIMEOUT_MS2 =
-        (P_CLK_HZ / 1000) * 2 > 0 ? (P_CLK_HZ / 1000) * 2 : 100_000;
+        (P_CLK_HZ / 1000) * 2 > 0 ? (P_CLK_HZ / 1000) * 2 : 100_000; // Number of clock cycles for acknowledge timeout ms2
 
-    localparam int LP_INHIBIT_COUNT_WIDTH = $clog2(LP_CYCLES_INHIBIT_150US + 1);
+    localparam int LP_INHIBIT_COUNT_WIDTH = $clog2(LP_CYCLES_INHIBIT_150US + 1); // Width of inhibit count in bits
 
     // ============================================================
     // input synchronization (double-flop + edge detection)

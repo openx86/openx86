@@ -48,18 +48,18 @@ module chip_centronics_lpt (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic        i_cs_n,
-    input  logic        i_rd_n,
-    input  logic        i_wr_n,
-    input  logic [2: 0] i_a,
-    input  logic [7: 0] i_d,
-    output logic [7: 0] o_d,
+    input  logic        i_cs_n, // Chip select (active-low)
+    input  logic        i_rd_n, // Read (active-low)
+    input  logic        i_wr_n, // Write (active-low)
+    input  logic [2: 0] i_a, // Address
+    input  logic [7: 0] i_d, // Data
+    output logic [7: 0] o_d, // Data
 
     // =========================
     // clock and reset
     // =========================
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
 
     // ============================================================
@@ -99,7 +99,7 @@ module chip_centronics_lpt (
     // ============================================================
     // fixed idle/ready status encoding
     // ============================================================
-    localparam logic [ 7: 0] LP_IDLE_STATUS = 8'h7B;
+    localparam logic [ 7: 0] LP_IDLE_STATUS = 8'h7B; // Idle status constant
 
     // ============================================================
     // read strobe

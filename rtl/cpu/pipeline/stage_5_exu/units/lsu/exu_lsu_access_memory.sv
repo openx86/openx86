@@ -55,27 +55,27 @@ module exu_lsu_access_memory (
     // =========================
     // access interface
     // =========================
-    input  logic         i_start,
-    input  logic         i_is_store,
-    input  logic [31: 0] i_addr,
-    input  logic [31: 0] i_wdata,
-    output logic [31: 0] o_rdata,
-    output logic         o_done,
-    output logic         o_busy,
+    input  logic         i_start, // Start
+    input  logic         i_is_store, // Indicates whether store
+    input  logic [31: 0] i_addr, // Address
+    input  logic [31: 0] i_wdata, // Write data
+    output logic [31: 0] o_rdata, // Read data
+    output logic         o_done, // Done
+    output logic         o_busy, // Indicates the module is busy
     // =========================
     // downstream memory port
     // =========================
-    output logic         o_mem_valid,
-    output logic         o_mem_we,
-    output logic [31: 0] o_mem_addr,
-    output logic [31: 0] o_mem_wdata,
-    input  logic [31: 0] i_mem_rdata,
-    input  logic         i_mem_ready,
+    output logic         o_mem_valid, // Indicates a valid memory transfer
+    output logic         o_mem_we, // Memory write enable
+    output logic [31: 0] o_mem_addr, // Memory address
+    output logic [31: 0] o_mem_wdata, // Memory write data
+    input  logic [31: 0] i_mem_rdata, // Memory read data
+    input  logic         i_mem_ready, // Indicates readiness for memory
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [ 1: 0] {

@@ -28,8 +28,8 @@
 // ============================================================================
 
 module exu_x87_fldpi (
-    input  logic [1: 0]  i_round,
-    output logic [79: 0] o_value
+    input  logic [1: 0]  i_round, // Rounding
+    output logic [79: 0] o_value // Value
 );
 
     assign o_value = ((i_round == 2'b01) || (i_round == 2'b11)) ? 80'h4000_c90f_daa2_2168_c234 : 80'h4000_c90f_daa2_2168_c235;

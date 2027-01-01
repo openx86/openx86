@@ -30,60 +30,60 @@
 // ============================================================================
 
 module pci_vga #(
-    parameter int P_VRAM_BYTES = 4 * 1024 * 1024,
-    parameter logic [15: 0] P_VENDOR_ID = 16'h1234,
-    parameter logic [15: 0] P_DEVICE_ID = 16'h1111
+    parameter int P_VRAM_BYTES = 4 * 1024 * 1024, // Video memory bytes
+    parameter logic [15: 0] P_VENDOR_ID = 16'h1234, // Vendor id
+    parameter logic [15: 0] P_DEVICE_ID = 16'h1111 // Device id
 ) (
-    input  logic          i_cfg_select,
-    input  logic          i_cfg_write,
-    input  logic [5: 0]   i_cfg_reg,
-    input  logic [3: 0]   i_cfg_be,
-    input  logic [31: 0]  i_cfg_wdata,
-    output logic [31: 0]  o_cfg_rdata,
-    input  logic          i_io_valid,
-    input  logic          i_io_write,
-    input  logic [15: 0]  i_io_addr,
-    input  logic [1: 0]   i_io_be,
-    input  logic [15: 0]  i_io_wdata,
-    output logic          o_io_ready,
-    output logic [15: 0]  o_io_rdata,
-    output logic          o_legacy_write,
-    output logic [15: 0]  o_legacy_addr,
-    output logic [7: 0]   o_legacy_wdata,
-    input  logic          i_mem_valid,
-    input  logic          i_mem_write,
-    input  logic [31: 0]  i_mem_addr,
-    input  logic [7: 0]   i_mem_wdata,
-    output logic          o_mem_ready,
-    output logic [7: 0]   o_mem_rdata,
-    output logic          o_vram_valid,
-    output logic          o_vram_write,
-    output logic [31: 0]  o_vram_addr,
-    output logic [31: 0]  o_vram_wdata,
-    output logic [3: 0]   o_vram_be,
-    input  logic          i_vram_ready,
-    input  logic [31: 0]  i_vram_rdata,
-    input  logic          i_hblank,
-    input  logic          i_vretrace,
-    input  logic [7: 0]   i_palette_index,
-    output logic [17: 0]  o_palette_rgb,
-    output logic          o_vbe_enabled,
-    output logic [31: 0]  o_lfb_base,
-    output logic [31: 0]  o_rom_base,
-    output logic          o_rom_enable,
-    output logic [15: 0]  o_bank,
-    output logic [2: 0]   o_command,
-    output logic [15: 0]  o_xres,
-    output logic [15: 0]  o_yres,
-    output logic [15: 0]  o_bpp,
-    output logic [15: 0]  o_x_offset,
-    output logic [15: 0]  o_y_offset,
-    output logic [17: 0]  o_pitch,
-    input  logic          i_palette_clk,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          i_cfg_select, // Configuration select
+    input  logic          i_cfg_write, // Configuration write
+    input  logic [5: 0]   i_cfg_reg, // Configuration register
+    input  logic [3: 0]   i_cfg_be, // Configuration byte enable
+    input  logic [31: 0]  i_cfg_wdata, // Configuration write data
+    output logic [31: 0]  o_cfg_rdata, // Configuration read data
+    input  logic          i_io_valid, // Indicates a valid I/O transfer
+    input  logic          i_io_write, // I/O write
+    input  logic [15: 0]  i_io_addr, // I/O address
+    input  logic [1: 0]   i_io_be, // I/O byte enable
+    input  logic [15: 0]  i_io_wdata, // I/O write data
+    output logic          o_io_ready, // Indicates readiness for I/O
+    output logic [15: 0]  o_io_rdata, // I/O read data
+    output logic          o_legacy_write, // Legacy write
+    output logic [15: 0]  o_legacy_addr, // Legacy address
+    output logic [7: 0]   o_legacy_wdata, // Legacy write data
+    input  logic          i_mem_valid, // Indicates a valid memory transfer
+    input  logic          i_mem_write, // Memory write
+    input  logic [31: 0]  i_mem_addr, // Memory address
+    input  logic [7: 0]   i_mem_wdata, // Memory write data
+    output logic          o_mem_ready, // Indicates readiness for memory
+    output logic [7: 0]   o_mem_rdata, // Memory read data
+    output logic          o_vram_valid, // Indicates a valid video memory transfer
+    output logic          o_vram_write, // Video memory write
+    output logic [31: 0]  o_vram_addr, // Video memory address
+    output logic [31: 0]  o_vram_wdata, // Video memory write data
+    output logic [3: 0]   o_vram_be, // Video memory byte enable
+    input  logic          i_vram_ready, // Indicates readiness for video memory
+    input  logic [31: 0]  i_vram_rdata, // Video memory read data
+    input  logic          i_hblank, // Hblank
+    input  logic          i_vretrace, // Vretrace
+    input  logic [7: 0]   i_palette_index, // Palette index
+    output logic [17: 0]  o_palette_rgb, // Palette RGB
+    output logic          o_vbe_enabled, // Vbe enabled
+    output logic [31: 0]  o_lfb_base, // Lfb base
+    output logic [31: 0]  o_rom_base, // ROM base
+    output logic          o_rom_enable, // Enables ROM
+    output logic [15: 0]  o_bank, // Bank
+    output logic [2: 0]   o_command, // Command
+    output logic [15: 0]  o_xres, // Xres
+    output logic [15: 0]  o_yres, // Yres
+    output logic [15: 0]  o_bpp, // Bits per pixel
+    output logic [15: 0]  o_x_offset, // X offset
+    output logic [15: 0]  o_y_offset, // Y offset
+    output logic [17: 0]  o_pitch, // Pitch
+    input  logic          i_palette_clk, // Palette clock
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
-    localparam logic [31: 0] LP_LFB_MASK = ~(32'(P_VRAM_BYTES) - 32'd1) & 32'hFFFF_FFF0;
+    localparam logic [31: 0] LP_LFB_MASK = ~(32'(P_VRAM_BYTES) - 32'd1) & 32'hFFFF_FFF0; // Lfb mask constant
     typedef enum logic [1: 0] {
         IO_IDLE,
         IO_LOW,

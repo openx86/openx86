@@ -46,7 +46,7 @@
 
 module ps2_host_phy_tb;
 
-    localparam int CLK_HZ          = 50_000_000;
+    localparam int CLK_HZ          = 50_000_000; // Clock frequency in Hz
     localparam int CLK_HALF_NS     = 10; // 50MHz
     localparam int PS2_HALF_CYCLES = 40;    // shortened half-cycle for simulation (in clock-block periods)
 

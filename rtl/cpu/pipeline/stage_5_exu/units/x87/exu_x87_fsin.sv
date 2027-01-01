@@ -33,21 +33,21 @@
 `include "exu_common.h.sv"
 
 module exu_x87_fsin (
-    input  logic                   [79: 0] i_a,
-    input  logic                   [79: 0] i_b,
-    input  logic signed            [31: 0] i_exp,
-    input  logic                   [63: 0] i_sig,
-    input  logic                   [1: 0]  i_round,
-    output exu_x87_trans_special_t         o_special
+    input  logic                   [79: 0] i_a, // Address
+    input  logic                   [79: 0] i_b, // Operand B
+    input  logic signed            [31: 0] i_exp, // Exp
+    input  logic                   [63: 0] i_sig, // Sig
+    input  logic                   [1: 0]  i_round, // Rounding
+    output exu_x87_trans_special_t         o_special // Special
 );
 
-    localparam logic [3: 0] LP_OP = 4'he;
-    localparam logic [179: 0] LP_PI = 180'h00003243f6a8885a308d313198a2e03707344a4093822;
-    localparam logic [179: 0] LP_PIO2 = 180'h00001921fb54442d18469898cc51701b839a252049c11;
-    localparam logic [179: 0] LP_PIO4 = 180'h00000c90fdaa22168c234c4c6628b80dc1cd129024e08;
-    localparam logic [79: 0] LP_INF = 80'h7fff_8000_0000_0000_0000;
-    localparam logic [79: 0] LP_INDEF = 80'hffff_c000_0000_0000_0000;
-    localparam logic [79: 0] LP_FPONE = 80'h3fff_8000_0000_0000_0000;
+    localparam logic [3: 0] LP_OP = 4'he; // Operation encoding
+    localparam logic [179: 0] LP_PI = 180'h00003243f6a8885a308d313198a2e03707344a4093822; // Pi constant
+    localparam logic [179: 0] LP_PIO2 = 180'h00001921fb54442d18469898cc51701b839a252049c11; // Pio2 constant
+    localparam logic [179: 0] LP_PIO4 = 180'h00000c90fdaa22168c234c4c6628b80dc1cd129024e08; // Pio4 constant
+    localparam logic [79: 0] LP_INF = 80'h7fff_8000_0000_0000_0000; // Inf constant
+    localparam logic [79: 0] LP_INDEF = 80'hffff_c000_0000_0000_0000; // Indef constant
+    localparam logic [79: 0] LP_FPONE = 80'h3fff_8000_0000_0000_0000; // Fpone constant
 
     function automatic logic f_inf(input logic [79: 0] value);
         return value[78: 0] == {15'h7fff, 64'h8000_0000_0000_0000};

@@ -29,8 +29,8 @@
 `timescale 1ns/1ns
 
 module rf_x86_eip_tb;
-    localparam int LP_WIDTH = 32;
-    localparam logic [LP_WIDTH-1: 0] LP_RESET = 32'h0000_fff0;
+    localparam int LP_WIDTH = 32; // Width of the value under test in bits
+    localparam logic [LP_WIDTH-1: 0] LP_RESET = 32'h0000_fff0; // Reset constant
     logic clk;
     logic rst_n;
     logic write_enable;

@@ -58,13 +58,13 @@ module x86_soc_on_de2_115_tb;
     logic sd_clk, sd_cmd, sd_card_cmd, sd_card_cmd_oe, sd_card_dat_oe;
     logic [ 3: 0] sd_dat, sd_card_dat;
     logic [ 7: 0] boot_program [0:237];
-    localparam logic [24: 0] LP_SOURCE_LO = {2'b10, 13'h0000, 10'h080};
-    localparam logic [24: 0] LP_SOURCE_HI = {2'b10, 13'h0000, 10'h081};
-    localparam logic [24: 0] LP_COPY_LO   = {2'b10, 13'h0000, 10'h082};
-    localparam logic [24: 0] LP_COPY_HI   = {2'b10, 13'h0000, 10'h083};
-    localparam logic [24: 0] LP_KEY_BYTE  = {2'b10, 13'h0000, 10'h084};
-    localparam logic [24: 0] LP_SD_WORD   = {2'b10, 13'h0000, 10'h086};
-    localparam logic [24: 0] LP_SD_WRITTEN_WORD = {2'b10, 13'h0000, 10'h088};
+    localparam logic [24: 0] LP_SOURCE_LO = {2'b10, 13'h0000, 10'h080}; // Source lo constant
+    localparam logic [24: 0] LP_SOURCE_HI = {2'b10, 13'h0000, 10'h081}; // Source hi constant
+    localparam logic [24: 0] LP_COPY_LO   = {2'b10, 13'h0000, 10'h082}; // Copy lo constant
+    localparam logic [24: 0] LP_COPY_HI   = {2'b10, 13'h0000, 10'h083}; // Copy hi constant
+    localparam logic [24: 0] LP_KEY_BYTE  = {2'b10, 13'h0000, 10'h084}; // Key byte constant
+    localparam logic [24: 0] LP_SD_WORD   = {2'b10, 13'h0000, 10'h086}; // SD word constant
+    localparam logic [24: 0] LP_SD_WRITTEN_WORD = {2'b10, 13'h0000, 10'h088}; // SD written word constant
 
     x86_soc_on_de2_115 board (
         .CLOCK_50       (clk),

@@ -33,8 +33,8 @@
 `include "exu_common.h.sv"
 
 module exu_misc_aad (
-    input  logic        [31: 0] i_src1_data,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    output exu_result_t         o_result // Computed result
 );
 
     wire logic [ 7: 0] al_in = i_src1_data[ 7: 0];

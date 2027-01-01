@@ -36,14 +36,14 @@
 
 module rf_x86_gpr_ebp (
     // Write ports
-    input  logic         i_write_enable_EBP,
-    input  logic         i_write_enable_BP,
-    input  logic [31: 0] i_write_data_EBP,
-    input  logic [15: 0] i_write_data_BP,
+    input  logic         i_write_enable_EBP, // Write enable ebp
+    input  logic         i_write_enable_BP, // Write enable bp
+    input  logic [31: 0] i_write_data_EBP, // Write data ebp
+    input  logic [15: 0] i_write_data_BP, // Write data bp
     // Read port (natural width)
-    output logic [31: 0] o_EBP,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_EBP, // Ebp
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

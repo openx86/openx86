@@ -37,8 +37,8 @@
 // ============================================================================
 
 interface isa_if (
-    input  logic  clk,
-    input  logic  rst_n
+    input  logic  clk, // Module clock
+    input  logic  rst_n // Active-low reset
 );
 
     logic         cs_n;

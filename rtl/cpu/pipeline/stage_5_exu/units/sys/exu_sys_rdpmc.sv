@@ -33,10 +33,10 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_rdpmc (
-    input  logic                    [63: 0] i_pmc_data,
-    input  logic                            i_rdpmc_access_fault,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [63: 0] i_pmc_data, // Pmc data
+    input  logic                            i_rdpmc_access_fault, // Rdpmc access fault
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

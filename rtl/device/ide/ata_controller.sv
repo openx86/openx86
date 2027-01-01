@@ -29,46 +29,46 @@
 // ============================================================================
 
 module ata_controller #(
-    parameter int P_SECTOR_BYTES   = 512,
-    parameter int P_SECTOR_COUNT   = 2048,
-    parameter bit P_USE_SDIO_DISK  = 1'b0,
-    parameter bit P_ENABLE_DMA     = 1'b0,
-    parameter int P_CHS_HEADS      = P_SECTOR_COUNT == 2880 ? 2 : 16,
-    parameter int P_CHS_SECTORS    = P_SECTOR_COUNT == 2880 ? 18 : 63
+    parameter int P_SECTOR_BYTES   = 512, // Sector bytes
+    parameter int P_SECTOR_COUNT   = 2048, // Number of sector entries
+    parameter bit P_USE_SDIO_DISK  = 1'b0, // Selects the SDIO disk interface
+    parameter bit P_ENABLE_DMA     = 1'b0, // Enables DMA support
+    parameter int P_CHS_HEADS      = P_SECTOR_COUNT == 2880 ? 2 : 16, // Chs heads
+    parameter int P_CHS_SECTORS    = P_SECTOR_COUNT == 2880 ? 18 : 63 // Chs sectors
 ) (
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [15: 0] i_addr,
-    input  logic [15: 0] i_wdata,
-    output logic [15: 0] o_rdata,
-    output logic         o_irq,
-    output logic         o_command_busy,
-    output logic         o_dma_request,
-    output logic         o_dma_error,
-    output logic         o_dma_to_memory,
-    output logic [23: 0]  o_dma_bytes,
-    output logic         o_dma_disk_valid,
-    output logic [15: 0] o_dma_disk_word,
-    input  logic         i_dma_disk_ready,
-    input  logic         i_dma_memory_valid,
-    input  logic [15: 0] i_dma_memory_word,
-    output logic         o_dma_memory_ready,
-    input  logic         i_dma_fault,
-    output logic [31: 0] o_disk_raddr,
-    input  logic [7: 0]  i_disk_rdata,
-    input  logic [7: 0]  i_disk_rdata_next,
-    output logic [31: 0] o_disk_waddr,
-    output logic [7: 0]  o_disk_wdata,
-    output logic [7: 0]  o_disk_wdata_hi,
-    output logic         o_disk_we,
-    output logic         o_disk_we_hi,
-    output logic         o_disk_sector_req,
-    output logic         o_disk_sector_write,
-    input  logic         i_disk_sector_ready,
-    input  logic         i_disk_sector_error,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_cs_n, // Chip select (active-low)
+    input  logic         i_rd_n, // Read (active-low)
+    input  logic         i_wr_n, // Write (active-low)
+    input  logic [15: 0] i_addr, // Address
+    input  logic [15: 0] i_wdata, // Write data
+    output logic [15: 0] o_rdata, // Read data
+    output logic         o_irq, // Interrupt
+    output logic         o_command_busy, // Indicates command is busy
+    output logic         o_dma_request, // DMA request
+    output logic         o_dma_error, // DMA error
+    output logic         o_dma_to_memory, // DMA to memory
+    output logic [23: 0]  o_dma_bytes, // Number of bytes for DMA
+    output logic         o_dma_disk_valid, // Indicates a valid DMA disk transfer
+    output logic [15: 0] o_dma_disk_word, // DMA disk word
+    input  logic         i_dma_disk_ready, // Indicates readiness for DMA disk
+    input  logic         i_dma_memory_valid, // Indicates a valid DMA memory transfer
+    input  logic [15: 0] i_dma_memory_word, // DMA memory word
+    output logic         o_dma_memory_ready, // Indicates readiness for DMA memory
+    input  logic         i_dma_fault, // DMA fault
+    output logic [31: 0] o_disk_raddr, // Disk read address
+    input  logic [7: 0]  i_disk_rdata, // Disk read data
+    input  logic [7: 0]  i_disk_rdata_next, // Disk read data next
+    output logic [31: 0] o_disk_waddr, // Disk write address
+    output logic [7: 0]  o_disk_wdata, // Disk write data
+    output logic [7: 0]  o_disk_wdata_hi, // Disk write data hi
+    output logic         o_disk_we, // Disk write enable
+    output logic         o_disk_we_hi, // Disk write enable hi
+    output logic         o_disk_sector_req, // Disk sector request
+    output logic         o_disk_sector_write, // Disk sector write
+    input  logic         i_disk_sector_ready, // Indicates readiness for disk sector
+    input  logic         i_disk_sector_error, // Disk sector error
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     // ============================================================
@@ -113,17 +113,17 @@ module ata_controller #(
     // ============================================================
     // localparams and address calculation
     // ============================================================
-    localparam logic [ 7: 0] LP_ST_RDY = 8'h40;
-    localparam logic [ 7: 0] LP_ST_DRQ  = 8'h08;
-    localparam logic [ 7: 0] LP_ST_BSY  = 8'h80;
-    localparam logic [ 7: 0] LP_ST_ERR  = 8'h01;
-    localparam logic [ 7: 0] LP_ERR_IDNF = 8'h10;
-    localparam logic [ 7: 0] LP_ERR_ABRT = 8'h04;
+    localparam logic [ 7: 0] LP_ST_RDY = 8'h40; // Status rdy encoding
+    localparam logic [ 7: 0] LP_ST_DRQ  = 8'h08; // Status drq encoding
+    localparam logic [ 7: 0] LP_ST_BSY  = 8'h80; // Status bsy encoding
+    localparam logic [ 7: 0] LP_ST_ERR  = 8'h01; // Status err encoding
+    localparam logic [ 7: 0] LP_ERR_IDNF = 8'h10; // Err idnf encoding
+    localparam logic [ 7: 0] LP_ERR_ABRT = 8'h04; // Err abrt encoding
 
-    localparam int LP_TRACKS_PER_CYLINDER = P_CHS_HEADS * P_CHS_SECTORS;
+    localparam int LP_TRACKS_PER_CYLINDER = P_CHS_HEADS * P_CHS_SECTORS; // Tracks per cylinder constant
     localparam int LP_CYLINDERS =
         ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER > 16383) ?
-        16383 : ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER);
+        16383 : ((P_SECTOR_COUNT + LP_TRACKS_PER_CYLINDER - 1) / LP_TRACKS_PER_CYLINDER); // Cylinders constant
 
     wire logic         async_on = P_USE_SDIO_DISK;
     wire logic [31: 0] mem_bytes = P_SECTOR_BYTES * P_SECTOR_COUNT;

@@ -32,11 +32,11 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_sidt (
-    input  logic                    [31: 0] i_agu_addr,
-    input  logic                    [31: 0] i_idtr_base,
-    input  logic                    [15: 0] i_idtr_limit,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_agu_addr, // Address generation unit address
+    input  logic                    [31: 0] i_idtr_base, // IDTR base
+    input  logic                    [15: 0] i_idtr_limit, // IDTR limit
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

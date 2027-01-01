@@ -29,39 +29,39 @@
 // ============================================================================
 
 module sdcard_native_host_4bit #(
-    parameter int P_CLK_HZ           = 50_000_000,
-    parameter int P_INIT_HZ          = 400_000,
-    parameter int P_TRANSFER_HZ      = 25_000_000,
-    parameter int P_RESPONSE_TIMEOUT = 64,
-    parameter int P_DATA_TIMEOUT     = 2_500_000,
-    parameter int P_INIT_ATTEMPTS    = 10000
+    parameter int P_CLK_HZ           = 50_000_000, // Clock frequency in Hz
+    parameter int P_INIT_HZ          = 400_000, // Init frequency in Hz
+    parameter int P_TRANSFER_HZ      = 25_000_000, // Transfer frequency in Hz
+    parameter int P_RESPONSE_TIMEOUT = 64, // Response timeout
+    parameter int P_DATA_TIMEOUT     = 2_500_000, // Data timeout
+    parameter int P_INIT_ATTEMPTS    = 10000 // Init attempts
 ) (
-    input  logic         i_start,
-    input  logic         i_write,
-    input  logic [31: 0] i_lba,
-    input  logic [7: 0]  i_write_data,
-    output logic [8: 0]  o_write_addr,
-    output logic         o_busy,
-    output logic         o_done,
-    output logic         o_err,
-    output logic         o_payload_we,
-    output logic [8: 0]  o_payload_addr,
-    output logic [7: 0]  o_payload_data,
-    output logic         o_sdcard_native_host_4bit_phy_clk,
-    output logic         o_sdcard_native_host_4bit_phy_cmd_out,
-    output logic         o_sdcard_native_host_4bit_phy_cmd_oe,
-    input  logic         i_sdcard_native_host_4bit_phy_cmd_in,
-    output logic [3: 0]  o_sdcard_native_host_4bit_phy_dat_out,
-    output logic         o_sdcard_native_host_4bit_phy_dat_oe,
-    input  logic [3: 0]  i_sdcard_native_host_4bit_phy_dat_in,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_start, // Start
+    input  logic         i_write, // Write
+    input  logic [31: 0] i_lba, // Lba
+    input  logic [7: 0]  i_write_data, // Write data
+    output logic [8: 0]  o_write_addr, // Write address
+    output logic         o_busy, // Indicates the module is busy
+    output logic         o_done, // Done
+    output logic         o_err, // Err
+    output logic         o_payload_we, // Payload write enable
+    output logic [8: 0]  o_payload_addr, // Payload address
+    output logic [7: 0]  o_payload_data, // Payload data
+    output logic         o_sdcard_native_host_4bit_phy_clk, // Clock
+    output logic         o_sdcard_native_host_4bit_phy_cmd_out, // Command out
+    output logic         o_sdcard_native_host_4bit_phy_cmd_oe, // Command output enable
+    input  logic         i_sdcard_native_host_4bit_phy_cmd_in, // Command in
+    output logic [3: 0]  o_sdcard_native_host_4bit_phy_dat_out, // Data out
+    output logic         o_sdcard_native_host_4bit_phy_dat_oe, // Data output enable
+    input  logic [3: 0]  i_sdcard_native_host_4bit_phy_dat_in, // Data in
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam int LP_INIT_DIV_RAW = (P_CLK_HZ + 2 * P_INIT_HZ - 1) / (2 * P_INIT_HZ);
-    localparam int LP_TRANSFER_DIV_RAW = (P_CLK_HZ + 2 * P_TRANSFER_HZ - 1) / (2 * P_TRANSFER_HZ);
-    localparam int LP_INIT_DIV = LP_INIT_DIV_RAW > 0 ? LP_INIT_DIV_RAW : 1;
-    localparam int LP_TRANSFER_DIV = LP_TRANSFER_DIV_RAW > 0 ? LP_TRANSFER_DIV_RAW : 1;
+    localparam int LP_INIT_DIV_RAW = (P_CLK_HZ + 2 * P_INIT_HZ - 1) / (2 * P_INIT_HZ); // Init division raw constant
+    localparam int LP_TRANSFER_DIV_RAW = (P_CLK_HZ + 2 * P_TRANSFER_HZ - 1) / (2 * P_TRANSFER_HZ); // Transfer division raw constant
+    localparam int LP_INIT_DIV = LP_INIT_DIV_RAW > 0 ? LP_INIT_DIV_RAW : 1; // Clock division factor for init
+    localparam int LP_TRANSFER_DIV = LP_TRANSFER_DIV_RAW > 0 ? LP_TRANSFER_DIV_RAW : 1; // Clock division factor for transfer
 
     typedef enum logic [ 4: 0] {
         ST_IDLE,

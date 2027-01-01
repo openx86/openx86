@@ -33,11 +33,11 @@
 `include "exu_common.h.sv"
 
 module exu_x87_fsub (
-    input  logic               [79: 0] i_st0,
-    input  logic               [79: 0] i_sti,
-    input  logic               [79: 0] i_mem,
-    input  logic                       i_mem_access,
-    output exu_x87_arith_req_t         o_req
+    input  logic               [79: 0] i_st0, // Value of x87 stack register ST0
+    input  logic               [79: 0] i_sti, // Value of the selected x87 stack register
+    input  logic               [79: 0] i_mem, // Memory
+    input  logic                       i_mem_access, // Memory access
+    output exu_x87_arith_req_t         o_req //  request
 );
 
     assign o_req.lhs         = i_st0;

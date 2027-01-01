@@ -28,7 +28,7 @@
 // ============================================================================
 
 module exu_misc_nop (
-    output logic [31: 0] o_result
+    output logic [31: 0] o_result // Computed result
 );
 
     assign o_result = 32'd0;

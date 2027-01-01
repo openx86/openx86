@@ -31,12 +31,12 @@
 `include "exu_string_req.h.sv"
 
 module exu_string_lods (
-    input  logic                    i_hold,
-    input  logic                    i_suppress,
-    input  logic                    i_done,
-    input  logic            [31: 0] i_src_addr,
-    input  logic            [31: 0] i_si,
-    output exu_string_req_t         o_req
+    input  logic                    i_hold, // Hold
+    input  logic                    i_suppress, // Suppress
+    input  logic                    i_done, // Done
+    input  logic            [31: 0] i_src_addr, // Source address
+    input  logic            [31: 0] i_si, // Si
+    output exu_string_req_t         o_req //  request
 );
 
     always_comb begin

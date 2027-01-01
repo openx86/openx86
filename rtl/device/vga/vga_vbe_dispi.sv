@@ -29,34 +29,34 @@
 //  supplies clear completion.
 // ============================================================================
 module vga_vbe_dispi #(
-    parameter int P_VRAM_BYTES = 4 * 1024 * 1024,
-    parameter logic [15: 0] P_MAX_XRES = 16'd1024,
-    parameter logic [15: 0] P_MAX_YRES = 16'd768
+    parameter int P_VRAM_BYTES = 4 * 1024 * 1024, // Video memory bytes
+    parameter logic [15: 0] P_MAX_XRES = 16'd1024, // Maximum xres
+    parameter logic [15: 0] P_MAX_YRES = 16'd768 // Maximum yres
 ) (
-    input  logic          i_valid,
-    input  logic          i_write,
-    input  logic [15: 0]  i_addr,
-    input  logic [ 1: 0]  i_be,
-    input  logic [15: 0]  i_wdata,
-    input  logic          i_clear_done,
-    output logic          o_ready,
-    output logic [15: 0]  o_rdata,
-    output logic          o_clear_request,
-    output logic          o_enabled,
-    output logic          o_lfb_enable,
-    output logic [15: 0]  o_xres,
-    output logic [15: 0]  o_yres,
-    output logic [15: 0]  o_bpp,
-    output logic [15: 0]  o_bank,
-    output logic [15: 0]  o_x_offset,
-    output logic [15: 0]  o_y_offset,
-    output logic [17: 0]  o_pitch,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          i_valid, // Indicates a valid transfer
+    input  logic          i_write, // Write
+    input  logic [15: 0]  i_addr, // Address
+    input  logic [ 1: 0]  i_be, // Byte enable
+    input  logic [15: 0]  i_wdata, // Write data
+    input  logic          i_clear_done, // Clear done
+    output logic          o_ready, // Indicates readiness for a transfer
+    output logic [15: 0]  o_rdata, // Read data
+    output logic          o_clear_request, // Clear request
+    output logic          o_enabled, // Enabled
+    output logic          o_lfb_enable, // Enables lfb
+    output logic [15: 0]  o_xres, // Xres
+    output logic [15: 0]  o_yres, // Yres
+    output logic [15: 0]  o_bpp, // Bits per pixel
+    output logic [15: 0]  o_bank, // Bank
+    output logic [15: 0]  o_x_offset, // X offset
+    output logic [15: 0]  o_y_offset, // Y offset
+    output logic [17: 0]  o_pitch, // Pitch
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
 
-    localparam logic [15: 0] LP_ID = 16'hB0C5;
-    localparam logic [15: 0] LP_MAX_BANK = 16'((P_VRAM_BYTES >> 16) - 1);
+    localparam logic [15: 0] LP_ID = 16'hB0C5; // Id constant
+    localparam logic [15: 0] LP_MAX_BANK = 16'((P_VRAM_BYTES >> 16) - 1); // Maximum bank constant
 
     typedef enum logic [1: 0] {
         ST_IDLE,

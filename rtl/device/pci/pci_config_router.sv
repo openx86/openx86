@@ -28,14 +28,14 @@
 //  supplies the configuration request lifetime.
 // ============================================================================
 module pci_config_router #(
-    parameter int P_FUNCTION_COUNT = 2,
-    parameter logic [P_FUNCTION_COUNT * 16 - 1: 0] P_BDFS = {16'h0018, 16'h0010}
+    parameter int P_FUNCTION_COUNT = 2, // Number of function entries
+    parameter logic [P_FUNCTION_COUNT * 16 - 1: 0] P_BDFS = {16'h0018, 16'h0010} // Bdfs
 ) (
-    input  logic                                i_valid,
-    input  logic [23: 0]                         i_addr,
-    input  logic [P_FUNCTION_COUNT * 32 - 1: 0]   i_function_rdata,
-    output logic [P_FUNCTION_COUNT - 1: 0]        o_select,
-    output logic [31: 0]                         o_rdata
+    input  logic                                i_valid, // Indicates a valid transfer
+    input  logic [23: 0]                         i_addr, // Address
+    input  logic [P_FUNCTION_COUNT * 32 - 1: 0]   i_function_rdata, // Function read data
+    output logic [P_FUNCTION_COUNT - 1: 0]        o_select, // Select
+    output logic [31: 0]                         o_rdata // Read data
 );
 
     for (genvar index = 0; index < P_FUNCTION_COUNT; index++) begin : g_select

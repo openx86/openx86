@@ -34,10 +34,10 @@
 `include "exu_common.h.sv"
 
 module exu_misc_das (
-    input  logic        [31: 0] i_src1_data,
-    input  logic                i_af,
-    input  logic                i_cf,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic                i_af, // Auxiliary carry flag
+    input  logic                i_cf, // Carry flag
+    output exu_result_t         o_result // Computed result
 );
 
     wire logic [ 7: 0] al_in = i_src1_data[ 7: 0];

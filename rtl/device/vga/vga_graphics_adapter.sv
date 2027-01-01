@@ -53,40 +53,40 @@ module vga_graphics_adapter (
     // =========================
     // CPU I/O port access
     // =========================
-    input  logic         i_io_en_w,
-    input  logic         i_io_en_r,
-    input  logic [15: 0] i_io_addr,
-    input  logic [7: 0]  i_io_data_w,
-    output logic [7: 0]  o_io_data_r,
+    input  logic         i_io_en_w, // I/O enable write
+    input  logic         i_io_en_r, // I/O enable read
+    input  logic [15: 0] i_io_addr, // I/O address
+    input  logic [7: 0]  i_io_data_w, // I/O data write
+    output logic [7: 0]  o_io_data_r, // I/O data read
     // =========================
     // CPU memory access (VRAM window)
     // =========================
-    input  logic         i_mem_en_w,
-    input  logic         i_mem_en_r,
-    input  logic [19: 0] i_mem_addr,
-    input  logic [7: 0]  i_mem_data_w,
-    output logic [7: 0]  o_mem_data_r,
+    input  logic         i_mem_en_w, // Memory enable write
+    input  logic         i_mem_en_r, // Memory enable read
+    input  logic [19: 0] i_mem_addr, // Memory address
+    input  logic [7: 0]  i_mem_data_w, // Memory data write
+    output logic [7: 0]  o_mem_data_r, // Memory data read
     // =========================
     // VGA physical signals
     // =========================
-    output logic         o_vga_graphics_adapter_phy_hsync,
-    output logic         o_vga_graphics_adapter_phy_vsync,
-    output logic [3: 0]  o_vga_graphics_adapter_phy_r,
-    output logic [3: 0]  o_vga_graphics_adapter_phy_g,
-    output logic [3: 0]  o_vga_graphics_adapter_phy_b,
+    output logic         o_vga_graphics_adapter_phy_hsync, // Horizontal sync
+    output logic         o_vga_graphics_adapter_phy_vsync, // Vertical sync
+    output logic [3: 0]  o_vga_graphics_adapter_phy_r, // VGA red channel
+    output logic [3: 0]  o_vga_graphics_adapter_phy_g, // VGA green channel
+    output logic [3: 0]  o_vga_graphics_adapter_phy_b, // VGA blue channel
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     // ============================================================
     // VGA VRAM: one frame 640×480 byte linear buffer
     // ============================================================
-    localparam int LP_VRAM_SIZE_BYTES = 640 * 480;
-    localparam int LP_VRAM_ADDR_WIDTH = $clog2(LP_VRAM_SIZE_BYTES);
-    localparam int LP_VRAM_DEPTH      = LP_VRAM_SIZE_BYTES;
+    localparam int LP_VRAM_SIZE_BYTES = 640 * 480; // Video memory size bytes
+    localparam int LP_VRAM_ADDR_WIDTH = $clog2(LP_VRAM_SIZE_BYTES); // Width of video memory address in bits
+    localparam int LP_VRAM_DEPTH      = LP_VRAM_SIZE_BYTES; // Video memory depth
 
     // ============================================================
     // simplified I/O port definitions (referencing IBM VGA ports, subset implementation)
@@ -95,19 +95,19 @@ module vga_graphics_adapter (
     //   - 0x03DA: input status register 1 (VSYNC/HSYNC status bits)
     // Other ports reserved for future expansion.
 
-    localparam logic [15: 0] LP_PORT_MISC_OUT  = 16'h03C2;
-    localparam logic [15: 0] LP_PORT_STATUS1   = 16'h03DA;
-    localparam logic [15: 0] LP_PORT_ATTR      = 16'h03C0;
-    localparam logic [15: 0] LP_PORT_SEQ_INDEX = 16'h03C4;
-    localparam logic [15: 0] LP_PORT_SEQ_DATA  = 16'h03C5;
-    localparam logic [15: 0] LP_PORT_GC_INDEX  = 16'h03CE;
-    localparam logic [15: 0] LP_PORT_GC_DATA   = 16'h03CF;
+    localparam logic [15: 0] LP_PORT_MISC_OUT  = 16'h03C2; // Port misc out constant
+    localparam logic [15: 0] LP_PORT_STATUS1   = 16'h03DA; // Port status1 constant
+    localparam logic [15: 0] LP_PORT_ATTR      = 16'h03C0; // Port attr constant
+    localparam logic [15: 0] LP_PORT_SEQ_INDEX = 16'h03C4; // Port seq index constant
+    localparam logic [15: 0] LP_PORT_SEQ_DATA  = 16'h03C5; // Port seq data constant
+    localparam logic [15: 0] LP_PORT_GC_INDEX  = 16'h03CE; // Port gc index constant
+    localparam logic [15: 0] LP_PORT_GC_DATA   = 16'h03CF; // Port gc data constant
 
     // Mode definitions
-    localparam logic [ 1: 0] LP_MODE_GRAPHICS     = 2'b00;
-    localparam logic [ 1: 0] LP_MODE_TEXT_COLOR   = 2'b01;
-    localparam logic [ 1: 0] LP_MODE_TEXT_INTENSE = 2'b10;
-    localparam logic [ 1: 0] LP_MODE_13H          = 2'b11;
+    localparam logic [ 1: 0] LP_MODE_GRAPHICS     = 2'b00; // Mode graphics encoding
+    localparam logic [ 1: 0] LP_MODE_TEXT_COLOR   = 2'b01; // Mode text color encoding
+    localparam logic [ 1: 0] LP_MODE_TEXT_INTENSE = 2'b10; // Mode text intense encoding
+    localparam logic [ 1: 0] LP_MODE_13H          = 2'b11; // Mode 13 h encoding
 
     // ============================================================
     // MISC output register (lower bits control display-related switches)

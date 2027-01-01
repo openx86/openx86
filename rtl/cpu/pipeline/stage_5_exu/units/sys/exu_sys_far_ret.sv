@@ -32,11 +32,11 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_far_ret (
-    input  logic                    [31: 0] i_far_ret_disp_adjust,
-    input  logic                            i_far_ret_real,
-    input  logic                    [31: 0] i_gpr_esp,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_far_ret_disp_adjust, // Far return displacement adjust
+    input  logic                            i_far_ret_real, // Far return real
+    input  logic                    [31: 0] i_gpr_esp, // General-purpose register esp
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

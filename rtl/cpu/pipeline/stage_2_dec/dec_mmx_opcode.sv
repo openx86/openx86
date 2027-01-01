@@ -94,9 +94,9 @@ module dec_mmx_opcode (
     output logic              o_opcode_mmx_PUNPCKLWD,  // unpack_low_packed_16_to_32
     output logic              o_opcode_mmx_PUNPCKLDQ,  // unpack_low_packed_32_to_64
     output logic              o_opcode_mmx_EMMS,       // empty_MMX_state
-    output logic [5: 0]       o_mmx_subop,
-    output logic              o_opcode_mmx_any,
-    input  logic [3: 0][7: 0] i_instruction
+    output logic [5: 0]       o_mmx_subop, // MMX subop
+    output logic              o_opcode_mmx_any, // Opcode MMX any
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     wire logic         valid_0f          = (i_instruction[0][7: 0] == 8'h0F);

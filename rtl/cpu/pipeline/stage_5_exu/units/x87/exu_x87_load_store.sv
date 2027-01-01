@@ -39,22 +39,22 @@
 // ============================================================================
 
 module exu_x87_load_store (
-    input  logic         i_load,
-    input  logic         i_store,
-    input  logic         i_real64,
-    input  logic         i_real80,
-    input  logic         i_integer,
-    input  logic         i_int16,
-    input  logic         i_bcd,
-    input  logic [1: 0]  i_round_mode,
-    input  logic [79: 0] i_mem_data,
-    input  logic [79: 0] i_st_val,
-    output logic [79: 0] o_st_val,
-    output logic [79: 0] o_mem_data,
-    output logic         o_mem_write_enable,
-    output logic [5: 0]  o_store_exceptions,
-    output logic [5: 0]  o_load_exceptions,
-    output logic         o_store_rounded_up
+    input  logic         i_load, // Load
+    input  logic         i_store, // Store
+    input  logic         i_real64, // Real64
+    input  logic         i_real80, // Real80
+    input  logic         i_integer, // Integer
+    input  logic         i_int16, // Int16
+    input  logic         i_bcd, // Bcd
+    input  logic [1: 0]  i_round_mode, // Rounding mode
+    input  logic [79: 0] i_mem_data, // Memory data
+    input  logic [79: 0] i_st_val, // Status val
+    output logic [79: 0] o_st_val, // Status val
+    output logic [79: 0] o_mem_data, // Memory data
+    output logic         o_mem_write_enable, // Enables memory write
+    output logic [5: 0]  o_store_exceptions, // Store exceptions
+    output logic [5: 0]  o_load_exceptions, // Load exceptions
+    output logic         o_store_rounded_up // Store rounded up
 );
 
     function automatic logic [79: 0] f_float_to_ext(input logic [31: 0] value);

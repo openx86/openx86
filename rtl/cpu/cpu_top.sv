@@ -32,22 +32,22 @@ module cpu_top (
     // =========================
     // 80486 external bus
     // =========================
-    output logic         o_ads_n,
-    output logic [31: 0] o_address,
-    output logic [31: 0] o_data_out,
-    output logic         o_data_oe,
-    input  logic [31: 0] i_data_in,
-    output logic [3: 0]  o_be_n,
-    output logic         o_wr_n,
-    output logic         o_mio_n,
-    output logic         o_blast_n,
-    input  logic         i_bready_n,
-    input  logic         i_intr,
-    input  logic         i_nmi,
-    input  logic [7: 0]  i_inta_vector,
-    output logic         o_inta,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic         o_ads_n, // Ads (active-low)
+    output logic [31: 0] o_address, // Output address
+    output logic [31: 0] o_data_out, // Data out
+    output logic         o_data_oe, // Data output enable
+    input  logic [31: 0] i_data_in, // Data in
+    output logic [3: 0]  o_be_n, // Byte enable (active-low)
+    output logic         o_wr_n, // Write (active-low)
+    output logic         o_mio_n, // Mio (active-low)
+    output logic         o_blast_n, // Active-low burst last indication
+    input  logic         i_bready_n, // Bready (active-low)
+    input  logic         i_intr, // Interrupt
+    input  logic         i_nmi, // Nmi
+    input  logic [7: 0]  i_inta_vector, // Inta vector
+    output logic         o_inta, // Inta
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic         mmu_valid;

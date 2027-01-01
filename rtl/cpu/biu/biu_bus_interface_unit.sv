@@ -32,30 +32,30 @@
 
 module biu_bus_interface_unit (
     // Page-table reads
-    input  logic         i_mmu_valid,
-    output logic         o_mmu_ready,
-    input  logic [31: 0] i_mmu_address,
-    output logic [31: 0] o_mmu_data_read,
+    input  logic         i_mmu_valid, // Indicates a valid MMU transfer
+    output logic         o_mmu_ready, // Indicates readiness for MMU
+    input  logic [31: 0] i_mmu_address, // MMU address
+    output logic [31: 0] o_mmu_data_read, // MMU read data
     // Uncached instruction/data accesses
-    input  logic         i_access_valid,
-    output logic         o_access_ready,
-    input  logic         i_access_write,
-    input  logic         i_access_io,
-    input  logic [ 1: 0] i_access_size,
-    input  logic [31: 0] i_access_address,
-    input  logic [31: 0] i_access_wdata,
-    output logic [31: 0] o_access_rdata,
+    input  logic         i_access_valid, // Indicates a valid access transfer
+    output logic         o_access_ready, // Indicates readiness for access
+    input  logic         i_access_write, // Access write
+    input  logic         i_access_io, // Access I/O
+    input  logic [ 1: 0] i_access_size, // Access size
+    input  logic [31: 0] i_access_address, // Access address
+    input  logic [31: 0] i_access_wdata, // Access write data
+    output logic [31: 0] o_access_rdata, // Access read data
     // External bus transaction
-    output logic         o_bus_valid,
-    input  logic         i_bus_ready,
-    output logic         o_bus_write_enable,
-    output logic         o_bus_io_access,
-    output logic [ 1: 0] o_bus_size,
-    output logic [31: 0] o_bus_address,
-    input  logic [31: 0] i_bus_data_read,
-    output logic [31: 0] o_bus_data_write,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic         o_bus_valid, // Indicates a valid bus transfer
+    input  logic         i_bus_ready, // Indicates readiness for bus
+    output logic         o_bus_write_enable, // Enables bus write
+    output logic         o_bus_io_access, // Bus I/O access
+    output logic [ 1: 0] o_bus_size, // Bus size
+    output logic [31: 0] o_bus_address, // Bus address
+    input  logic [31: 0] i_bus_data_read, // Bus read data
+    output logic [31: 0] o_bus_data_write, // Bus write data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [1: 0] {

@@ -29,10 +29,10 @@
 `timescale 1ns/1ns
 
 module register_tb;
-    localparam int                       LP_WIDTH_A = 16;
-    localparam logic [LP_WIDTH_A - 1: 0] LP_RESET_A = 16'h037F;
-    localparam int                       LP_WIDTH_B = 80;
-    localparam logic [LP_WIDTH_B - 1: 0] LP_RESET_B = 80'hF000_0000_FFFF_0000_9B0F;
+    localparam int                       LP_WIDTH_A = 16; // Width of address in bits
+    localparam logic [LP_WIDTH_A - 1: 0] LP_RESET_A = 16'h037F; // Reset address constant
+    localparam int                       LP_WIDTH_B = 80; // Width of b in bits
+    localparam logic [LP_WIDTH_B - 1: 0] LP_RESET_B = 80'hF000_0000_FFFF_0000_9B0F; // Reset b constant
     logic                                clk;
     logic                                rst_n;
     logic                                we_a;

@@ -54,30 +54,30 @@ module soc_bus_bridge (
     // =========================
     // 80486 CPU bus (master)
     // =========================
-    input  logic         i_ads_n,
-    input  logic [31: 0] i_address,
-    input  logic [31: 0] i_data_out,
-    input  logic         i_data_oe,
-    output logic [31: 0] o_data_in,
-    input  logic [3: 0]  i_be_n,
-    input  logic         i_wr_n,
-    input  logic         i_mio_n,
-    input  logic         i_blast_n,
-    output logic         o_bready_n,
+    input  logic         i_ads_n, // Ads (active-low)
+    input  logic [31: 0] i_address, // Input address
+    input  logic [31: 0] i_data_out, // Data out
+    input  logic         i_data_oe, // Data output enable
+    output logic [31: 0] o_data_in, // Data in
+    input  logic [3: 0]  i_be_n, // Byte enable (active-low)
+    input  logic         i_wr_n, // Write (active-low)
+    input  logic         i_mio_n, // Mio (active-low)
+    input  logic         i_blast_n, // Active-low burst last indication
+    output logic         o_bready_n, // Bready (active-low)
     // =========================
     // SoC simplified bus
     // =========================
-    output logic         o_bus_valid,
-    input  logic         i_bus_ready,
-    input  logic         i_bus_busy,
-    output logic         o_bus_write_enable,
-    output logic         o_bus_io_access,
-    output logic [31: 0] o_bus_address,
-    input  logic [31: 0] i_bus_read_data,
-    output logic [31: 0] o_bus_write_data,
-    output logic [3: 0]  o_bus_be_n,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic         o_bus_valid, // Indicates a valid bus transfer
+    input  logic         i_bus_ready, // Indicates readiness for bus
+    input  logic         i_bus_busy, // Indicates bus is busy
+    output logic         o_bus_write_enable, // Enables bus write
+    output logic         o_bus_io_access, // Bus I/O access
+    output logic [31: 0] o_bus_address, // Bus address
+    input  logic [31: 0] i_bus_read_data, // Bus read data
+    output logic [31: 0] o_bus_write_data, // Bus write data
+    output logic [3: 0]  o_bus_be_n, // Bus byte enable (active-low)
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [ 1: 0] {

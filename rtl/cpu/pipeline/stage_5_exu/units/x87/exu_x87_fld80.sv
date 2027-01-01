@@ -28,7 +28,7 @@
 `include "exu_common.h.sv"
 
 module exu_x87_fld80 (
-    output exu_x87_mem_req_t  o_req
+    output exu_x87_mem_req_t  o_req //  request
 );
 
     always_comb begin

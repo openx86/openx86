@@ -29,17 +29,17 @@
 // ============================================================================
 
 module sdram_request_arbiter (
-    input  logic i_isa_valid,
-    input  logic i_pci_valid,
-    input  logic i_pci_addr_valid,
-    input  logic i_vga_valid,
-    input  logic i_sdram_busy,
-    input  logic i_sdram_ready,
-    output logic o_isa_selected,
-    output logic o_pci_selected,
-    output logic o_vga_selected,
-    input  logic clk,
-    input  logic rst_n
+    input  logic i_isa_valid, // Indicates a valid isa transfer
+    input  logic i_pci_valid, // Indicates a valid PCI transfer
+    input  logic i_pci_addr_valid, // Indicates a valid PCI address transfer
+    input  logic i_vga_valid, // Indicates a valid VGA transfer
+    input  logic i_sdram_busy, // Indicates SDRAM is busy
+    input  logic i_sdram_ready, // Indicates readiness for SDRAM
+    output logic o_isa_selected, // Isa selected
+    output logic o_pci_selected, // PCI selected
+    output logic o_vga_selected, // VGA selected
+    input  logic clk, // Module clock
+    input  logic rst_n // Active-low reset
 );
 
     typedef enum logic [1: 0] {

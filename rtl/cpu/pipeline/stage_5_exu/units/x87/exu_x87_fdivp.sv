@@ -33,9 +33,9 @@
 `include "exu_common.h.sv"
 
 module exu_x87_fdivp (
-    input  logic               [79: 0] i_st0,
-    input  logic               [79: 0] i_sti,
-    output exu_x87_arith_req_t         o_req
+    input  logic               [79: 0] i_st0, // Value of x87 stack register ST0
+    input  logic               [79: 0] i_sti, // Value of the selected x87 stack register
+    output exu_x87_arith_req_t         o_req //  request
 );
 
     assign o_req.lhs         = i_sti;

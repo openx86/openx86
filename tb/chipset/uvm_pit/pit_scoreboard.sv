@@ -41,7 +41,7 @@ class pit_scoreboard extends uvm_scoreboard;
     `uvm_component_utils(pit_scoreboard)
     uvm_analysis_imp #(isa_transaction, pit_scoreboard) mon_export;
 
-    localparam time LP_CLOCK_PERIOD = 10ns;
+    localparam time LP_CLOCK_PERIOD = 10ns; // Clock period constant
     typedef struct {
         int unsigned reload;
         logic [15: 0] latched;

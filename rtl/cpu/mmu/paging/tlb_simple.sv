@@ -45,27 +45,27 @@
 `include "openx86_defs.h.sv"
 
 module tlb_simple #(
-    parameter int P_ENTRIES = 4
+    parameter int P_ENTRIES = 4 // Number of TLB entries
 ) (
-    input  logic         i_lookup_valid,
-    input  logic [31: 0] i_lookup_linear,
-    output logic         o_hit,
-    output logic [31: 0] o_phys_page_base,
-    output logic         o_hit_rw,
-    output logic         o_hit_us,
-    input  logic         i_fill_valid,
-    input  logic [31: 0] i_fill_linear,
-    input  logic [31: 0] i_fill_phys_page,
-    input  logic         i_fill_rw,
-    input  logic         i_fill_us,
-    input  logic         i_invall,
-    input  logic         i_invlpg,
-    input  logic [31: 0] i_invlpg_linear,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_lookup_valid, // Indicates a valid lookup transfer
+    input  logic [31: 0] i_lookup_linear, // Lookup linear address
+    output logic         o_hit, // Indicates a valid lookup matched a TLB entry
+    output logic [31: 0] o_phys_page_base, // Physical page base
+    output logic         o_hit_rw, // Read/write permission of the matching entry
+    output logic         o_hit_us, // User/supervisor permission of the matching entry
+    input  logic         i_fill_valid, // Indicates a valid fill transfer
+    input  logic [31: 0] i_fill_linear, // Fill linear address
+    input  logic [31: 0] i_fill_phys_page, // Fill physical page
+    input  logic         i_fill_rw, // Fill read/write
+    input  logic         i_fill_us, // Fill user/supervisor
+    input  logic         i_invall, // Invalidates all TLB entries
+    input  logic         i_invlpg, // Invalidates the specified linear page
+    input  logic [31: 0] i_invlpg_linear, // Linear address of the page to invalidate
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam int LP_VICTIM_W = (P_ENTRIES > 1) ? $clog2(P_ENTRIES) : 1;
+    localparam int LP_VICTIM_W = (P_ENTRIES > 1) ? $clog2(P_ENTRIES) : 1; // Width of the replacement index in bits
 
     logic         valid_r  [0: P_ENTRIES - 1];
     logic         rw_r     [0: P_ENTRIES - 1];

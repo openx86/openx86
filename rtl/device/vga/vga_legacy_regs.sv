@@ -29,26 +29,26 @@
 //  before use.
 // ============================================================================
 module vga_legacy_regs (
-    input  logic           i_valid,
-    input  logic           i_write,
-    input  logic [ 15: 0]  i_addr,
-    input  logic [  7: 0]  i_wdata,
-    input  logic           i_hblank,
-    input  logic           i_vretrace,
-    input  logic [  7: 0]  i_palette_index,
-    output logic           o_ready,
-    output logic [  7: 0]  o_rdata,
-    output logic [ 39: 0]  o_seq,
-    output logic [ 71: 0]  o_gc,
-    output logic [199: 0]  o_crtc,
-    output logic [167: 0]  o_attr,
-    output logic [  7: 0]  o_misc,
-    output logic [  7: 0]  o_dac_mask,
-    output logic [ 17: 0]  o_palette_rgb,
-    output logic           o_display_enable,
-    input  logic           i_palette_clk,
-    input  logic           clk,
-    input  logic           rst_n
+    input  logic           i_valid, // Indicates a valid transfer
+    input  logic           i_write, // Write
+    input  logic [ 15: 0]  i_addr, // Address
+    input  logic [  7: 0]  i_wdata, // Write data
+    input  logic           i_hblank, // Hblank
+    input  logic           i_vretrace, // Vretrace
+    input  logic [  7: 0]  i_palette_index, // Palette index
+    output logic           o_ready, // Indicates readiness for a transfer
+    output logic [  7: 0]  o_rdata, // Read data
+    output logic [ 39: 0]  o_seq, // Seq
+    output logic [ 71: 0]  o_gc, // Gc
+    output logic [199: 0]  o_crtc, // Crtc
+    output logic [167: 0]  o_attr, // Attr
+    output logic [  7: 0]  o_misc, // Misc
+    output logic [  7: 0]  o_dac_mask, // Dac mask
+    output logic [ 17: 0]  o_palette_rgb, // Palette RGB
+    output logic           o_display_enable, // Enables display
+    input  logic           i_palette_clk, // Palette clock
+    input  logic           clk, // Module clock
+    input  logic           rst_n // Active-low reset
 );
 
     logic [7: 0] seq [0:4];

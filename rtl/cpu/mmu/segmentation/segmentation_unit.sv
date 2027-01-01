@@ -41,31 +41,31 @@
 // ============================================================================
 
 module segmentation_unit #(
-    parameter bit P_READ_FROM_FETCH = 1'b0
+    parameter bit P_READ_FROM_FETCH = 1'b0 // Read from fetch
 ) (
     // =========================
     // segmentation context inputs (selector + descriptor + offset)
     // =========================
-    input  logic               i_protected_mode,
-    input  logic               i_virtual_8086_mode,
-    input  logic [5: 0][15: 0] i_segment_selector,
-    input  logic [5: 0][63: 0] i_segment_descriptor,
-    input  logic [2: 0]        i_segment_index,
-    input  logic [1: 0]        i_current_privilege_level,
-    input  logic [31: 0]       i_effective_address,
-    input  logic               i_write_enable,
+    input  logic               i_protected_mode, // Protected mode
+    input  logic               i_virtual_8086_mode, // Virtual 8086 mode
+    input  logic [5: 0][15: 0] i_segment_selector, // Segment selector
+    input  logic [5: 0][63: 0] i_segment_descriptor, // Segment descriptor
+    input  logic [2: 0]        i_segment_index, // Segment index
+    input  logic [1: 0]        i_current_privilege_level, // Current privilege level
+    input  logic [31: 0]       i_effective_address, // Effective address
+    input  logic               i_write_enable, // Enables write
     // =========================
     // segmentation outputs (linear address or fault)
     // =========================
-    output logic [31: 0]       o_linear_address,
-    output logic               o_segment_not_present,
-    output logic               o_stack_segment_fault,
-    output logic               o_segment_fault,
+    output logic [31: 0]       o_linear_address, // Linear address
+    output logic               o_segment_not_present, // Segment not present
+    output logic               o_stack_segment_fault, // Stack segment fault
+    output logic               o_segment_fault, // Segment fault
     // =========================
     // clock and reset
     // =========================
-    input  logic               clk,
-    input  logic               rst_n
+    input  logic               clk, // Module clock
+    input  logic               rst_n // Active-low reset
 );
 
     // ============================================================

@@ -37,14 +37,14 @@
 // ============================================================================
 
 module exu_x87_compare (
-    input  logic [79: 0] i_st0,
-    input  logic [79: 0] i_operand,
-    input  logic         i_active,
-    input  logic         i_quiet,
-    output logic         o_unordered,
-    output logic         o_equal,
-    output logic         o_less,
-    output logic [5: 0]  o_exceptions
+    input  logic [79: 0] i_st0, // Value of x87 stack register ST0
+    input  logic [79: 0] i_operand, // Operand
+    input  logic         i_active, // Active
+    input  logic         i_quiet, // Quiet
+    output logic         o_unordered, // Unordered
+    output logic         o_equal, // Equal
+    output logic         o_less, // Less
+    output logic [5: 0]  o_exceptions // Exception flags for the result
 );
 
     wire logic local_compare_nan_lhs = i_st0[78: 64] == 15'h7fff &&

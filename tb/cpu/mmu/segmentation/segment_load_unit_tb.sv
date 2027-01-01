@@ -42,9 +42,9 @@
 
 module segment_load_unit_tb;
 
-    localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00;
-    localparam logic [ 1: 0] LP_OP_FAR_JMP  = 2'b01;
-    localparam logic [ 1: 0] LP_OP_FAR_RET  = 2'b11;
+    localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00; // Operation mov segment encoding
+    localparam logic [ 1: 0] LP_OP_FAR_JMP  = 2'b01; // Operation far jump encoding
+    localparam logic [ 1: 0] LP_OP_FAR_RET  = 2'b11; // Operation far return encoding
 
     logic         clk;
     logic         rst_n;

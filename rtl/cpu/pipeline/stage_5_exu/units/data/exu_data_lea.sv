@@ -37,13 +37,13 @@
 `include "exu_common.h.sv"
 
 module exu_data_lea (
-    input  logic        [31: 0] i_src1_data,
-    input  logic        [31: 0] i_src2_data,
-    input  logic        [31: 0] i_displacement,
-    input  logic                i_agu_base,
-    input  logic                i_agu_index,
-    input  logic        [1: 0]  i_sib_scale,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic        [31: 0] i_src2_data, // Source 2 data
+    input  logic        [31: 0] i_displacement, // Displacement
+    input  logic                i_agu_base, // Address generation unit base
+    input  logic                i_agu_index, // Address generation unit index
+    input  logic        [1: 0]  i_sib_scale, // Sib scale
+    output exu_result_t         o_result // Computed result
 );
 
     wire logic [31: 0] index_term = i_agu_index ? (i_src2_data << i_sib_scale) : 32'h0;

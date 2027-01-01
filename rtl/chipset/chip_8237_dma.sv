@@ -49,29 +49,29 @@
 // ============================================================================
 
 module chip_8237_dma (
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [15: 0] i_addr,
-    input  logic [7: 0]  i_d,
-    output logic [7: 0]  o_d,
-    input  logic         i_drq,
-    output logic         o_dack,
-    output logic         o_tc,
-    input  logic [7: 0]  i_device_data,
-    output logic [7: 0]  o_device_data,
-    output logic         o_master_valid,
-    input  logic         i_master_ready,
-    output logic         o_master_we,
-    output logic [31: 0] o_master_addr,
-    output logic [7: 0]  o_master_wdata,
-    input  logic [7: 0]  i_master_rdata,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_cs_n, // Chip select (active-low)
+    input  logic         i_rd_n, // Read (active-low)
+    input  logic         i_wr_n, // Write (active-low)
+    input  logic [15: 0] i_addr, // Address
+    input  logic [7: 0]  i_d, // Data
+    output logic [7: 0]  o_d, // Data
+    input  logic         i_drq, // Drq
+    output logic         o_dack, // Dack
+    output logic         o_tc, // Tc
+    input  logic [7: 0]  i_device_data, // Device data
+    output logic [7: 0]  o_device_data, // Device data
+    output logic         o_master_valid, // Indicates a valid master transfer
+    input  logic         i_master_ready, // Indicates readiness for master
+    output logic         o_master_we, // Master write enable
+    output logic [31: 0] o_master_addr, // Master address
+    output logic [7: 0]  o_master_wdata, // Master write data
+    input  logic [7: 0]  i_master_rdata, // Master read data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam int LP_DEVICE_CH = 2;
-    localparam int LP_DEVICE_PAGE = 1;
+    localparam int LP_DEVICE_CH = 2; // Device ch constant
+    localparam int LP_DEVICE_PAGE = 1; // Device page constant
 
     logic [15: 0] current_addr  [ 0: 3];
     logic [15: 0] current_count [ 0: 3];

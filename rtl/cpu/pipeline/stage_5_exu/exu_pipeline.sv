@@ -37,236 +37,236 @@
 `include "openx86_defs.h.sv"
 
 module exu_pipeline (
-    input  logic      [15: 0]       i_eiu_cs_selector,
-    input  logic                    i_eiu_cs_valid,
-    input  logic      [31: 0]       i_eiu_new_eip,
-    input  logic      [1: 0]        i_cpl,
-    input  logic      [31: 0]       i_cr0_data,
-    input  logic      [31: 0]       i_cr2_data,
-    input  logic      [31: 0]       i_cr3_data,
-    input  logic      [31: 0]       i_cr4_data,
-    input  logic      [31: 0]       i_data_data_read,
-    input  logic                    i_data_ready,
-    input  logic                    i_df,
-    input  logic      [31: 0]       i_eip,
-    input  logic      [15: 0]       i_fpu_fcw,
-    input  logic      [15: 0]       i_fpu_fsw,
-    input  logic      [79: 0]       i_fpu_st0,
-    input  logic      [79: 0]       i_fpu_st1,
-    input  logic      [79: 0]       i_fpu_st2,
-    input  logic      [79: 0]       i_fpu_st3,
-    input  logic      [79: 0]       i_fpu_st4,
-    input  logic      [79: 0]       i_fpu_st5,
-    input  logic      [79: 0]       i_fpu_st6,
-    input  logic      [79: 0]       i_fpu_st7,
-    input  logic      [31: 0]       i_gdtr_base,
-    input  logic      [15: 0]       i_gdtr_limit,
-    input  logic      [31: 0]       i_gpr_eax,
-    input  logic      [31: 0]       i_gpr_ebp,
-    input  logic      [31: 0]       i_gpr_ebx,
-    input  logic      [31: 0]       i_gpr_ecx,
-    input  logic      [31: 0]       i_gpr_edi,
-    input  logic      [31: 0]       i_gpr_edx,
-    input  logic      [31: 0]       i_gpr_esi,
-    input  logic      [31: 0]       i_gpr_esp,
-    input  logic      [31: 0]       i_idtr_base,
-    input  logic      [15: 0]       i_idtr_limit,
-    input  logic                    i_if_flag,
-    input  logic      [1: 0]        i_iopl,
-    input  logic                    i_lsu_mmu_busy,
-    input  logic                    i_lsu_mmu_done,
-    input  logic                    i_lsu_mmu_page_fault,
-    input  logic      [31: 0]       i_lsu_mmu_physical_address,
-    input  logic                    i_lsu_mmu_segment_fault,
-    input  logic                    i_protected_mode,
-    input  logic      [5: 0][63: 0] i_segment_descriptor,
-    input  logic      [5: 0][15: 0] i_segment_selector,
-    input  logic                    i_vm,
-    input  logic                    i_pipe_mem_ready,
-    input  logic                    i_reg_af,
-    input  logic                    i_reg_cf,
-    input  logic                    i_reg_of,
-    input  logic                    i_reg_pf,
-    input  logic                    i_reg_sf,
-    input  logic      [31: 0]       i_reg_src1,
-    input  logic      [31: 0]       i_reg_src2,
-    input  logic      [31: 0]       i_reg_src3,
-    input  logic                    i_reg_stage_valid,
-    input  micro_op_t               i_reg_uop,
-    input  logic                    i_reg_zf,
-    output logic      [31: 0]       o_exu_cr_data,
-    output logic      [2: 0]        o_exu_cr_index,
-    output logic                    o_exu_cr_we,
-    output logic                    o_exu_data_io,
-    output logic                    o_exu_exc_br_valid,
-    output logic                    o_exu_exc_de_valid,
-    output logic                    o_exu_exc_gp_valid,
-    output logic                    o_exu_exc_ud_valid,
-    output logic      [31: 0]       o_exu_flags_data,
-    output logic                    o_exu_flags_enable,
-    output logic      [31: 0]       o_exu_gdtr_base,
-    output logic      [15: 0]       o_exu_gdtr_limit,
-    output logic                    o_exu_gdtr_we,
-    output logic      [31: 0]       o_exu_gpr_esp_data,
-    output logic                    o_exu_gpr_esp_we,
-    output logic      [31: 0]       o_exu_idtr_base,
-    output logic      [15: 0]       o_exu_idtr_limit,
-    output logic                    o_exu_idtr_we,
-    output logic                    o_exu_invlpg_cmd,
-    output logic      [31: 0]       o_exu_invlpg_linear,
-    output logic      [31: 0]       o_exu_ip_data,
-    output logic                    o_exu_ip_enable,
-    output logic                    o_exu_iret_valid,
-    output logic      [31: 0]       o_exu_mem_addr,
-    output logic      [1: 0]        o_exu_mem_size,
-    output logic                    o_exu_mem_valid,
-    output logic      [31: 0]       o_exu_mem_wdata,
-    output logic                    o_exu_mem_we,
-    output logic                    o_exu_seg_cs,
-    output logic      [63: 0]       o_exu_seg_descriptor,
-    output logic                    o_exu_seg_ds,
-    output logic                    o_exu_seg_es,
-    output logic                    o_exu_seg_fs,
-    output logic                    o_exu_seg_gs,
-    output logic      [15: 0]       o_exu_seg_selector,
-    output logic                    o_exu_seg_ss,
-    output logic      [31: 0]       o_exu_software_int_eip,
-    output logic                    o_exu_software_int_valid,
-    output logic      [7: 0]        o_exu_software_int_vector,
-    output logic                    o_exu_stage_ready,
-    output logic                    o_exu_valid,
-    output logic                    o_mem_busy,
-    output logic                    o_mmx_nm,
-    output logic                    o_mmx_ud,
-    output logic                    o_multicycle_stall,
-    output logic      [15: 0]       o_fast_seg_base,
-    output logic                    o_fast_seg_exit,
-    output logic                    o_fast_seg_valid,
-    output logic      [15: 0]       o_fpu_fcw_wdata,
-    output logic                    o_fpu_fcw_we,
-    output logic      [15: 0]       o_fpu_fsw_wdata,
-    output logic                    o_fpu_fsw_we,
-    output logic      [79: 0]       o_fpu_st0_wdata,
-    output logic                    o_fpu_st0_we,
-    output logic      [79: 0]       o_fpu_st1_wdata,
-    output logic                    o_fpu_st1_we,
-    output logic      [79: 0]       o_fpu_st2_wdata,
-    output logic                    o_fpu_st2_we,
-    output logic      [79: 0]       o_fpu_st3_wdata,
-    output logic                    o_fpu_st3_we,
-    output logic      [79: 0]       o_fpu_st4_wdata,
-    output logic                    o_fpu_st4_we,
-    output logic      [79: 0]       o_fpu_st5_wdata,
-    output logic                    o_fpu_st5_we,
-    output logic      [79: 0]       o_fpu_st6_wdata,
-    output logic                    o_fpu_st6_we,
-    output logic      [79: 0]       o_fpu_st7_wdata,
-    output logic                    o_fpu_st7_we,
-    output logic      [31: 0]       o_lsu_mmu_effective_address,
-    output logic                    o_lsu_mmu_is_write,
-    output logic      [2: 0]        o_lsu_mmu_segment_index,
-    output logic                    o_lsu_mmu_start,
-    output logic      [7: 0]        o_wrb_gpr_write_data_AH,
-    output logic      [7: 0]        o_wrb_gpr_write_data_AL,
-    output logic      [15: 0]       o_wrb_gpr_write_data_AX,
-    output logic      [7: 0]        o_wrb_gpr_write_data_BH,
-    output logic      [7: 0]        o_wrb_gpr_write_data_BL,
-    output logic      [15: 0]       o_wrb_gpr_write_data_BP,
-    output logic      [15: 0]       o_wrb_gpr_write_data_BX,
-    output logic      [7: 0]        o_wrb_gpr_write_data_CH,
-    output logic      [7: 0]        o_wrb_gpr_write_data_CL,
-    output logic      [15: 0]       o_wrb_gpr_write_data_CX,
-    output logic      [7: 0]        o_wrb_gpr_write_data_DH,
-    output logic      [15: 0]       o_wrb_gpr_write_data_DI,
-    output logic      [7: 0]        o_wrb_gpr_write_data_DL,
-    output logic      [15: 0]       o_wrb_gpr_write_data_DX,
-    output logic      [31: 0]       o_wrb_gpr_write_data_EAX,
-    output logic      [31: 0]       o_wrb_gpr_write_data_EBP,
-    output logic      [31: 0]       o_wrb_gpr_write_data_EBX,
-    output logic      [31: 0]       o_wrb_gpr_write_data_ECX,
-    output logic      [31: 0]       o_wrb_gpr_write_data_EDI,
-    output logic      [31: 0]       o_wrb_gpr_write_data_EDX,
-    output logic      [31: 0]       o_wrb_gpr_write_data_ESI,
-    output logic      [15: 0]       o_wrb_gpr_write_data_SI,
-    output logic      [15: 0]       o_wrb_gpr_write_data_SP,
-    output logic                    o_wrb_gpr_write_enable_AH,
-    output logic                    o_wrb_gpr_write_enable_AL,
-    output logic                    o_wrb_gpr_write_enable_AX,
-    output logic                    o_wrb_gpr_write_enable_BH,
-    output logic                    o_wrb_gpr_write_enable_BL,
-    output logic                    o_wrb_gpr_write_enable_BP,
-    output logic                    o_wrb_gpr_write_enable_BX,
-    output logic                    o_wrb_gpr_write_enable_CH,
-    output logic                    o_wrb_gpr_write_enable_CL,
-    output logic                    o_wrb_gpr_write_enable_CX,
-    output logic                    o_wrb_gpr_write_enable_DH,
-    output logic                    o_wrb_gpr_write_enable_DI,
-    output logic                    o_wrb_gpr_write_enable_DL,
-    output logic                    o_wrb_gpr_write_enable_DX,
-    output logic                    o_wrb_gpr_write_enable_EAX,
-    output logic                    o_wrb_gpr_write_enable_EBP,
-    output logic                    o_wrb_gpr_write_enable_EBX,
-    output logic                    o_wrb_gpr_write_enable_ECX,
-    output logic                    o_wrb_gpr_write_enable_EDI,
-    output logic                    o_wrb_gpr_write_enable_EDX,
-    output logic                    o_wrb_gpr_write_enable_ESI,
-    output logic                    o_wrb_gpr_write_enable_SI,
-    output logic                    o_wrb_gpr_write_enable_SP,
-    output logic                    o_pipe_hlt,
-    output logic      [31: 0]       o_pipe_mem_addr,
-    output logic                    o_pipe_mem_valid,
-    output logic      [31: 0]       o_pipe_mem_wdata,
-    output logic                    o_pipe_mem_we,
-    output logic      [31: 0]       o_slu_bus_addr,
-    output logic                    o_slu_bus_valid,
-    output logic      [31: 0]       o_slu_bus_wdata,
-    output logic                    o_slu_bus_we,
-    output logic                    o_slu_busy,
-    output logic                    o_slu_idu_busy,
-    output logic                    o_slu_far_ret_esp_we,
-    output logic      [31: 0]       o_slu_far_ret_new_esp_r,
-    output logic      [31: 0]       o_slu_ip_write_data,
-    output logic                    o_slu_ip_write_enable,
-    output logic                    o_slu_seg_gp_fault,
-    output logic                    o_slu_seg_np_fault,
-    output logic                    o_slu_seg_ss_fault,
-    output logic      [63: 0]       o_slu_seg_write_descriptor,
-    output logic                    o_slu_seg_write_enable,
-    output logic      [2: 0]        o_slu_seg_write_index,
-    output logic      [15: 0]       o_slu_seg_write_selector,
-    output logic                    o_v86_trap_gp,
-    output logic                    o_x87_nm,
-    output logic                    o_x87_pending,
-    input  logic [63: 0]            i_sr_msr_tsc,
-    input  logic [1: 0][39: 0]      i_sr_msr_pmc,
-    input  logic [1: 0][31: 0]      i_sr_msr_event_select,
-    input  logic [63: 0]            i_sr_msr_sysenter_cs,
-    input  logic [63: 0]            i_sr_msr_sysenter_esp,
-    input  logic [63: 0]            i_sr_msr_sysenter_eip,
-    input  logic [63: 0]            i_sr_msr_pat,
-    input  logic [63: 0]            i_sr_msr_mtrrdef,
-    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_base,
-    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_mask,
-    input  logic [15: 0]            i_sr_ldt_selector,
-    input  logic [15: 0]            i_sr_tr_selector,
-    input  logic [7: 0][31: 0]      i_sr_dr_data,
-    input  logic [7: 0][31: 0]      i_sr_testreg_data,
-    output logic                    o_sr_msr_write_valid,
-    output logic [31: 0]            o_sr_msr_address,
-    output logic [63: 0]            o_sr_msr_wdata,
-    output logic                    o_sr_pmc_user,
-    output logic                    o_sr_ldt_we,
-    output logic [15: 0]            o_sr_ldt_wdata,
-    output logic                    o_sr_tr_sel_we,
-    output logic [15: 0]            o_sr_tr_sel_wdata,
-    output logic                    o_sr_dr_we,
-    output logic [2: 0]             o_sr_dr_widx,
-    output logic [31: 0]            o_sr_dr_wdata,
-    output logic                    o_sr_testreg_we,
-    output logic [2: 0]             o_sr_testreg_widx,
-    output logic [31: 0]            o_sr_testreg_wdata,
-    input  logic                    clk,
-    input  logic                    rst_n
+    input  logic      [15: 0]       i_eiu_cs_selector, // Interrupt delivery unit chip select selector
+    input  logic                    i_eiu_cs_valid, // Indicates a valid interrupt delivery unit chip select transfer
+    input  logic      [31: 0]       i_eiu_new_eip, // Interrupt delivery unit new instruction pointer
+    input  logic      [1: 0]        i_cpl, // Current privilege level
+    input  logic      [31: 0]       i_cr0_data, // CR0 data
+    input  logic      [31: 0]       i_cr2_data, // Cr2 data
+    input  logic      [31: 0]       i_cr3_data, // CR3 data
+    input  logic      [31: 0]       i_cr4_data, // CR4 data
+    input  logic      [31: 0]       i_data_data_read, // Data read data
+    input  logic                    i_data_ready, // Indicates readiness for data
+    input  logic                    i_df, // Direction flag
+    input  logic      [31: 0]       i_eip, // Instruction pointer
+    input  logic      [15: 0]       i_fpu_fcw, // Floating-point unit fcw
+    input  logic      [15: 0]       i_fpu_fsw, // Floating-point unit fsw
+    input  logic      [79: 0]       i_fpu_st0, // Floating-point unit ST0
+    input  logic      [79: 0]       i_fpu_st1, // Floating-point unit st1
+    input  logic      [79: 0]       i_fpu_st2, // Floating-point unit st2
+    input  logic      [79: 0]       i_fpu_st3, // Floating-point unit st3
+    input  logic      [79: 0]       i_fpu_st4, // Floating-point unit st4
+    input  logic      [79: 0]       i_fpu_st5, // Floating-point unit st5
+    input  logic      [79: 0]       i_fpu_st6, // Floating-point unit st6
+    input  logic      [79: 0]       i_fpu_st7, // Floating-point unit st7
+    input  logic      [31: 0]       i_gdtr_base, // GDTR base
+    input  logic      [15: 0]       i_gdtr_limit, // GDTR limit
+    input  logic      [31: 0]       i_gpr_eax, // General-purpose register eax
+    input  logic      [31: 0]       i_gpr_ebp, // General-purpose register ebp
+    input  logic      [31: 0]       i_gpr_ebx, // General-purpose register ebx
+    input  logic      [31: 0]       i_gpr_ecx, // General-purpose register ecx
+    input  logic      [31: 0]       i_gpr_edi, // General-purpose register edi
+    input  logic      [31: 0]       i_gpr_edx, // General-purpose register edx
+    input  logic      [31: 0]       i_gpr_esi, // General-purpose register esi
+    input  logic      [31: 0]       i_gpr_esp, // General-purpose register esp
+    input  logic      [31: 0]       i_idtr_base, // IDTR base
+    input  logic      [15: 0]       i_idtr_limit, // IDTR limit
+    input  logic                    i_if_flag, // If flag
+    input  logic      [1: 0]        i_iopl, // I/O privilege level
+    input  logic                    i_lsu_mmu_busy, // Indicates load/store unit MMU is busy
+    input  logic                    i_lsu_mmu_done, // Load/store unit MMU done
+    input  logic                    i_lsu_mmu_page_fault, // Load/store unit MMU page fault
+    input  logic      [31: 0]       i_lsu_mmu_physical_address, // Load/store unit MMU physical address
+    input  logic                    i_lsu_mmu_segment_fault, // Load/store unit MMU segment fault
+    input  logic                    i_protected_mode, // Protected mode
+    input  logic      [5: 0][63: 0] i_segment_descriptor, // Segment descriptor
+    input  logic      [5: 0][15: 0] i_segment_selector, // Segment selector
+    input  logic                    i_vm, // Virtual 8086 mode flag
+    input  logic                    i_pipe_mem_ready, // Indicates readiness for pipe memory
+    input  logic                    i_reg_af, // Register auxiliary carry flag
+    input  logic                    i_reg_cf, // Register carry flag
+    input  logic                    i_reg_of, // Register of
+    input  logic                    i_reg_pf, // Register page fault
+    input  logic                    i_reg_sf, // Register sf
+    input  logic      [31: 0]       i_reg_src1, // Register source 1
+    input  logic      [31: 0]       i_reg_src2, // Register source 2
+    input  logic      [31: 0]       i_reg_src3, // Register src3
+    input  logic                    i_reg_stage_valid, // Indicates a valid register stage transfer
+    input  micro_op_t               i_reg_uop, // Register micro-operation
+    input  logic                    i_reg_zf, // Register zero flag
+    output logic      [31: 0]       o_exu_cr_data, // Execution unit control register data
+    output logic      [2: 0]        o_exu_cr_index, // Execution unit control register index
+    output logic                    o_exu_cr_we, // Execution unit control register write enable
+    output logic                    o_exu_data_io, // Execution unit data I/O
+    output logic                    o_exu_exc_br_valid, // Indicates a valid execution unit exc br transfer
+    output logic                    o_exu_exc_de_valid, // Indicates a valid execution unit exc de transfer
+    output logic                    o_exu_exc_gp_valid, // Indicates a valid execution unit exc gp transfer
+    output logic                    o_exu_exc_ud_valid, // Indicates a valid execution unit exc ud transfer
+    output logic      [31: 0]       o_exu_flags_data, // Execution unit flags data
+    output logic                    o_exu_flags_enable, // Enables execution unit flags
+    output logic      [31: 0]       o_exu_gdtr_base, // Execution unit GDTR base
+    output logic      [15: 0]       o_exu_gdtr_limit, // Execution unit GDTR limit
+    output logic                    o_exu_gdtr_we, // Execution unit GDTR write enable
+    output logic      [31: 0]       o_exu_gpr_esp_data, // Execution unit general-purpose register esp data
+    output logic                    o_exu_gpr_esp_we, // Execution unit general-purpose register esp write enable
+    output logic      [31: 0]       o_exu_idtr_base, // Execution unit IDTR base
+    output logic      [15: 0]       o_exu_idtr_limit, // Execution unit IDTR limit
+    output logic                    o_exu_idtr_we, // Execution unit IDTR write enable
+    output logic                    o_exu_invlpg_cmd, // Execution unit invalidate page command
+    output logic      [31: 0]       o_exu_invlpg_linear, // Execution unit invalidate page linear address
+    output logic      [31: 0]       o_exu_ip_data, // Execution unit instruction pointer data
+    output logic                    o_exu_ip_enable, // Enables execution unit instruction pointer
+    output logic                    o_exu_iret_valid, // Indicates a valid execution unit iret transfer
+    output logic      [31: 0]       o_exu_mem_addr, // Execution unit memory address
+    output logic      [1: 0]        o_exu_mem_size, // Execution unit memory size
+    output logic                    o_exu_mem_valid, // Indicates a valid execution unit memory transfer
+    output logic      [31: 0]       o_exu_mem_wdata, // Execution unit memory write data
+    output logic                    o_exu_mem_we, // Execution unit memory write enable
+    output logic                    o_exu_seg_cs, // Execution unit segment chip select
+    output logic      [63: 0]       o_exu_seg_descriptor, // Execution unit segment descriptor
+    output logic                    o_exu_seg_ds, // Execution unit segment ds
+    output logic                    o_exu_seg_es, // Execution unit segment es
+    output logic                    o_exu_seg_fs, // Execution unit segment fs
+    output logic                    o_exu_seg_gs, // Execution unit segment gs
+    output logic      [15: 0]       o_exu_seg_selector, // Execution unit segment selector
+    output logic                    o_exu_seg_ss, // Execution unit segment ss
+    output logic      [31: 0]       o_exu_software_int_eip, // Execution unit software interrupt instruction pointer
+    output logic                    o_exu_software_int_valid, // Indicates a valid execution unit software interrupt transfer
+    output logic      [7: 0]        o_exu_software_int_vector, // Execution unit software interrupt vector
+    output logic                    o_exu_stage_ready, // Indicates readiness for execution unit stage
+    output logic                    o_exu_valid, // Indicates a valid execution unit transfer
+    output logic                    o_mem_busy, // Indicates memory is busy
+    output logic                    o_mmx_nm, // MMX nm
+    output logic                    o_mmx_ud, // MMX ud
+    output logic                    o_multicycle_stall, // Multicycle stall
+    output logic      [15: 0]       o_fast_seg_base, // Fast segment base
+    output logic                    o_fast_seg_exit, // Fast segment exit
+    output logic                    o_fast_seg_valid, // Indicates a valid fast segment transfer
+    output logic      [15: 0]       o_fpu_fcw_wdata, // Floating-point unit fcw write data
+    output logic                    o_fpu_fcw_we, // Floating-point unit fcw write enable
+    output logic      [15: 0]       o_fpu_fsw_wdata, // Floating-point unit fsw write data
+    output logic                    o_fpu_fsw_we, // Floating-point unit fsw write enable
+    output logic      [79: 0]       o_fpu_st0_wdata, // Floating-point unit ST0 write data
+    output logic                    o_fpu_st0_we, // Floating-point unit ST0 write enable
+    output logic      [79: 0]       o_fpu_st1_wdata, // Floating-point unit st1 write data
+    output logic                    o_fpu_st1_we, // Floating-point unit st1 write enable
+    output logic      [79: 0]       o_fpu_st2_wdata, // Floating-point unit st2 write data
+    output logic                    o_fpu_st2_we, // Floating-point unit st2 write enable
+    output logic      [79: 0]       o_fpu_st3_wdata, // Floating-point unit st3 write data
+    output logic                    o_fpu_st3_we, // Floating-point unit st3 write enable
+    output logic      [79: 0]       o_fpu_st4_wdata, // Floating-point unit st4 write data
+    output logic                    o_fpu_st4_we, // Floating-point unit st4 write enable
+    output logic      [79: 0]       o_fpu_st5_wdata, // Floating-point unit st5 write data
+    output logic                    o_fpu_st5_we, // Floating-point unit st5 write enable
+    output logic      [79: 0]       o_fpu_st6_wdata, // Floating-point unit st6 write data
+    output logic                    o_fpu_st6_we, // Floating-point unit st6 write enable
+    output logic      [79: 0]       o_fpu_st7_wdata, // Floating-point unit st7 write data
+    output logic                    o_fpu_st7_we, // Floating-point unit st7 write enable
+    output logic      [31: 0]       o_lsu_mmu_effective_address, // Load/store unit MMU effective address
+    output logic                    o_lsu_mmu_is_write, // Load/store unit MMU is write
+    output logic      [2: 0]        o_lsu_mmu_segment_index, // Load/store unit MMU segment index
+    output logic                    o_lsu_mmu_start, // Load/store unit MMU start
+    output logic      [7: 0]        o_wrb_gpr_write_data_AH, // Writeback general-purpose register write data ah
+    output logic      [7: 0]        o_wrb_gpr_write_data_AL, // Writeback general-purpose register write data al
+    output logic      [15: 0]       o_wrb_gpr_write_data_AX, // Writeback general-purpose register write data ax
+    output logic      [7: 0]        o_wrb_gpr_write_data_BH, // Writeback general-purpose register write data bh
+    output logic      [7: 0]        o_wrb_gpr_write_data_BL, // Writeback general-purpose register write data bl
+    output logic      [15: 0]       o_wrb_gpr_write_data_BP, // Writeback general-purpose register write data bp
+    output logic      [15: 0]       o_wrb_gpr_write_data_BX, // Writeback general-purpose register write data bx
+    output logic      [7: 0]        o_wrb_gpr_write_data_CH, // Writeback general-purpose register write data ch
+    output logic      [7: 0]        o_wrb_gpr_write_data_CL, // Writeback general-purpose register write data count low
+    output logic      [15: 0]       o_wrb_gpr_write_data_CX, // Writeback general-purpose register write data cx
+    output logic      [7: 0]        o_wrb_gpr_write_data_DH, // Writeback general-purpose register write data dh
+    output logic      [15: 0]       o_wrb_gpr_write_data_DI, // Writeback general-purpose register write data di
+    output logic      [7: 0]        o_wrb_gpr_write_data_DL, // Writeback general-purpose register write data dl
+    output logic      [15: 0]       o_wrb_gpr_write_data_DX, // Writeback general-purpose register write data dx
+    output logic      [31: 0]       o_wrb_gpr_write_data_EAX, // Writeback general-purpose register write data eax
+    output logic      [31: 0]       o_wrb_gpr_write_data_EBP, // Writeback general-purpose register write data ebp
+    output logic      [31: 0]       o_wrb_gpr_write_data_EBX, // Writeback general-purpose register write data ebx
+    output logic      [31: 0]       o_wrb_gpr_write_data_ECX, // Writeback general-purpose register write data ecx
+    output logic      [31: 0]       o_wrb_gpr_write_data_EDI, // Writeback general-purpose register write data edi
+    output logic      [31: 0]       o_wrb_gpr_write_data_EDX, // Writeback general-purpose register write data edx
+    output logic      [31: 0]       o_wrb_gpr_write_data_ESI, // Writeback general-purpose register write data esi
+    output logic      [15: 0]       o_wrb_gpr_write_data_SI, // Writeback general-purpose register write data si
+    output logic      [15: 0]       o_wrb_gpr_write_data_SP, // Writeback general-purpose register write data sp
+    output logic                    o_wrb_gpr_write_enable_AH, // Writeback general-purpose register write enable ah
+    output logic                    o_wrb_gpr_write_enable_AL, // Writeback general-purpose register write enable al
+    output logic                    o_wrb_gpr_write_enable_AX, // Writeback general-purpose register write enable ax
+    output logic                    o_wrb_gpr_write_enable_BH, // Writeback general-purpose register write enable bh
+    output logic                    o_wrb_gpr_write_enable_BL, // Writeback general-purpose register write enable bl
+    output logic                    o_wrb_gpr_write_enable_BP, // Writeback general-purpose register write enable bp
+    output logic                    o_wrb_gpr_write_enable_BX, // Writeback general-purpose register write enable bx
+    output logic                    o_wrb_gpr_write_enable_CH, // Writeback general-purpose register write enable ch
+    output logic                    o_wrb_gpr_write_enable_CL, // Writeback general-purpose register write enable count low
+    output logic                    o_wrb_gpr_write_enable_CX, // Writeback general-purpose register write enable cx
+    output logic                    o_wrb_gpr_write_enable_DH, // Writeback general-purpose register write enable dh
+    output logic                    o_wrb_gpr_write_enable_DI, // Writeback general-purpose register write enable di
+    output logic                    o_wrb_gpr_write_enable_DL, // Writeback general-purpose register write enable dl
+    output logic                    o_wrb_gpr_write_enable_DX, // Writeback general-purpose register write enable dx
+    output logic                    o_wrb_gpr_write_enable_EAX, // Writeback general-purpose register write enable eax
+    output logic                    o_wrb_gpr_write_enable_EBP, // Writeback general-purpose register write enable ebp
+    output logic                    o_wrb_gpr_write_enable_EBX, // Writeback general-purpose register write enable ebx
+    output logic                    o_wrb_gpr_write_enable_ECX, // Writeback general-purpose register write enable ecx
+    output logic                    o_wrb_gpr_write_enable_EDI, // Writeback general-purpose register write enable edi
+    output logic                    o_wrb_gpr_write_enable_EDX, // Writeback general-purpose register write enable edx
+    output logic                    o_wrb_gpr_write_enable_ESI, // Writeback general-purpose register write enable esi
+    output logic                    o_wrb_gpr_write_enable_SI, // Writeback general-purpose register write enable si
+    output logic                    o_wrb_gpr_write_enable_SP, // Writeback general-purpose register write enable sp
+    output logic                    o_pipe_hlt, // Pipe hlt
+    output logic      [31: 0]       o_pipe_mem_addr, // Pipe memory address
+    output logic                    o_pipe_mem_valid, // Indicates a valid pipe memory transfer
+    output logic      [31: 0]       o_pipe_mem_wdata, // Pipe memory write data
+    output logic                    o_pipe_mem_we, // Pipe memory write enable
+    output logic      [31: 0]       o_slu_bus_addr, // Slu bus address
+    output logic                    o_slu_bus_valid, // Indicates a valid slu bus transfer
+    output logic      [31: 0]       o_slu_bus_wdata, // Slu bus write data
+    output logic                    o_slu_bus_we, // Slu bus write enable
+    output logic                    o_slu_busy, // Indicates slu is busy
+    output logic                    o_slu_idu_busy, // Indicates slu idu is busy
+    output logic                    o_slu_far_ret_esp_we, // Slu far return esp write enable
+    output logic      [31: 0]       o_slu_far_ret_new_esp_r, // Slu far return new esp read
+    output logic      [31: 0]       o_slu_ip_write_data, // Slu instruction pointer write data
+    output logic                    o_slu_ip_write_enable, // Enables slu instruction pointer write
+    output logic                    o_slu_seg_gp_fault, // Slu segment gp fault
+    output logic                    o_slu_seg_np_fault, // Slu segment np fault
+    output logic                    o_slu_seg_ss_fault, // Slu segment ss fault
+    output logic      [63: 0]       o_slu_seg_write_descriptor, // Slu segment write descriptor
+    output logic                    o_slu_seg_write_enable, // Enables slu segment write
+    output logic      [2: 0]        o_slu_seg_write_index, // Slu segment write index
+    output logic      [15: 0]       o_slu_seg_write_selector, // Slu segment write selector
+    output logic                    o_v86_trap_gp, // V86 trap gp
+    output logic                    o_x87_nm, // X87 nm
+    output logic                    o_x87_pending, // X87 pending
+    input  logic [63: 0]            i_sr_msr_tsc, // Sr MSR tsc
+    input  logic [1: 0][39: 0]      i_sr_msr_pmc, // Sr MSR pmc
+    input  logic [1: 0][31: 0]      i_sr_msr_event_select, // Sr MSR event select
+    input  logic [63: 0]            i_sr_msr_sysenter_cs, // Sr MSR sysenter chip select
+    input  logic [63: 0]            i_sr_msr_sysenter_esp, // Sr MSR sysenter esp
+    input  logic [63: 0]            i_sr_msr_sysenter_eip, // Sr MSR sysenter instruction pointer
+    input  logic [63: 0]            i_sr_msr_pat, // Sr MSR pat
+    input  logic [63: 0]            i_sr_msr_mtrrdef, // Sr MSR mtrrdef
+    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_base, // Sr MSR mtrr base
+    input  logic [7: 0][63: 0]      i_sr_msr_mtrr_mask, // Sr MSR mtrr mask
+    input  logic [15: 0]            i_sr_ldt_selector, // Sr ldt selector
+    input  logic [15: 0]            i_sr_tr_selector, // Sr tr selector
+    input  logic [7: 0][31: 0]      i_sr_dr_data, // Sr debug register data
+    input  logic [7: 0][31: 0]      i_sr_testreg_data, // Sr testreg data
+    output logic                    o_sr_msr_write_valid, // Indicates a valid sr MSR write transfer
+    output logic [31: 0]            o_sr_msr_address, // Sr MSR address
+    output logic [63: 0]            o_sr_msr_wdata, // Sr MSR write data
+    output logic                    o_sr_pmc_user, // Sr pmc user
+    output logic                    o_sr_ldt_we, // Sr ldt write enable
+    output logic [15: 0]            o_sr_ldt_wdata, // Sr ldt write data
+    output logic                    o_sr_tr_sel_we, // Sr tr select write enable
+    output logic [15: 0]            o_sr_tr_sel_wdata, // Sr tr select write data
+    output logic                    o_sr_dr_we, // Sr debug register write enable
+    output logic [2: 0]             o_sr_dr_widx, // Sr debug register widx
+    output logic [31: 0]            o_sr_dr_wdata, // Sr debug register write data
+    output logic                    o_sr_testreg_we, // Sr testreg write enable
+    output logic [2: 0]             o_sr_testreg_widx, // Sr testreg widx
+    output logic [31: 0]            o_sr_testreg_wdata, // Sr testreg write data
+    input  logic                    clk, // Module clock
+    input  logic                    rst_n // Active-low reset
 );
 
     logic [31: 0]             exu_far_ret_new_esp;

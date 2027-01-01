@@ -39,21 +39,21 @@
 
 module rf_x86_gpr_ebx (
     // Write ports
-    input  logic         i_write_enable_EBX,
-    input  logic         i_write_enable_BX,
-    input  logic         i_write_enable_BL,
-    input  logic         i_write_enable_BH,
-    input  logic [31: 0] i_write_data_EBX,
-    input  logic [15: 0] i_write_data_BX,
-    input  logic [7: 0]  i_write_data_BL,
-    input  logic [7: 0]  i_write_data_BH,
+    input  logic         i_write_enable_EBX, // Write enable ebx
+    input  logic         i_write_enable_BX, // Write enable bx
+    input  logic         i_write_enable_BL, // Write enable bl
+    input  logic         i_write_enable_BH, // Write enable bh
+    input  logic [31: 0] i_write_data_EBX, // Write data ebx
+    input  logic [15: 0] i_write_data_BX, // Write data bx
+    input  logic [7: 0]  i_write_data_BL, // Write data bl
+    input  logic [7: 0]  i_write_data_BH, // Write data bh
     // Read ports (natural widths)
-    output logic [31: 0] o_EBX,
-    output logic [15: 0] o_BX,
-    output logic [7: 0]  o_BH,
-    output logic [7: 0]  o_BL,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_EBX, // Ebx
+    output logic [15: 0] o_BX, // Bx
+    output logic [7: 0]  o_BH, // Bh
+    output logic [7: 0]  o_BL, // Bl
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

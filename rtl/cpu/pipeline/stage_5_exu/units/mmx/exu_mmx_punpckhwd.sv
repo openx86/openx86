@@ -31,9 +31,9 @@
 // ============================================================================
 
 module exu_mmx_punpckhwd (
-    input  logic [63: 0] i_src1,
-    input  logic [63: 0] i_src2,
-    output logic [63: 0] o_result
+    input  logic [63: 0] i_src1, // Source 1
+    input  logic [63: 0] i_src2, // Source 2
+    output logic [63: 0] o_result // Computed result
 );
 
     always_comb begin

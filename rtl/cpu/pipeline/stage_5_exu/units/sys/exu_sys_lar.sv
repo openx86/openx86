@@ -31,10 +31,10 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_lar (
-    input  logic                    [31: 0] i_desc_lar_result,
-    input  logic                            i_desc_match,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_desc_lar_result, // Desc lar result
+    input  logic                            i_desc_match, // Desc match
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

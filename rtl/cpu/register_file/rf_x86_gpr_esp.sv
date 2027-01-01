@@ -36,14 +36,14 @@
 
 module rf_x86_gpr_esp (
     // Write ports
-    input  logic         i_write_enable_ESP,
-    input  logic         i_write_enable_SP,
-    input  logic [31: 0] i_write_data_ESP,
-    input  logic [15: 0] i_write_data_SP,
+    input  logic         i_write_enable_ESP, // Write enable esp
+    input  logic         i_write_enable_SP, // Write enable sp
+    input  logic [31: 0] i_write_data_ESP, // Write data esp
+    input  logic [15: 0] i_write_data_SP, // Write data sp
     // Read port (natural width)
-    output logic [31: 0] o_ESP,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_ESP, // Esp
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

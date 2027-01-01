@@ -56,37 +56,37 @@
 // ============================================================================
 
 module parallel_nor_flash #(
-    parameter int P_ACCESS_CYCLES = 8,
-    parameter int P_RESET_CYCLES = 2_500,
-    parameter int P_TIMEOUT_CYCLES = 225_000_000,
-    parameter logic [22: 0] P_WRITE_BASE = 23'h23_0000,
-    parameter logic [22: 0] P_WRITE_END  = 23'h7D_0000
+    parameter int P_ACCESS_CYCLES = 8, // Number of clock cycles for access
+    parameter int P_RESET_CYCLES = 2_500, // Number of clock cycles for reset
+    parameter int P_TIMEOUT_CYCLES = 225_000_000, // Number of clock cycles for timeout
+    parameter logic [22: 0] P_WRITE_BASE = 23'h23_0000, // Write base
+    parameter logic [22: 0] P_WRITE_END  = 23'h7D_0000 // Write end
 ) (
-    input  logic         i_req,
-    input  logic [1: 0]  i_op,
-    input  logic [22: 0] i_addr,
-    input  logic [7: 0]  i_wdata,
-    output logic         o_ready,
-    output logic         o_writable,
-    output logic         o_done,
-    output logic         o_error,
-    output logic [7: 0]  o_rdata,
-    output logic [22: 0] o_parallel_nor_flash_phy_addr,
-    output logic [7: 0]  o_parallel_nor_flash_phy_d,
-    output logic         o_parallel_nor_flash_phy_d_oe,
-    input  logic [7: 0]  i_parallel_nor_flash_phy_d,
-    input  logic         i_parallel_nor_flash_phy_ready,
-    output logic         o_parallel_nor_flash_phy_ce_n,
-    output logic         o_parallel_nor_flash_phy_oe_n,
-    output logic         o_parallel_nor_flash_phy_we_n,
-    output logic         o_parallel_nor_flash_phy_rst_n,
-    output logic         o_parallel_nor_flash_phy_wp_n,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_req, //  request
+    input  logic [1: 0]  i_op, // Operation
+    input  logic [22: 0] i_addr, // Address
+    input  logic [7: 0]  i_wdata, // Write data
+    output logic         o_ready, // Indicates readiness for a transfer
+    output logic         o_writable, // Writable
+    output logic         o_done, // Done
+    output logic         o_error, // Error
+    output logic [7: 0]  o_rdata, // Read data
+    output logic [22: 0] o_parallel_nor_flash_phy_addr, // Address
+    output logic [7: 0]  o_parallel_nor_flash_phy_d, // Data
+    output logic         o_parallel_nor_flash_phy_d_oe, // Data output enable
+    input  logic [7: 0]  i_parallel_nor_flash_phy_d, // Data
+    input  logic         i_parallel_nor_flash_phy_ready, // Indicates readiness for a transfer
+    output logic         o_parallel_nor_flash_phy_ce_n, // Ce (active-low)
+    output logic         o_parallel_nor_flash_phy_oe_n, // Output enable (active-low)
+    output logic         o_parallel_nor_flash_phy_we_n, // Write enable (active-low)
+    output logic         o_parallel_nor_flash_phy_rst_n, // Reset (active-low)
+    output logic         o_parallel_nor_flash_phy_wp_n, // Wp (active-low)
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam logic [22: 0] LP_UNLOCK_ADDR1 = 23'h000AAA;
-    localparam logic [22: 0] LP_UNLOCK_ADDR2 = 23'h000555;
+    localparam logic [22: 0] LP_UNLOCK_ADDR1 = 23'h000AAA; // Unlock addr1 constant
+    localparam logic [22: 0] LP_UNLOCK_ADDR2 = 23'h000555; // Unlock addr2 constant
 
     typedef enum logic [ 3: 0] {
         NOR_RESET, NOR_RELEASE, NOR_QUERY, NOR_READ_CFI, NOR_EXIT_QUERY, NOR_IDLE,

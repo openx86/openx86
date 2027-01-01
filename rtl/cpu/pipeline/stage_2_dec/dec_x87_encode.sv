@@ -37,10 +37,10 @@
 `include "openx86_defs.h.sv"
 
 module dec_x87_encode (
-    output logic        o_x87_any,
-    output logic [5: 0] o_x87_exe_subop,
-    output logic        o_x87_mem_access,
-    output logic        o_x87_is_store,
+    output logic        o_x87_any, // X87 any
+    output logic [5: 0] o_x87_exe_subop, // X87 exe subop
+    output logic        o_x87_mem_access, // X87 memory access
+    output logic        o_x87_is_store, // X87 is store
 
     input  logic        i_opcode_x87_FLD,      // load_real
     input  logic        i_opcode_x87_FST,      // store_real
@@ -48,20 +48,20 @@ module dec_x87_encode (
     input  logic        i_opcode_x87_FILD,     // load_int
     input  logic        i_opcode_x87_FIST,     // store_int
     input  logic        i_opcode_x87_FISTP,    // store_pop_int
-    input  logic        i_opcode_x87_FADD,
-    input  logic        i_opcode_x87_FMUL,
-    input  logic        i_opcode_x87_FCOM,
-    input  logic        i_opcode_x87_FCOMP,
-    input  logic        i_opcode_x87_FSUB,
-    input  logic        i_opcode_x87_FSUBR,
-    input  logic        i_opcode_x87_FDIV,
-    input  logic        i_opcode_x87_FDIVR,
-    input  logic        i_opcode_x87_FLD_STi,
-    input  logic        i_opcode_x87_FXCH,
-    input  logic        i_opcode_x87_FST_STi,
-    input  logic        i_opcode_x87_FINIT,
-    input  logic        i_opcode_x87_FCLEX,
-    input  logic        i_op_x87_is_memory
+    input  logic        i_opcode_x87_FADD, // Opcode x87 fadd
+    input  logic        i_opcode_x87_FMUL, // Opcode x87 fmul
+    input  logic        i_opcode_x87_FCOM, // Opcode x87 fcom
+    input  logic        i_opcode_x87_FCOMP, // Opcode x87 fcomp
+    input  logic        i_opcode_x87_FSUB, // Opcode x87 fsub
+    input  logic        i_opcode_x87_FSUBR, // Opcode x87 fsubr
+    input  logic        i_opcode_x87_FDIV, // Opcode x87 fdiv
+    input  logic        i_opcode_x87_FDIVR, // Opcode x87 fdivr
+    input  logic        i_opcode_x87_FLD_STi, // Opcode x87 fld s ti
+    input  logic        i_opcode_x87_FXCH, // Opcode x87 fxch
+    input  logic        i_opcode_x87_FST_STi, // Opcode x87 fst s ti
+    input  logic        i_opcode_x87_FINIT, // Opcode x87 finit
+    input  logic        i_opcode_x87_FCLEX, // Opcode x87 fclex
+    input  logic        i_op_x87_is_memory // Selects the x87 is memory operation
 );
 
     wire logic arithmetic_opcode       = i_opcode_x87_FADD | i_opcode_x87_FSUB | i_opcode_x87_FSUBR |

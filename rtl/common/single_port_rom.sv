@@ -40,14 +40,14 @@ module single_port_rom #(
     // =========================
     // read port
     // =========================
-    input  logic [P_ADDR_WIDTH - 1: 0] i_addr,
-    output logic [P_DATA_WIDTH - 1: 0] o_rdata,
+    input  logic [P_ADDR_WIDTH - 1: 0] i_addr, // Address
+    output logic [P_DATA_WIDTH - 1: 0] o_rdata, // Read data
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                       clk,
-    input  logic                       rst_n
+    input  logic                       clk, // Module clock
+    input  logic                       rst_n // Active-low reset
 );
 
     // ============================================================

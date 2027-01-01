@@ -29,7 +29,7 @@
 
 `timescale 1ns/1ps
 module pci_vga_tb;
-    localparam int LP_BYTES = 262144;
+    localparam int LP_BYTES = 262144; //  bytes
     logic clk, rst_n;
     logic cfg_select, cfg_write;
     logic [5: 0] cfg_reg;

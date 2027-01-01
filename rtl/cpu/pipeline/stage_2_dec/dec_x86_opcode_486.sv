@@ -44,7 +44,7 @@ module dec_x86_opcode_486 (
     output logic              o_opcode_x86_WBINVD,   // writeback_and_invalidate_data_cache
     output logic              o_opcode_x86_XADD,     // exchange_and_add
     output logic              o_opcode_x86_UD2,      // undefined_instruction
-    input  logic [3: 0][7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     // 80486 new instructions

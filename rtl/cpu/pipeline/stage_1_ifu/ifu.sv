@@ -65,58 +65,58 @@ module ifu (
     // =========================
     // instruction fetch bus interface
     // =========================
-    output logic               o_code_valid,
-    input  logic               i_code_ready,
-    output logic [31: 0]       o_code_address,
-    input  logic [31: 0]       i_code_data_read,
+    output logic               o_code_valid, // Indicates a valid code transfer
+    input  logic               i_code_ready, // Indicates readiness for code
+    output logic [31: 0]       o_code_address, // Code address
+    input  logic [31: 0]       i_code_data_read, // Code read data
 
     // =========================
     // MMU translation interface
     // =========================
-    output logic               o_mmu_req_valid,
-    output logic [31: 0]       o_mmu_effective_address,
-    input  logic               i_mmu_req_ready,
-    input  logic [31: 0]       i_mmu_physical_address,
-    input  logic               i_mmu_segment_fault,
-    input  logic               i_mmu_page_fault,
-    input  logic               i_mmu_fault_present,
-    input  logic [31: 0]       i_mmu_fault_linear_address,
+    output logic               o_mmu_req_valid, // Indicates a valid MMU request transfer
+    output logic [31: 0]       o_mmu_effective_address, // MMU effective address
+    input  logic               i_mmu_req_ready, // Indicates readiness for MMU request
+    input  logic [31: 0]       i_mmu_physical_address, // MMU physical address
+    input  logic               i_mmu_segment_fault, // MMU segment fault
+    input  logic               i_mmu_page_fault, // MMU page fault
+    input  logic               i_mmu_fault_present, // MMU fault present
+    input  logic [31: 0]       i_mmu_fault_linear_address, // MMU fault linear address
 
     // =========================
     // CPU execution context
     // =========================
-    input  logic               i_protected_mode,
-    input  logic [5: 0][63: 0] i_segment_descriptor,
+    input  logic               i_protected_mode, // Protected mode
+    input  logic [5: 0][63: 0] i_segment_descriptor, // Segment descriptor
 
     // =========================
     // IFU control
     // =========================
-    input  logic               i_start,
-    input  logic [31: 0]       i_initial_eip,
-    input  logic               i_reload_eip,
-    input  logic [31: 0]       i_reload_eip_value,
+    input  logic               i_start, // Start
+    input  logic [31: 0]       i_initial_eip, // Initial instruction pointer
+    input  logic               i_reload_eip, // Reload instruction pointer
+    input  logic [31: 0]       i_reload_eip_value, // Reload instruction pointer value
 
     // =========================
     // IFU to DEC handshake
     // =========================
-    output logic [15: 0][7: 0] o_instruction,
-    output logic               o_instruction_valid,
-    output logic               o_segment_fault,
-    output logic               o_page_fault,
-    output logic [31: 0]       o_fault_linear_address,
-    output logic [5: 0]        o_fifo_count,
-    output logic [31: 0]       o_eip,
-    input  logic               i_dec_ready,
-    input  logic               i_dec_fire,
-    input  logic [3: 0]        i_dec_consume_bytes,
-    input  logic               i_dec_error,
-    input  logic               i_stall,
+    output logic [15: 0][7: 0] o_instruction, // Instruction
+    output logic               o_instruction_valid, // Indicates a valid instruction transfer
+    output logic               o_segment_fault, // Segment fault
+    output logic               o_page_fault, // Page fault
+    output logic [31: 0]       o_fault_linear_address, // Fault linear address
+    output logic [5: 0]        o_fifo_count, // FIFO count
+    output logic [31: 0]       o_eip, // Instruction pointer
+    input  logic               i_dec_ready, // Indicates readiness for decode
+    input  logic               i_dec_fire, // Decode fire
+    input  logic [3: 0]        i_dec_consume_bytes, // Number of bytes for decode consume
+    input  logic               i_dec_error, // Decode error
+    input  logic               i_stall, // Stall
 
     // =========================
     // clock and reset
     // =========================
-    input  logic               clk,
-    input  logic               rst_n
+    input  logic               clk, // Module clock
+    input  logic               rst_n // Active-low reset
 );
 
     // Clear prefetch on control-flow redirect so decode does not drain stale bytes.

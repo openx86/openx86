@@ -31,270 +31,270 @@
 `include "openx86_defs.h.sv"
 
 module uop (
-    input  logic              i_opcode_aaa,
-    input  logic              i_opcode_aad,
-    input  logic              i_opcode_aam,
-    input  logic              i_opcode_aas,
-    input  logic              i_opcode_adc_reg_to_reg_mem,
-    input  logic              i_opcode_adc_reg_mem_to_reg,
-    input  logic              i_opcode_adc_imm_to_reg_mem,
-    input  logic              i_opcode_adc_imm_to_acc,
-    input  logic              i_opcode_add_reg_to_reg_mem,
-    input  logic              i_opcode_add_reg_mem_to_reg,
-    input  logic              i_opcode_add_imm_to_reg_mem,
-    input  logic              i_opcode_add_imm_to_acc,
-    input  logic              i_opcode_and_reg_to_reg_mem,
-    input  logic              i_opcode_and_reg_mem_to_reg,
-    input  logic              i_opcode_and_imm_to_reg_mem,
-    input  logic              i_opcode_and_imm_to_acc,
-    input  logic              i_opcode_arpl,
-    input  logic              i_opcode_bound,
-    input  logic              i_opcode_bsf,
-    input  logic              i_opcode_bsr,
-    input  logic              i_opcode_bswap,
-    input  logic              i_opcode_bt_imm,
-    input  logic              i_opcode_bt_reg,
-    input  logic              i_opcode_btc_imm,
-    input  logic              i_opcode_btc_reg,
-    input  logic              i_opcode_btr_imm,
-    input  logic              i_opcode_btr_reg,
-    input  logic              i_opcode_bts_imm,
-    input  logic              i_opcode_bts_reg,
-    input  logic              i_opcode_call_near_direct,
-    input  logic              i_opcode_call_near_indirect,
-    input  logic              i_opcode_call_far_direct,
-    input  logic              i_opcode_call_far_indirect,
-    input  logic              i_opcode_cbw,
-    input  logic              i_opcode_cdq,
-    input  logic              i_opcode_clc,
-    input  logic              i_opcode_cld,
-    input  logic              i_opcode_cli,
-    input  logic              i_opcode_clts,
-    input  logic              i_opcode_cmc,
-    input  logic              i_opcode_cmp_mem_reg,
-    input  logic              i_opcode_cmp_reg_mem,
-    input  logic              i_opcode_cmp_imm_reg_mem,
-    input  logic              i_opcode_cmp_imm_acc,
-    input  logic              i_opcode_cmps,
-    input  logic              i_opcode_cmpxchg,
-    input  logic              i_opcode_cpuid,
-    input  logic              i_opcode_cwd,
-    input  logic              i_opcode_cwde,
-    input  logic              i_opcode_daa,
-    input  logic              i_opcode_das,
-    input  logic              i_opcode_dec_reg_mem,
-    input  logic              i_opcode_dec_reg,
-    input  logic              i_opcode_div,
-    input  logic              i_opcode_hlt,
-    input  logic              i_opcode_idiv,
-    input  logic              i_opcode_imul_acc,
-    input  logic              i_opcode_imul_reg,
-    input  logic              i_opcode_imul_imm,
-    input  logic              i_opcode_in_fixed,
-    input  logic              i_opcode_in_var,
-    input  logic              i_opcode_inc_reg_mem,
-    input  logic              i_opcode_inc_reg,
-    input  logic              i_opcode_ins,
-    input  logic              i_opcode_str_w,
-    input  logic              i_opcode_int_n,
-    input  logic              i_opcode_int_3,
-    input  logic              i_opcode_int_4,
-    input  logic              i_opcode_invd,
-    input  logic              i_opcode_invlpg,
-    input  logic              i_opcode_invpcid,
-    input  logic              i_opcode_iret,
-    input  logic              i_opcode_jcc_short,
-    input  logic              i_opcode_jcc_near,
-    input  logic              i_opcode_jcxz,
-    input  logic              i_opcode_jmp_short,
-    input  logic              i_opcode_jmp_near_direct,
-    input  logic              i_opcode_jmp_near_indirect,
-    input  logic              i_opcode_jmp_far_direct,
-    input  logic              i_opcode_jmp_far_indirect,
-    input  logic              i_opcode_lahf,
-    input  logic              i_opcode_lar,
-    input  logic              i_opcode_lds,
-    input  logic              i_opcode_lea,
-    input  logic              i_opcode_leave,
-    input  logic              i_opcode_enter,
-    input  logic              i_opcode_les,
-    input  logic              i_opcode_lfs,
-    input  logic              i_opcode_lgdt,
-    input  logic              i_opcode_lgs,
-    input  logic              i_opcode_lidt,
-    input  logic              i_opcode_lldt,
-    input  logic              i_opcode_lmsw,
-    input  logic              i_opcode_lods,
-    input  logic              i_opcode_loop,
-    input  logic              i_opcode_loopz,
-    input  logic              i_opcode_loopnz,
-    input  logic              i_opcode_lsl,
-    input  logic              i_opcode_lss,
-    input  logic              i_opcode_ltr,
-    input  logic              i_opcode_mov_reg_to_reg_mem,
-    input  logic              i_opcode_mov_reg_mem_to_reg,
-    input  logic              i_opcode_mov_imm_to_reg_mem,
-    input  logic              i_opcode_mov_imm_to_reg,
-    input  logic              i_opcode_mov_mem_to_acc,
-    input  logic              i_opcode_mov_acc_to_mem,
-    input  logic              i_opcode_mov_cr_from_reg,
-    input  logic              i_opcode_mov_reg_from_cr,
-    input  logic              i_opcode_mov_dr_from_reg,
-    input  logic              i_opcode_mov_reg_from_dr,
-    input  logic              i_opcode_mov_tr_from_reg,
-    input  logic              i_opcode_mov_reg_from_tr,
-    input  logic              i_opcode_mov_reg_mem_to_sreg,
-    input  logic              i_opcode_mov_sreg_to_reg_mem,
-    input  logic              i_opcode_movbe_mem_reg,
-    input  logic              i_opcode_movbe_reg_mem,
-    input  logic              i_opcode_movs,
-    input  logic              i_opcode_movsx,
-    input  logic              i_opcode_movzx,
-    input  logic              i_opcode_mul,
-    input  logic              i_opcode_neg,
-    input  logic              i_opcode_nop,
-    input  logic              i_opcode_nop_multibyte,
-    input  logic              i_opcode_not,
-    input  logic              i_opcode_or_reg_to_reg_mem,
-    input  logic              i_opcode_or_reg_mem_to_reg,
-    input  logic              i_opcode_or_imm_to_reg_mem,
-    input  logic              i_opcode_or_imm_to_acc,
-    input  logic              i_opcode_out_fixed,
-    input  logic              i_opcode_out_var,
-    input  logic              i_opcode_outs,
-    input  logic              i_opcode_pop_reg_mem,
-    input  logic              i_opcode_pop_reg,
-    input  logic              i_opcode_pop_sreg_2,
-    input  logic              i_opcode_pop_sreg_3,
-    input  logic              i_opcode_popa,
-    input  logic              i_opcode_popf,
-    input  logic              i_opcode_push_reg_mem,
-    input  logic              i_opcode_push_reg,
-    input  logic              i_opcode_push_sreg_2,
-    input  logic              i_opcode_push_sreg_3,
-    input  logic              i_opcode_push_imm,
-    input  logic              i_opcode_pusha,
-    input  logic              i_opcode_pushf,
-    input  logic              i_opcode_rcl_1,
-    input  logic              i_opcode_rcl_cl,
-    input  logic              i_opcode_rcl_imm,
-    input  logic              i_opcode_rcr_1,
-    input  logic              i_opcode_rcr_cl,
-    input  logic              i_opcode_rcr_imm,
-    input  logic              i_opcode_rdmsr,
-    input  logic              i_opcode_rdpmc,
-    input  logic              i_opcode_rdtsc,
-    input  logic              i_opcode_rdtscp,
-    input  logic              i_opcode_ret_near,
-    input  logic              i_opcode_ret_near_imm,
-    input  logic              i_opcode_ret_far,
-    input  logic              i_opcode_ret_far_imm,
-    input  logic              i_opcode_rol_1,
-    input  logic              i_opcode_rol_cl,
-    input  logic              i_opcode_rol_imm,
-    input  logic              i_opcode_ror_1,
-    input  logic              i_opcode_ror_cl,
-    input  logic              i_opcode_ror_imm,
-    input  logic              i_opcode_rsm,
-    input  logic              i_opcode_sahf,
-    input  logic              i_opcode_sar_1,
-    input  logic              i_opcode_sar_cl,
-    input  logic              i_opcode_sar_imm,
-    input  logic              i_opcode_sbb_reg_to_reg_mem,
-    input  logic              i_opcode_sbb_reg_mem_to_reg,
-    input  logic              i_opcode_sbb_imm_to_reg_mem,
-    input  logic              i_opcode_sbb_imm_to_acc,
-    input  logic              i_opcode_scas,
-    input  logic              i_opcode_setcc,
-    input  logic              i_opcode_sgdt,
-    input  logic              i_opcode_shl_1,
-    input  logic              i_opcode_shl_cl,
-    input  logic              i_opcode_shl_imm,
-    input  logic              i_opcode_shld_imm,
-    input  logic              i_opcode_shld_cl,
-    input  logic              i_opcode_shr_1,
-    input  logic              i_opcode_shr_cl,
-    input  logic              i_opcode_shr_imm,
-    input  logic              i_opcode_shrd_imm,
-    input  logic              i_opcode_shrd_cl,
-    input  logic              i_opcode_sidt,
-    input  logic              i_opcode_sldt,
-    input  logic              i_opcode_smsw,
-    input  logic              i_opcode_stc,
-    input  logic              i_opcode_std,
-    input  logic              i_opcode_sti,
-    input  logic              i_opcode_stos,
-    input  logic              i_opcode_str,
-    input  logic              i_opcode_sub_reg_to_reg_mem,
-    input  logic              i_opcode_sub_reg_mem_to_reg,
-    input  logic              i_opcode_sub_imm_to_reg_mem,
-    input  logic              i_opcode_sub_imm_to_acc,
-    input  logic              i_opcode_test_reg_mem,
-    input  logic              i_opcode_test_imm_reg_mem,
-    input  logic              i_opcode_test_imm_acc,
-    input  logic              i_opcode_ud0,
-    input  logic              i_opcode_ud1,
-    input  logic              i_opcode_ud2,
-    input  logic              i_opcode_verr,
-    input  logic              i_opcode_verw,
-    input  logic              i_opcode_wait,
-    input  logic              i_opcode_wbinvd,
-    input  logic              i_opcode_wrmsr,
-    input  logic              i_opcode_xadd,
-    input  logic              i_opcode_xchg_reg_mem,
-    input  logic              i_opcode_xchg_acc,
-    input  logic              i_opcode_xlat,
-    input  logic              i_opcode_xor_reg_to_reg_mem,
-    input  logic              i_opcode_xor_reg_mem_to_reg,
-    input  logic              i_opcode_xor_imm_to_reg_mem,
-    input  logic              i_opcode_xor_imm_to_acc,
-    input  logic              i_opcode_x87_esc,
-    input  logic      [5: 0]  i_x87_exe_subop,
-    input  logic      [2: 0]  i_x87_sti,
-    input  logic              i_x87_mem_access,
-    input  logic              i_x87_is_store,
-    input  logic              i_x87_mem64,
-    input  logic      [10: 0] i_x87_opcode,
-    input  logic      [1: 0]  i_x87_int_mem,
-    input  logic              i_opcode_mmx_any,
-    input  logic              i_opcode_mmx_emms,
-    input  logic      [5: 0]  i_mmx_subop,
-    input  logic              i_mmx_mem_store,
+    input  logic              i_opcode_aaa, // Opcode aaa
+    input  logic              i_opcode_aad, // Opcode aad
+    input  logic              i_opcode_aam, // Opcode aam
+    input  logic              i_opcode_aas, // Opcode aas
+    input  logic              i_opcode_adc_reg_to_reg_mem, // Opcode adc register to register memory
+    input  logic              i_opcode_adc_reg_mem_to_reg, // Opcode adc register memory to register
+    input  logic              i_opcode_adc_imm_to_reg_mem, // Opcode adc immediate to register memory
+    input  logic              i_opcode_adc_imm_to_acc, // Opcode adc immediate to accumulator
+    input  logic              i_opcode_add_reg_to_reg_mem, // Opcode add register to register memory
+    input  logic              i_opcode_add_reg_mem_to_reg, // Opcode add register memory to register
+    input  logic              i_opcode_add_imm_to_reg_mem, // Opcode add immediate to register memory
+    input  logic              i_opcode_add_imm_to_acc, // Opcode add immediate to accumulator
+    input  logic              i_opcode_and_reg_to_reg_mem, // Opcode and register to register memory
+    input  logic              i_opcode_and_reg_mem_to_reg, // Opcode and register memory to register
+    input  logic              i_opcode_and_imm_to_reg_mem, // Opcode and immediate to register memory
+    input  logic              i_opcode_and_imm_to_acc, // Opcode and immediate to accumulator
+    input  logic              i_opcode_arpl, // Opcode arpl
+    input  logic              i_opcode_bound, // Opcode bound
+    input  logic              i_opcode_bsf, // Opcode bsf
+    input  logic              i_opcode_bsr, // Opcode bsr
+    input  logic              i_opcode_bswap, // Opcode bswap
+    input  logic              i_opcode_bt_imm, // Opcode bt immediate
+    input  logic              i_opcode_bt_reg, // Opcode bt register
+    input  logic              i_opcode_btc_imm, // Opcode btc immediate
+    input  logic              i_opcode_btc_reg, // Opcode btc register
+    input  logic              i_opcode_btr_imm, // Opcode btr immediate
+    input  logic              i_opcode_btr_reg, // Opcode btr register
+    input  logic              i_opcode_bts_imm, // Opcode bts immediate
+    input  logic              i_opcode_bts_reg, // Opcode bts register
+    input  logic              i_opcode_call_near_direct, // Opcode call near direct
+    input  logic              i_opcode_call_near_indirect, // Opcode call near indirect
+    input  logic              i_opcode_call_far_direct, // Opcode call far direct
+    input  logic              i_opcode_call_far_indirect, // Opcode call far indirect
+    input  logic              i_opcode_cbw, // Opcode cbw
+    input  logic              i_opcode_cdq, // Opcode cdq
+    input  logic              i_opcode_clc, // Opcode clc
+    input  logic              i_opcode_cld, // Opcode cld
+    input  logic              i_opcode_cli, // Opcode cli
+    input  logic              i_opcode_clts, // Opcode clts
+    input  logic              i_opcode_cmc, // Opcode cmc
+    input  logic              i_opcode_cmp_mem_reg, // Opcode cmp memory register
+    input  logic              i_opcode_cmp_reg_mem, // Opcode cmp register memory
+    input  logic              i_opcode_cmp_imm_reg_mem, // Opcode cmp immediate register memory
+    input  logic              i_opcode_cmp_imm_acc, // Opcode cmp immediate accumulator
+    input  logic              i_opcode_cmps, // Opcode cmps
+    input  logic              i_opcode_cmpxchg, // Opcode cmpxchg
+    input  logic              i_opcode_cpuid, // Opcode cpuid
+    input  logic              i_opcode_cwd, // Opcode cwd
+    input  logic              i_opcode_cwde, // Opcode cwde
+    input  logic              i_opcode_daa, // Opcode daa
+    input  logic              i_opcode_das, // Opcode das
+    input  logic              i_opcode_dec_reg_mem, // Opcode decode register memory
+    input  logic              i_opcode_dec_reg, // Opcode decode register
+    input  logic              i_opcode_div, // Opcode division
+    input  logic              i_opcode_hlt, // Opcode hlt
+    input  logic              i_opcode_idiv, // Opcode idiv
+    input  logic              i_opcode_imul_acc, // Opcode imul accumulator
+    input  logic              i_opcode_imul_reg, // Opcode imul register
+    input  logic              i_opcode_imul_imm, // Opcode imul immediate
+    input  logic              i_opcode_in_fixed, // Opcode in fixed
+    input  logic              i_opcode_in_var, // Opcode in var
+    input  logic              i_opcode_inc_reg_mem, // Opcode inc register memory
+    input  logic              i_opcode_inc_reg, // Opcode inc register
+    input  logic              i_opcode_ins, // Opcode ins
+    input  logic              i_opcode_str_w, // Opcode str write
+    input  logic              i_opcode_int_n, // Opcode interrupt (active-low)
+    input  logic              i_opcode_int_3, // Opcode interrupt 3
+    input  logic              i_opcode_int_4, // Opcode interrupt 4
+    input  logic              i_opcode_invd, // Opcode invd
+    input  logic              i_opcode_invlpg, // Opcode invalidate page
+    input  logic              i_opcode_invpcid, // Opcode invpcid
+    input  logic              i_opcode_iret, // Opcode iret
+    input  logic              i_opcode_jcc_short, // Opcode jcc short
+    input  logic              i_opcode_jcc_near, // Opcode jcc near
+    input  logic              i_opcode_jcxz, // Opcode jcxz
+    input  logic              i_opcode_jmp_short, // Opcode jump short
+    input  logic              i_opcode_jmp_near_direct, // Opcode jump near direct
+    input  logic              i_opcode_jmp_near_indirect, // Opcode jump near indirect
+    input  logic              i_opcode_jmp_far_direct, // Opcode jump far direct
+    input  logic              i_opcode_jmp_far_indirect, // Opcode jump far indirect
+    input  logic              i_opcode_lahf, // Opcode lahf
+    input  logic              i_opcode_lar, // Opcode lar
+    input  logic              i_opcode_lds, // Opcode lds
+    input  logic              i_opcode_lea, // Opcode lea
+    input  logic              i_opcode_leave, // Opcode leave
+    input  logic              i_opcode_enter, // Opcode enter
+    input  logic              i_opcode_les, // Opcode les
+    input  logic              i_opcode_lfs, // Opcode lfs
+    input  logic              i_opcode_lgdt, // Opcode lgdt
+    input  logic              i_opcode_lgs, // Opcode lgs
+    input  logic              i_opcode_lidt, // Opcode lidt
+    input  logic              i_opcode_lldt, // Opcode lldt
+    input  logic              i_opcode_lmsw, // Opcode lmsw
+    input  logic              i_opcode_lods, // Opcode lods
+    input  logic              i_opcode_loop, // Opcode loop
+    input  logic              i_opcode_loopz, // Opcode loopz
+    input  logic              i_opcode_loopnz, // Opcode loopnz
+    input  logic              i_opcode_lsl, // Opcode lsl
+    input  logic              i_opcode_lss, // Opcode lss
+    input  logic              i_opcode_ltr, // Opcode ltr
+    input  logic              i_opcode_mov_reg_to_reg_mem, // Opcode mov register to register memory
+    input  logic              i_opcode_mov_reg_mem_to_reg, // Opcode mov register memory to register
+    input  logic              i_opcode_mov_imm_to_reg_mem, // Opcode mov immediate to register memory
+    input  logic              i_opcode_mov_imm_to_reg, // Opcode mov immediate to register
+    input  logic              i_opcode_mov_mem_to_acc, // Opcode mov memory to accumulator
+    input  logic              i_opcode_mov_acc_to_mem, // Opcode mov accumulator to memory
+    input  logic              i_opcode_mov_cr_from_reg, // Opcode mov control register from register
+    input  logic              i_opcode_mov_reg_from_cr, // Opcode mov register from control register
+    input  logic              i_opcode_mov_dr_from_reg, // Opcode mov debug register from register
+    input  logic              i_opcode_mov_reg_from_dr, // Opcode mov register from debug register
+    input  logic              i_opcode_mov_tr_from_reg, // Opcode mov tr from register
+    input  logic              i_opcode_mov_reg_from_tr, // Opcode mov register from tr
+    input  logic              i_opcode_mov_reg_mem_to_sreg, // Opcode mov register memory to segment register
+    input  logic              i_opcode_mov_sreg_to_reg_mem, // Opcode mov segment register to register memory
+    input  logic              i_opcode_movbe_mem_reg, // Opcode movbe memory register
+    input  logic              i_opcode_movbe_reg_mem, // Opcode movbe register memory
+    input  logic              i_opcode_movs, // Opcode movs
+    input  logic              i_opcode_movsx, // Opcode movsx
+    input  logic              i_opcode_movzx, // Opcode movzx
+    input  logic              i_opcode_mul, // Opcode multiplication
+    input  logic              i_opcode_neg, // Opcode neg
+    input  logic              i_opcode_nop, // Opcode nop
+    input  logic              i_opcode_nop_multibyte, // Opcode nop multibyte
+    input  logic              i_opcode_not, // Opcode not
+    input  logic              i_opcode_or_reg_to_reg_mem, // Opcode or register to register memory
+    input  logic              i_opcode_or_reg_mem_to_reg, // Opcode or register memory to register
+    input  logic              i_opcode_or_imm_to_reg_mem, // Opcode or immediate to register memory
+    input  logic              i_opcode_or_imm_to_acc, // Opcode or immediate to accumulator
+    input  logic              i_opcode_out_fixed, // Opcode out fixed
+    input  logic              i_opcode_out_var, // Opcode out var
+    input  logic              i_opcode_outs, // Opcode outs
+    input  logic              i_opcode_pop_reg_mem, // Opcode pop register memory
+    input  logic              i_opcode_pop_reg, // Opcode pop register
+    input  logic              i_opcode_pop_sreg_2, // Opcode pop segment register 2
+    input  logic              i_opcode_pop_sreg_3, // Opcode pop segment register 3
+    input  logic              i_opcode_popa, // Opcode popa
+    input  logic              i_opcode_popf, // Opcode popf
+    input  logic              i_opcode_push_reg_mem, // Opcode push register memory
+    input  logic              i_opcode_push_reg, // Opcode push register
+    input  logic              i_opcode_push_sreg_2, // Opcode push segment register 2
+    input  logic              i_opcode_push_sreg_3, // Opcode push segment register 3
+    input  logic              i_opcode_push_imm, // Opcode push immediate
+    input  logic              i_opcode_pusha, // Opcode pusha
+    input  logic              i_opcode_pushf, // Opcode pushf
+    input  logic              i_opcode_rcl_1, // Opcode rcl 1
+    input  logic              i_opcode_rcl_cl, // Opcode rcl count low
+    input  logic              i_opcode_rcl_imm, // Opcode rcl immediate
+    input  logic              i_opcode_rcr_1, // Opcode rcr 1
+    input  logic              i_opcode_rcr_cl, // Opcode rcr count low
+    input  logic              i_opcode_rcr_imm, // Opcode rcr immediate
+    input  logic              i_opcode_rdmsr, // Opcode rdmsr
+    input  logic              i_opcode_rdpmc, // Opcode rdpmc
+    input  logic              i_opcode_rdtsc, // Opcode rdtsc
+    input  logic              i_opcode_rdtscp, // Opcode rdtscp
+    input  logic              i_opcode_ret_near, // Opcode return near
+    input  logic              i_opcode_ret_near_imm, // Opcode return near immediate
+    input  logic              i_opcode_ret_far, // Opcode return far
+    input  logic              i_opcode_ret_far_imm, // Opcode return far immediate
+    input  logic              i_opcode_rol_1, // Opcode rol 1
+    input  logic              i_opcode_rol_cl, // Opcode rol count low
+    input  logic              i_opcode_rol_imm, // Opcode rol immediate
+    input  logic              i_opcode_ror_1, // Opcode ror 1
+    input  logic              i_opcode_ror_cl, // Opcode ror count low
+    input  logic              i_opcode_ror_imm, // Opcode ror immediate
+    input  logic              i_opcode_rsm, // Opcode rsm
+    input  logic              i_opcode_sahf, // Opcode sahf
+    input  logic              i_opcode_sar_1, // Opcode sar 1
+    input  logic              i_opcode_sar_cl, // Opcode sar count low
+    input  logic              i_opcode_sar_imm, // Opcode sar immediate
+    input  logic              i_opcode_sbb_reg_to_reg_mem, // Opcode sbb register to register memory
+    input  logic              i_opcode_sbb_reg_mem_to_reg, // Opcode sbb register memory to register
+    input  logic              i_opcode_sbb_imm_to_reg_mem, // Opcode sbb immediate to register memory
+    input  logic              i_opcode_sbb_imm_to_acc, // Opcode sbb immediate to accumulator
+    input  logic              i_opcode_scas, // Opcode scas
+    input  logic              i_opcode_setcc, // Opcode setcc
+    input  logic              i_opcode_sgdt, // Opcode sgdt
+    input  logic              i_opcode_shl_1, // Opcode shl 1
+    input  logic              i_opcode_shl_cl, // Opcode shl count low
+    input  logic              i_opcode_shl_imm, // Opcode shl immediate
+    input  logic              i_opcode_shld_imm, // Opcode shld immediate
+    input  logic              i_opcode_shld_cl, // Opcode shld count low
+    input  logic              i_opcode_shr_1, // Opcode shr 1
+    input  logic              i_opcode_shr_cl, // Opcode shr count low
+    input  logic              i_opcode_shr_imm, // Opcode shr immediate
+    input  logic              i_opcode_shrd_imm, // Opcode shrd immediate
+    input  logic              i_opcode_shrd_cl, // Opcode shrd count low
+    input  logic              i_opcode_sidt, // Opcode sidt
+    input  logic              i_opcode_sldt, // Opcode sldt
+    input  logic              i_opcode_smsw, // Opcode smsw
+    input  logic              i_opcode_stc, // Opcode stc
+    input  logic              i_opcode_std, // Opcode std
+    input  logic              i_opcode_sti, // Opcode STI
+    input  logic              i_opcode_stos, // Opcode stos
+    input  logic              i_opcode_str, // Opcode str
+    input  logic              i_opcode_sub_reg_to_reg_mem, // Opcode subtraction register to register memory
+    input  logic              i_opcode_sub_reg_mem_to_reg, // Opcode subtraction register memory to register
+    input  logic              i_opcode_sub_imm_to_reg_mem, // Opcode subtraction immediate to register memory
+    input  logic              i_opcode_sub_imm_to_acc, // Opcode subtraction immediate to accumulator
+    input  logic              i_opcode_test_reg_mem, // Opcode test register memory
+    input  logic              i_opcode_test_imm_reg_mem, // Opcode test immediate register memory
+    input  logic              i_opcode_test_imm_acc, // Opcode test immediate accumulator
+    input  logic              i_opcode_ud0, // Opcode ud0
+    input  logic              i_opcode_ud1, // Opcode ud1
+    input  logic              i_opcode_ud2, // Opcode ud2
+    input  logic              i_opcode_verr, // Opcode verr
+    input  logic              i_opcode_verw, // Opcode verw
+    input  logic              i_opcode_wait, // Opcode wait
+    input  logic              i_opcode_wbinvd, // Opcode wbinvd
+    input  logic              i_opcode_wrmsr, // Opcode wrmsr
+    input  logic              i_opcode_xadd, // Opcode xadd
+    input  logic              i_opcode_xchg_reg_mem, // Opcode xchg register memory
+    input  logic              i_opcode_xchg_acc, // Opcode xchg accumulator
+    input  logic              i_opcode_xlat, // Opcode xlat
+    input  logic              i_opcode_xor_reg_to_reg_mem, // Opcode xor register to register memory
+    input  logic              i_opcode_xor_reg_mem_to_reg, // Opcode xor register memory to register
+    input  logic              i_opcode_xor_imm_to_reg_mem, // Opcode xor immediate to register memory
+    input  logic              i_opcode_xor_imm_to_acc, // Opcode xor immediate to accumulator
+    input  logic              i_opcode_x87_esc, // Opcode x87 esc
+    input  logic      [5: 0]  i_x87_exe_subop, // X87 exe subop
+    input  logic      [2: 0]  i_x87_sti, // X87 STI
+    input  logic              i_x87_mem_access, // X87 memory access
+    input  logic              i_x87_is_store, // X87 is store
+    input  logic              i_x87_mem64, // X87 mem64
+    input  logic      [10: 0] i_x87_opcode, // X87 opcode
+    input  logic      [1: 0]  i_x87_int_mem, // X87 interrupt memory
+    input  logic              i_opcode_mmx_any, // Opcode MMX any
+    input  logic              i_opcode_mmx_emms, // Opcode MMX emms
+    input  logic      [5: 0]  i_mmx_subop, // MMX subop
+    input  logic              i_mmx_mem_store, // MMX memory store
     input  logic              i_opcode_x86_CMOVcc,           // conditional_move
     input  logic              i_opcode_x86_CMPXCHG8B,        // compare_and_exchange_8_bytes
     input  logic              i_opcode_x86_SYSENTER,         // fast_system_call
     input  logic              i_opcode_x86_SYSEXIT,          // fast_system_return
     input  logic              i_opcode_x86_FXSAVE,           // save_FPU_MMX_state
     input  logic              i_opcode_x86_FXRSTOR,          // restore_FPU_MMX_state
-    input  logic      [3: 0]  i_tttn,
-    input  logic      [2: 0]  i_eee,
-    input  logic      [31: 0] i_insn_eip,
-    input  logic      [3: 0]  i_insn_len,
-    input  logic      [31: 0] i_dec_displacement,
-    input  logic      [31: 0] i_dec_immediate,
-    input  logic              i_dec_base_reg_is_present,
-    input  logic      [2: 0]  i_dec_base_reg_index,
-    input  logic              i_dec_index_reg_is_present,
-    input  logic      [2: 0]  i_dec_index_reg_index,
-    input  logic      [2: 0]  i_dec_segment_reg_index,
-    input  logic      [2: 0]  i_dec_target_sreg_index,
-    input  logic      [1: 0]  i_dec_sib_scale_factor,
-    input  logic      [1: 0]  i_dec_modrm_mod,
-    input  logic      [2: 0]  i_gpr_bit_width,
-    input  logic              i_dec_rep,
-    input  logic              i_dec_repne,
-    input  logic              i_dec_lock,
-    input  logic              i_dec_opsz_32,
-    input  logic              i_dec_addrsz_32,
-    input  logic              i_stage2_valid,
-    input  logic      i_stage2_fire,
-    input  logic      i_flush,
-    output logic      o_stage2_ready,
-    output logic      o_stage_valid,
-    output micro_op_t o_uop,
-    input  logic      i_stage4_ready,
-    input  logic      clk,
-    input  logic      rst_n
+    input  logic      [3: 0]  i_tttn, // Tttn
+    input  logic      [2: 0]  i_eee, // Eee
+    input  logic      [31: 0] i_insn_eip, // Insn instruction pointer
+    input  logic      [3: 0]  i_insn_len, // Insn length
+    input  logic      [31: 0] i_dec_displacement, // Decode displacement
+    input  logic      [31: 0] i_dec_immediate, // Decode immediate
+    input  logic              i_dec_base_reg_is_present, // Decode base register is present
+    input  logic      [2: 0]  i_dec_base_reg_index, // Decode base register index
+    input  logic              i_dec_index_reg_is_present, // Decode index register is present
+    input  logic      [2: 0]  i_dec_index_reg_index, // Decode index register index
+    input  logic      [2: 0]  i_dec_segment_reg_index, // Decode segment register index
+    input  logic      [2: 0]  i_dec_target_sreg_index, // Decode target segment register index
+    input  logic      [1: 0]  i_dec_sib_scale_factor, // Decode sib scale factor
+    input  logic      [1: 0]  i_dec_modrm_mod, // Decode modrm mod
+    input  logic      [2: 0]  i_gpr_bit_width, // General-purpose register bit width
+    input  logic              i_dec_rep, // Decode rep
+    input  logic              i_dec_repne, // Decode repne
+    input  logic              i_dec_lock, // Decode lock
+    input  logic              i_dec_opsz_32, // Decode opsz 32
+    input  logic              i_dec_addrsz_32, // Decode addrsz 32
+    input  logic              i_stage2_valid, // Indicates a valid stage2 transfer
+    input  logic      i_stage2_fire, // Stage2 fire
+    input  logic      i_flush, // Flush
+    output logic      o_stage2_ready, // Indicates readiness for stage2
+    output logic      o_stage_valid, // Indicates a valid stage transfer
+    output micro_op_t o_uop, // Micro-operation
+    input  logic      i_stage4_ready, // Indicates readiness for stage4
+    input  logic      clk, // Module clock
+    input  logic      rst_n // Active-low reset
 );
     // ============================================================
     // Micro-op conversion signals

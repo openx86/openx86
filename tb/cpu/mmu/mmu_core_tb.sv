@@ -71,7 +71,7 @@ module mmu_core_tb;
     logic         bus_ready_r;
     int           pass_count;
 
-    localparam logic [63: 0] LP_FLAT_CODE_DESC = 64'h0000_FFFF_00CF_9A00;
+    localparam logic [63: 0] LP_FLAT_CODE_DESC = 64'h0000_FFFF_00CF_9A00; // Flat code desc constant
 
     // Free-running clock generator with a 1 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling

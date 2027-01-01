@@ -64,47 +64,47 @@ module chip_i8042_ps2 #(
     // =========================
     // CPU bus interface
     // =========================
-    input  logic        i_cs_n,
-    input  logic        i_rd_n,
-    input  logic        i_wr_n,
-    input  logic        i_a0,
-    input  logic [7: 0] i_d,
-    output logic [7: 0] o_d,
+    input  logic        i_cs_n, // Chip select (active-low)
+    input  logic        i_rd_n, // Read (active-low)
+    input  logic        i_wr_n, // Write (active-low)
+    input  logic        i_a0, // A0
+    input  logic [7: 0] i_d, // Data
+    output logic [7: 0] o_d, // Data
     // =========================
     // simulation injection interface
     // =========================
-    input  logic        i_kbd_push,
-    input  logic [7: 0] i_kbd_data,
-    input  logic        i_aux_push,
-    input  logic [7: 0] i_aux_data,
+    input  logic        i_kbd_push, // Keyboard push
+    input  logic [7: 0] i_kbd_data, // Keyboard data
+    input  logic        i_aux_push, // Auxiliary push
+    input  logic [7: 0] i_aux_data, // Auxiliary data
     // =========================
     // interrupt outputs
     // =========================
-    output logic        o_kbd_irq,
-    output logic        o_aux_irq,
+    output logic        o_kbd_irq, // Keyboard interrupt
+    output logic        o_aux_irq, // Auxiliary interrupt
     // =========================
     // PS/2 keyboard interface
     // =========================
-    output logic        o_chip_i8042_ps2_phy_ps2_kbd_clk_out,
-    output logic        o_chip_i8042_ps2_phy_ps2_kbd_clk_oe,
-    input  logic        i_chip_i8042_ps2_phy_ps2_kbd_clk_in,
-    output logic        o_chip_i8042_ps2_phy_ps2_kbd_dat_out,
-    output logic        o_chip_i8042_ps2_phy_ps2_kbd_dat_oe,
-    input  logic        i_chip_i8042_ps2_phy_ps2_kbd_dat_in,
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_clk_out, // PS/2 keyboard clock out
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_clk_oe, // PS/2 keyboard clock output enable
+    input  logic        i_chip_i8042_ps2_phy_ps2_kbd_clk_in, // PS/2 keyboard clock in
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_dat_out, // PS/2 keyboard data out
+    output logic        o_chip_i8042_ps2_phy_ps2_kbd_dat_oe, // PS/2 keyboard data output enable
+    input  logic        i_chip_i8042_ps2_phy_ps2_kbd_dat_in, // PS/2 keyboard data in
     // =========================
     // PS/2 auxiliary (mouse) interface
     // =========================
-    output logic        o_chip_i8042_ps2_phy_ps2_aux_clk_out,
-    output logic        o_chip_i8042_ps2_phy_ps2_aux_clk_oe,
-    input  logic        i_chip_i8042_ps2_phy_ps2_aux_clk_in,
-    output logic        o_chip_i8042_ps2_phy_ps2_aux_dat_out,
-    output logic        o_chip_i8042_ps2_phy_ps2_aux_dat_oe,
-    input  logic        i_chip_i8042_ps2_phy_ps2_aux_dat_in,
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_clk_out, // PS/2 auxiliary clock out
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_clk_oe, // PS/2 auxiliary clock output enable
+    input  logic        i_chip_i8042_ps2_phy_ps2_aux_clk_in, // PS/2 auxiliary clock in
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_dat_out, // PS/2 auxiliary data out
+    output logic        o_chip_i8042_ps2_phy_ps2_aux_dat_oe, // PS/2 auxiliary data output enable
+    input  logic        i_chip_i8042_ps2_phy_ps2_aux_dat_in, // PS/2 auxiliary data in
     // =========================
     // clock and reset
     // =========================
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
 
     // ============================================================
@@ -117,10 +117,10 @@ module chip_i8042_ps2 #(
     // ============================================================
     // FIFO depth parameters
     // ============================================================
-    localparam int LP_KBD_D = 16;
-    localparam int LP_AUX_D = 16;
-    localparam logic [ 4: 0] LP_KBD_D_W = 5'(LP_KBD_D);
-    localparam logic [ 4: 0] LP_AUX_D_W = 5'(LP_AUX_D);
+    localparam int LP_KBD_D = 16; // Keyboard data constant
+    localparam int LP_AUX_D = 16; // Auxiliary data constant
+    localparam logic [ 4: 0] LP_KBD_D_W = 5'(LP_KBD_D); // Width or value of keyboard data in its destination representation
+    localparam logic [ 4: 0] LP_AUX_D_W = 5'(LP_AUX_D); // Width or value of auxiliary data in its destination representation
 
     // ============================================================
     // keyboard and AUX FIFOs

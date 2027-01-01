@@ -39,21 +39,21 @@
 
 module rf_x86_gpr_ecx (
     // Write ports
-    input  logic         i_write_enable_ECX,
-    input  logic         i_write_enable_CX,
-    input  logic         i_write_enable_CL,
-    input  logic         i_write_enable_CH,
-    input  logic [31: 0] i_write_data_ECX,
-    input  logic [15: 0] i_write_data_CX,
-    input  logic [7: 0]  i_write_data_CL,
-    input  logic [7: 0]  i_write_data_CH,
+    input  logic         i_write_enable_ECX, // Write enable ecx
+    input  logic         i_write_enable_CX, // Write enable cx
+    input  logic         i_write_enable_CL, // Write enable count low
+    input  logic         i_write_enable_CH, // Write enable ch
+    input  logic [31: 0] i_write_data_ECX, // Write data ecx
+    input  logic [15: 0] i_write_data_CX, // Write data cx
+    input  logic [7: 0]  i_write_data_CL, // Write data count low
+    input  logic [7: 0]  i_write_data_CH, // Write data ch
     // Read ports (natural widths)
-    output logic [31: 0] o_ECX,
-    output logic [15: 0] o_CX,
-    output logic [7: 0]  o_CH,
-    output logic [7: 0]  o_CL,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_ECX, // Ecx
+    output logic [15: 0] o_CX, // Cx
+    output logic [7: 0]  o_CH, // Ch
+    output logic [7: 0]  o_CL, // Count low
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

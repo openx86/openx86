@@ -55,33 +55,33 @@ module chip_ns16550_com (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic        i_cs_n,
-    input  logic        i_rd_n,
-    input  logic        i_wr_n,
-    input  logic [2: 0] i_a,
-    input  logic [7: 0] i_d,
-    output logic [7: 0] o_d,
+    input  logic        i_cs_n, // Chip select (active-low)
+    input  logic        i_rd_n, // Read (active-low)
+    input  logic        i_wr_n, // Write (active-low)
+    input  logic [2: 0] i_a, // Address
+    input  logic [7: 0] i_d, // Data
+    output logic [7: 0] o_d, // Data
 
     // =========================
     // simulation injection interface
     // =========================
-    input  logic        i_rx_push,
-    input  logic [7: 0] i_rx_data,
+    input  logic        i_rx_push, // Rx push
+    input  logic [7: 0] i_rx_data, // Rx data
 
     // =========================
     // clock and reset
     // =========================
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
 
-    localparam int LP_FIFO_D = 16;
-    localparam int LP_DIV_W = 16;
-    localparam int LP_BAUD_W = 16;
-    localparam logic [ 3: 0] LP_IIR_NONE = 4'b0001;
-    localparam logic [ 3: 0] LP_IIR_MS   = 4'b0000;
-    localparam logic [ 3: 0] LP_IIR_THRE = 4'b0010;
-    localparam logic [ 3: 0] LP_IIR_RDA  = 4'b0100;
+    localparam int LP_FIFO_D = 16; // FIFO data constant
+    localparam int LP_DIV_W = 16; // Width or value of division in its destination representation
+    localparam int LP_BAUD_W = 16; // Width or value of baud in its destination representation
+    localparam logic [ 3: 0] LP_IIR_NONE = 4'b0001; // Iir none constant
+    localparam logic [ 3: 0] LP_IIR_MS   = 4'b0000; // Iir ms constant
+    localparam logic [ 3: 0] LP_IIR_THRE = 4'b0010; // Iir thre constant
+    localparam logic [ 3: 0] LP_IIR_RDA  = 4'b0100; // Iir rda constant
 
     // ============================================================
     // register index

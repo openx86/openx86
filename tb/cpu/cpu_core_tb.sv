@@ -66,7 +66,7 @@ module cpu_core_tb;
     bit           pf_cr2_seen;
     bit           pf_vector_seen;
 
-    localparam logic [63: 0] LP_FLAT_CODE_DESC = 64'h0000_FFFF_004F_CD00;
+    localparam logic [63: 0] LP_FLAT_CODE_DESC = 64'h0000_FFFF_004F_CD00; // Flat code desc constant
 
     // Free-running clock generator with a 1 ns half period.
     // Toggles clk continuously after each delay so synchronous stimulus and DUT sampling

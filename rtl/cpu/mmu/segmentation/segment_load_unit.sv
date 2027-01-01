@@ -102,55 +102,55 @@ module segment_load_unit (
     // =========================
     // load request
     // =========================
-    input  logic         i_valid,
-    output logic         o_ready,
-    input  logic [1: 0]  i_op_type,
-    input  logic         i_protected_mode,
-    input  logic [1: 0]  i_cpl,
-    input  logic [15: 0] i_selector,
-    input  logic [2: 0]  i_target_seg_index,
-    input  logic [31: 0] i_gdtr_base,
-    input  logic [15: 0] i_gdtr_limit,
-    input  logic [15: 0] i_ldtr_selector,
-    input  logic [63: 0] i_ldtr_descriptor,
-    input  logic [31: 0] i_far_offset,
-    input  logic [15: 0] i_far_selector,
+    input  logic         i_valid, // Indicates a valid transfer
+    output logic         o_ready, // Indicates readiness for a transfer
+    input  logic [1: 0]  i_op_type, // Selects the type operation
+    input  logic         i_protected_mode, // Protected mode
+    input  logic [1: 0]  i_cpl, // Current privilege level
+    input  logic [15: 0] i_selector, // Selector
+    input  logic [2: 0]  i_target_seg_index, // Target segment index
+    input  logic [31: 0] i_gdtr_base, // GDTR base
+    input  logic [15: 0] i_gdtr_limit, // GDTR limit
+    input  logic [15: 0] i_ldtr_selector, // Ldtr selector
+    input  logic [63: 0] i_ldtr_descriptor, // Ldtr descriptor
+    input  logic [31: 0] i_far_offset, // Far offset
+    input  logic [15: 0] i_far_selector, // Far selector
     // =========================
     // segment register writeback
     // =========================
-    output logic         o_seg_write_enable,
-    output logic [2: 0]  o_seg_write_index,
-    output logic [15: 0] o_seg_write_selector,
-    output logic [63: 0] o_seg_write_descriptor,
-    output logic         o_ip_write_enable,
-    output logic [31: 0] o_ip_write_data,
+    output logic         o_seg_write_enable, // Enables segment write
+    output logic [2: 0]  o_seg_write_index, // Segment write index
+    output logic [15: 0] o_seg_write_selector, // Segment write selector
+    output logic [63: 0] o_seg_write_descriptor, // Segment write descriptor
+    output logic         o_ip_write_enable, // Enables instruction pointer write
+    output logic [31: 0] o_ip_write_data, // Instruction pointer write data
     // =========================
     // fault outputs
     // =========================
-    output logic         o_segment_not_present,
-    output logic         o_stack_segment_fault,
-    output logic         o_segment_fault,
+    output logic         o_segment_not_present, // Segment not present
+    output logic         o_stack_segment_fault, // Stack segment fault
+    output logic         o_segment_fault, // Segment fault
     // =========================
     // memory bus for descriptor reads
     // =========================
-    output logic         o_bus_valid,
-    input  logic         i_bus_ready,
-    output logic         o_bus_write_enable,
-    output logic [31: 0] o_bus_address,
-    input  logic [31: 0] i_bus_data_read,
-    output logic [31: 0] o_bus_data_write,
+    output logic         o_bus_valid, // Indicates a valid bus transfer
+    input  logic         i_bus_ready, // Indicates readiness for bus
+    output logic         o_bus_write_enable, // Enables bus write
+    output logic [31: 0] o_bus_address, // Bus address
+    input  logic [31: 0] i_bus_data_read, // Bus read data
+    output logic [31: 0] o_bus_data_write, // Bus write data
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     wire logic real_mode_active = ~i_protected_mode;
-    localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00;
-    localparam logic [ 1: 0] LP_OP_FAR_JMP  = 2'b01;
-    localparam logic [ 1: 0] LP_OP_FAR_CALL = 2'b10;
-    localparam logic [ 1: 0] LP_OP_FAR_RET  = 2'b11;
+    localparam logic [ 1: 0] LP_OP_MOV_SEG   = 2'b00; // Operation mov segment encoding
+    localparam logic [ 1: 0] LP_OP_FAR_JMP  = 2'b01; // Operation far jump encoding
+    localparam logic [ 1: 0] LP_OP_FAR_CALL = 2'b10; // Operation far call encoding
+    localparam logic [ 1: 0] LP_OP_FAR_RET  = 2'b11; // Operation far return encoding
 
     typedef enum logic [ 2: 0] {
         STATE_IDLE,

@@ -58,30 +58,30 @@ module chip_pc_sysport (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [15: 0] i_addr,
-    input  logic [7: 0]  i_d,
-    output logic [7: 0]  o_d,
+    input  logic         i_cs_n, // Chip select (active-low)
+    input  logic         i_rd_n, // Read (active-low)
+    input  logic         i_wr_n, // Write (active-low)
+    input  logic [15: 0] i_addr, // Address
+    input  logic [7: 0]  i_d, // Data
+    output logic [7: 0]  o_d, // Data
 
     // =========================
     // speaker / A20 / fast reset
     // =========================
-    input  logic         i_pit_out2,
-    output logic         o_a20_en,
-    output logic         o_fast_reset,
-    output logic         o_speaker,
+    input  logic         i_pit_out2, // Pit channel 2 output
+    output logic         o_a20_en, // Enables a20
+    output logic         o_fast_reset, // Fast reset
+    output logic         o_speaker, // Speaker
 
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam logic [15: 0] LP_PORT_B   = 16'h0061;
-    localparam logic [15: 0] LP_PORT_A92 = 16'h0092;
+    localparam logic [15: 0] LP_PORT_B   = 16'h0061; // Port b constant
+    localparam logic [15: 0] LP_PORT_A92 = 16'h0092; // Port a92 constant
 
     // ============================================================
     // bus transaction signals

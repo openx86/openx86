@@ -56,42 +56,42 @@
 `include "openx86_defs.h.sv"
 
 module exu_segment_control (
-    input  logic [15: 0] i_eiu_cs_selector,
-    input  logic         i_eiu_cs_valid,
-    input  logic [31: 0] i_eiu_new_eip,
-    input  logic [31: 0] i_exu_far_ret_new_esp,
-    input  logic [31: 0] i_exu_seg_load_far_offset,
-    input  logic [15: 0] i_exu_seg_load_far_selector,
-    input  logic [1: 0]  i_exu_seg_load_op_type,
-    input  logic [15: 0] i_exu_seg_load_selector,
-    input  logic [2: 0]  i_exu_seg_load_target_index,
-    input  logic         i_exu_seg_load_valid,
-    input  logic [1: 0]  i_cpl,
-    input  logic [31: 0] i_data_data_read,
-    input  logic         i_data_ready,
-    input  logic [31: 0] i_gdtr_base,
-    input  logic [15: 0] i_gdtr_limit,
-    input  logic         i_protected_mode,
-    output logic [31: 0] o_slu_bus_addr,
-    output logic         o_slu_bus_valid,
-    output logic [31: 0] o_slu_bus_wdata,
-    output logic         o_slu_bus_we,
-    output logic         o_slu_busy,
-    output logic         o_slu_idu_busy,
-    output logic         o_slu_far_ret_esp_we,
-    output logic [31: 0] o_slu_far_ret_new_esp_r,
-    output logic [31: 0] o_slu_ip_write_data,
-    output logic         o_slu_ip_write_enable,
-    output logic         o_slu_ready,
-    output logic         o_slu_seg_gp_fault,
-    output logic         o_slu_seg_np_fault,
-    output logic         o_slu_seg_ss_fault,
-    output logic [63: 0] o_slu_seg_write_descriptor,
-    output logic         o_slu_seg_write_enable,
-    output logic [2: 0]  o_slu_seg_write_index,
-    output logic [15: 0] o_slu_seg_write_selector,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic [15: 0] i_eiu_cs_selector, // Interrupt delivery unit chip select selector
+    input  logic         i_eiu_cs_valid, // Indicates a valid interrupt delivery unit chip select transfer
+    input  logic [31: 0] i_eiu_new_eip, // Interrupt delivery unit new instruction pointer
+    input  logic [31: 0] i_exu_far_ret_new_esp, // Execution unit far return new esp
+    input  logic [31: 0] i_exu_seg_load_far_offset, // Execution unit segment load far offset
+    input  logic [15: 0] i_exu_seg_load_far_selector, // Execution unit segment load far selector
+    input  logic [1: 0]  i_exu_seg_load_op_type, // Execution unit segment load operation type
+    input  logic [15: 0] i_exu_seg_load_selector, // Execution unit segment load selector
+    input  logic [2: 0]  i_exu_seg_load_target_index, // Execution unit segment load target index
+    input  logic         i_exu_seg_load_valid, // Indicates a valid execution unit segment load transfer
+    input  logic [1: 0]  i_cpl, // Current privilege level
+    input  logic [31: 0] i_data_data_read, // Data read data
+    input  logic         i_data_ready, // Indicates readiness for data
+    input  logic [31: 0] i_gdtr_base, // GDTR base
+    input  logic [15: 0] i_gdtr_limit, // GDTR limit
+    input  logic         i_protected_mode, // Protected mode
+    output logic [31: 0] o_slu_bus_addr, // Slu bus address
+    output logic         o_slu_bus_valid, // Indicates a valid slu bus transfer
+    output logic [31: 0] o_slu_bus_wdata, // Slu bus write data
+    output logic         o_slu_bus_we, // Slu bus write enable
+    output logic         o_slu_busy, // Indicates slu is busy
+    output logic         o_slu_idu_busy, // Indicates slu idu is busy
+    output logic         o_slu_far_ret_esp_we, // Slu far return esp write enable
+    output logic [31: 0] o_slu_far_ret_new_esp_r, // Slu far return new esp read
+    output logic [31: 0] o_slu_ip_write_data, // Slu instruction pointer write data
+    output logic         o_slu_ip_write_enable, // Enables slu instruction pointer write
+    output logic         o_slu_ready, // Indicates readiness for slu
+    output logic         o_slu_seg_gp_fault, // Slu segment gp fault
+    output logic         o_slu_seg_np_fault, // Slu segment np fault
+    output logic         o_slu_seg_ss_fault, // Slu segment ss fault
+    output logic [63: 0] o_slu_seg_write_descriptor, // Slu segment write descriptor
+    output logic         o_slu_seg_write_enable, // Enables slu segment write
+    output logic [2: 0]  o_slu_seg_write_index, // Slu segment write index
+    output logic [15: 0] o_slu_seg_write_selector, // Slu segment write selector
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     wire logic                     idu_slu_req = i_eiu_cs_valid & i_protected_mode;

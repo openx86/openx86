@@ -28,12 +28,12 @@
 // ============================================================================
 
 module rf_x86_pmc1 (
-    input  logic         i_enable,
-    input  logic         i_write_enable,
-    input  logic [31: 0] i_write_data,
-    output logic [39: 0] o_data,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_enable, // Enables the interface
+    input  logic         i_write_enable, // Enables write
+    input  logic [31: 0] i_write_data, // Write data
+    output logic [39: 0] o_data, // Output data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
     logic [39: 0] count;
     always_ff @(posedge clk or negedge rst_n) begin : ff_count

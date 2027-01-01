@@ -26,26 +26,26 @@
 //  performance counter aliases share the same stored values as direct reads.
 // ============================================================================
 module exu_msr (
-    input  logic                    i_write,
-    input  logic [31: 0]            i_address,
-    input  logic [63: 0]            i_tsc,
-    input  logic [1: 0][39: 0]      i_pmc,
-    input  logic [1: 0][31: 0]      i_event_select,
-    input  logic [63: 0]            i_sysenter_cs,
-    input  logic [63: 0]            i_sysenter_esp,
-    input  logic [63: 0]            i_sysenter_eip,
-    input  logic [63: 0]            i_pat,
-    input  logic [63: 0]            i_mtrrdef,
-    input  logic [7: 0][63: 0]      i_mtrr_base,
-    input  logic [7: 0][63: 0]      i_mtrr_mask,
-    output logic                    o_pmc_valid,
-    output logic [63: 0]            o_pmc_data,
-    output logic                    o_address_valid,
-    output logic [31: 0]            o_eax,
-    output logic [31: 0]            o_edx,
-    output logic [31: 0]            o_sysenter_cs,
-    output logic [31: 0]            o_sysenter_esp,
-    output logic [31: 0]            o_sysenter_eip
+    input  logic                    i_write, // Write
+    input  logic [31: 0]            i_address, // Input address
+    input  logic [63: 0]            i_tsc, // Tsc
+    input  logic [1: 0][39: 0]      i_pmc, // Pmc
+    input  logic [1: 0][31: 0]      i_event_select, // Event select
+    input  logic [63: 0]            i_sysenter_cs, // Sysenter chip select
+    input  logic [63: 0]            i_sysenter_esp, // Sysenter esp
+    input  logic [63: 0]            i_sysenter_eip, // Sysenter instruction pointer
+    input  logic [63: 0]            i_pat, // Pat
+    input  logic [63: 0]            i_mtrrdef, // Mtrrdef
+    input  logic [7: 0][63: 0]      i_mtrr_base, // Mtrr base
+    input  logic [7: 0][63: 0]      i_mtrr_mask, // Mtrr mask
+    output logic                    o_pmc_valid, // Indicates a valid pmc transfer
+    output logic [63: 0]            o_pmc_data, // Pmc data
+    output logic                    o_address_valid, // Indicates a valid address transfer
+    output logic [31: 0]            o_eax, // Eax
+    output logic [31: 0]            o_edx, // Edx
+    output logic [31: 0]            o_sysenter_cs, // Sysenter chip select
+    output logic [31: 0]            o_sysenter_esp, // Sysenter esp
+    output logic [31: 0]            o_sysenter_eip // Sysenter instruction pointer
 );
     logic [63: 0] read_data;
     wire logic [2: 0] mtrr_idx = i_address[3: 1];

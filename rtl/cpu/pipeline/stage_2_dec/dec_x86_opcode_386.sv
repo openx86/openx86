@@ -39,14 +39,14 @@
 module dec_x86_opcode_386 (
     output logic              o_opcode_x86_BSF,                    // bit_scan_forward
     output logic              o_opcode_x86_BSR,                    // bit_scan_reverse
-    output logic              o_opcode_x86_BT_reg_mem_with_imm,
-    output logic              o_opcode_x86_BT_reg_mem_with_reg,
-    output logic              o_opcode_x86_BTC_reg_mem_with_imm,
-    output logic              o_opcode_x86_BTC_reg_mem_with_reg,
-    output logic              o_opcode_x86_BTR_reg_mem_with_imm,
-    output logic              o_opcode_x86_BTR_reg_mem_with_reg,
-    output logic              o_opcode_x86_BTS_reg_mem_with_imm,
-    output logic              o_opcode_x86_BTS_reg_mem_with_reg,
+    output logic              o_opcode_x86_BT_reg_mem_with_imm, // Opcode x86 bt register memory with immediate
+    output logic              o_opcode_x86_BT_reg_mem_with_reg, // Opcode x86 bt register memory with register
+    output logic              o_opcode_x86_BTC_reg_mem_with_imm, // Opcode x86 btc register memory with immediate
+    output logic              o_opcode_x86_BTC_reg_mem_with_reg, // Opcode x86 btc register memory with register
+    output logic              o_opcode_x86_BTR_reg_mem_with_imm, // Opcode x86 btr register memory with immediate
+    output logic              o_opcode_x86_BTR_reg_mem_with_reg, // Opcode x86 btr register memory with register
+    output logic              o_opcode_x86_BTS_reg_mem_with_imm, // Opcode x86 bts register memory with immediate
+    output logic              o_opcode_x86_BTS_reg_mem_with_reg, // Opcode x86 bts register memory with register
     output logic              o_opcode_x86_CDQ,                    // convert_double_word_to_quad_word
     output logic              o_opcode_x86_CWDE,                   // convert_word_to_double
     output logic              o_opcode_x86_Jcc_near,               // jump_if_cond_is_met
@@ -55,21 +55,21 @@ module dec_x86_opcode_386 (
     output logic              o_opcode_x86_LSS,                    // load_pointer_to_SS
     output logic              o_opcode_x86_MOVSX_reg_mem_to_reg,   // move_with_sign_extend
     output logic              o_opcode_x86_MOVZX_reg_mem_to_reg,   // move_with_zero_extend
-    output logic              o_opcode_x86_MOV_CR_from_reg,
-    output logic              o_opcode_x86_MOV_reg_from_CR,
-    output logic              o_opcode_x86_MOV_DR_from_reg,
-    output logic              o_opcode_x86_MOV_reg_from_DR,
-    output logic              o_opcode_x86_MOV_TR_from_reg,
-    output logic              o_opcode_x86_MOV_reg_from_TR,
-    output logic              o_opcode_x86_POP_sreg_3,
-    output logic              o_opcode_x86_PUSH_sreg_3,
+    output logic              o_opcode_x86_MOV_CR_from_reg, // Opcode x86 mov control register from register
+    output logic              o_opcode_x86_MOV_reg_from_CR, // Opcode x86 mov register from control register
+    output logic              o_opcode_x86_MOV_DR_from_reg, // Opcode x86 mov debug register from register
+    output logic              o_opcode_x86_MOV_reg_from_DR, // Opcode x86 mov register from debug register
+    output logic              o_opcode_x86_MOV_TR_from_reg, // Opcode x86 mov tr from register
+    output logic              o_opcode_x86_MOV_reg_from_TR, // Opcode x86 mov register from tr
+    output logic              o_opcode_x86_POP_sreg_3, // Opcode x86 pop segment register 3
+    output logic              o_opcode_x86_PUSH_sreg_3, // Opcode x86 push segment register 3
     output logic              o_opcode_x86_SETcc,                  // byte_set_on_condition
-    output logic              o_opcode_x86_SHLD_reg_mem_by_imm,
-    output logic              o_opcode_x86_SHLD_reg_mem_by_CL,
-    output logic              o_opcode_x86_SHRD_reg_mem_by_imm,
-    output logic              o_opcode_x86_SHRD_reg_mem_by_CL,
-    output logic              o_opcode_x86_IMUL_reg_with_reg_mem,
-    input  logic [3: 0][7: 0] i_instruction
+    output logic              o_opcode_x86_SHLD_reg_mem_by_imm, // Opcode x86 shld register memory by immediate
+    output logic              o_opcode_x86_SHLD_reg_mem_by_CL, // Opcode x86 shld register memory by count low
+    output logic              o_opcode_x86_SHRD_reg_mem_by_imm, // Opcode x86 shrd register memory by immediate
+    output logic              o_opcode_x86_SHRD_reg_mem_by_CL, // Opcode x86 shrd register memory by count low
+    output logic              o_opcode_x86_IMUL_reg_with_reg_mem, // Opcode x86 imul register with register memory
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     // 80386 new instructions

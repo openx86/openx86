@@ -30,9 +30,9 @@
 `include "exu_common.h.sv"
 
 module exu_flag_sahf (
-    input  logic        [31: 0] i_src,
-    input  logic                i_of,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_src, // Source
+    input  logic                i_of, // Overflow flag
+    output exu_result_t         o_result // Computed result
 );
 
     always_comb begin

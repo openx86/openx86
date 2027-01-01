@@ -29,8 +29,8 @@
 `timescale 1ns/1ns
 
 module rf_x87_fpu_fcw_tb;
-    localparam int LP_WIDTH = 16;
-    localparam logic [LP_WIDTH-1: 0] LP_RESET = 16'h037f;
+    localparam int LP_WIDTH = 16; // Width of the value under test in bits
+    localparam logic [LP_WIDTH-1: 0] LP_RESET = 16'h037f; // Reset constant
     logic clk;
     logic rst_n;
     logic write_enable;

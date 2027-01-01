@@ -48,24 +48,24 @@ module true_dual_port_ram #(
     // =========================
     // port A (typically for CPU access)
     // =========================
-    input  logic                       i_wea,
-    input  logic [P_ADDR_WIDTH - 1: 0] i_addra,
-    input  logic [P_DATA_WIDTH - 1: 0] i_wdataa,
-    output logic [P_DATA_WIDTH - 1: 0] o_rdataa,
+    input  logic                       i_wea, // Wea
+    input  logic [P_ADDR_WIDTH - 1: 0] i_addra, // Addra
+    input  logic [P_DATA_WIDTH - 1: 0] i_wdataa, // Wdataa
+    output logic [P_DATA_WIDTH - 1: 0] o_rdataa, // Rdataa
 
     // =========================
     // port B (typically for VGA access)
     // =========================
-    input  logic                       i_web,
-    input  logic [P_ADDR_WIDTH - 1: 0] i_addrb,
-    input  logic [P_DATA_WIDTH - 1: 0] i_wdatab,
-    output logic [P_DATA_WIDTH - 1: 0] o_rdatab,
+    input  logic                       i_web, // Web
+    input  logic [P_ADDR_WIDTH - 1: 0] i_addrb, // Addrb
+    input  logic [P_DATA_WIDTH - 1: 0] i_wdatab, // Wdatab
+    output logic [P_DATA_WIDTH - 1: 0] o_rdatab, // Rdatab
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                       clk,
-    input  logic                       rst_n
+    input  logic                       clk, // Module clock
+    input  logic                       rst_n // Active-low reset
 );
 
     // ============================================================

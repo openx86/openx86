@@ -54,35 +54,35 @@
 `include "openx86_defs.h.sv"
 
 module exu_memory_control (
-    input  logic              i_exu_data_io,
-    input  logic              i_exu_lsu_seg_force,
-    input  logic      [2: 0]  i_exu_lsu_seg_index,
-    input  logic      [31: 0] i_exu_mem_addr,
-    input  logic              i_exu_mem_valid,
-    input  logic      [31: 0] i_exu_mem_wdata,
-    input  logic              i_exu_mem_we,
-    input  logic      [31: 0] i_data_data_read,
-    input  logic              i_lsu_mmu_busy,
-    input  logic              i_lsu_mmu_done,
-    input  logic              i_lsu_mmu_page_fault,
-    input  logic      [31: 0] i_lsu_mmu_physical_address,
-    input  logic              i_lsu_mmu_segment_fault,
-    input  logic              i_pipe_mem_ready,
-    input  micro_op_t         i_reg_uop,
-    input  logic              i_reg_uop_is_misc,
-    output logic              o_mem_busy,
-    output logic              o_mem_done,
-    output logic      [31: 0] o_mem_rdata,
-    output logic      [31: 0] o_lsu_mmu_effective_address,
-    output logic              o_lsu_mmu_is_write,
-    output logic      [2: 0]  o_lsu_mmu_segment_index,
-    output logic              o_lsu_mmu_start,
-    output logic      [31: 0] o_pipe_mem_addr,
-    output logic              o_pipe_mem_valid,
-    output logic      [31: 0] o_pipe_mem_wdata,
-    output logic              o_pipe_mem_we,
-    input  logic              clk,
-    input  logic              rst_n
+    input  logic              i_exu_data_io, // Execution unit data I/O
+    input  logic              i_exu_lsu_seg_force, // Execution unit load/store unit segment force
+    input  logic      [2: 0]  i_exu_lsu_seg_index, // Execution unit load/store unit segment index
+    input  logic      [31: 0] i_exu_mem_addr, // Execution unit memory address
+    input  logic              i_exu_mem_valid, // Indicates a valid execution unit memory transfer
+    input  logic      [31: 0] i_exu_mem_wdata, // Execution unit memory write data
+    input  logic              i_exu_mem_we, // Execution unit memory write enable
+    input  logic      [31: 0] i_data_data_read, // Data read data
+    input  logic              i_lsu_mmu_busy, // Indicates load/store unit MMU is busy
+    input  logic              i_lsu_mmu_done, // Load/store unit MMU done
+    input  logic              i_lsu_mmu_page_fault, // Load/store unit MMU page fault
+    input  logic      [31: 0] i_lsu_mmu_physical_address, // Load/store unit MMU physical address
+    input  logic              i_lsu_mmu_segment_fault, // Load/store unit MMU segment fault
+    input  logic              i_pipe_mem_ready, // Indicates readiness for pipe memory
+    input  micro_op_t         i_reg_uop, // Register micro-operation
+    input  logic              i_reg_uop_is_misc, // Register micro-operation is misc
+    output logic              o_mem_busy, // Indicates memory is busy
+    output logic              o_mem_done, // Memory done
+    output logic      [31: 0] o_mem_rdata, // Memory read data
+    output logic      [31: 0] o_lsu_mmu_effective_address, // Load/store unit MMU effective address
+    output logic              o_lsu_mmu_is_write, // Load/store unit MMU is write
+    output logic      [2: 0]  o_lsu_mmu_segment_index, // Load/store unit MMU segment index
+    output logic              o_lsu_mmu_start, // Load/store unit MMU start
+    output logic      [31: 0] o_pipe_mem_addr, // Pipe memory address
+    output logic              o_pipe_mem_valid, // Indicates a valid pipe memory transfer
+    output logic      [31: 0] o_pipe_mem_wdata, // Pipe memory write data
+    output logic              o_pipe_mem_we, // Pipe memory write enable
+    input  logic              clk, // Module clock
+    input  logic              rst_n // Active-low reset
 );
 
     logic [31: 0]             lsu_hold_eff_addr_r;

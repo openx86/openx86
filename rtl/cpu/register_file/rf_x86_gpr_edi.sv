@@ -36,14 +36,14 @@
 
 module rf_x86_gpr_edi (
     // Write ports
-    input  logic         i_write_enable_EDI,
-    input  logic         i_write_enable_DI,
-    input  logic [31: 0] i_write_data_EDI,
-    input  logic [15: 0] i_write_data_DI,
+    input  logic         i_write_enable_EDI, // Write enable edi
+    input  logic         i_write_enable_DI, // Write enable di
+    input  logic [31: 0] i_write_data_EDI, // Write data edi
+    input  logic [15: 0] i_write_data_DI, // Write data di
     // Read port (natural width)
-    output logic [31: 0] o_EDI,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_EDI, // Edi
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

@@ -71,59 +71,59 @@
 `include "openx86_defs.h.sv"
 
 module eiu_exception_interrupt_unit (
-    input  logic         i_exception_valid,
-    input  logic [7: 0]  i_exception_vector,
-    input  logic         i_has_error_code,
-    input  logic [31: 0] i_error_code,
-    input  logic         i_external_intr,
+    input  logic         i_exception_valid, // Indicates a valid exception transfer
+    input  logic [7: 0]  i_exception_vector, // Exception vector
+    input  logic         i_has_error_code, // Has error code
+    input  logic [31: 0] i_error_code, // Error code
+    input  logic         i_external_intr, // External interrupt
     // External interrupts are not accepted during the IP reload pulse of a PM-to-RM far jump/branch: at that point i_current_eip/cs
     // hold transient values (0/0 was once latched into the interrupt frame, so IRET returned to 0:0 and ran wild). The PIC holds the IRQ level,
     // so delaying it by one cycle loses nothing.
-    input  logic         i_reload_in_flight,
-    input  logic         i_nmi,
-    input  logic         i_if_flag,
-    input  logic         i_software_int_valid,
-    input  logic [7: 0]  i_software_int_vector,
-    input  logic [31: 0] i_software_int_eip,
-    input  logic         i_iret_valid,
-    input  logic [31: 0] i_idtr_base,
-    input  logic [15: 0] i_idtr_limit,
-    input  logic         i_protected_mode,
-    input  logic [31: 0] i_ss_base,
-    input  logic [31: 0] i_current_eip,
-    input  logic [31: 0] i_external_eip,
-    input  logic [15: 0] i_current_cs_selector,
-    input  logic [15: 0] i_current_ss_selector,
-    input  logic [31: 0] i_current_eflags,
-    input  logic [31: 0] i_current_esp,
-    input  logic [1: 0]  i_cpl,
-    input  logic [31: 0] i_tss_base,
-    input  logic         i_inta_vector_valid,
-    input  logic [7: 0]  i_inta_vector,
-    output logic         o_flush_pipeline,
-    output logic         o_clear_if,
-    output logic         o_new_eip_valid,
-    output logic [31: 0] o_new_eip,
-    output logic         o_new_cs_valid,
-    output logic [15: 0] o_new_cs_selector,
-    output logic         o_esp_write_enable,
-    output logic [31: 0] o_esp_write_data,
-    output logic         o_eflags_write_enable,
-    output logic [31: 0] o_eflags_write_data,
-    output logic [7: 0]  o_vector,
-    output logic         o_error_code_valid,
-    output logic [31: 0] o_error_code,
-    output logic         o_inta_req,
-    output logic         o_idu_busy,
-    output logic         o_mem_valid,
-    input  logic         i_mem_ready,
-    output logic         o_mem_write_enable,
-    output logic [1: 0]  o_mem_size,
-    output logic [31: 0] o_mem_address,
-    output logic [31: 0] o_mem_write_data,
-    input  logic [31: 0] i_mem_rdata,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_reload_in_flight, // Reload in flight
+    input  logic         i_nmi, // Nmi
+    input  logic         i_if_flag, // If flag
+    input  logic         i_software_int_valid, // Indicates a valid software interrupt transfer
+    input  logic [7: 0]  i_software_int_vector, // Software interrupt vector
+    input  logic [31: 0] i_software_int_eip, // Software interrupt instruction pointer
+    input  logic         i_iret_valid, // Indicates a valid iret transfer
+    input  logic [31: 0] i_idtr_base, // IDTR base
+    input  logic [15: 0] i_idtr_limit, // IDTR limit
+    input  logic         i_protected_mode, // Protected mode
+    input  logic [31: 0] i_ss_base, // Ss base
+    input  logic [31: 0] i_current_eip, // Current instruction pointer
+    input  logic [31: 0] i_external_eip, // External instruction pointer
+    input  logic [15: 0] i_current_cs_selector, // Current chip select selector
+    input  logic [15: 0] i_current_ss_selector, // Current ss selector
+    input  logic [31: 0] i_current_eflags, // Current eflags
+    input  logic [31: 0] i_current_esp, // Current esp
+    input  logic [1: 0]  i_cpl, // Current privilege level
+    input  logic [31: 0] i_tss_base, // TSS base
+    input  logic         i_inta_vector_valid, // Indicates a valid inta vector transfer
+    input  logic [7: 0]  i_inta_vector, // Inta vector
+    output logic         o_flush_pipeline, // Flush pipeline
+    output logic         o_clear_if, // Clear if
+    output logic         o_new_eip_valid, // Indicates a valid new instruction pointer transfer
+    output logic [31: 0] o_new_eip, // New instruction pointer
+    output logic         o_new_cs_valid, // Indicates a valid new chip select transfer
+    output logic [15: 0] o_new_cs_selector, // New chip select selector
+    output logic         o_esp_write_enable, // Enables esp write
+    output logic [31: 0] o_esp_write_data, // Esp write data
+    output logic         o_eflags_write_enable, // Enables eflags write
+    output logic [31: 0] o_eflags_write_data, // Eflags write data
+    output logic [7: 0]  o_vector, // Vector
+    output logic         o_error_code_valid, // Indicates a valid error code transfer
+    output logic [31: 0] o_error_code, // Error code
+    output logic         o_inta_req, // Inta request
+    output logic         o_idu_busy, // Indicates idu is busy
+    output logic         o_mem_valid, // Indicates a valid memory transfer
+    input  logic         i_mem_ready, // Indicates readiness for memory
+    output logic         o_mem_write_enable, // Enables memory write
+    output logic [1: 0]  o_mem_size, // Memory size
+    output logic [31: 0] o_mem_address, // Memory address
+    output logic [31: 0] o_mem_write_data, // Memory write data
+    input  logic [31: 0] i_mem_rdata, // Memory read data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [ 1: 0] {

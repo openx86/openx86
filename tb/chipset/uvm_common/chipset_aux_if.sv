@@ -33,7 +33,10 @@ interface sysport_pins_if;
     logic speaker;
 endinterface
 
-interface pci_cfg_if (input logic clk, input logic rst_n);
+interface pci_cfg_if (
+    input logic clk, // Module clock
+    input logic rst_n // Active-low reset
+);
     logic         cs_n;
     logic         rd_n;
     logic         wr_n;

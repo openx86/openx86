@@ -49,28 +49,28 @@
 `include "openx86_defs.h.sv"
 
 module exu_issue_control (
-    input  logic                    i_fpu_exception_r,
-    input  logic      [31: 0]       i_cr0_data,
-    input  logic      [15: 0]       i_fpu_fsw,
-    input  logic      [1: 0]        i_iopl,
-    input  logic                    i_protected_mode,
-    input  logic      [5: 0][63: 0] i_segment_descriptor,
-    input  logic                    i_vm,
-    input  logic      [15: 0]       i_fpu_fsw_wdata,
-    input  logic                    i_fpu_fsw_we,
-    input  logic                    i_reg_stage_valid,
-    input  micro_op_t               i_reg_uop,
-    output logic                    o_issue_valid,
-    output logic                    o_mmx_nm,
-    output logic                    o_mmx_ud,
-    output logic                    o_pipe_hlt,
-    output logic                    o_reg_uop_is_misc,
-    output logic                    o_stack_addr_32,
-    output logic                    o_v86_trap_gp,
-    output logic                    o_x87_nm,
-    output logic                    o_x87_pending,
-    input  logic                    clk,
-    input  logic                    rst_n
+    input  logic                    i_fpu_exception_r, // Floating-point unit exception read
+    input  logic      [31: 0]       i_cr0_data, // CR0 data
+    input  logic      [15: 0]       i_fpu_fsw, // Floating-point unit fsw
+    input  logic      [1: 0]        i_iopl, // I/O privilege level
+    input  logic                    i_protected_mode, // Protected mode
+    input  logic      [5: 0][63: 0] i_segment_descriptor, // Segment descriptor
+    input  logic                    i_vm, // Virtual 8086 mode flag
+    input  logic      [15: 0]       i_fpu_fsw_wdata, // Floating-point unit fsw write data
+    input  logic                    i_fpu_fsw_we, // Floating-point unit fsw write enable
+    input  logic                    i_reg_stage_valid, // Indicates a valid register stage transfer
+    input  micro_op_t               i_reg_uop, // Register micro-operation
+    output logic                    o_issue_valid, // Indicates a valid issue transfer
+    output logic                    o_mmx_nm, // MMX nm
+    output logic                    o_mmx_ud, // MMX ud
+    output logic                    o_pipe_hlt, // Pipe hlt
+    output logic                    o_reg_uop_is_misc, // Register micro-operation is misc
+    output logic                    o_stack_addr_32, // Stack address 32
+    output logic                    o_v86_trap_gp, // V86 trap gp
+    output logic                    o_x87_nm, // X87 nm
+    output logic                    o_x87_pending, // X87 pending
+    input  logic                    clk, // Module clock
+    input  logic                    rst_n // Active-low reset
 );
 
     logic                     fx_op;

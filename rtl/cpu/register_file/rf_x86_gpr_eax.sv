@@ -39,21 +39,21 @@
 
 module rf_x86_gpr_eax (
     // Write ports
-    input  logic         i_write_enable_EAX,
-    input  logic         i_write_enable_AX,
-    input  logic         i_write_enable_AL,
-    input  logic         i_write_enable_AH,
-    input  logic [31: 0] i_write_data_EAX,
-    input  logic [15: 0] i_write_data_AX,
-    input  logic [7: 0]  i_write_data_AL,
-    input  logic [7: 0]  i_write_data_AH,
+    input  logic         i_write_enable_EAX, // Write enable eax
+    input  logic         i_write_enable_AX, // Write enable ax
+    input  logic         i_write_enable_AL, // Write enable al
+    input  logic         i_write_enable_AH, // Write enable ah
+    input  logic [31: 0] i_write_data_EAX, // Write data eax
+    input  logic [15: 0] i_write_data_AX, // Write data ax
+    input  logic [7: 0]  i_write_data_AL, // Write data al
+    input  logic [7: 0]  i_write_data_AH, // Write data ah
     // Read ports (natural widths)
-    output logic [31: 0] o_EAX,
-    output logic [15: 0] o_AX,
-    output logic [7: 0]  o_AH,
-    output logic [7: 0]  o_AL,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_EAX, // Eax
+    output logic [15: 0] o_AX, // Ax
+    output logic [7: 0]  o_AH, // Ah
+    output logic [7: 0]  o_AL, // Al
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

@@ -34,17 +34,17 @@
 // ============================================================================
 
 module v86_sensitive_check (
-    input  logic        i_vm,
-    input  logic [1: 0] i_iopl,
-    input  logic        i_op_cli,
-    input  logic        i_op_sti,
-    input  logic        i_op_pushf,
-    input  logic        i_op_popf,
-    input  logic        i_op_int,
-    input  logic        i_op_iret,
-    input  logic        i_op_in,
-    input  logic        i_op_out,
-    output logic        o_trap_gp
+    input  logic        i_vm, // Vm
+    input  logic [1: 0] i_iopl, // Iopl
+    input  logic        i_op_cli, // Selects the cli operation
+    input  logic        i_op_sti, // Selects the STI operation
+    input  logic        i_op_pushf, // Selects the pushf operation
+    input  logic        i_op_popf, // Selects the popf operation
+    input  logic        i_op_int, // Selects the interrupt operation
+    input  logic        i_op_iret, // Selects the iret operation
+    input  logic        i_op_in, // Selects the in operation
+    input  logic        i_op_out, // Selects the out operation
+    output logic        o_trap_gp // Trap gp
 );
 
     wire logic sensitive = i_op_cli | i_op_sti | i_op_pushf | i_op_popf |

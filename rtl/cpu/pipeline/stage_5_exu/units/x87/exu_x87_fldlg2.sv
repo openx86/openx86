@@ -28,8 +28,8 @@
 // ============================================================================
 
 module exu_x87_fldlg2 (
-    input  logic [1: 0]  i_round,
-    output logic [79: 0] o_value
+    input  logic [1: 0]  i_round, // Rounding
+    output logic [79: 0] o_value // Value
 );
 
     assign o_value = ((i_round == 2'b01) || (i_round == 2'b11)) ? 80'h3ffd_9a20_9a84_fbcf_f798 : 80'h3ffd_9a20_9a84_fbcf_f799;

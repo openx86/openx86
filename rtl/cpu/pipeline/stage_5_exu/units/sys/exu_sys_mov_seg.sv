@@ -32,13 +32,13 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_mov_seg (
-    input  logic                    [31: 0] i_agu_addr,
-    input  logic                    [31: 0] i_immediate,
-    input  logic                            i_mem_access,
-    input  logic                            i_misc_load_pending_r,
-    input  logic                    [31: 0] i_src2_data,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_agu_addr, // Address generation unit address
+    input  logic                    [31: 0] i_immediate, // Immediate
+    input  logic                            i_mem_access, // Memory access
+    input  logic                            i_misc_load_pending_r, // Misc load pending read
+    input  logic                    [31: 0] i_src2_data, // Source 2 data
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

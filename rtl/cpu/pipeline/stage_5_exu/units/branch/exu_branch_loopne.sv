@@ -31,13 +31,13 @@
 // ============================================================================
 
 module exu_branch_loopne (
-    input  logic         i_count_zero,
-    input  logic         i_dec_zero,
-    input  logic         i_zf,
-    input  logic [31: 0] i_dec,
-    output logic         o_taken,
-    output logic         o_count_we,
-    output logic [31: 0] o_count
+    input  logic         i_count_zero, // Count zero
+    input  logic         i_dec_zero, // Decode zero
+    input  logic         i_zf, // Zero flag
+    input  logic [31: 0] i_dec, // Decode
+    output logic         o_taken, // Taken
+    output logic         o_count_we, // Count write enable
+    output logic [31: 0] o_count // Current count
 );
 
     assign o_taken    = !i_dec_zero && !i_zf;

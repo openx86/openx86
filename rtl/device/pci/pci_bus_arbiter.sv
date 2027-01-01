@@ -28,27 +28,27 @@
 //  ownership and starts priority at master zero.
 // ============================================================================
 module pci_bus_arbiter #(
-    parameter int P_MASTER_COUNT = 3,
-    parameter int P_INDEX_WIDTH = P_MASTER_COUNT > 1 ? $clog2(P_MASTER_COUNT) : 1
+    parameter int P_MASTER_COUNT = 3, // Number of master entries
+    parameter int P_INDEX_WIDTH = P_MASTER_COUNT > 1 ? $clog2(P_MASTER_COUNT) : 1 // Width of index in bits
 ) (
-    input  logic [P_MASTER_COUNT - 1: 0]        i_master_valid,
-    input  logic [P_MASTER_COUNT - 1: 0]        i_master_write,
-    input  logic [P_MASTER_COUNT * 32 - 1: 0]     i_master_addr,
-    input  logic [P_MASTER_COUNT * 32 - 1: 0]     i_master_wdata,
-    input  logic [P_MASTER_COUNT * 4 - 1: 0]      i_master_be,
-    output logic [P_MASTER_COUNT - 1: 0]        o_master_ready,
-    output logic [P_MASTER_COUNT - 1: 0]        o_master_error,
-    output logic [P_MASTER_COUNT * 32 - 1: 0]     o_master_rdata,
-    output logic                                o_target_valid,
-    output logic                                o_target_write,
-    output logic [31: 0]                         o_target_addr,
-    output logic [31: 0]                         o_target_wdata,
-    output logic [3: 0]                          o_target_be,
-    input  logic                                i_target_ready,
-    input  logic                                i_target_error,
-    input  logic [31: 0]                         i_target_rdata,
-    input  logic                                clk,
-    input  logic                                rst_n
+    input  logic [P_MASTER_COUNT - 1: 0]        i_master_valid, // Indicates a valid master transfer
+    input  logic [P_MASTER_COUNT - 1: 0]        i_master_write, // Master write
+    input  logic [P_MASTER_COUNT * 32 - 1: 0]     i_master_addr, // Master address
+    input  logic [P_MASTER_COUNT * 32 - 1: 0]     i_master_wdata, // Master write data
+    input  logic [P_MASTER_COUNT * 4 - 1: 0]      i_master_be, // Master byte enable
+    output logic [P_MASTER_COUNT - 1: 0]        o_master_ready, // Indicates readiness for master
+    output logic [P_MASTER_COUNT - 1: 0]        o_master_error, // Master error
+    output logic [P_MASTER_COUNT * 32 - 1: 0]     o_master_rdata, // Master read data
+    output logic                                o_target_valid, // Indicates a valid target transfer
+    output logic                                o_target_write, // Target write
+    output logic [31: 0]                         o_target_addr, // Target address
+    output logic [31: 0]                         o_target_wdata, // Target write data
+    output logic [3: 0]                          o_target_be, // Target byte enable
+    input  logic                                i_target_ready, // Indicates readiness for target
+    input  logic                                i_target_error, // Target error
+    input  logic [31: 0]                         i_target_rdata, // Target read data
+    input  logic                                clk, // Module clock
+    input  logic                                rst_n // Active-low reset
 );
 
     logic [P_INDEX_WIDTH - 1: 0] next_owner;

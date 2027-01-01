@@ -43,15 +43,15 @@ module register #(
     // =========================
     // storage interface
     // =========================
-    input  logic                     i_write_enable,
-    input  logic [P_WIDTH - 1: 0]    i_write_data,
-    output logic [P_WIDTH - 1: 0]    o_data,
+    input  logic                     i_write_enable, // Enables write
+    input  logic [P_WIDTH - 1: 0]    i_write_data, // Write data
+    output logic [P_WIDTH - 1: 0]    o_data, // Output data
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                     clk,
-    input  logic                     rst_n
+    input  logic                     clk, // Module clock
+    input  logic                     rst_n // Active-low reset
 );
 
     logic [P_WIDTH - 1: 0] register_data;

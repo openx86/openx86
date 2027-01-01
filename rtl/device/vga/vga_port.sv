@@ -51,32 +51,32 @@
 // ============================================================================
 
 module vga_port #(
-    parameter int P_VRAM_ADDR_WIDTH = 19
+    parameter int P_VRAM_ADDR_WIDTH = 19 // Width of video memory address in bits
 ) (
     // =========================
     // VRAM read interface
     // =========================
-    output logic [P_VRAM_ADDR_WIDTH-1: 0] o_vram_rd_addr,
-    input  logic [7: 0]                   i_vram_rd_data,
+    output logic [P_VRAM_ADDR_WIDTH-1: 0] o_vram_rd_addr, // Video memory read address
+    input  logic [7: 0]                   i_vram_rd_data, // Video memory read data
     // =========================
     // VGA physical signal outputs
     // =========================
-    output logic                          o_vga_hsync,
-    output logic                          o_vga_vsync,
-    output logic [3: 0]                   o_vga_r,
-    output logic [3: 0]                   o_vga_g,
-    output logic [3: 0]                   o_vga_b,
+    output logic                          o_vga_hsync, // VGA horizontal sync
+    output logic                          o_vga_vsync, // VGA vertical sync
+    output logic [3: 0]                   o_vga_r, // VGA red channel
+    output logic [3: 0]                   o_vga_g, // VGA green channel
+    output logic [3: 0]                   o_vga_b, // VGA blue channel
     // =========================
     // timing outputs (for other modules)
     // =========================
-    output logic [$clog2(800)-1: 0]       o_h_count,
-    output logic [$clog2(525)-1: 0]       o_v_count,
-    output logic                          o_video_active,
+    output logic [$clog2(800)-1: 0]       o_h_count, // H count
+    output logic [$clog2(525)-1: 0]       o_v_count, // V count
+    output logic                          o_video_active, // Video active
     // =========================
     // clock and reset
     // =========================
-    input  logic                          clk,
-    input  logic                          rst_n
+    input  logic                          clk, // Module clock
+    input  logic                          rst_n // Active-low reset
 );
 
     // ============================================================
@@ -86,20 +86,20 @@ module vga_port #(
     // - horizontal: visible 640, front porch 16, sync 96, back porch 48 → total 800
     // - vertical: visible 480, front porch 10, sync 2, back porch 33 → total 525
 
-    localparam int LP_H_VISIBLE   = 640;
-    localparam int LP_H_FRONT_POR = 16;
-    localparam int LP_H_SYNC      = 96;
-    localparam int LP_H_BACK_POR  = 48;
+    localparam int LP_H_VISIBLE   = 640; // H visible constant
+    localparam int LP_H_FRONT_POR = 16; // H front por constant
+    localparam int LP_H_SYNC      = 96; // H sync constant
+    localparam int LP_H_BACK_POR  = 48; // H back por constant
     localparam int LP_H_TOTAL     = LP_H_VISIBLE + LP_H_FRONT_POR + LP_H_SYNC + LP_H_BACK_POR; // 800
 
-    localparam int LP_V_VISIBLE   = 480;
-    localparam int LP_V_FRONT_POR = 10;
-    localparam int LP_V_SYNC      = 2;
-    localparam int LP_V_BACK_POR  = 33;
+    localparam int LP_V_VISIBLE   = 480; // V visible constant
+    localparam int LP_V_FRONT_POR = 10; // V front por constant
+    localparam int LP_V_SYNC      = 2; // V sync constant
+    localparam int LP_V_BACK_POR  = 33; // V back por constant
     localparam int LP_V_TOTAL     = LP_V_VISIBLE + LP_V_FRONT_POR + LP_V_SYNC + LP_V_BACK_POR; // 525
 
-    localparam int LP_W_H_CNT     = $clog2(LP_H_TOTAL);
-    localparam int LP_W_V_CNT     = $clog2(LP_V_TOTAL);
+    localparam int LP_W_H_CNT     = $clog2(LP_H_TOTAL); // Write h count constant
+    localparam int LP_W_V_CNT     = $clog2(LP_V_TOTAL); // Write v count constant
 
     // ============================================================
     // VGA timing generator (640x480@60Hz)

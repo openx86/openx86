@@ -30,26 +30,26 @@
 //  mask.
 // ============================================================================
 module vga_plane_datapath (
-    input  logic          i_read_latch,
-    input  logic [31: 0]  i_plane_data,
-    input  logic          i_chain4,
-    input  logic [ 1: 0]  i_plane_select,
-    input  logic          i_read_mode,
-    input  logic [ 1: 0]  i_write_mode,
-    input  logic [ 3: 0]  i_plane_mask,
-    input  logic [ 3: 0]  i_set_reset,
-    input  logic [ 3: 0]  i_set_enable,
-    input  logic [ 3: 0]  i_color_compare,
-    input  logic [ 3: 0]  i_color_care,
-    input  logic [ 2: 0]  i_rotate,
-    input  logic [ 1: 0]  i_logic_op,
-    input  logic [ 7: 0]  i_bit_mask,
-    input  logic [ 7: 0]  i_wdata,
-    output logic [ 7: 0]  o_rdata,
-    output logic [31: 0]  o_wdata,
-    output logic [ 3: 0]  o_write_planes,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          i_read_latch, // Read latch
+    input  logic [31: 0]  i_plane_data, // Plane data
+    input  logic          i_chain4, // Chain4
+    input  logic [ 1: 0]  i_plane_select, // Plane select
+    input  logic          i_read_mode, // Read mode
+    input  logic [ 1: 0]  i_write_mode, // Write mode
+    input  logic [ 3: 0]  i_plane_mask, // Plane mask
+    input  logic [ 3: 0]  i_set_reset, // Set reset
+    input  logic [ 3: 0]  i_set_enable, // Enables set
+    input  logic [ 3: 0]  i_color_compare, // Color compare
+    input  logic [ 3: 0]  i_color_care, // Color care
+    input  logic [ 2: 0]  i_rotate, // Rotate
+    input  logic [ 1: 0]  i_logic_op, // Logic operation
+    input  logic [ 7: 0]  i_bit_mask, // Bit mask
+    input  logic [ 7: 0]  i_wdata, // Write data
+    output logic [ 7: 0]  o_rdata, // Read data
+    output logic [31: 0]  o_wdata, // Write data
+    output logic [ 3: 0]  o_write_planes, // Write planes
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
 
     logic [31: 0] latch_data;

@@ -31,37 +31,37 @@
 // ============================================================================
 
 module ide_bus_master_dma (
-    input  logic          i_reg_valid,
-    input  logic          i_reg_write,
-    input  logic          i_reg_select,
-    input  logic [3: 0]   i_reg_be,
-    input  logic [31: 0]  i_reg_wdata,
-    output logic [31: 0]  o_reg_rdata,
-    input  logic          i_bus_master_enable,
-    input  logic          i_ata_request,
-    input  logic          i_ata_to_memory,
-    input  logic [23: 0]  i_ata_bytes,
-    input  logic          i_ata_irq,
-    input  logic          i_ata_error,
-    input  logic          i_disk_word_valid,
-    input  logic [15: 0] i_disk_word,
-    output logic          o_disk_word_ready,
-    output logic          o_memory_word_valid,
-    output logic [15: 0] o_memory_word,
-    input  logic          i_memory_word_ready,
-    output logic          o_disk_to_memory,
-    output logic          o_done,
-    output logic          o_fault,
-    output logic          o_mem_valid,
-    output logic          o_mem_write,
-    output logic [31: 0] o_mem_addr,
-    output logic [31: 0] o_mem_wdata,
-    output logic [3: 0]   o_mem_be,
-    input  logic          i_mem_ready,
-    input  logic          i_mem_error,
-    input  logic [31: 0] i_mem_rdata,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          i_reg_valid, // Indicates a valid register transfer
+    input  logic          i_reg_write, // Register write
+    input  logic          i_reg_select, // Register select
+    input  logic [3: 0]   i_reg_be, // Register byte enable
+    input  logic [31: 0]  i_reg_wdata, // Register write data
+    output logic [31: 0]  o_reg_rdata, // Register read data
+    input  logic          i_bus_master_enable, // Enables bus master
+    input  logic          i_ata_request, // Ata request
+    input  logic          i_ata_to_memory, // Ata to memory
+    input  logic [23: 0]  i_ata_bytes, // Number of bytes for ata
+    input  logic          i_ata_irq, // Ata interrupt
+    input  logic          i_ata_error, // Ata error
+    input  logic          i_disk_word_valid, // Indicates a valid disk word transfer
+    input  logic [15: 0] i_disk_word, // Disk word
+    output logic          o_disk_word_ready, // Indicates readiness for disk word
+    output logic          o_memory_word_valid, // Indicates a valid memory word transfer
+    output logic [15: 0] o_memory_word, // Memory word
+    input  logic          i_memory_word_ready, // Indicates readiness for memory word
+    output logic          o_disk_to_memory, // Disk to memory
+    output logic          o_done, // Done
+    output logic          o_fault, // Fault
+    output logic          o_mem_valid, // Indicates a valid memory transfer
+    output logic          o_mem_write, // Memory write
+    output logic [31: 0] o_mem_addr, // Memory address
+    output logic [31: 0] o_mem_wdata, // Memory write data
+    output logic [3: 0]   o_mem_be, // Memory byte enable
+    input  logic          i_mem_ready, // Indicates readiness for memory
+    input  logic          i_mem_error, // Memory error
+    input  logic [31: 0] i_mem_rdata, // Memory read data
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
     typedef enum logic [2: 0] {
         ST_IDLE,

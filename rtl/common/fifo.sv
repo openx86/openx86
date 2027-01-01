@@ -50,50 +50,50 @@
 // ============================================================================
 
 module fifo #(
-    parameter int P_DEPTH      = 16,
-    parameter int P_DATA_WIDTH = 8,
-    parameter int P_WINDOW     = P_DEPTH,
-    parameter int P_PUSH_MAX   = P_DEPTH
+    parameter int P_DEPTH      = 16, // Storage depth in entries
+    parameter int P_DATA_WIDTH = 8, // Width of each FIFO entry in bits
+    parameter int P_WINDOW     = P_DEPTH, // Number of entries exposed in the output window
+    parameter int P_PUSH_MAX   = P_DEPTH // Maximum number of entries accepted per push
 ) (
     // =========================
     // push interface
     // =========================
-    input  logic                                          i_push_valid,
-    input  logic [P_PUSH_MAX - 1: 0][P_DATA_WIDTH - 1: 0] i_push_data,
-    input  logic [$clog2(P_DEPTH + 1) - 1: 0]             i_push_bytes,
-    output logic                                          o_push_ready,
+    input  logic                                          i_push_valid, // Indicates a valid push transfer
+    input  logic [P_PUSH_MAX - 1: 0][P_DATA_WIDTH - 1: 0] i_push_data, // Push data
+    input  logic [$clog2(P_DEPTH + 1) - 1: 0]             i_push_bytes, // Number of bytes for push
+    output logic                                          o_push_ready, // Indicates readiness for push
 
     // =========================
     // pop interface
     // =========================
-    input  logic                                          i_pop_valid,
-    input  logic [$clog2(P_DEPTH + 1) - 1: 0]             i_pop_bytes,
-    output logic                                          o_pop_ready,
+    input  logic                                          i_pop_valid, // Indicates a valid pop transfer
+    input  logic [$clog2(P_DEPTH + 1) - 1: 0]             i_pop_bytes, // Number of bytes for pop
+    output logic                                          o_pop_ready, // Indicates readiness for pop
 
     // =========================
     // status interface
     // =========================
-    output logic [P_WINDOW - 1: 0][P_DATA_WIDTH - 1: 0]   o_window_data,
-    output logic [$clog2(P_DEPTH + 1) - 1: 0]             o_count,
-    output logic                                          o_full,
-    output logic                                          o_empty,
+    output logic [P_WINDOW - 1: 0][P_DATA_WIDTH - 1: 0]   o_window_data, // Window data
+    output logic [$clog2(P_DEPTH + 1) - 1: 0]             o_count, // Number of entries currently stored
+    output logic                                          o_full, // Indicates the FIFO has no free entries
+    output logic                                          o_empty, // Indicates the FIFO contains no entries
 
     // =========================
     // clear (synchronous; empties queue without touching mem contents)
     // =========================
-    input  logic                                          i_clear,
+    input  logic                                          i_clear, // Clears FIFO pointers and occupancy
 
     // =========================
     // clock and reset
     // =========================
-    input  logic                                          clk,
-    input  logic                                          rst_n
+    input  logic                                          clk, // Module clock
+    input  logic                                          rst_n // Active-low reset
 );
 
-    localparam int LP_ADDR_WIDTH  = $clog2(P_DEPTH);
-    localparam int LP_COUNT_WIDTH = $clog2(P_DEPTH + 1);
+    localparam int LP_ADDR_WIDTH  = $clog2(P_DEPTH); // Width of the FIFO ring address in bits
+    localparam int LP_COUNT_WIDTH = $clog2(P_DEPTH + 1); // Width of the FIFO occupancy counter in bits
 
-    localparam logic [LP_COUNT_WIDTH - 1: 0] LP_DEPTH_W = LP_COUNT_WIDTH'(P_DEPTH);
+    localparam logic [LP_COUNT_WIDTH - 1: 0] LP_DEPTH_W = LP_COUNT_WIDTH'(P_DEPTH); // FIFO capacity represented at the occupancy counter width
 
     // ============================================================
     // FIFO storage and pointers

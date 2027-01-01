@@ -30,11 +30,11 @@
 // ============================================================================
 
 module exu_x87_fcmov (
-    input  logic [10: 0] i_opcode,
-    input  logic         i_cf,
-    input  logic         i_pf,
-    input  logic         i_zf,
-    output logic         o_move
+    input  logic [10: 0] i_opcode, // Opcode
+    input  logic         i_cf, // Carry flag
+    input  logic         i_pf, // Parity flag
+    input  logic         i_zf, // Zero flag
+    output logic         o_move // Move
 );
 
     always_comb begin

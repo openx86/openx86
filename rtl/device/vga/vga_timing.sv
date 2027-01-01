@@ -28,18 +28,18 @@
 // ============================================================================
 
 module vga_timing (
-    input  logic [1: 0]  i_mode,
-    input  logic        i_pixel_enable,
-    output logic [10: 0] o_x,
-    output logic [9: 0]  o_y,
-    output logic        o_active,
-    output logic        o_hblank,
-    output logic        o_vretrace,
-    output logic        o_hsync,
-    output logic        o_vsync,
-    output logic        o_frame_start,
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic [1: 0]  i_mode, // Mode
+    input  logic        i_pixel_enable, // Enables pixel
+    output logic [10: 0] o_x, // X
+    output logic [9: 0]  o_y, // Y
+    output logic        o_active, // Active
+    output logic        o_hblank, // Hblank
+    output logic        o_vretrace, // Vretrace
+    output logic        o_hsync, // Horizontal sync
+    output logic        o_vsync, // Vertical sync
+    output logic        o_frame_start, // Frame start
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
     logic [1: 0] mode;
     logic [10: 0] x, h_visible, h_start, h_end, h_total;

@@ -35,10 +35,10 @@
 `include "exu_common.h.sv"
 
 module exu_string_compare (
-    input  logic        [31: 0] i_lhs,
-    input  logic        [31: 0] i_rhs,
-    input  logic        [1: 0]  i_size,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_lhs, // Lhs
+    input  logic        [31: 0] i_rhs, // Rhs
+    input  logic        [1: 0]  i_size, // Size
+    output exu_result_t         o_result // Computed result
 );
 
     logic [31: 0] lhs;

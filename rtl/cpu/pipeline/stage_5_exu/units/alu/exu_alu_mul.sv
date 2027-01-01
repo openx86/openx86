@@ -36,10 +36,10 @@
 `include "exu_common.h.sv"
 
 module exu_alu_mul (
-    input  logic        [31: 0] i_src1_data,
-    input  logic        [31: 0] i_src2_data,
-    output exu_result_t         o_result,
-    output logic        [31: 0] o_result_high
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic        [31: 0] i_src2_data, // Source 2 data
+    output exu_result_t         o_result, // Computed result
+    output logic        [31: 0] o_result_high // Result high
 );
 
     wire logic [31: 0] operand1 = i_src1_data;

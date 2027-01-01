@@ -36,25 +36,25 @@
 // ============================================================================
 
 module rf_x86_eflags (
-    input  logic         i_write_enable,
-    input  logic [31: 0] i_write_data,
-    output logic         o_CF,
-    output logic         o_PF,
-    output logic         o_AF,
-    output logic         o_ZF,
-    output logic         o_SF,
-    output logic         o_TF,
-    output logic         o_IF,
-    output logic         o_DF,
-    output logic         o_OF,
-    output logic [1: 0]  o_IOPL,
-    output logic         o_NT,
-    output logic         o_RF,
-    output logic         o_VM,
-    output logic [31: 0] o_EFLAGS,
-    output logic [15: 0] o_FLAGS,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_write_enable, // Enables write
+    input  logic [31: 0] i_write_data, // Write data
+    output logic         o_CF, // Carry flag
+    output logic         o_PF, // Parity flag
+    output logic         o_AF, // Auxiliary carry flag
+    output logic         o_ZF, // Zero flag
+    output logic         o_SF, // Sign flag
+    output logic         o_TF, // Trap flag
+    output logic         o_IF, // Interrupt enable flag
+    output logic         o_DF, // Direction flag
+    output logic         o_OF, // Overflow flag
+    output logic [1: 0]  o_IOPL, // I/O privilege level
+    output logic         o_NT, // Nested task flag
+    output logic         o_RF, // Resume flag
+    output logic         o_VM, // Virtual 8086 mode flag
+    output logic [31: 0] o_EFLAGS, // Eflags
+    output logic [15: 0] o_FLAGS, // Flags
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

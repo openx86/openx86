@@ -51,7 +51,7 @@ module dec_x86_opcode_p6 (
     output logic              o_opcode_x86_MOVBE_reg_mem_to_reg,  // move_data_after_swapping_bytes
     output logic              o_opcode_x86_MOVBE_reg_to_reg_mem,  // move_data_after_swapping_bytes
     output logic              o_opcode_x86_INVPCID,               // invalidate_process_ctx_id_without_pfx_operand_size
-    input  logic [3: 0][7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     wire logic [ 7: 0] op = i_instruction[1][7: 0];

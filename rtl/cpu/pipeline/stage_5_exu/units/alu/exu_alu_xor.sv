@@ -37,11 +37,11 @@
 `include "exu_common.h.sv"
 
 module exu_alu_xor (
-    input  logic        [31: 0] i_src1_data,
-    input  logic        [31: 0] i_src2_data,
-    input  logic        [31: 0] i_immediate,
-    input  logic                i_has_imm,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic        [31: 0] i_src2_data, // Source 2 data
+    input  logic        [31: 0] i_immediate, // Immediate
+    input  logic                i_has_imm, // Has immediate
+    output exu_result_t         o_result // Computed result
 );
 
     wire logic [31: 0] operand1 = i_src1_data;

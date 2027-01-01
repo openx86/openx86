@@ -41,25 +41,25 @@ module dec_x87_operand (
     // =========================
     // operand type
     // =========================
-    output logic              o_op_x87_is_memory,
-    output logic              o_op_x87_is_reg_stack,
+    output logic              o_op_x87_is_memory, // Selects the x87 is memory operation
+    output logic              o_op_x87_is_reg_stack, // Selects the x87 is register stack operation
 
     // =========================
     // stack operands
     // =========================
-    output logic [2: 0]       o_op_x87_sti,
-    output logic              o_op_x87_use_st0,
-    output logic              o_op_x87_use_sti,
+    output logic [2: 0]       o_op_x87_sti, // Selects the x87 STI operation
+    output logic              o_op_x87_use_st0, // Selects the x87 use ST0 operation
+    output logic              o_op_x87_use_sti, // Selects the x87 use STI operation
 
     // =========================
     // memory operand size/type
     // =========================
-    output logic              o_op_x87_mem_real32,
-    output logic              o_op_x87_mem_real64,
-    output logic              o_op_x87_mem_int16,
-    output logic              o_op_x87_mem_int32,
-    output logic              o_op_x87_mem_int64,
-    output logic              o_op_x87_mem_bcd,
+    output logic              o_op_x87_mem_real32, // Selects the x87 memory real32 operation
+    output logic              o_op_x87_mem_real64, // Selects the x87 memory real64 operation
+    output logic              o_op_x87_mem_int16, // Selects the x87 memory int16 operation
+    output logic              o_op_x87_mem_int32, // Selects the x87 memory int32 operation
+    output logic              o_op_x87_mem_int64, // Selects the x87 memory int64 operation
+    output logic              o_op_x87_mem_bcd, // Selects the x87 memory bcd operation
 
     // =========================
     // control from opcode decoder
@@ -70,14 +70,14 @@ module dec_x87_operand (
     input  logic              i_opcode_x87_FILD,      // load_int
     input  logic              i_opcode_x87_FIST,      // store_int
     input  logic              i_opcode_x87_FISTP,     // store_pop_int
-    input  logic              i_opcode_x87_FADD,
-    input  logic              i_opcode_x87_FMUL,
-    input  logic              i_opcode_x87_FSUB,
-    input  logic              i_opcode_x87_FDIV,
-    input  logic              i_opcode_x87_FLD_STi,
-    input  logic              i_opcode_x87_FXCH,
+    input  logic              i_opcode_x87_FADD, // Opcode x87 fadd
+    input  logic              i_opcode_x87_FMUL, // Opcode x87 fmul
+    input  logic              i_opcode_x87_FSUB, // Opcode x87 fsub
+    input  logic              i_opcode_x87_FDIV, // Opcode x87 fdiv
+    input  logic              i_opcode_x87_FLD_STi, // Opcode x87 fld s ti
+    input  logic              i_opcode_x87_FXCH, // Opcode x87 fxch
 
-    input  logic [3: 0][7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     // ============================================================

@@ -30,82 +30,82 @@
 // ============================================================================
 
 module soc_top #(
-    parameter bit P_USE_SDIO_DISK     = 1'b0,
-    parameter bit P_USE_PS2_PHY       = 1'b1,
-    parameter bit P_BEHAVIORAL_MEM    = 1'b1,
-    parameter int P_DISK_SECTOR_COUNT = 2880,
-    parameter int P_CLK_HZ            = 50_000_000,
-    parameter int P_PS2_CLK_HZ        = P_CLK_HZ,
-    parameter int P_RTC_CLK_HZ        = P_CLK_HZ,
-    parameter int P_PIT_TICK_DIV      = (P_CLK_HZ < 1_193_182) ? 1 : (P_CLK_HZ + 596_591) / 1_193_182,
-    parameter bit P_ENABLE_PCI_VGA    = 1'b1
+    parameter bit P_USE_SDIO_DISK     = 1'b0, // Selects the SDIO disk interface
+    parameter bit P_USE_PS2_PHY       = 1'b1, // Selects the PS/2 PHY implementation
+    parameter bit P_BEHAVIORAL_MEM    = 1'b1, // Selects behavioral memory for simulation
+    parameter int P_DISK_SECTOR_COUNT = 2880, // Number of disk sectors
+    parameter int P_CLK_HZ            = 50_000_000, // Clock frequency in Hz
+    parameter int P_PS2_CLK_HZ        = P_CLK_HZ, // PS/2 clock frequency in Hz
+    parameter int P_RTC_CLK_HZ        = P_CLK_HZ, // RTC clock frequency in Hz
+    parameter int P_PIT_TICK_DIV      = (P_CLK_HZ < 1_193_182) ? 1 : (P_CLK_HZ + 596_591) / 1_193_182, // Clock division factor for PIT tick
+    parameter bit P_ENABLE_PCI_VGA    = 1'b1 // Enables PCI VGA support
 ) (
     // =========================
     // VGA: RGB444 + sync
     // =========================
-    output logic         o_soc_top_phy_vga_hsync,
-    output logic         o_soc_top_phy_vga_vsync,
-    output logic [3: 0]  o_soc_top_phy_vga_r,
-    output logic [3: 0]  o_soc_top_phy_vga_g,
-    output logic [3: 0]  o_soc_top_phy_vga_b,
-    output logic [23: 0] o_soc_top_phy_vga_rgb,
+    output logic         o_soc_top_phy_vga_hsync, // VGA horizontal sync
+    output logic         o_soc_top_phy_vga_vsync, // VGA vertical sync
+    output logic [3: 0]  o_soc_top_phy_vga_r, // VGA red channel
+    output logic [3: 0]  o_soc_top_phy_vga_g, // VGA green channel
+    output logic [3: 0]  o_soc_top_phy_vga_b, // VGA blue channel
+    output logic [23: 0] o_soc_top_phy_vga_rgb, // VGA RGB
     // =========================
     // PS/2: open-drain; each line has (output data, output enable, bus readback)
     // =========================
-    output logic         o_soc_top_phy_ps2_kbd_clk_out,
-    output logic         o_soc_top_phy_ps2_kbd_clk_oe,
-    input  logic         i_soc_top_phy_ps2_kbd_clk_in,
-    output logic         o_soc_top_phy_ps2_kbd_dat_out,
-    output logic         o_soc_top_phy_ps2_kbd_dat_oe,
-    input  logic         i_soc_top_phy_ps2_kbd_dat_in,
-    output logic         o_soc_top_phy_ps2_aux_clk_out,
-    output logic         o_soc_top_phy_ps2_aux_clk_oe,
-    input  logic         i_soc_top_phy_ps2_aux_clk_in,
-    output logic         o_soc_top_phy_ps2_aux_dat_out,
-    output logic         o_soc_top_phy_ps2_aux_dat_oe,
-    input  logic         i_soc_top_phy_ps2_aux_dat_in,
+    output logic         o_soc_top_phy_ps2_kbd_clk_out, // PS/2 keyboard clock out
+    output logic         o_soc_top_phy_ps2_kbd_clk_oe, // PS/2 keyboard clock output enable
+    input  logic         i_soc_top_phy_ps2_kbd_clk_in, // PS/2 keyboard clock in
+    output logic         o_soc_top_phy_ps2_kbd_dat_out, // PS/2 keyboard data out
+    output logic         o_soc_top_phy_ps2_kbd_dat_oe, // PS/2 keyboard data output enable
+    input  logic         i_soc_top_phy_ps2_kbd_dat_in, // PS/2 keyboard data in
+    output logic         o_soc_top_phy_ps2_aux_clk_out, // PS/2 auxiliary clock out
+    output logic         o_soc_top_phy_ps2_aux_clk_oe, // PS/2 auxiliary clock output enable
+    input  logic         i_soc_top_phy_ps2_aux_clk_in, // PS/2 auxiliary clock in
+    output logic         o_soc_top_phy_ps2_aux_dat_out, // PS/2 auxiliary data out
+    output logic         o_soc_top_phy_ps2_aux_dat_oe, // PS/2 auxiliary data output enable
+    input  logic         i_soc_top_phy_ps2_aux_dat_in, // PS/2 auxiliary data in
     // =========================
     // SDIO / SD 4-bit (IDE channel; PHY on-chip)
     // =========================
-    output logic         o_soc_top_phy_sdio_clk,
-    inout  logic         b_soc_top_phy_sdio_cmd,
-    inout  logic [3: 0]  b_soc_top_phy_sdio_dat,
+    output logic         o_soc_top_phy_sdio_clk, // SDIO clock
+    inout  logic         b_soc_top_phy_sdio_cmd, // SDIO command
+    inout  logic [3: 0]  b_soc_top_phy_sdio_dat, // SDIO data
     // =========================
     // SDRAM physical interface (x16 device)
     // =========================
-    output logic         o_soc_top_phy_sdram_clk,
-    output logic         o_soc_top_phy_sdram_cke,
-    output logic         o_soc_top_phy_sdram_cs_n,
-    output logic         o_soc_top_phy_sdram_ras_n,
-    output logic         o_soc_top_phy_sdram_cas_n,
-    output logic         o_soc_top_phy_sdram_we_n,
-    output logic [1: 0]  o_soc_top_phy_sdram_ba,
-    output logic [12: 0] o_soc_top_phy_sdram_a,
-    output logic [1: 0]  o_soc_top_phy_sdram_dqm,
-    inout  logic [15: 0] b_soc_top_phy_sdram_dq,
+    output logic         o_soc_top_phy_sdram_clk, // SDRAM clock
+    output logic         o_soc_top_phy_sdram_cke, // SDRAM clock enable
+    output logic         o_soc_top_phy_sdram_cs_n, // SDRAM chip select (active-low)
+    output logic         o_soc_top_phy_sdram_ras_n, // SDRAM row address strobe (active-low)
+    output logic         o_soc_top_phy_sdram_cas_n, // SDRAM column address strobe (active-low)
+    output logic         o_soc_top_phy_sdram_we_n, // SDRAM write enable (active-low)
+    output logic [1: 0]  o_soc_top_phy_sdram_ba, // SDRAM bank address
+    output logic [12: 0] o_soc_top_phy_sdram_a, // SDRAM address
+    output logic [1: 0]  o_soc_top_phy_sdram_dqm, // SDRAM data mask
+    inout  logic [15: 0] b_soc_top_phy_sdram_dq, // SDRAM data bus
     // =========================
     // external system BIOS and VGA option ROM shadow interfaces
     // =========================
-    output logic [16: 0] o_soc_top_bios_addr,
-    output logic         o_soc_top_bios_req,
-    output logic         o_soc_top_bios_we,
-    output logic [3: 0]  o_soc_top_bios_wstrb,
-    output logic [31: 0] o_soc_top_bios_wdata,
-    input  logic [31: 0] i_soc_top_bios_rdata,
-    input  logic         i_soc_top_bios_ready,
-    output logic [16: 0] o_soc_top_ext_bios_addr,
-    output logic         o_soc_top_ext_bios_req,
-    output logic         o_soc_top_ext_bios_we,
-    output logic         o_soc_top_ext_bios_rom,
-    output logic [3: 0]  o_soc_top_ext_bios_wstrb,
-    output logic [31: 0] o_soc_top_ext_bios_wdata,
-    input  logic [31: 0] i_soc_top_ext_bios_rdata,
-    input  logic         i_soc_top_ext_bios_ready,
+    output logic [16: 0] o_soc_top_bios_addr, // BIOS address
+    output logic         o_soc_top_bios_req, // BIOS request
+    output logic         o_soc_top_bios_we, // BIOS write enable
+    output logic [3: 0]  o_soc_top_bios_wstrb, // BIOS write byte strobes
+    output logic [31: 0] o_soc_top_bios_wdata, // BIOS write data
+    input  logic [31: 0] i_soc_top_bios_rdata, // BIOS read data
+    input  logic         i_soc_top_bios_ready, // Indicates readiness for BIOS
+    output logic [16: 0] o_soc_top_ext_bios_addr, // External BIOS address
+    output logic         o_soc_top_ext_bios_req, // External BIOS request
+    output logic         o_soc_top_ext_bios_we, // External BIOS write enable
+    output logic         o_soc_top_ext_bios_rom, // External BIOS ROM
+    output logic [3: 0]  o_soc_top_ext_bios_wstrb, // External BIOS write byte strobes
+    output logic [31: 0] o_soc_top_ext_bios_wdata, // External BIOS write data
+    input  logic [31: 0] i_soc_top_ext_bios_rdata, // External BIOS read data
+    input  logic         i_soc_top_ext_bios_ready, // Indicates readiness for external BIOS
     // =========================
     // board-level clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     // ============================================================

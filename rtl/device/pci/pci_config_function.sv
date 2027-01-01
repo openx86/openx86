@@ -29,38 +29,38 @@
 //  combinational.
 // ============================================================================
 module pci_config_function #(
-    parameter logic [2: 0] P_COMMAND_RESET = 3'b000,
-    parameter logic [15: 0] P_VENDOR_ID = 16'hFFFF,
-    parameter logic [15: 0] P_DEVICE_ID = 16'h0000,
-    parameter logic [23: 0] P_CLASS_CODE = 24'h000000,
-    parameter logic [ 7: 0] P_REVISION = 8'h00,
-    parameter logic [15: 0] P_SUBSYSTEM_VENDOR = 16'h0000,
-    parameter logic [15: 0] P_SUBSYSTEM_ID = 16'h0000,
-    parameter logic [ 7: 0] P_INTERRUPT_PIN = 8'h00,
-    parameter logic [191: 0] P_BAR_MASKS = 192'h0,
-    parameter logic [ 5: 0] P_BAR_IO = 6'h00,
-    parameter logic [ 5: 0] P_BAR_PREFETCH = 6'h00,
-    parameter logic [7: 0] P_INTERRUPT_LINE_RESET = 8'h00,
-    parameter logic [31: 0] P_ROM_MASK = 32'h0000_0000
+    parameter logic [2: 0] P_COMMAND_RESET = 3'b000, // Command reset
+    parameter logic [15: 0] P_VENDOR_ID = 16'hFFFF, // Vendor id
+    parameter logic [15: 0] P_DEVICE_ID = 16'h0000, // Device id
+    parameter logic [23: 0] P_CLASS_CODE = 24'h000000, // Class code
+    parameter logic [ 7: 0] P_REVISION = 8'h00, // Revision
+    parameter logic [15: 0] P_SUBSYSTEM_VENDOR = 16'h0000, // Subsystem vendor
+    parameter logic [15: 0] P_SUBSYSTEM_ID = 16'h0000, // Subsystem id
+    parameter logic [ 7: 0] P_INTERRUPT_PIN = 8'h00, // Interrupt pin
+    parameter logic [191: 0] P_BAR_MASKS = 192'h0, // Bar masks
+    parameter logic [ 5: 0] P_BAR_IO = 6'h00, // Bar I/O
+    parameter logic [ 5: 0] P_BAR_PREFETCH = 6'h00, // Bar prefetch
+    parameter logic [7: 0] P_INTERRUPT_LINE_RESET = 8'h00, // Interrupt line reset
+    parameter logic [31: 0] P_ROM_MASK = 32'h0000_0000 // ROM mask
 ) (
-    input  logic          i_select,
-    input  logic          i_write,
-    input  logic [ 5: 0]  i_reg,
-    input  logic [ 3: 0]  i_be,
-    input  logic [31: 0]  i_wdata,
-    input  logic [15: 0]  i_status_set,
-    input  logic          i_interrupt,
-    output logic [31: 0]  o_rdata,
-    output logic [ 2: 0]  o_command,
-    output logic [191: 0] o_bar_base,
-    output logic [31: 0]  o_rom_base,
-    output logic          o_rom_enable,
-    output logic [ 7: 0]  o_interrupt_line,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          i_select, // Select
+    input  logic          i_write, // Write
+    input  logic [ 5: 0]  i_reg, // Register
+    input  logic [ 3: 0]  i_be, // Byte enable
+    input  logic [31: 0]  i_wdata, // Write data
+    input  logic [15: 0]  i_status_set, // Status set
+    input  logic          i_interrupt, // Interrupt
+    output logic [31: 0]  o_rdata, // Read data
+    output logic [ 2: 0]  o_command, // Command
+    output logic [191: 0] o_bar_base, // Bar base
+    output logic [31: 0]  o_rom_base, // ROM base
+    output logic          o_rom_enable, // Enables ROM
+    output logic [ 7: 0]  o_interrupt_line, // Interrupt line
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
 
-    localparam logic [15: 0] LP_STATUS_W1C = 16'hF900;
+    localparam logic [15: 0] LP_STATUS_W1C = 16'hF900; // Status w1 c constant
 
     logic [15: 0] command;
     logic [15: 0] status;

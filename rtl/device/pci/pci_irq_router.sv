@@ -29,24 +29,24 @@
 // ============================================================================
 
 module pci_irq_router #(
-    parameter int P_IRQ_A = 11,
-    parameter int P_IRQ_B = 10,
-    parameter int P_IRQ_C = 9,
-    parameter int P_IRQ_D = 5,
-    parameter logic [15: 0] P_ELCR_RESET = 16'h0800
+    parameter int P_IRQ_A = 11, // Interrupt address
+    parameter int P_IRQ_B = 10, // Interrupt b
+    parameter int P_IRQ_C = 9, // Interrupt c
+    parameter int P_IRQ_D = 5, // Interrupt data
+    parameter logic [15: 0] P_ELCR_RESET = 16'h0800 // Elcr reset
 ) (
-    input  logic          i_valid,
-    input  logic          i_write,
-    input  logic          i_addr,
-    input  logic [7: 0]   i_wdata,
-    output logic [7: 0]   o_rdata,
-    input  logic [3: 0]   i_intx,
-    output logic [15: 0]  o_irq,
-    output logic [15: 0]  o_elcr,
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          i_valid, // Indicates a valid transfer
+    input  logic          i_write, // Write
+    input  logic          i_addr, // Address
+    input  logic [7: 0]   i_wdata, // Write data
+    output logic [7: 0]   o_rdata, // Read data
+    input  logic [3: 0]   i_intx, // Intx
+    output logic [15: 0]  o_irq, // Interrupt
+    output logic [15: 0]  o_elcr, // Elcr
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
-    localparam logic [15: 0] LP_ELCR_MASK = 16'hDEF8;
+    localparam logic [15: 0] LP_ELCR_MASK = 16'hDEF8; // Elcr mask constant
     logic [15: 0] elcr;
 
     assign o_elcr = elcr;

@@ -33,10 +33,10 @@
 `include "exu_common.h.sv"
 
 module exu_x87_fcomp (
-    input  logic                 [79: 0] i_sti,
-    input  logic                 [79: 0] i_mem,
-    input  logic                         i_mem_access,
-    output exu_x87_compare_req_t         o_req
+    input  logic                 [79: 0] i_sti, // Value of the selected x87 stack register
+    input  logic                 [79: 0] i_mem, // Memory
+    input  logic                         i_mem_access, // Memory access
+    output exu_x87_compare_req_t         o_req //  request
 );
 
     assign o_req.operand = (i_mem_access ? i_mem : i_sti);

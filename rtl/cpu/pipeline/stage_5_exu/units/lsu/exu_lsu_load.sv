@@ -34,13 +34,13 @@
 // ============================================================================
 
 module exu_lsu_load (
-    input  logic [31: 0] i_base,
-    input  logic [31: 0] i_displacement,
-    input  logic         i_pending,
-    input  logic         i_complete,
-    output logic [31: 0] o_address,
-    output logic         o_valid,
-    output logic         o_write
+    input  logic [31: 0] i_base, // Base
+    input  logic [31: 0] i_displacement, // Displacement
+    input  logic         i_pending, // Pending
+    input  logic         i_complete, // Complete
+    output logic [31: 0] o_address, // Output address
+    output logic         o_valid, // Indicates a valid transfer
+    output logic         o_write // Write
 );
 
     assign o_address = i_base + i_displacement;

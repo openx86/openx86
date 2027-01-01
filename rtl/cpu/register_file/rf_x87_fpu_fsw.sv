@@ -33,11 +33,11 @@
 // ============================================================================
 
 module rf_x87_fpu_fsw (
-    input  logic         i_write_enable,
-    input  logic [15: 0] i_write_data,
-    output logic [15: 0] o_data,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_write_enable, // Enables write
+    input  logic [15: 0] i_write_data, // Write data
+    output logic [15: 0] o_data, // Output data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [15: 0] register_data;

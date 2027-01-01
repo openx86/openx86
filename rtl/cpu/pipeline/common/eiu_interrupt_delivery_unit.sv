@@ -58,50 +58,50 @@
 `include "openx86_defs.h.sv"
 
 module eiu_interrupt_delivery_unit (
-    input  logic         i_start,
-    input  logic         i_is_iret,
-    input  logic         i_is_external,
-    input  logic [7: 0]  i_vector,
-    input  logic         i_has_error_code,
-    input  logic [31: 0] i_error_code,
-    input  logic [31: 0] i_saved_eip,
-    input  logic [15: 0] i_saved_cs_selector,
-    input  logic [31: 0] i_saved_eflags,
-    input  logic [31: 0] i_saved_esp,
-    input  logic [31: 0] i_idtr_base,
-    input  logic [15: 0] i_idtr_limit,
-    input  logic         i_protected_mode,
-    input  logic [31: 0] i_ss_base,
-    input  logic         i_inta_vector_valid,
-    input  logic [7: 0]  i_inta_vector,
-    input  logic [1: 0]  i_cpl,
-    input  logic [1: 0]  i_gate_dpl,
-    input  logic         i_need_stack_switch,
-    input  logic [15: 0] i_new_ss,
-    input  logic [31: 0] i_new_esp,
-    input  logic [15: 0] i_current_ss,
-    output logic         o_busy,
-    output logic         o_inta_req,
-    output logic         o_done,
-    output logic         o_flush_pipeline,
-    output logic         o_clear_if,
-    output logic         o_new_eip_valid,
-    output logic [31: 0] o_new_eip,
-    output logic         o_new_cs_valid,
-    output logic [15: 0] o_new_cs_selector,
-    output logic         o_esp_write_enable,
-    output logic [31: 0] o_esp_write_data,
-    output logic         o_eflags_write_enable,
-    output logic [31: 0] o_eflags_write_data,
-    output logic         o_mem_valid,
-    input  logic         i_mem_ready,
-    output logic         o_mem_write_enable,
-    output logic [1: 0]  o_mem_size,
-    output logic [31: 0] o_mem_address,
-    output logic [31: 0] o_mem_write_data,
-    input  logic [31: 0] i_mem_rdata,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_start, // Start
+    input  logic         i_is_iret, // Indicates whether iret
+    input  logic         i_is_external, // Indicates whether external
+    input  logic [7: 0]  i_vector, // Vector
+    input  logic         i_has_error_code, // Has error code
+    input  logic [31: 0] i_error_code, // Error code
+    input  logic [31: 0] i_saved_eip, // Saved instruction pointer
+    input  logic [15: 0] i_saved_cs_selector, // Saved chip select selector
+    input  logic [31: 0] i_saved_eflags, // Saved eflags
+    input  logic [31: 0] i_saved_esp, // Saved esp
+    input  logic [31: 0] i_idtr_base, // IDTR base
+    input  logic [15: 0] i_idtr_limit, // IDTR limit
+    input  logic         i_protected_mode, // Protected mode
+    input  logic [31: 0] i_ss_base, // Ss base
+    input  logic         i_inta_vector_valid, // Indicates a valid inta vector transfer
+    input  logic [7: 0]  i_inta_vector, // Inta vector
+    input  logic [1: 0]  i_cpl, // Current privilege level
+    input  logic [1: 0]  i_gate_dpl, // Gate descriptor privilege level
+    input  logic         i_need_stack_switch, // Need stack switch
+    input  logic [15: 0] i_new_ss, // New ss
+    input  logic [31: 0] i_new_esp, // New esp
+    input  logic [15: 0] i_current_ss, // Current ss
+    output logic         o_busy, // Indicates the module is busy
+    output logic         o_inta_req, // Inta request
+    output logic         o_done, // Done
+    output logic         o_flush_pipeline, // Flush pipeline
+    output logic         o_clear_if, // Clear if
+    output logic         o_new_eip_valid, // Indicates a valid new instruction pointer transfer
+    output logic [31: 0] o_new_eip, // New instruction pointer
+    output logic         o_new_cs_valid, // Indicates a valid new chip select transfer
+    output logic [15: 0] o_new_cs_selector, // New chip select selector
+    output logic         o_esp_write_enable, // Enables esp write
+    output logic [31: 0] o_esp_write_data, // Esp write data
+    output logic         o_eflags_write_enable, // Enables eflags write
+    output logic [31: 0] o_eflags_write_data, // Eflags write data
+    output logic         o_mem_valid, // Indicates a valid memory transfer
+    input  logic         i_mem_ready, // Indicates readiness for memory
+    output logic         o_mem_write_enable, // Enables memory write
+    output logic [1: 0]  o_mem_size, // Memory size
+    output logic [31: 0] o_mem_address, // Memory address
+    output logic [31: 0] o_mem_write_data, // Memory write data
+    input  logic [31: 0] i_mem_rdata, // Memory read data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [ 3: 0] {

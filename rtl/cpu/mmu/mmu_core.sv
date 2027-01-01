@@ -67,50 +67,50 @@
 // ============================================================================
 
 module mmu_core #(
-    parameter bit P_READ_FROM_FETCH = 1'b0
+    parameter bit P_READ_FROM_FETCH = 1'b0 // Read from fetch
 ) (
     // =========================
     // handshake with upstream address request
     // =========================
-    input  logic               i_valid,
-    output logic               o_ready,
+    input  logic               i_valid, // Indicates a valid transfer
+    output logic               o_ready, // Indicates readiness for a transfer
     // =========================
     // address translation context (segment + paging inputs)
     // =========================
-    input  logic               i_protected_mode,
-    input  logic               i_virtual_8086_mode,
-    input  logic [5: 0][15: 0] i_segment_selector,
-    input  logic [5: 0][63: 0] i_segment_descriptor,
-    input  logic [1: 0]        i_current_privilege_level,
-    input  logic [2: 0]        i_segment_index,
-    input  logic [31: 0]       i_effective_address,
-    input  logic               i_write_enable,
-    input  logic               i_paging_enable,
-    input  logic [31: 0]       i_page_directory_base,
-    input  logic               i_tlb_invall,
-    input  logic               i_tlb_invlpg,
-    input  logic [31: 0]       i_tlb_invlpg_linear,
-    output logic [31: 0]       o_physical_address,
-    output logic               o_segment_fault,
-    output logic               o_segment_not_present,
-    output logic               o_stack_segment_fault,
-    output logic               o_page_fault,
-    output logic               o_fault_present,
-    output logic [31: 0]       o_fault_linear_address,
+    input  logic               i_protected_mode, // Protected mode
+    input  logic               i_virtual_8086_mode, // Virtual 8086 mode
+    input  logic [5: 0][15: 0] i_segment_selector, // Segment selector
+    input  logic [5: 0][63: 0] i_segment_descriptor, // Segment descriptor
+    input  logic [1: 0]        i_current_privilege_level, // Current privilege level
+    input  logic [2: 0]        i_segment_index, // Segment index
+    input  logic [31: 0]       i_effective_address, // Effective address
+    input  logic               i_write_enable, // Enables write
+    input  logic               i_paging_enable, // Enables paging
+    input  logic [31: 0]       i_page_directory_base, // Page directory base
+    input  logic               i_tlb_invall, // TLB invalidate all
+    input  logic               i_tlb_invlpg, // TLB invalidate page
+    input  logic [31: 0]       i_tlb_invlpg_linear, // TLB invalidate page linear address
+    output logic [31: 0]       o_physical_address, // Physical address
+    output logic               o_segment_fault, // Segment fault
+    output logic               o_segment_not_present, // Segment not present
+    output logic               o_stack_segment_fault, // Stack segment fault
+    output logic               o_page_fault, // Page fault
+    output logic               o_fault_present, // Fault present
+    output logic [31: 0]       o_fault_linear_address, // Fault linear address
     // =========================
     // bus for paging walks (two-level page table reads)
     // =========================
-    output logic               o_bus_valid,
-    input  logic               i_bus_ready,
-    output logic               o_bus_write_enable,
-    output logic [31: 0]       o_bus_address,
-    input  logic [31: 0]       i_bus_data_read,
-    output logic [31: 0]       o_bus_data_write,
+    output logic               o_bus_valid, // Indicates a valid bus transfer
+    input  logic               i_bus_ready, // Indicates readiness for bus
+    output logic               o_bus_write_enable, // Enables bus write
+    output logic [31: 0]       o_bus_address, // Bus address
+    input  logic [31: 0]       i_bus_data_read, // Bus read data
+    output logic [31: 0]       o_bus_data_write, // Bus write data
     // =========================
     // clock and reset
     // =========================
-    input  logic               clk,
-    input  logic               rst_n
+    input  logic               clk, // Module clock
+    input  logic               rst_n // Active-low reset
 );
 
     logic [31: 0] linear_address;

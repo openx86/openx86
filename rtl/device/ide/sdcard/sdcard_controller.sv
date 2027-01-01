@@ -29,9 +29,9 @@
 // ============================================================================
 
 module sdcard_controller #(
-    parameter int P_BYTE_DEPTH    = 512 * 2048,
-    parameter bit P_USE_SDIO_DISK = 1'b0,
-    parameter int P_CLK_HZ        = 50_000_000
+    parameter int P_BYTE_DEPTH    = 512 * 2048, // Byte depth
+    parameter bit P_USE_SDIO_DISK = 1'b0, // Selects the SDIO disk interface
+    parameter int P_CLK_HZ        = 50_000_000 // Clock frequency in Hz
 ) (
     input  logic [31: 0] i_disk_raddr, // disk linear byte read address
     output logic [7: 0]  o_disk_rdata, // byte read from the current address
@@ -42,9 +42,9 @@ module sdcard_controller #(
     input  logic         i_disk_we, // write enable (BRAM image path)
     input  logic         i_disk_we_hi, // write enable for waddr+1
     input  logic         i_disk_sector_req, // SDIO mode: request ensuring the current LBA sector is loaded into the buffer
-    input  logic         i_disk_sector_write,
+    input  logic         i_disk_sector_write, // Disk sector write
     output logic         o_disk_sector_ready, // sector containing the current read address is ready in sector_buf (pulse/hold see logic)
-    output logic         o_disk_sector_error,
+    output logic         o_disk_sector_error, // Disk sector error
     output logic         o_sdcard_controller_phy_clk, // SD clock down to PHY/card
     output logic         o_sdcard_controller_phy_cmd_out, // CMD line drive data
     output logic         o_sdcard_controller_phy_cmd_oe, // CMD output enable
@@ -56,7 +56,7 @@ module sdcard_controller #(
     input  logic         rst_n // asynchronous active-low reset
 );
 
-    localparam int LP_AW = $clog2(P_BYTE_DEPTH);
+    localparam int LP_AW = $clog2(P_BYTE_DEPTH); // Aw constant
 
     generate
         if (!P_USE_SDIO_DISK) begin : g_bram_only

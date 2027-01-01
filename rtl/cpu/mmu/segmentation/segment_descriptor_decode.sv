@@ -59,25 +59,25 @@ module segment_descriptor_decode (
     // =========================
     // decoded descriptor fields (8-byte code/data segment descriptor)
     // =========================
-    output logic [31: 0] o_base,
-    output logic [19: 0] o_limit,
-    output logic         o_data_or_code_present,
-    output logic [1: 0]  o_data_or_code_privilege_level,
-    output logic         o_available_field,
-    output logic         o_segment_type,
-    output logic         o_data_or_code_granularity,
-    output logic         o_data_or_code_default_operation_size,
-    output logic         o_data_or_code_executable,
-    output logic         o_data_expansion_direction,
-    output logic         o_data_writable,
-    output logic         o_code_conforming,
-    output logic         o_code_readable,
-    output logic         o_data_or_code_accessed,
+    output logic [31: 0] o_base, // Base
+    output logic [19: 0] o_limit, // Limit
+    output logic         o_data_or_code_present, // Data or code present
+    output logic [1: 0]  o_data_or_code_privilege_level, // Data or code privilege level
+    output logic         o_available_field, // Available field
+    output logic         o_segment_type, // Segment type
+    output logic         o_data_or_code_granularity, // Data or code granularity
+    output logic         o_data_or_code_default_operation_size, // Data or code default operation size
+    output logic         o_data_or_code_executable, // Data or code executable
+    output logic         o_data_expansion_direction, // Data expansion direction
+    output logic         o_data_writable, // Data writable
+    output logic         o_code_conforming, // Code conforming
+    output logic         o_code_readable, // Code readable
+    output logic         o_data_or_code_accessed, // Data or code accessed
 
     // =========================
     // input
     // =========================
-    input  logic [63: 0] i_descriptor
+    input  logic [63: 0] i_descriptor // Descriptor
 );
 
     // ============================================================

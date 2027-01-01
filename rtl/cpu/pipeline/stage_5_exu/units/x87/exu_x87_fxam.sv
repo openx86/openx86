@@ -28,9 +28,9 @@
 // ============================================================================
 
 module exu_x87_fxam (
-    input  logic         i_tag,
-    input  logic [79: 0] i_st0,
-    output logic [2: 0]  o_class
+    input  logic         i_tag, // Tag
+    input  logic [79: 0] i_st0, // Value of x87 stack register ST0
+    output logic [2: 0]  o_class // Class
 );
 
     always_comb begin

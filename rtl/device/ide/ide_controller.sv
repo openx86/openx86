@@ -29,40 +29,40 @@
 // ============================================================================
 
 module ide_controller #(
-    parameter int P_SECTOR_BYTES  = 512,
-    parameter int P_SECTOR_COUNT  = 2048,
-    parameter bit P_USE_SDIO_DISK = 1'b0,
-    parameter bit P_ENABLE_DMA    = 1'b0,
-    parameter int P_CLK_HZ        = 50_000_000
+    parameter int P_SECTOR_BYTES  = 512, // Sector bytes
+    parameter int P_SECTOR_COUNT  = 2048, // Number of sector entries
+    parameter bit P_USE_SDIO_DISK = 1'b0, // Selects the SDIO disk interface
+    parameter bit P_ENABLE_DMA    = 1'b0, // Enables DMA support
+    parameter int P_CLK_HZ        = 50_000_000 // Clock frequency in Hz
 ) (
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [15: 0] i_addr,
-    input  logic [15: 0] i_wdata,
-    output logic [15: 0] o_rdata,
-    output logic         o_ide_controller_phy_sdio_clk,
-    output logic         o_ide_controller_phy_sdio_cmd_out,
-    output logic         o_ide_controller_phy_sdio_cmd_oe,
-    input  logic         i_ide_controller_phy_sdio_cmd_in,
-    output logic [3: 0]  o_ide_controller_phy_sdio_dat_out,
-    output logic         o_ide_controller_phy_sdio_dat_oe,
-    input  logic [3: 0]  i_ide_controller_phy_sdio_dat_in,
-    output logic         o_irq,
-    output logic         o_command_busy,
-    output logic         o_dma_request,
-    output logic         o_dma_error,
-    output logic         o_dma_to_memory,
-    output logic [23: 0] o_dma_bytes,
-    output logic         o_dma_disk_valid,
-    output logic [15: 0] o_dma_disk_word,
-    input  logic         i_dma_disk_ready,
-    input  logic         i_dma_memory_valid,
-    input  logic [15: 0] i_dma_memory_word,
-    output logic         o_dma_memory_ready,
-    input  logic         i_dma_fault,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_cs_n, // Chip select (active-low)
+    input  logic         i_rd_n, // Read (active-low)
+    input  logic         i_wr_n, // Write (active-low)
+    input  logic [15: 0] i_addr, // Address
+    input  logic [15: 0] i_wdata, // Write data
+    output logic [15: 0] o_rdata, // Read data
+    output logic         o_ide_controller_phy_sdio_clk, // SDIO clock
+    output logic         o_ide_controller_phy_sdio_cmd_out, // SDIO command out
+    output logic         o_ide_controller_phy_sdio_cmd_oe, // SDIO command output enable
+    input  logic         i_ide_controller_phy_sdio_cmd_in, // SDIO command in
+    output logic [3: 0]  o_ide_controller_phy_sdio_dat_out, // SDIO data out
+    output logic         o_ide_controller_phy_sdio_dat_oe, // SDIO data output enable
+    input  logic [3: 0]  i_ide_controller_phy_sdio_dat_in, // SDIO data in
+    output logic         o_irq, // Interrupt
+    output logic         o_command_busy, // Indicates command is busy
+    output logic         o_dma_request, // DMA request
+    output logic         o_dma_error, // DMA error
+    output logic         o_dma_to_memory, // DMA to memory
+    output logic [23: 0] o_dma_bytes, // Number of bytes for DMA
+    output logic         o_dma_disk_valid, // Indicates a valid DMA disk transfer
+    output logic [15: 0] o_dma_disk_word, // DMA disk word
+    input  logic         i_dma_disk_ready, // Indicates readiness for DMA disk
+    input  logic         i_dma_memory_valid, // Indicates a valid DMA memory transfer
+    input  logic [15: 0] i_dma_memory_word, // DMA memory word
+    output logic         o_dma_memory_ready, // Indicates readiness for DMA memory
+    input  logic         i_dma_fault, // DMA fault
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic [31: 0]  disk_raddr;

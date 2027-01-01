@@ -29,8 +29,8 @@
 `timescale 1ns/1ns
 
 module rf_x86_idtr_tb;
-    localparam int LP_WIDTH = 48;
-    localparam logic [LP_WIDTH-1: 0] LP_RESET = 48'h0000_0000_03ff;
+    localparam int LP_WIDTH = 48; // Width of the value under test in bits
+    localparam logic [LP_WIDTH-1: 0] LP_RESET = 48'h0000_0000_03ff; // Reset constant
     logic clk;
     logic rst_n;
     logic write_enable;

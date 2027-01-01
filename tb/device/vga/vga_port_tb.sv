@@ -45,7 +45,7 @@ module vga_port_tb;
 
     logic                    clk;
     logic rst_n;
-    localparam int P_VRAM_AW = 8;
+    localparam int P_VRAM_AW = 8; // Video memory aw constant
     logic [P_VRAM_AW-1: 0]   vram_rd_addr;
     logic [ 7: 0]            vram_rd_data;
     logic                    vga_hsync;

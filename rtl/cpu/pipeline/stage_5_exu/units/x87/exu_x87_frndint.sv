@@ -33,8 +33,8 @@
 `include "exu_common.h.sv"
 
 module exu_x87_frndint (
-    input  logic               [79: 0] i_st0,
-    output exu_x87_arith_req_t         o_req
+    input  logic               [79: 0] i_st0, // Value of x87 stack register ST0
+    output exu_x87_arith_req_t         o_req //  request
 );
 
     assign o_req.lhs         = i_st0;

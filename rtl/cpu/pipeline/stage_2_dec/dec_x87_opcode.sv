@@ -50,36 +50,36 @@ module dec_x87_opcode (
     // =========================
     // x87 arithmetic
     // =========================
-    output logic              o_opcode_x87_FADD,
-    output logic              o_opcode_x87_FMUL,
-    output logic              o_opcode_x87_FCOM,
-    output logic              o_opcode_x87_FCOMP,
-    output logic              o_opcode_x87_FSUB,
-    output logic              o_opcode_x87_FSUBR,
-    output logic              o_opcode_x87_FDIV,
-    output logic              o_opcode_x87_FDIVR,
+    output logic              o_opcode_x87_FADD, // Opcode x87 fadd
+    output logic              o_opcode_x87_FMUL, // Opcode x87 fmul
+    output logic              o_opcode_x87_FCOM, // Opcode x87 fcom
+    output logic              o_opcode_x87_FCOMP, // Opcode x87 fcomp
+    output logic              o_opcode_x87_FSUB, // Opcode x87 fsub
+    output logic              o_opcode_x87_FSUBR, // Opcode x87 fsubr
+    output logic              o_opcode_x87_FDIV, // Opcode x87 fdiv
+    output logic              o_opcode_x87_FDIVR, // Opcode x87 fdivr
 
     // =========================
     // x87 register stack ops
     // =========================
-    output logic              o_opcode_x87_FLD_STi,
-    output logic              o_opcode_x87_FXCH,
-    output logic              o_opcode_x87_FFREE,
-    output logic              o_opcode_x87_FST_STi,
+    output logic              o_opcode_x87_FLD_STi, // Opcode x87 fld s ti
+    output logic              o_opcode_x87_FXCH, // Opcode x87 fxch
+    output logic              o_opcode_x87_FFREE, // Opcode x87 ffree
+    output logic              o_opcode_x87_FST_STi, // Opcode x87 fst s ti
 
     // =========================
     // control / status
     // =========================
-    output logic              o_opcode_x87_FINCSTP,
-    output logic              o_opcode_x87_FDECSTP,
-    output logic              o_opcode_x87_FINIT,
-    output logic              o_opcode_x87_FCLEX,
-    output logic              o_opcode_x87_FNSTSW,
+    output logic              o_opcode_x87_FINCSTP, // Opcode x87 fincstp
+    output logic              o_opcode_x87_FDECSTP, // Opcode x87 fdecstp
+    output logic              o_opcode_x87_FINIT, // Opcode x87 finit
+    output logic              o_opcode_x87_FCLEX, // Opcode x87 fclex
+    output logic              o_opcode_x87_FNSTSW, // Opcode x87 fnstsw
 
     // =========================
     // input
     // =========================
-    input  logic [3: 0][7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     // ============================================================

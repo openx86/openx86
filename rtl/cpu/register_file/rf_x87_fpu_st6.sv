@@ -33,11 +33,11 @@
 // ============================================================================
 
 module rf_x87_fpu_st6 (
-    input  logic         i_write_enable,
-    input  logic [79: 0] i_write_data,
-    output logic [79: 0] o_data,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_write_enable, // Enables write
+    input  logic [79: 0] i_write_data, // Write data
+    output logic [79: 0] o_data, // Output data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [79: 0] register_data;

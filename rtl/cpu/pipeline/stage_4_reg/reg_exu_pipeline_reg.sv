@@ -30,32 +30,32 @@
 `include "openx86_defs.h.sv"
 
 module reg_exu_pipeline_reg (
-    input  logic              i_uop_valid,
-    input  micro_op_t         i_uop,
-    input  logic      [31: 0] i_src1_data,
-    input  logic      [31: 0] i_src2_data,
-    input  logic      [31: 0] i_src3_data,
-    input  logic              i_flag_cf,
-    input  logic              i_flag_pf,
-    input  logic              i_flag_af,
-    input  logic              i_flag_zf,
-    input  logic              i_flag_sf,
-    input  logic              i_flag_of,
-    input  logic              i_enable,
-    input  logic              i_flush,
-    output logic              o_stage_valid,
-    output micro_op_t         o_uop,
-    output logic      [31: 0] o_src1_data,
-    output logic      [31: 0] o_src2_data,
-    output logic      [31: 0] o_src3_data,
-    output logic              o_flag_cf,
-    output logic              o_flag_pf,
-    output logic              o_flag_af,
-    output logic              o_flag_zf,
-    output logic              o_flag_sf,
-    output logic              o_flag_of,
-    input  logic              clk,
-    input  logic              rst_n
+    input  logic              i_uop_valid, // Indicates a valid micro-operation transfer
+    input  micro_op_t         i_uop, // Micro-operation
+    input  logic      [31: 0] i_src1_data, // Source 1 data
+    input  logic      [31: 0] i_src2_data, // Source 2 data
+    input  logic      [31: 0] i_src3_data, // Src3 data
+    input  logic              i_flag_cf, // Flag carry flag
+    input  logic              i_flag_pf, // Flag page fault
+    input  logic              i_flag_af, // Flag auxiliary carry flag
+    input  logic              i_flag_zf, // Flag zero flag
+    input  logic              i_flag_sf, // Flag sf
+    input  logic              i_flag_of, // Flag of
+    input  logic              i_enable, // Enables the interface
+    input  logic              i_flush, // Flush
+    output logic              o_stage_valid, // Indicates a valid stage transfer
+    output micro_op_t         o_uop, // Micro-operation
+    output logic      [31: 0] o_src1_data, // Source 1 data
+    output logic      [31: 0] o_src2_data, // Source 2 data
+    output logic      [31: 0] o_src3_data, // Src3 data
+    output logic              o_flag_cf, // Flag carry flag
+    output logic              o_flag_pf, // Flag page fault
+    output logic              o_flag_af, // Flag auxiliary carry flag
+    output logic              o_flag_zf, // Flag zero flag
+    output logic              o_flag_sf, // Flag sf
+    output logic              o_flag_of, // Flag of
+    input  logic              clk, // Module clock
+    input  logic              rst_n // Active-low reset
 );
 
     // Register reads and execution share a combinational path. Transaction

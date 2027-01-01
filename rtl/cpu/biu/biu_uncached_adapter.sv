@@ -63,37 +63,37 @@ module biu_uncached_adapter (
     // =========================
     // CPU-side code port
     // =========================
-    input  logic         i_code_valid,
-    output logic         o_code_ready,
-    input  logic [31: 0] i_code_address,
-    output logic [31: 0] o_code_data,
+    input  logic         i_code_valid, // Indicates a valid code transfer
+    output logic         o_code_ready, // Indicates readiness for code
+    input  logic [31: 0] i_code_address, // Code address
+    output logic [31: 0] o_code_data, // Code data
     // =========================
     // CPU-side data port
     // =========================
-    input  logic         i_data_valid,
-    output logic         o_data_ready,
-    input  logic         i_data_write_enable,
-    input  logic         i_data_io_access,
-    input  logic [1: 0]  i_data_size,
-    input  logic [31: 0] i_data_address,
-    input  logic [31: 0] i_data_wdata,
-    output logic [31: 0] o_data_rdata,
+    input  logic         i_data_valid, // Indicates a valid data transfer
+    output logic         o_data_ready, // Indicates readiness for data
+    input  logic         i_data_write_enable, // Enables data write
+    input  logic         i_data_io_access, // Data I/O access
+    input  logic [1: 0]  i_data_size, // Data size
+    input  logic [31: 0] i_data_address, // Data address
+    input  logic [31: 0] i_data_wdata, // Data write data
+    output logic [31: 0] o_data_rdata, // Data read data
     // =========================
     // BIU single-beat port
     // =========================
-    output logic         o_mem_valid,
-    input  logic         i_mem_ready,
-    output logic         o_mem_write,
-    output logic         o_mem_io,
-    output logic [1: 0]  o_mem_size,
-    output logic [31: 0] o_mem_address,
-    output logic [31: 0] o_mem_wdata,
-    input  logic [31: 0] i_mem_rdata,
+    output logic         o_mem_valid, // Indicates a valid memory transfer
+    input  logic         i_mem_ready, // Indicates readiness for memory
+    output logic         o_mem_write, // Memory write
+    output logic         o_mem_io, // Memory I/O
+    output logic [1: 0]  o_mem_size, // Memory size
+    output logic [31: 0] o_mem_address, // Memory address
+    output logic [31: 0] o_mem_wdata, // Memory write data
+    input  logic [31: 0] i_mem_rdata, // Memory read data
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic         busy_r;

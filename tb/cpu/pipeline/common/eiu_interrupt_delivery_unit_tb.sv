@@ -42,17 +42,17 @@
 
 module eiu_interrupt_delivery_unit_tb;
 
-    localparam logic [31: 0] LP_IDTR_BASE    = 32'h0000_1000;
-    localparam logic [15: 0] LP_IDTR_LIMIT   = 16'h0FFF;
-    localparam logic [ 7: 0] LP_VECTOR       = 8'h21;
-    localparam logic [31: 0] LP_GATE_ADDR    = LP_IDTR_BASE + {21'd0, LP_VECTOR, 3'b000};
-    localparam logic [31: 0] LP_HANDLER_EIP  = 32'h0000_5000;
-    localparam logic [15: 0] LP_HANDLER_CS   = 16'h0010;
-    localparam logic [31: 0] LP_SAVED_EIP    = 32'h0000_0100;
-    localparam logic [15: 0] LP_SAVED_CS     = 16'h0008;
-    localparam logic [31: 0] LP_SAVED_ESP    = 32'h0000_9000;
-    localparam logic [31: 0] LP_SAVED_EFLAGS = 32'h0000_0202;
-    localparam logic [31: 0] LP_NEW_ESP      = 32'h0000_A000;
+    localparam logic [31: 0] LP_IDTR_BASE    = 32'h0000_1000; // IDTR base constant
+    localparam logic [15: 0] LP_IDTR_LIMIT   = 16'h0FFF; // IDTR limit constant
+    localparam logic [ 7: 0] LP_VECTOR       = 8'h21; // Vector constant
+    localparam logic [31: 0] LP_GATE_ADDR    = LP_IDTR_BASE + {21'd0, LP_VECTOR, 3'b000}; // Gate address constant
+    localparam logic [31: 0] LP_HANDLER_EIP  = 32'h0000_5000; // Handler instruction pointer constant
+    localparam logic [15: 0] LP_HANDLER_CS   = 16'h0010; // Handler chip select constant
+    localparam logic [31: 0] LP_SAVED_EIP    = 32'h0000_0100; // Saved instruction pointer constant
+    localparam logic [15: 0] LP_SAVED_CS     = 16'h0008; // Saved chip select constant
+    localparam logic [31: 0] LP_SAVED_ESP    = 32'h0000_9000; // Saved esp constant
+    localparam logic [31: 0] LP_SAVED_EFLAGS = 32'h0000_0202; // Saved eflags constant
+    localparam logic [31: 0] LP_NEW_ESP      = 32'h0000_A000; // New esp constant
 
     logic         clk;
     logic         rst_n;

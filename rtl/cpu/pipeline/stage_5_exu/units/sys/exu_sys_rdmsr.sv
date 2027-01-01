@@ -31,10 +31,10 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_rdmsr (
-    input  logic                            i_msr_access_fault,
-    input  logic                    [31: 0] i_msr_eax,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                            i_msr_access_fault, // MSR access fault
+    input  logic                    [31: 0] i_msr_eax, // MSR eax
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

@@ -31,19 +31,19 @@
 `include "openx86_defs.h.sv"
 
 module uop_queue (
-    input  micro_op_t i_uop,
-    input  logic      i_stage2_fire,
-    input  logic      i_flush,
-    output logic      o_stage2_ready,
-    output logic      o_stage_valid,
-    output micro_op_t o_uop,
-    input  logic      i_stage4_ready,
-    input  logic      clk,
-    input  logic      rst_n
+    input  micro_op_t i_uop, // Micro-operation
+    input  logic      i_stage2_fire, // Stage2 fire
+    input  logic      i_flush, // Flush
+    output logic      o_stage2_ready, // Indicates readiness for stage2
+    output logic      o_stage_valid, // Indicates a valid stage transfer
+    output micro_op_t o_uop, // Micro-operation
+    input  logic      i_stage4_ready, // Indicates readiness for stage4
+    input  logic      clk, // Module clock
+    input  logic      rst_n // Active-low reset
 );
 
-    localparam int LP_UOP_WIDTH   = $bits(micro_op_t);
-    localparam int LP_QUEUE_DEPTH = 8;
+    localparam int LP_UOP_WIDTH   = $bits(micro_op_t); // Width of micro-operation in bits
+    localparam int LP_QUEUE_DEPTH = 8; // Queue depth
 
     micro_op_t                tagged_uop;
     logic [LP_UOP_WIDTH-1: 0] queue_data;

@@ -28,19 +28,19 @@
 //  must resolve overlapping targets.
 // ============================================================================
 module pci_bar_decoder #(
-    parameter logic [191: 0] P_BAR_MASKS = 192'h0,
-    parameter logic [  5: 0] P_BAR_IO = 6'h00,
-    parameter logic [ 31: 0] P_ROM_MASK = 32'h0000_0000
+    parameter logic [191: 0] P_BAR_MASKS = 192'h0, // Bar masks
+    parameter logic [  5: 0] P_BAR_IO = 6'h00, // Bar I/O
+    parameter logic [ 31: 0] P_ROM_MASK = 32'h0000_0000 // ROM mask
 ) (
-    input  logic          i_valid,
-    input  logic          i_io,
-    input  logic [31: 0]  i_addr,
-    input  logic [ 2: 0]  i_command,
-    input  logic [191: 0] i_bar_base,
-    input  logic [31: 0]  i_rom_base,
-    input  logic          i_rom_enable,
-    output logic [ 5: 0]  o_bar_hit,
-    output logic          o_rom_hit
+    input  logic          i_valid, // Indicates a valid transfer
+    input  logic          i_io, // I/O
+    input  logic [31: 0]  i_addr, // Address
+    input  logic [ 2: 0]  i_command, // Command
+    input  logic [191: 0] i_bar_base, // Bar base
+    input  logic [31: 0]  i_rom_base, // ROM base
+    input  logic          i_rom_enable, // Enables ROM
+    output logic [ 5: 0]  o_bar_hit, // Bar hit
+    output logic          o_rom_hit // ROM hit
 );
 
     for (genvar index = 0; index < 6; index++) begin : g_bar

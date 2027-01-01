@@ -64,32 +64,32 @@
 // ============================================================================
 
 module chip_8254_pit #(
-    parameter int P_TICK_DIV = 1
+    parameter int P_TICK_DIV = 1 // Clock division factor for tick
 ) (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic        i_cs_n,
-    input  logic        i_rd_n,
-    input  logic        i_wr_n,
-    input  logic [1: 0] i_a,
-    input  logic [7: 0] i_d,
-    output logic [7: 0] o_d,
+    input  logic        i_cs_n, // Chip select (active-low)
+    input  logic        i_rd_n, // Read (active-low)
+    input  logic        i_wr_n, // Write (active-low)
+    input  logic [1: 0] i_a, // Address
+    input  logic [7: 0] i_d, // Data
+    output logic [7: 0] o_d, // Data
 
     // =========================
     // counter outputs
     // =========================
-    output logic        o_out0,
-    output logic        o_out2,
+    output logic        o_out0, // Channel 0 output
+    output logic        o_out2, // Channel 2 output
 
     // =========================
     // clock and reset
     // =========================
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
 
-    localparam int LP_TICK_WIDTH = P_TICK_DIV > 1 ? $clog2(P_TICK_DIV) : 1;
+    localparam int LP_TICK_WIDTH = P_TICK_DIV > 1 ? $clog2(P_TICK_DIV) : 1; // Width of tick in bits
     logic [LP_TICK_WIDTH-1:0] tick_div;
     wire logic pit_tick = tick_div == LP_TICK_WIDTH'(P_TICK_DIV - 1);
 
@@ -100,12 +100,12 @@ module chip_8254_pit #(
             tick_div <= pit_tick ? '0 : tick_div + 1'b1;
     end
 
-    localparam logic [ 2: 0] LP_MODE0 = 3'd0;
-    localparam logic [ 2: 0] LP_MODE1 = 3'd1;
-    localparam logic [ 2: 0] LP_MODE2 = 3'd2;
-    localparam logic [ 2: 0] LP_MODE3 = 3'd3;
-    localparam logic [ 2: 0] LP_MODE4 = 3'd4;
-    localparam logic [ 2: 0] LP_MODE5 = 3'd5;
+    localparam logic [ 2: 0] LP_MODE0 = 3'd0; // Encoding for mode 0
+    localparam logic [ 2: 0] LP_MODE1 = 3'd1; // Encoding for mode 1
+    localparam logic [ 2: 0] LP_MODE2 = 3'd2; // Encoding for mode 2
+    localparam logic [ 2: 0] LP_MODE3 = 3'd3; // Encoding for mode 3
+    localparam logic [ 2: 0] LP_MODE4 = 3'd4; // Encoding for mode 4
+    localparam logic [ 2: 0] LP_MODE5 = 3'd5; // Encoding for mode 5
 
     // ============================================================
     // counter registers

@@ -54,7 +54,7 @@ module dec_x86_opcode_286 (
     output logic              o_opcode_x86_LSL,   // load_segment_limit
     output logic              o_opcode_x86_VERR,  // verify_a_segment_for_reading
     output logic              o_opcode_x86_VERW,  // verify_a_segment_for_writing
-    input  logic [3: 0][7: 0] i_instruction
+    input  logic [3: 0][7: 0] i_instruction // Instruction
 );
 
     // 80286 new instructions

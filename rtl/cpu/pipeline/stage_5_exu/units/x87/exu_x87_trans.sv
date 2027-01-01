@@ -53,46 +53,46 @@
 `include "exu_common.h.sv"
 
 module exu_x87_trans (
-    input  logic                           i_start,
-    input  logic                           i_accept,
-    input  logic                           i_cancel,
-    input  logic                   [3: 0]  i_op,
-    input  logic                   [79: 0] i_st0,
-    input  logic                   [79: 0] i_st1,
-    input  logic                   [1: 0]  i_round,
-    input  logic                   [5: 0]  i_exception_mask,
-    input  exu_x87_trans_special_t         i_special,
-    output logic                   [3: 0]  o_special_op,
-    output logic                   [79: 0] o_special_a,
-    output logic                   [79: 0] o_special_b,
-    output logic signed            [31: 0] o_special_exp,
-    output logic                   [63: 0] o_special_sig,
-    output logic                   [1: 0]  o_special_round,
-    output logic                           o_busy,
-    output logic                           o_done,
-    output logic                           o_range,
-    output logic                   [79: 0] o_result,
-    output logic                   [79: 0] o_aux,
-    output logic                   [5: 0]  o_exceptions,
-    output logic                           o_rounded_up,
-    input  logic                           clk,
-    input  logic                           rst_n
+    input  logic                           i_start, // Start
+    input  logic                           i_accept, // Accept
+    input  logic                           i_cancel, // Cancel
+    input  logic                   [3: 0]  i_op, // Operation
+    input  logic                   [79: 0] i_st0, // Value of x87 stack register ST0
+    input  logic                   [79: 0] i_st1, // St1
+    input  logic                   [1: 0]  i_round, // Rounding
+    input  logic                   [5: 0]  i_exception_mask, // Exception mask
+    input  exu_x87_trans_special_t         i_special, // Special
+    output logic                   [3: 0]  o_special_op, // Special operation
+    output logic                   [79: 0] o_special_a, // Special address
+    output logic                   [79: 0] o_special_b, // Special b
+    output logic signed            [31: 0] o_special_exp, // Special exp
+    output logic                   [63: 0] o_special_sig, // Special sig
+    output logic                   [1: 0]  o_special_round, // Special rounding
+    output logic                           o_busy, // Indicates the module is busy
+    output logic                           o_done, // Done
+    output logic                           o_range, // Range
+    output logic                   [79: 0] o_result, // Computed result
+    output logic                   [79: 0] o_aux, // Auxiliary
+    output logic                   [5: 0]  o_exceptions, // Exception flags for the result
+    output logic                           o_rounded_up, // Indicates the result was rounded up
+    input  logic                           clk, // Module clock
+    input  logic                           rst_n // Active-low reset
 );
 
-    localparam logic [179: 0] LP_ONE  = 180'd1 << 160;
-    localparam logic [179: 0] LP_PI   = 180'h00003243f6a8885a308d313198a2e03707344a4093822;
-    localparam logic [179: 0] LP_PIO2 = 180'h00001921fb54442d18469898cc51701b839a252049c11;
-    localparam logic [179: 0] LP_PIO4 = 180'h00000c90fdaa22168c234c4c6628b80dc1cd129024e08;
+    localparam logic [179: 0] LP_ONE  = 180'd1 << 160; // One constant
+    localparam logic [179: 0] LP_PI   = 180'h00003243f6a8885a308d313198a2e03707344a4093822; // Pi constant
+    localparam logic [179: 0] LP_PIO2 = 180'h00001921fb54442d18469898cc51701b839a252049c11; // Pio2 constant
+    localparam logic [179: 0] LP_PIO4 = 180'h00000c90fdaa22168c234c4c6628b80dc1cd129024e08; // Pio4 constant
     // x87 trigonometric reduction uses a finite approximation of pi.
-    localparam logic [179: 0] LP_REDUCE_PIO2 = (LP_PIO2 >> 95) << 95;
-    localparam logic [179: 0] LP_REDUCE_PIO4 = LP_REDUCE_PIO2 >> 1;
-    localparam logic [179: 0] LP_LN2  = 180'h00000b17217f7d1cf79abc9e3b39803f2f6af40f34326;
-    localparam logic [179: 0] LP_LOGE = 180'h0000171547652b82fe1777d0ffda0d23a7d11d6aef551;
-    localparam logic [179: 0] LP_CK = 180'h000009b74eda8435e5a67f5f9092bd7fd40e9c288c51a;
-    localparam logic [179: 0] LP_HK = 180'h00001351e87200eec232964a4ec8ea7c3df32cc319ed1;
-    localparam logic [79: 0] LP_INF = 80'h7fff_8000_0000_0000_0000;
-    localparam logic [79: 0] LP_INDEF = 80'hffff_c000_0000_0000_0000;
-    localparam logic [79: 0] LP_FPONE = 80'h3fff_8000_0000_0000_0000;
+    localparam logic [179: 0] LP_REDUCE_PIO2 = (LP_PIO2 >> 95) << 95; // Reduce pio2 constant
+    localparam logic [179: 0] LP_REDUCE_PIO4 = LP_REDUCE_PIO2 >> 1; // Reduce pio4 constant
+    localparam logic [179: 0] LP_LN2  = 180'h00000b17217f7d1cf79abc9e3b39803f2f6af40f34326; // Ln2 constant
+    localparam logic [179: 0] LP_LOGE = 180'h0000171547652b82fe1777d0ffda0d23a7d11d6aef551; // Loge constant
+    localparam logic [179: 0] LP_CK = 180'h000009b74eda8435e5a67f5f9092bd7fd40e9c288c51a; // Ck constant
+    localparam logic [179: 0] LP_HK = 180'h00001351e87200eec232964a4ec8ea7c3df32cc319ed1; // Hk constant
+    localparam logic [79: 0] LP_INF = 80'h7fff_8000_0000_0000_0000; // Inf constant
+    localparam logic [79: 0] LP_INDEF = 80'hffff_c000_0000_0000_0000; // Indef constant
+    localparam logic [79: 0] LP_FPONE = 80'h3fff_8000_0000_0000_0000; // Fpone constant
 
     function automatic logic [95: 0] f_norm(input logic [79: 0] value);
         int exponent;

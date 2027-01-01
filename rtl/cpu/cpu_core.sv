@@ -41,40 +41,40 @@ module cpu_core (
     // =========================
     // MMU channel
     // =========================
-    output logic         o_mmu_valid,
-    input  logic         i_mmu_ready,
-    output logic [31: 0] o_mmu_address,
-    input  logic [31: 0] i_mmu_data_read,
+    output logic         o_mmu_valid, // Indicates a valid MMU transfer
+    input  logic         i_mmu_ready, // Indicates readiness for MMU
+    output logic [31: 0] o_mmu_address, // MMU address
+    input  logic [31: 0] i_mmu_data_read, // MMU read data
     // =========================
     // instruction fetch channel
     // =========================
-    output logic         o_code_valid,
-    input  logic         i_code_ready,
-    output logic [31: 0] o_code_address,
-    input  logic [31: 0] i_code_data_read,
+    output logic         o_code_valid, // Indicates a valid code transfer
+    input  logic         i_code_ready, // Indicates readiness for code
+    output logic [31: 0] o_code_address, // Code address
+    input  logic [31: 0] i_code_data_read, // Code read data
     // =========================
     // data access channel
     // =========================
-    output logic         o_data_valid,
-    input  logic         i_data_ready,
-    output logic         o_data_write_enable,
-    output logic         o_data_io_access,
-    output logic [1: 0]  o_data_size,
-    output logic [31: 0] o_data_address,
-    input  logic [31: 0] i_data_data_read,
-    output logic [31: 0] o_data_data_write,
+    output logic         o_data_valid, // Indicates a valid data transfer
+    input  logic         i_data_ready, // Indicates readiness for data
+    output logic         o_data_write_enable, // Enables data write
+    output logic         o_data_io_access, // Data I/O access
+    output logic [1: 0]  o_data_size, // Data size
+    output logic [31: 0] o_data_address, // Data address
+    input  logic [31: 0] i_data_data_read, // Data read data
+    output logic [31: 0] o_data_data_write, // Data write data
     // =========================
     // Interrupt inputs
     // =========================
-    input  logic         i_intr,
-    input  logic         i_nmi,
-    input  logic [7: 0]  i_inta_vector,
-    output logic         o_inta,
+    input  logic         i_intr, // Interrupt
+    input  logic         i_nmi, // Nmi
+    input  logic [7: 0]  i_inta_vector, // Inta vector
+    output logic         o_inta, // Inta
     // =========================
     // clock and reset
     // =========================
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
     logic [63: 0]            sr_msr_tsc;
     logic [1: 0][39: 0]      sr_msr_pmc;

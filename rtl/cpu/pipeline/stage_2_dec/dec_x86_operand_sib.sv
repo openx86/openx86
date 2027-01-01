@@ -46,17 +46,17 @@ Intel486(TM) DX MICROPROCESSOR 32-BIT CHMOS MICROPROCESSOR WITH INTEGRATED MEMOR
 `include "openx86_defs.h.sv"
 
 module dec_x86_operand_sib (
-    input  logic [7: 0] i_sib_byte,
-    input  logic [1: 0] i_mod_from_modrm,
-    output logic [1: 0] o_scale,
-    output logic [2: 0] o_seg_reg_index,
-    output logic        o_index_reg_valid,
-    output logic [2: 0] o_index_reg_index,
-    output logic        o_base_reg_valid,
-    output logic [2: 0] o_base_reg_index,
-    output logic        o_disp_size_1b,
-    output logic        o_disp_size_4b,
-    output logic        o_ea_undefined
+    input  logic [7: 0] i_sib_byte, // Sib byte
+    input  logic [1: 0] i_mod_from_modrm, // Mod from modrm
+    output logic [1: 0] o_scale, // Scale
+    output logic [2: 0] o_seg_reg_index, // Segment register index
+    output logic        o_index_reg_valid, // Indicates a valid index register transfer
+    output logic [2: 0] o_index_reg_index, // Index register index
+    output logic        o_base_reg_valid, // Indicates a valid base register transfer
+    output logic [2: 0] o_base_reg_index, // Base register index
+    output logic        o_disp_size_1b, // Displacement size 1b
+    output logic        o_disp_size_4b, // Displacement size 4b
+    output logic        o_ea_undefined // Ea undefined
 );
 
     logic sib_base_stack_group;

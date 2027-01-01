@@ -31,12 +31,12 @@
 // ============================================================================
 
 module exu_flag_lahf (
-    input  logic         i_cf,
-    input  logic         i_pf,
-    input  logic         i_af,
-    input  logic         i_zf,
-    input  logic         i_sf,
-    output logic [31: 0] o_result
+    input  logic         i_cf, // Carry flag
+    input  logic         i_pf, // Parity flag
+    input  logic         i_af, // Auxiliary carry flag
+    input  logic         i_zf, // Zero flag
+    input  logic         i_sf, // Sign flag
+    output logic [31: 0] o_result // Computed result
 );
 
     assign o_result = {16'd0, i_sf, i_zf, 1'b0, i_af, 1'b0, i_pf, 1'b1, i_cf, 8'd0};

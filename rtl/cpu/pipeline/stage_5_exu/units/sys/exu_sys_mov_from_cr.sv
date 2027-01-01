@@ -34,13 +34,13 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_mov_from_cr (
-    input  logic                    [31: 0] i_cr0_data,
-    input  logic                    [31: 0] i_cr2_data,
-    input  logic                    [31: 0] i_cr3_data,
-    input  logic                    [31: 0] i_cr4_data,
-    input  logic                    [2: 0]  i_eee,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_cr0_data, // CR0 data
+    input  logic                    [31: 0] i_cr2_data, // Cr2 data
+    input  logic                    [31: 0] i_cr3_data, // CR3 data
+    input  logic                    [31: 0] i_cr4_data, // CR4 data
+    input  logic                    [2: 0]  i_eee, // Eee
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

@@ -30,119 +30,119 @@
 // ============================================================================
 
 module soc_chipset #(
-    parameter bit P_USE_SDIO_DISK     = 1'b0,
-    parameter bit P_USE_PS2_PHY       = 1'b1,
-    parameter int P_CLK_HZ            = 50_000_000,
-    parameter int P_PS2_CLK_HZ        = P_CLK_HZ,
-    parameter int P_RTC_CLK_HZ        = P_CLK_HZ,
-    parameter int P_DISK_SECTOR_COUNT = 2880,
-    parameter int P_PIT_TICK_DIV      = (P_CLK_HZ < 1_193_182) ? 1 : (P_CLK_HZ + 596_591) / 1_193_182,
-    parameter bit P_ENABLE_PCI_VGA    = 1'b1
+    parameter bit P_USE_SDIO_DISK     = 1'b0, // Selects the SDIO disk interface
+    parameter bit P_USE_PS2_PHY       = 1'b1, // Selects the use ps2 phy option
+    parameter int P_CLK_HZ            = 50_000_000, // Clock frequency in Hz
+    parameter int P_PS2_CLK_HZ        = P_CLK_HZ, // PS/2 clock frequency in Hz
+    parameter int P_RTC_CLK_HZ        = P_CLK_HZ, // RTC clock frequency in Hz
+    parameter int P_DISK_SECTOR_COUNT = 2880, // Number of disk sectors
+    parameter int P_PIT_TICK_DIV      = (P_CLK_HZ < 1_193_182) ? 1 : (P_CLK_HZ + 596_591) / 1_193_182, // Clock division factor for PIT tick
+    parameter bit P_ENABLE_PCI_VGA    = 1'b1 // Enables PCI VGA support
 ) (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic [31: 0] i_bus_address,
-    input  logic [31: 0] i_bus_data_write,
-    output logic [31: 0] o_bus_data_read,
-    input  logic         i_bus_valid,
-    input  logic         i_bus_write_enable,
-    input  logic         i_bus_io_access,
-    input  logic [3: 0]  i_bus_be_n,
-    output logic         o_bus_ready,
-    output logic         o_bus_busy,
+    input  logic [31: 0] i_bus_address, // Bus address
+    input  logic [31: 0] i_bus_data_write, // Bus write data
+    output logic [31: 0] o_bus_data_read, // Bus read data
+    input  logic         i_bus_valid, // Indicates a valid bus transfer
+    input  logic         i_bus_write_enable, // Enables bus write
+    input  logic         i_bus_io_access, // Bus I/O access
+    input  logic [3: 0]  i_bus_be_n, // Bus byte enable (active-low)
+    output logic         o_bus_ready, // Indicates readiness for bus
+    output logic         o_bus_busy, // Indicates bus is busy
     // =========================
     // BIOS ROM interface
     // =========================
-    input  logic [31: 0] i_bios_rdata,
-    input  logic         i_bios_ready,
-    output logic [16: 0] o_bios_addr,
-    output logic         o_bios_req,
-    output logic         o_bios_we,
-    output logic [ 3: 0] o_bios_wstrb,
-    output logic [31: 0] o_bios_wdata,
+    input  logic [31: 0] i_bios_rdata, // BIOS read data
+    input  logic         i_bios_ready, // Indicates readiness for BIOS
+    output logic [16: 0] o_bios_addr, // BIOS address
+    output logic         o_bios_req, // BIOS request
+    output logic         o_bios_we, // BIOS write enable
+    output logic [ 3: 0] o_bios_wstrb, // BIOS write byte strobes
+    output logic [31: 0] o_bios_wdata, // BIOS write data
     // =========================
     // Extended BIOS ROM interface
     // =========================
-    input  logic [31: 0] i_ext_bios_rdata,
-    input  logic         i_ext_bios_ready,
-    output logic [16: 0] o_ext_bios_addr,
-    output logic         o_ext_bios_req,
-    output logic         o_ext_bios_rom,
-    output logic         o_ext_bios_we,
-    output logic [3: 0]  o_ext_bios_wstrb,
-    output logic [31: 0] o_ext_bios_wdata,
+    input  logic [31: 0] i_ext_bios_rdata, // External BIOS read data
+    input  logic         i_ext_bios_ready, // Indicates readiness for external BIOS
+    output logic [16: 0] o_ext_bios_addr, // External BIOS address
+    output logic         o_ext_bios_req, // External BIOS request
+    output logic         o_ext_bios_rom, // External BIOS ROM
+    output logic         o_ext_bios_we, // External BIOS write enable
+    output logic [3: 0]  o_ext_bios_wstrb, // External BIOS write byte strobes
+    output logic [31: 0] o_ext_bios_wdata, // External BIOS write data
     // =========================
     // SDRAM interface
     // =========================
-    input  logic [31: 0] i_sdram_rdata,
-    input  logic         i_sdram_ready,
-    input  logic         i_sdram_busy,
-    output logic         o_sdram_en,
-    output logic         o_sdram_we,
-    output logic [23: 0] o_sdram_addr_off,
-    output logic [31: 0] o_sdram_wdata,
-    output logic [3: 0]  o_sdram_be_n,
+    input  logic [31: 0] i_sdram_rdata, // SDRAM read data
+    input  logic         i_sdram_ready, // Indicates readiness for SDRAM
+    input  logic         i_sdram_busy, // Indicates SDRAM is busy
+    output logic         o_sdram_en, // Enables SDRAM
+    output logic         o_sdram_we, // SDRAM write enable
+    output logic [23: 0] o_sdram_addr_off, // SDRAM address offset
+    output logic [31: 0] o_sdram_wdata, // SDRAM write data
+    output logic [3: 0]  o_sdram_be_n, // SDRAM byte enable (active-low)
     // =========================
     // VGA VRAM interface
     // =========================
-    output logic         o_vga_mem_en_w,
-    output logic         o_vga_mem_en_r,
-    output logic [19: 0] o_vga_mem_addr,
-    output logic [7: 0]  o_vga_mem_data_w,
-    input  logic [7: 0]  i_vga_mem_data_r,
+    output logic         o_vga_mem_en_w, // VGA memory enable write
+    output logic         o_vga_mem_en_r, // VGA memory enable read
+    output logic [19: 0] o_vga_mem_addr, // VGA memory address
+    output logic [7: 0]  o_vga_mem_data_w, // VGA memory data write
+    input  logic [7: 0]  i_vga_mem_data_r, // VGA memory data read
     // =========================
     // VGA I/O interface
     // =========================
-    output logic         o_vga_io_en_w,
-    output logic         o_vga_io_en_r,
-    output logic [15: 0] o_vga_io_addr,
-    output logic [7: 0]  o_vga_io_data_w,
-    input  logic [7: 0]  i_vga_io_data_r,
-    output logic         o_pci_vga_active,
-    output logic [23: 0] o_soc_chipset_phy_pci_vga_rgb,
-    output logic         o_soc_chipset_phy_pci_vga_hsync,
-    output logic         o_soc_chipset_phy_pci_vga_vsync,
+    output logic         o_vga_io_en_w, // VGA I/O enable write
+    output logic         o_vga_io_en_r, // VGA I/O enable read
+    output logic [15: 0] o_vga_io_addr, // VGA I/O address
+    output logic [7: 0]  o_vga_io_data_w, // VGA I/O data write
+    input  logic [7: 0]  i_vga_io_data_r, // VGA I/O data read
+    output logic         o_pci_vga_active, // PCI VGA active
+    output logic [23: 0] o_soc_chipset_phy_pci_vga_rgb, // PCI VGA RGB
+    output logic         o_soc_chipset_phy_pci_vga_hsync, // PCI VGA horizontal sync
+    output logic         o_soc_chipset_phy_pci_vga_vsync, // PCI VGA vertical sync
     // =========================
     // PS2 keyboard/mouse interface
     // =========================
-    output logic         o_soc_chipset_phy_ps2_kbd_clk_out,
-    output logic         o_soc_chipset_phy_ps2_kbd_clk_oe,
-    input  logic         i_soc_chipset_phy_ps2_kbd_clk_in,
-    output logic         o_soc_chipset_phy_ps2_kbd_dat_out,
-    output logic         o_soc_chipset_phy_ps2_kbd_dat_oe,
-    input  logic         i_soc_chipset_phy_ps2_kbd_dat_in,
-    output logic         o_soc_chipset_phy_ps2_aux_clk_out,
-    output logic         o_soc_chipset_phy_ps2_aux_clk_oe,
-    input  logic         i_soc_chipset_phy_ps2_aux_clk_in,
-    output logic         o_soc_chipset_phy_ps2_aux_dat_out,
-    output logic         o_soc_chipset_phy_ps2_aux_dat_oe,
-    input  logic         i_soc_chipset_phy_ps2_aux_dat_in,
+    output logic         o_soc_chipset_phy_ps2_kbd_clk_out, // PS/2 keyboard clock out
+    output logic         o_soc_chipset_phy_ps2_kbd_clk_oe, // PS/2 keyboard clock output enable
+    input  logic         i_soc_chipset_phy_ps2_kbd_clk_in, // PS/2 keyboard clock in
+    output logic         o_soc_chipset_phy_ps2_kbd_dat_out, // PS/2 keyboard data out
+    output logic         o_soc_chipset_phy_ps2_kbd_dat_oe, // PS/2 keyboard data output enable
+    input  logic         i_soc_chipset_phy_ps2_kbd_dat_in, // PS/2 keyboard data in
+    output logic         o_soc_chipset_phy_ps2_aux_clk_out, // PS/2 auxiliary clock out
+    output logic         o_soc_chipset_phy_ps2_aux_clk_oe, // PS/2 auxiliary clock output enable
+    input  logic         i_soc_chipset_phy_ps2_aux_clk_in, // PS/2 auxiliary clock in
+    output logic         o_soc_chipset_phy_ps2_aux_dat_out, // PS/2 auxiliary data out
+    output logic         o_soc_chipset_phy_ps2_aux_dat_oe, // PS/2 auxiliary data output enable
+    input  logic         i_soc_chipset_phy_ps2_aux_dat_in, // PS/2 auxiliary data in
     // =========================
     // SDIO interface
     // =========================
-    output logic         o_soc_chipset_phy_clk,
-    output logic         o_soc_chipset_phy_cmd_o,
-    output logic         o_soc_chipset_phy_cmd_oe,
-    input  logic         i_soc_chipset_phy_cmd_i,
-    output logic [3: 0]  o_soc_chipset_phy_dat_o,
-    output logic         o_soc_chipset_phy_dat_oe,
-    input  logic [3: 0]  i_soc_chipset_phy_dat_i,
+    output logic         o_soc_chipset_phy_clk, // Clock
+    output logic         o_soc_chipset_phy_cmd_o, // Command o
+    output logic         o_soc_chipset_phy_cmd_oe, // Command output enable
+    input  logic         i_soc_chipset_phy_cmd_i, // Command i
+    output logic [3: 0]  o_soc_chipset_phy_dat_o, // Data o
+    output logic         o_soc_chipset_phy_dat_oe, // Data output enable
+    input  logic [3: 0]  i_soc_chipset_phy_dat_i, // Data i
     // =========================
     // Interrupt output
     // =========================
-    output logic         o_pic_intr,
-    input  logic         i_pic_inta,
+    output logic         o_pic_intr, // Pic interrupt
+    input  logic         i_pic_inta, // Pic inta
     // =========================
     // NMI / board signals (speaker, fast reset from system port A)
     // =========================
-    input  logic         i_nmi_ext,
-    output logic         o_nmi,
-    output logic         o_speaker,
-    output logic         o_fast_reset,
-    output logic [7: 0]  o_pic_inta_vector,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_nmi_ext, // Nmi external
+    output logic         o_nmi, // Nmi
+    output logic         o_speaker, // Speaker
+    output logic         o_fast_reset, // Fast reset
+    output logic [7: 0]  o_pic_inta_vector, // Pic inta vector
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic [23: 0] dev_ata_dma_bytes;

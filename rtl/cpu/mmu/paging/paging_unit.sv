@@ -80,27 +80,27 @@
 `include "openx86_defs.h.sv"
 
 module paging_unit (
-    input  logic         i_valid,
-    output logic         o_ready,
-    input  logic [31: 0] i_linear_address,
-    input  logic [31: 0] i_page_directory_base,
-    input  logic [1: 0]  i_cpl,
-    input  logic         i_is_write,
-    input  logic         i_tlb_invall,
-    input  logic         i_tlb_invlpg,
-    input  logic [31: 0] i_tlb_invlpg_linear,
-    output logic [31: 0] o_physical_address,
-    output logic         o_page_fault,
-    output logic         o_fault_present,
-    output logic [31: 0] o_fault_linear_address,
-    output logic         o_bus_valid,
-    input  logic         i_bus_ready,
-    output logic         o_bus_write_enable,
-    output logic [31: 0] o_bus_address,
-    input  logic [31: 0] i_bus_data_read,
-    output logic [31: 0] o_bus_data_write,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_valid, // Indicates a valid transfer
+    output logic         o_ready, // Indicates readiness for a transfer
+    input  logic [31: 0] i_linear_address, // Linear address
+    input  logic [31: 0] i_page_directory_base, // Page directory base
+    input  logic [1: 0]  i_cpl, // Current privilege level
+    input  logic         i_is_write, // Indicates whether write
+    input  logic         i_tlb_invall, // TLB invalidate all
+    input  logic         i_tlb_invlpg, // TLB invalidate page
+    input  logic [31: 0] i_tlb_invlpg_linear, // TLB invalidate page linear address
+    output logic [31: 0] o_physical_address, // Physical address
+    output logic         o_page_fault, // Page fault
+    output logic         o_fault_present, // Fault present
+    output logic [31: 0] o_fault_linear_address, // Fault linear address
+    output logic         o_bus_valid, // Indicates a valid bus transfer
+    input  logic         i_bus_ready, // Indicates readiness for bus
+    output logic         o_bus_write_enable, // Enables bus write
+    output logic [31: 0] o_bus_address, // Bus address
+    input  logic [31: 0] i_bus_data_read, // Bus read data
+    output logic [31: 0] o_bus_data_write, // Bus write data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic  [ 9: 0] page_directory_index;

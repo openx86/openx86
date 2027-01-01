@@ -31,56 +31,56 @@
 `include "openx86_defs.h.sv"
 
 module mmu_subsystem (
-    input  logic               i_protected_mode,
-    input  logic               i_virtual_8086_mode,
-    input  logic [15: 0]       i_seg_es_selector,
-    input  logic [15: 0]       i_seg_cs_selector,
-    input  logic [15: 0]       i_seg_ss_selector,
-    input  logic [15: 0]       i_seg_ds_selector,
-    input  logic [15: 0]       i_seg_fs_selector,
-    input  logic [15: 0]       i_seg_gs_selector,
-    input  logic [63: 0]       i_seg_es_descriptor,
-    input  logic [63: 0]       i_seg_cs_descriptor,
-    input  logic [63: 0]       i_seg_ss_descriptor,
-    input  logic [63: 0]       i_seg_ds_descriptor,
-    input  logic [63: 0]       i_seg_fs_descriptor,
-    input  logic [63: 0]       i_seg_gs_descriptor,
-    input  logic [1: 0]        i_cpl,
-    input  logic               i_paging_enable,
-    input  logic [31: 0]       i_page_directory_base,
-    input  logic               i_cr0_write_enable,
-    input  logic               i_cr3_write_enable,
-    input  logic               i_tlb_invlpg,
-    input  logic [31: 0]       i_tlb_invlpg_linear,
-    input  logic               i_ifu_valid,
-    input  logic [31: 0]       i_ifu_effective_address,
-    output logic               o_ifu_ready,
-    output logic [31: 0]       o_ifu_physical_address,
-    output logic               o_ifu_segment_fault,
-    output logic               o_ifu_segment_not_present,
-    output logic               o_ifu_stack_segment_fault,
-    output logic               o_ifu_page_fault,
-    output logic               o_ifu_fault_present,
-    output logic [31: 0]       o_ifu_fault_linear_address,
-    input  logic               i_lsu_start,
-    input  logic               i_lsu_is_write,
-    input  logic [31: 0]       i_lsu_effective_address,
-    input  logic [2: 0]        i_lsu_segment_index,
-    output logic               o_lsu_done,
-    output logic               o_lsu_busy,
-    output logic [31: 0]       o_lsu_physical_address,
-    output logic               o_lsu_segment_fault,
-    output logic               o_lsu_segment_not_present,
-    output logic               o_lsu_stack_segment_fault,
-    output logic               o_lsu_page_fault,
-    output logic               o_lsu_fault_present,
-    output logic [31: 0]       o_lsu_fault_linear_address,
-    output logic               o_mmu_valid,
-    input  logic               i_mmu_ready,
-    output logic [31: 0]       o_mmu_address,
-    input  logic [31: 0]       i_mmu_data_read,
-    input  logic               clk,
-    input  logic               rst_n
+    input  logic               i_protected_mode, // Protected mode
+    input  logic               i_virtual_8086_mode, // Virtual 8086 mode
+    input  logic [15: 0]       i_seg_es_selector, // Segment es selector
+    input  logic [15: 0]       i_seg_cs_selector, // Segment chip select selector
+    input  logic [15: 0]       i_seg_ss_selector, // Segment ss selector
+    input  logic [15: 0]       i_seg_ds_selector, // Segment ds selector
+    input  logic [15: 0]       i_seg_fs_selector, // Segment fs selector
+    input  logic [15: 0]       i_seg_gs_selector, // Segment gs selector
+    input  logic [63: 0]       i_seg_es_descriptor, // Segment es descriptor
+    input  logic [63: 0]       i_seg_cs_descriptor, // Segment chip select descriptor
+    input  logic [63: 0]       i_seg_ss_descriptor, // Segment ss descriptor
+    input  logic [63: 0]       i_seg_ds_descriptor, // Segment ds descriptor
+    input  logic [63: 0]       i_seg_fs_descriptor, // Segment fs descriptor
+    input  logic [63: 0]       i_seg_gs_descriptor, // Segment gs descriptor
+    input  logic [1: 0]        i_cpl, // Current privilege level
+    input  logic               i_paging_enable, // Enables paging
+    input  logic [31: 0]       i_page_directory_base, // Page directory base
+    input  logic               i_cr0_write_enable, // Enables CR0 write
+    input  logic               i_cr3_write_enable, // Enables CR3 write
+    input  logic               i_tlb_invlpg, // TLB invalidate page
+    input  logic [31: 0]       i_tlb_invlpg_linear, // TLB invalidate page linear address
+    input  logic               i_ifu_valid, // Indicates a valid instruction fetch unit transfer
+    input  logic [31: 0]       i_ifu_effective_address, // Instruction fetch unit effective address
+    output logic               o_ifu_ready, // Indicates readiness for instruction fetch unit
+    output logic [31: 0]       o_ifu_physical_address, // Instruction fetch unit physical address
+    output logic               o_ifu_segment_fault, // Instruction fetch unit segment fault
+    output logic               o_ifu_segment_not_present, // Instruction fetch unit segment not present
+    output logic               o_ifu_stack_segment_fault, // Instruction fetch unit stack segment fault
+    output logic               o_ifu_page_fault, // Instruction fetch unit page fault
+    output logic               o_ifu_fault_present, // Instruction fetch unit fault present
+    output logic [31: 0]       o_ifu_fault_linear_address, // Instruction fetch unit fault linear address
+    input  logic               i_lsu_start, // Load/store unit start
+    input  logic               i_lsu_is_write, // Load/store unit is write
+    input  logic [31: 0]       i_lsu_effective_address, // Load/store unit effective address
+    input  logic [2: 0]        i_lsu_segment_index, // Load/store unit segment index
+    output logic               o_lsu_done, // Load/store unit done
+    output logic               o_lsu_busy, // Indicates load/store unit is busy
+    output logic [31: 0]       o_lsu_physical_address, // Load/store unit physical address
+    output logic               o_lsu_segment_fault, // Load/store unit segment fault
+    output logic               o_lsu_segment_not_present, // Load/store unit segment not present
+    output logic               o_lsu_stack_segment_fault, // Load/store unit stack segment fault
+    output logic               o_lsu_page_fault, // Load/store unit page fault
+    output logic               o_lsu_fault_present, // Load/store unit fault present
+    output logic [31: 0]       o_lsu_fault_linear_address, // Load/store unit fault linear address
+    output logic               o_mmu_valid, // Indicates a valid MMU transfer
+    input  logic               i_mmu_ready, // Indicates readiness for MMU
+    output logic [31: 0]       o_mmu_address, // MMU address
+    input  logic [31: 0]       i_mmu_data_read, // MMU read data
+    input  logic               clk, // Module clock
+    input  logic               rst_n // Active-low reset
 );
 
     logic [5: 0][15: 0] segment_selector;

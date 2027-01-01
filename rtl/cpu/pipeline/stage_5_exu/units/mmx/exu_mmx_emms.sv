@@ -30,7 +30,7 @@
 // ============================================================================
 
 module exu_mmx_emms (
-    output logic [7: 0] o_tag_mask
+    output logic [7: 0] o_tag_mask // Tag mask
 );
 
     assign o_tag_mask = 8'd0;

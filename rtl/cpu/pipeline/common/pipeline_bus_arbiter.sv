@@ -42,31 +42,31 @@
 `include "openx86_defs.h.sv"
 
 module pipeline_bus_arbiter (
-    input  logic [31: 0] i_eiu_mem_addr,
-    input  logic [1: 0]  i_eiu_mem_size,
-    input  logic         i_eiu_mem_valid,
-    input  logic [31: 0] i_eiu_mem_wdata,
-    input  logic         i_eiu_mem_we,
-    input  logic         i_exu_data_io,
-    input  logic [1: 0]  i_exu_mem_size,
-    input  logic         i_data_ready,
-    input  logic         i_idu_busy,
-    input  logic [31: 0] i_pipe_mem_addr,
-    input  logic         i_pipe_mem_valid,
-    input  logic [31: 0] i_pipe_mem_wdata,
-    input  logic         i_pipe_mem_we,
-    input  logic [31: 0] i_slu_bus_addr,
-    input  logic         i_slu_bus_valid,
-    input  logic [31: 0] i_slu_bus_wdata,
-    input  logic         i_slu_bus_we,
-    input  logic         i_slu_busy,
-    output logic [31: 0] o_data_address,
-    output logic [31: 0] o_data_data_write,
-    output logic         o_data_io_access,
-    output logic [1: 0]  o_data_size,
-    output logic         o_data_valid,
-    output logic         o_data_write_enable,
-    output logic         o_pipe_mem_ready
+    input  logic [31: 0] i_eiu_mem_addr, // Interrupt delivery unit memory address
+    input  logic [1: 0]  i_eiu_mem_size, // Interrupt delivery unit memory size
+    input  logic         i_eiu_mem_valid, // Indicates a valid interrupt delivery unit memory transfer
+    input  logic [31: 0] i_eiu_mem_wdata, // Interrupt delivery unit memory write data
+    input  logic         i_eiu_mem_we, // Interrupt delivery unit memory write enable
+    input  logic         i_exu_data_io, // Execution unit data I/O
+    input  logic [1: 0]  i_exu_mem_size, // Execution unit memory size
+    input  logic         i_data_ready, // Indicates readiness for data
+    input  logic         i_idu_busy, // Indicates idu is busy
+    input  logic [31: 0] i_pipe_mem_addr, // Pipe memory address
+    input  logic         i_pipe_mem_valid, // Indicates a valid pipe memory transfer
+    input  logic [31: 0] i_pipe_mem_wdata, // Pipe memory write data
+    input  logic         i_pipe_mem_we, // Pipe memory write enable
+    input  logic [31: 0] i_slu_bus_addr, // Slu bus address
+    input  logic         i_slu_bus_valid, // Indicates a valid slu bus transfer
+    input  logic [31: 0] i_slu_bus_wdata, // Slu bus write data
+    input  logic         i_slu_bus_we, // Slu bus write enable
+    input  logic         i_slu_busy, // Indicates slu is busy
+    output logic [31: 0] o_data_address, // Data address
+    output logic [31: 0] o_data_data_write, // Data write data
+    output logic         o_data_io_access, // Data I/O access
+    output logic [1: 0]  o_data_size, // Data size
+    output logic         o_data_valid, // Indicates a valid data transfer
+    output logic         o_data_write_enable, // Enables data write
+    output logic         o_pipe_mem_ready // Indicates readiness for pipe memory
 );
 
     assign o_pipe_mem_ready    = i_data_ready & ~i_idu_busy & ~i_slu_busy;

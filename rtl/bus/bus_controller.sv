@@ -32,243 +32,243 @@ module bus_controller #(
     // =========================
     // Parameters
     // =========================
-    parameter bit P_ENABLE_PCI_VGA = 1'b0
+    parameter bit P_ENABLE_PCI_VGA = 1'b0 // Enables PCI VGA support
 ) (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic [31: 0]  i_bus_address,
-    input  logic [31: 0]  i_bus_data_write,
-    output logic [31: 0]  o_bus_data_read,
-    input  logic          i_bus_valid,
-    input  logic          i_bus_write_enable,
-    input  logic          i_bus_io_access,
-    input  logic [3: 0]   i_bus_be_n,
-    output logic          o_bus_ready,
-    output logic          o_bus_busy,
+    input  logic [31: 0]  i_bus_address, // Bus address
+    input  logic [31: 0]  i_bus_data_write, // Bus write data
+    output logic [31: 0]  o_bus_data_read, // Bus read data
+    input  logic          i_bus_valid, // Indicates a valid bus transfer
+    input  logic          i_bus_write_enable, // Enables bus write
+    input  logic          i_bus_io_access, // Bus I/O access
+    input  logic [3: 0]   i_bus_be_n, // Bus byte enable (active-low)
+    output logic          o_bus_ready, // Indicates readiness for bus
+    output logic          o_bus_busy, // Indicates bus is busy
     // =========================
     // BIOS ROM interface
     // =========================
-    input  logic [31: 0]  i_bios_rdata,
-    input  logic          i_bios_ready,
-    output logic [16: 0]  o_bios_addr,
-    output logic          o_bios_req,
-    output logic          o_bios_we,
-    output logic [ 3: 0]  o_bios_wstrb,
-    output logic [31: 0]  o_bios_wdata,
+    input  logic [31: 0]  i_bios_rdata, // BIOS read data
+    input  logic          i_bios_ready, // Indicates readiness for BIOS
+    output logic [16: 0]  o_bios_addr, // BIOS address
+    output logic          o_bios_req, // BIOS request
+    output logic          o_bios_we, // BIOS write enable
+    output logic [ 3: 0]  o_bios_wstrb, // BIOS write byte strobes
+    output logic [31: 0]  o_bios_wdata, // BIOS write data
     // =========================
     // Extended BIOS ROM interface
     // =========================
-    input  logic [31: 0]  i_ext_bios_rdata,
-    input  logic          i_ext_bios_ready,
-    output logic [16: 0]  o_ext_bios_addr,
-    output logic          o_ext_bios_req,
-    output logic          o_ext_bios_rom,
-    output logic          o_ext_bios_we,
-    output logic [3: 0]   o_ext_bios_wstrb,
-    output logic [31: 0]  o_ext_bios_wdata,
+    input  logic [31: 0]  i_ext_bios_rdata, // External BIOS read data
+    input  logic          i_ext_bios_ready, // Indicates readiness for external BIOS
+    output logic [16: 0]  o_ext_bios_addr, // External BIOS address
+    output logic          o_ext_bios_req, // External BIOS request
+    output logic          o_ext_bios_rom, // External BIOS ROM
+    output logic          o_ext_bios_we, // External BIOS write enable
+    output logic [3: 0]   o_ext_bios_wstrb, // External BIOS write byte strobes
+    output logic [31: 0]  o_ext_bios_wdata, // External BIOS write data
     // =========================
     // SDRAM interface
     // =========================
-    input  logic [31: 0]  i_sdram_rdata,
-    input  logic          i_sdram_ready,
-    input  logic          i_sdram_busy,
-    output logic          o_sdram_en,
-    output logic          o_sdram_we,
-    output logic [23: 0]  o_sdram_addr_off,
-    output logic [31: 0]  o_sdram_wdata,
-    output logic [3: 0]   o_sdram_be_n,
+    input  logic [31: 0]  i_sdram_rdata, // SDRAM read data
+    input  logic          i_sdram_ready, // Indicates readiness for SDRAM
+    input  logic          i_sdram_busy, // Indicates SDRAM is busy
+    output logic          o_sdram_en, // Enables SDRAM
+    output logic          o_sdram_we, // SDRAM write enable
+    output logic [23: 0]  o_sdram_addr_off, // SDRAM address offset
+    output logic [31: 0]  o_sdram_wdata, // SDRAM write data
+    output logic [3: 0]   o_sdram_be_n, // SDRAM byte enable (active-low)
     // =========================
     // VGA VRAM interface
     // =========================
-    output logic          o_vga_mem_en_w,
-    output logic          o_vga_mem_en_r,
-    output logic [19: 0]  o_vga_mem_addr,
-    output logic [7: 0]   o_vga_mem_data_w,
-    input  logic [7: 0]   i_vga_mem_data_r,
+    output logic          o_vga_mem_en_w, // VGA memory enable write
+    output logic          o_vga_mem_en_r, // VGA memory enable read
+    output logic [19: 0]  o_vga_mem_addr, // VGA memory address
+    output logic [7: 0]   o_vga_mem_data_w, // VGA memory data write
+    input  logic [7: 0]   i_vga_mem_data_r, // VGA memory data read
     // =========================
     // VGA I/O interface
     // =========================
-    output logic          o_vga_io_en_w,
-    output logic          o_vga_io_en_r,
-    output logic [15: 0]  o_vga_io_addr,
-    output logic [7: 0]   o_vga_io_data_w,
-    input  logic [7: 0]   i_vga_io_data_r,
+    output logic          o_vga_io_en_w, // VGA I/O enable write
+    output logic          o_vga_io_en_r, // VGA I/O enable read
+    output logic [15: 0]  o_vga_io_addr, // VGA I/O address
+    output logic [7: 0]   o_vga_io_data_w, // VGA I/O data write
+    input  logic [7: 0]   i_vga_io_data_r, // VGA I/O data read
     // =========================
     // Interrupt output
     // =========================
-    output logic          o_pic_intr,
-    input  logic          i_pic_inta,
+    output logic          o_pic_intr, // Pic interrupt
+    input  logic          i_pic_inta, // Pic inta
     // =========================
     // NMI and interrupt vector
     // =========================
-    input  logic          i_nmi_ext,
-    output logic          o_nmi,
-    output logic [7: 0]   o_pic_inta_vector,
+    input  logic          i_nmi_ext, // Nmi external
+    output logic          o_nmi, // Nmi
+    output logic [7: 0]   o_pic_inta_vector, // Pic inta vector
     // =========================
     // Device interfaces
-    output logic [15: 0]  o_dev_chip_io_addr,
-    output logic          o_dev_chip_io_vld,
-    output logic          o_dev_chip_io_we,
-    output logic          o_dev_cs_com2_n,
-    output logic          o_dev_cs_com3_n,
-    output logic          o_dev_cs_com4_n,
-    output logic          o_dev_cs_com_n,
-    output logic          o_dev_cs_dma_n,
-    output logic          o_dev_cs_ide_n,
-    output logic          o_dev_cs_lpt2_n,
-    output logic          o_dev_cs_lpt_n,
-    output logic          o_dev_cs_pci_n,
-    output logic          o_dev_cs_pic_m_n,
-    output logic          o_dev_cs_pic_s_n,
-    output logic          o_dev_cs_pit_n,
-    output logic          o_dev_cs_ps2_n,
-    output logic          o_dev_cs_rtc_n,
-    output logic          o_dev_cs_sysport_n,
-    input  logic [31: 0]  i_dev_dma_master_addr,
-    output logic [ 7: 0]  o_dev_dma_master_rdata,
-    output logic          o_dev_dma_master_ready,
-    input  logic          i_dev_dma_master_valid,
-    input  logic [ 7: 0]  i_dev_dma_master_wdata,
-    input  logic          i_dev_dma_master_we,
-    input  logic          i_dev_ide_irq,
-    input  logic [ 7: 0]  i_dev_inta_vector_m,
-    input  logic [ 7: 0]  i_dev_inta_vector_s,
-    input  logic          i_dev_intr_m,
-    input  logic          i_dev_intr_s,
-    output logic [ 7: 0]  o_dev_ir_m,
-    output logic          o_dev_is_vga_io_access,
-    output logic [ 3: 0]  o_dev_mux_be_act,
-    output logic          o_dev_mux_valid,
-    output logic [31: 0]  o_dev_mux_wdata,
-    output logic          o_dev_mux_we,
-    input  logic          i_dev_pci_vga_active,
-    input  logic [23: 0]  i_dev_pci_cfg_addr,
-    input  logic [3: 0]   i_dev_pci_cfg_be,
-    output logic [31: 0]  o_dev_pci_cfg_rdata,
-    input  logic          i_dev_pci_cfg_valid,
-    input  logic [31: 0]  i_dev_pci_cfg_wdata,
-    input  logic          i_dev_pci_cfg_write,
-    input  logic [31: 0]  i_dev_pci_dma_addr,
-    input  logic [3: 0]   i_dev_pci_dma_be,
-    output logic          o_dev_pci_dma_error,
-    output logic          o_dev_pci_dma_ready,
-    input  logic          i_dev_pci_dma_valid,
-    input  logic [31: 0]  i_dev_pci_dma_wdata,
-    input  logic          i_dev_pci_dma_write,
-    output logic [15: 0]  o_dev_pci_elcr,
-    output logic [15: 0]  o_dev_pci_ide_addr,
-    input  logic [191: 0] i_dev_pci_ide_bars,
-    output logic [3: 0]   o_dev_pci_ide_bm_be,
-    output logic          o_dev_pci_ide_bm_hit,
-    input  logic [31: 0]  i_dev_pci_ide_bm_rdata,
-    output logic          o_dev_pci_ide_bm_select,
-    output logic [31: 0]  o_dev_pci_ide_bm_wdata,
-    input  logic          i_dev_pci_ide_busy,
-    input  logic [2: 0]   i_dev_pci_ide_command,
-    output logic          o_dev_pci_ide_native_irq,
-    input  logic [31: 0]  i_dev_pci_ide_raw_cfg,
-    output logic          o_dev_pci_ide_select,
-    output logic          o_dev_pic_cascade_selected,
-    output logic [ 7: 0]  o_dev_pic_slave_ir_merged,
-    input  logic          i_dev_pit_out0,
-    input  logic          i_dev_ps2_aux_irq,
-    input  logic          i_dev_ps2_kbd_irq,
-    input  logic [ 7: 0]  i_dev_r_com,
-    input  logic [ 7: 0]  i_dev_r_com2,
-    input  logic [ 7: 0]  i_dev_r_com3,
-    input  logic [ 7: 0]  i_dev_r_com4,
-    input  logic [ 7: 0]  i_dev_r_dma,
-    input  logic [15: 0]  i_dev_r_ide,
-    input  logic [ 7: 0]  i_dev_r_lpt,
-    input  logic [ 7: 0]  i_dev_r_lpt2,
-    input  logic [31: 0]  i_dev_r_pci,
-    input  logic [ 7: 0]  i_dev_r_pic_m,
-    input  logic [ 7: 0]  i_dev_r_pic_s,
-    input  logic [ 7: 0]  i_dev_r_pit,
-    input  logic [ 7: 0]  i_dev_r_ps2,
-    input  logic [ 7: 0]  i_dev_r_rtc,
-    input  logic [ 7: 0]  i_dev_r_sysport,
-    output logic          o_dev_rd_com2_n,
-    output logic          o_dev_rd_com3_n,
-    output logic          o_dev_rd_com4_n,
-    output logic          o_dev_rd_com_n,
-    output logic          o_dev_rd_dma_n,
-    output logic          o_dev_rd_ide_n,
-    output logic          o_dev_rd_lpt2_n,
-    output logic          o_dev_rd_lpt_n,
-    output logic          o_dev_rd_pci_n,
-    output logic          o_dev_rd_pic_m_n,
-    output logic          o_dev_rd_pic_s_n,
-    output logic          o_dev_rd_pit_n,
-    output logic          o_dev_rd_ps2_n,
-    output logic          o_dev_rd_rtc_n,
-    output logic          o_dev_rd_sysport_n,
-    input  logic          i_dev_rtc_irq,
-    input  logic          i_dev_rtc_nmi_mask,
-    input  logic          i_dev_sysport_a20_en,
-    input  logic [31: 0]  i_dev_vga_addr,
-    input  logic [15: 0]  i_dev_vga_bank,
-    input  logic [3: 0]   i_dev_vga_be,
-    input  logic [31: 0]  i_dev_vga_cfg_rdata,
-    output logic          o_dev_vga_cfg_select,
-    input  logic [2: 0]   i_dev_vga_command,
-    input  logic [15: 0]  i_dev_vga_io_rdata,
-    input  logic          i_dev_vga_io_ready,
-    input  logic [15: 0]  i_dev_vga_legacy_addr,
-    input  logic [7: 0]   i_dev_vga_legacy_wdata,
-    input  logic          i_dev_vga_legacy_write,
-    input  logic [31: 0]  i_dev_vga_lfb_base,
-    output logic          o_dev_vga_ready,
-    input  logic [31: 0]  i_dev_vga_rom_base,
-    input  logic          i_dev_vga_rom_enable,
-    input  logic          i_dev_vga_valid,
-    input  logic [31: 0]  i_dev_vga_wdata,
-    input  logic          i_dev_vga_write,
-    output logic          o_dev_wr_com2_n,
-    output logic          o_dev_wr_com3_n,
-    output logic          o_dev_wr_com4_n,
-    output logic          o_dev_wr_com_n,
-    output logic          o_dev_wr_dma_n,
-    output logic          o_dev_wr_ide_n,
-    output logic          o_dev_wr_lpt2_n,
-    output logic          o_dev_wr_lpt_n,
-    output logic          o_dev_wr_pci_n,
-    output logic          o_dev_wr_pic_m_n,
-    output logic          o_dev_wr_pic_s_n,
-    output logic          o_dev_wr_pit_n,
-    output logic          o_dev_wr_ps2_n,
-    output logic          o_dev_wr_rtc_n,
-    output logic          o_dev_wr_sysport_n,
+    output logic [15: 0]  o_dev_chip_io_addr, // Device chip I/O address
+    output logic          o_dev_chip_io_vld, // Device chip I/O vld
+    output logic          o_dev_chip_io_we, // Device chip I/O write enable
+    output logic          o_dev_cs_com2_n, // Device chip select com2 (active-low)
+    output logic          o_dev_cs_com3_n, // Device chip select com3 (active-low)
+    output logic          o_dev_cs_com4_n, // Device chip select com4 (active-low)
+    output logic          o_dev_cs_com_n, // Device chip select com (active-low)
+    output logic          o_dev_cs_dma_n, // Device chip select DMA (active-low)
+    output logic          o_dev_cs_ide_n, // Device chip select IDE (active-low)
+    output logic          o_dev_cs_lpt2_n, // Device chip select lpt2 (active-low)
+    output logic          o_dev_cs_lpt_n, // Device chip select lpt (active-low)
+    output logic          o_dev_cs_pci_n, // Device chip select PCI (active-low)
+    output logic          o_dev_cs_pic_m_n, // Device chip select pic m (active-low)
+    output logic          o_dev_cs_pic_s_n, // Device chip select pic s (active-low)
+    output logic          o_dev_cs_pit_n, // Device chip select PIT (active-low)
+    output logic          o_dev_cs_ps2_n, // Device chip select PS/2 (active-low)
+    output logic          o_dev_cs_rtc_n, // Device chip select rtc (active-low)
+    output logic          o_dev_cs_sysport_n, // Device chip select sysport (active-low)
+    input  logic [31: 0]  i_dev_dma_master_addr, // Device DMA master address
+    output logic [ 7: 0]  o_dev_dma_master_rdata, // Device DMA master read data
+    output logic          o_dev_dma_master_ready, // Indicates readiness for device DMA master
+    input  logic          i_dev_dma_master_valid, // Indicates a valid device DMA master transfer
+    input  logic [ 7: 0]  i_dev_dma_master_wdata, // Device DMA master write data
+    input  logic          i_dev_dma_master_we, // Device DMA master write enable
+    input  logic          i_dev_ide_irq, // Device IDE interrupt
+    input  logic [ 7: 0]  i_dev_inta_vector_m, // Device inta vector m
+    input  logic [ 7: 0]  i_dev_inta_vector_s, // Device inta vector s
+    input  logic          i_dev_intr_m, // Device interrupt m
+    input  logic          i_dev_intr_s, // Device interrupt s
+    output logic [ 7: 0]  o_dev_ir_m, // Device ir m
+    output logic          o_dev_is_vga_io_access, // Device is VGA I/O access
+    output logic [ 3: 0]  o_dev_mux_be_act, // Device mux byte enable act
+    output logic          o_dev_mux_valid, // Indicates a valid device mux transfer
+    output logic [31: 0]  o_dev_mux_wdata, // Device mux write data
+    output logic          o_dev_mux_we, // Device mux write enable
+    input  logic          i_dev_pci_vga_active, // Device PCI VGA active
+    input  logic [23: 0]  i_dev_pci_cfg_addr, // Device PCI configuration address
+    input  logic [3: 0]   i_dev_pci_cfg_be, // Device PCI configuration byte enable
+    output logic [31: 0]  o_dev_pci_cfg_rdata, // Device PCI configuration read data
+    input  logic          i_dev_pci_cfg_valid, // Indicates a valid device PCI configuration transfer
+    input  logic [31: 0]  i_dev_pci_cfg_wdata, // Device PCI configuration write data
+    input  logic          i_dev_pci_cfg_write, // Device PCI configuration write
+    input  logic [31: 0]  i_dev_pci_dma_addr, // Device PCI DMA address
+    input  logic [3: 0]   i_dev_pci_dma_be, // Device PCI DMA byte enable
+    output logic          o_dev_pci_dma_error, // Device PCI DMA error
+    output logic          o_dev_pci_dma_ready, // Indicates readiness for device PCI DMA
+    input  logic          i_dev_pci_dma_valid, // Indicates a valid device PCI DMA transfer
+    input  logic [31: 0]  i_dev_pci_dma_wdata, // Device PCI DMA write data
+    input  logic          i_dev_pci_dma_write, // Device PCI DMA write
+    output logic [15: 0]  o_dev_pci_elcr, // Device PCI elcr
+    output logic [15: 0]  o_dev_pci_ide_addr, // Device PCI IDE address
+    input  logic [191: 0] i_dev_pci_ide_bars, // Device PCI IDE bars
+    output logic [3: 0]   o_dev_pci_ide_bm_be, // Device PCI IDE bm byte enable
+    output logic          o_dev_pci_ide_bm_hit, // Device PCI IDE bm hit
+    input  logic [31: 0]  i_dev_pci_ide_bm_rdata, // Device PCI IDE bm read data
+    output logic          o_dev_pci_ide_bm_select, // Device PCI IDE bm select
+    output logic [31: 0]  o_dev_pci_ide_bm_wdata, // Device PCI IDE bm write data
+    input  logic          i_dev_pci_ide_busy, // Indicates device PCI IDE is busy
+    input  logic [2: 0]   i_dev_pci_ide_command, // Device PCI IDE command
+    output logic          o_dev_pci_ide_native_irq, // Device PCI IDE native interrupt
+    input  logic [31: 0]  i_dev_pci_ide_raw_cfg, // Device PCI IDE raw configuration
+    output logic          o_dev_pci_ide_select, // Device PCI IDE select
+    output logic          o_dev_pic_cascade_selected, // Device pic cascade selected
+    output logic [ 7: 0]  o_dev_pic_slave_ir_merged, // Device pic slave ir merged
+    input  logic          i_dev_pit_out0, // Device PIT channel 0 output
+    input  logic          i_dev_ps2_aux_irq, // Device PS/2 auxiliary interrupt
+    input  logic          i_dev_ps2_kbd_irq, // Device PS/2 keyboard interrupt
+    input  logic [ 7: 0]  i_dev_r_com, // Device read com
+    input  logic [ 7: 0]  i_dev_r_com2, // Device read com2
+    input  logic [ 7: 0]  i_dev_r_com3, // Device read com3
+    input  logic [ 7: 0]  i_dev_r_com4, // Device read com4
+    input  logic [ 7: 0]  i_dev_r_dma, // Device read DMA
+    input  logic [15: 0]  i_dev_r_ide, // Device read IDE
+    input  logic [ 7: 0]  i_dev_r_lpt, // Device read lpt
+    input  logic [ 7: 0]  i_dev_r_lpt2, // Device read lpt2
+    input  logic [31: 0]  i_dev_r_pci, // Device read PCI
+    input  logic [ 7: 0]  i_dev_r_pic_m, // Device read pic m
+    input  logic [ 7: 0]  i_dev_r_pic_s, // Device read pic s
+    input  logic [ 7: 0]  i_dev_r_pit, // Device read pit
+    input  logic [ 7: 0]  i_dev_r_ps2, // Device read PS/2
+    input  logic [ 7: 0]  i_dev_r_rtc, // Device read rtc
+    input  logic [ 7: 0]  i_dev_r_sysport, // Device read sysport
+    output logic          o_dev_rd_com2_n, // Device read com2 (active-low)
+    output logic          o_dev_rd_com3_n, // Device read com3 (active-low)
+    output logic          o_dev_rd_com4_n, // Device read com4 (active-low)
+    output logic          o_dev_rd_com_n, // Device read com (active-low)
+    output logic          o_dev_rd_dma_n, // Device read DMA (active-low)
+    output logic          o_dev_rd_ide_n, // Device read IDE (active-low)
+    output logic          o_dev_rd_lpt2_n, // Device read lpt2 (active-low)
+    output logic          o_dev_rd_lpt_n, // Device read lpt (active-low)
+    output logic          o_dev_rd_pci_n, // Device read PCI (active-low)
+    output logic          o_dev_rd_pic_m_n, // Device read pic m (active-low)
+    output logic          o_dev_rd_pic_s_n, // Device read pic s (active-low)
+    output logic          o_dev_rd_pit_n, // Device read PIT (active-low)
+    output logic          o_dev_rd_ps2_n, // Device read PS/2 (active-low)
+    output logic          o_dev_rd_rtc_n, // Device read rtc (active-low)
+    output logic          o_dev_rd_sysport_n, // Device read sysport (active-low)
+    input  logic          i_dev_rtc_irq, // Device rtc interrupt
+    input  logic          i_dev_rtc_nmi_mask, // Device rtc nmi mask
+    input  logic          i_dev_sysport_a20_en, // Enables device sysport a20
+    input  logic [31: 0]  i_dev_vga_addr, // Device VGA address
+    input  logic [15: 0]  i_dev_vga_bank, // Device VGA bank
+    input  logic [3: 0]   i_dev_vga_be, // Device VGA byte enable
+    input  logic [31: 0]  i_dev_vga_cfg_rdata, // Device VGA configuration read data
+    output logic          o_dev_vga_cfg_select, // Device VGA configuration select
+    input  logic [2: 0]   i_dev_vga_command, // Device VGA command
+    input  logic [15: 0]  i_dev_vga_io_rdata, // Device VGA I/O read data
+    input  logic          i_dev_vga_io_ready, // Indicates readiness for device VGA I/O
+    input  logic [15: 0]  i_dev_vga_legacy_addr, // Device VGA legacy address
+    input  logic [7: 0]   i_dev_vga_legacy_wdata, // Device VGA legacy write data
+    input  logic          i_dev_vga_legacy_write, // Device VGA legacy write
+    input  logic [31: 0]  i_dev_vga_lfb_base, // Device VGA lfb base
+    output logic          o_dev_vga_ready, // Indicates readiness for device VGA
+    input  logic [31: 0]  i_dev_vga_rom_base, // Device VGA ROM base
+    input  logic          i_dev_vga_rom_enable, // Enables device VGA ROM
+    input  logic          i_dev_vga_valid, // Indicates a valid device VGA transfer
+    input  logic [31: 0]  i_dev_vga_wdata, // Device VGA write data
+    input  logic          i_dev_vga_write, // Device VGA write
+    output logic          o_dev_wr_com2_n, // Device write com2 (active-low)
+    output logic          o_dev_wr_com3_n, // Device write com3 (active-low)
+    output logic          o_dev_wr_com4_n, // Device write com4 (active-low)
+    output logic          o_dev_wr_com_n, // Device write com (active-low)
+    output logic          o_dev_wr_dma_n, // Device write DMA (active-low)
+    output logic          o_dev_wr_ide_n, // Device write IDE (active-low)
+    output logic          o_dev_wr_lpt2_n, // Device write lpt2 (active-low)
+    output logic          o_dev_wr_lpt_n, // Device write lpt (active-low)
+    output logic          o_dev_wr_pci_n, // Device write PCI (active-low)
+    output logic          o_dev_wr_pic_m_n, // Device write pic m (active-low)
+    output logic          o_dev_wr_pic_s_n, // Device write pic s (active-low)
+    output logic          o_dev_wr_pit_n, // Device write PIT (active-low)
+    output logic          o_dev_wr_ps2_n, // Device write PS/2 (active-low)
+    output logic          o_dev_wr_rtc_n, // Device write rtc (active-low)
+    output logic          o_dev_wr_sysport_n, // Device write sysport (active-low)
     // Clock and reset
     // =========================
-    input  logic          clk,
-    input  logic          rst_n
+    input  logic          clk, // Module clock
+    input  logic          rst_n // Active-low reset
 );
 
     // ============================================================
     // memory address range definitions (32-bit address space)
     // ============================================================
-    localparam logic [31: 0] LP_MEM_END_RAM         = 32'h0009_FFFF;
-    localparam logic [31: 0] LP_MEM_BASE_VRAM       = 32'h000A_0000;
-    localparam logic [31: 0] LP_MEM_END_VRAM        = 32'h000B_FFFF;
-    localparam logic [31: 0] LP_MEM_BASE_EXT_BIOS   = 32'h000C_0000;
-    localparam logic [31: 0] LP_MEM_END_EXT_BIOS    = 32'h000D_FFFF;
+    localparam logic [31: 0] LP_MEM_END_RAM         = 32'h0009_FFFF; // Memory end RAM constant
+    localparam logic [31: 0] LP_MEM_BASE_VRAM       = 32'h000A_0000; // Memory base video memory constant
+    localparam logic [31: 0] LP_MEM_END_VRAM        = 32'h000B_FFFF; // Memory end video memory constant
+    localparam logic [31: 0] LP_MEM_BASE_EXT_BIOS   = 32'h000C_0000; // Memory base external BIOS constant
+    localparam logic [31: 0] LP_MEM_END_EXT_BIOS    = 32'h000D_FFFF; // Memory end external BIOS constant
     // E0000鈥揊FFFF: 128KiB system BIOS (SeaBIOS)
-    localparam logic [31: 0] LP_MEM_BASE_SYS_BIOS   = 32'h000E_0000;
-    localparam logic [31: 0] LP_MEM_END_SYS_BIOS    = 32'h000F_FFFF;
+    localparam logic [31: 0] LP_MEM_BASE_SYS_BIOS   = 32'h000E_0000; // Memory base sys BIOS constant
+    localparam logic [31: 0] LP_MEM_END_SYS_BIOS    = 32'h000F_FFFF; // Memory end sys BIOS constant
     // SeaBIOS flash alias at top of 4GiB (BIOS_SRC_OFFSET path)
-    localparam logic [31: 0] LP_MEM_BASE_BIOS_HI    = 32'hFFFE_0000;
-    localparam logic [31: 0] LP_MEM_BASE_EXT_RAM = 32'h0010_0000;
-    localparam logic [31: 0] LP_MEM_END_EXT_RAM  = 32'h00FF_FFFF;
-    localparam logic [31: 0] LP_MEM_BASE_SDRAM      = 32'h0100_0000;
-    localparam logic [31: 0] LP_MEM_END_SDRAM       = 32'h01FF_FFFF;
+    localparam logic [31: 0] LP_MEM_BASE_BIOS_HI    = 32'hFFFE_0000; // Memory base BIOS hi constant
+    localparam logic [31: 0] LP_MEM_BASE_EXT_RAM = 32'h0010_0000; // Memory base external RAM constant
+    localparam logic [31: 0] LP_MEM_END_EXT_RAM  = 32'h00FF_FFFF; // Memory end external RAM constant
+    localparam logic [31: 0] LP_MEM_BASE_SDRAM      = 32'h0100_0000; // Memory base SDRAM constant
+    localparam logic [31: 0] LP_MEM_END_SDRAM       = 32'h01FF_FFFF; // Memory end SDRAM constant
 
     // ============================================================
     // I/O port address range definitions (16-bit address space)
     // ============================================================
-    localparam logic [15: 0] LP_IO_BASE_VGA         = 16'h03B0;
-    localparam logic [15: 0] LP_IO_END_VGA          = 16'h03DF;
+    localparam logic [15: 0] LP_IO_BASE_VGA         = 16'h03B0; // I/O base VGA constant
+    localparam logic [15: 0] LP_IO_END_VGA          = 16'h03DF; // I/O end VGA constant
 
     // ============================================================
     // address decode signals
@@ -399,7 +399,7 @@ module bus_controller #(
     wire logic [15: 0] vga_legacy_addr = i_dev_vga_legacy_addr;
     wire logic [7: 0] vga_legacy_wdata = i_dev_vga_legacy_wdata;
     logic vga_cfg_select, vga_io_ready, vga_dispi_hit, vga_lfb_hit, vga_bank_hit;
-    localparam logic [23: 0] LP_VRAM_BASE = 24'hC0_0000;
+    localparam logic [23: 0] LP_VRAM_BASE = 24'hC0_0000; // Video memory base constant
 
     sdram_request_arbiter u_sdram_arbiter (
         .i_isa_valid      (dma_master_valid),

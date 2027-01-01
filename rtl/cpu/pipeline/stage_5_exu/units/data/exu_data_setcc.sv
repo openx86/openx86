@@ -36,17 +36,17 @@
 `include "exu_common.h.sv"
 
 module exu_data_setcc (
-    input  logic        [31: 0] i_src1_data,
-    input  logic        [31: 0] i_src2_data,
-    input  logic        [31: 0] i_immediate,
-    input  logic                i_has_imm,
-    input  logic        [3: 0]  i_tttn,
-    input  logic                i_cf,
-    input  logic                i_pf,
-    input  logic                i_zf,
-    input  logic                i_sf,
-    input  logic                i_of,
-    output exu_result_t         o_result
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic        [31: 0] i_src2_data, // Source 2 data
+    input  logic        [31: 0] i_immediate, // Immediate
+    input  logic                i_has_imm, // Has immediate
+    input  logic        [3: 0]  i_tttn, // Tttn
+    input  logic                i_cf, // Carry flag
+    input  logic                i_pf, // Parity flag
+    input  logic                i_zf, // Zero flag
+    input  logic                i_sf, // Sign flag
+    input  logic                i_of, // Overflow flag
+    output exu_result_t         o_result // Computed result
 );
 
     logic         condition_met;

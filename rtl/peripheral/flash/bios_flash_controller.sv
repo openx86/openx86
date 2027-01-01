@@ -59,46 +59,46 @@
 // ============================================================================
 
 module bios_flash_controller #(
-    parameter int          P_ACCESS_CYCLES    = 8,
-    parameter logic [22: 0] P_BIOS_FLASH_BASE = 23'h7E_0000,
-    parameter bit          P_SEPARATE_VGA_ROM = 1'b0,
-    parameter logic [22: 0] P_VGA_FLASH_BASE = 23'h7D_0000
+    parameter int          P_ACCESS_CYCLES    = 8, // Number of clock cycles for access
+    parameter logic [22: 0] P_BIOS_FLASH_BASE = 23'h7E_0000, // BIOS flash base
+    parameter bit          P_SEPARATE_VGA_ROM = 1'b0, // Separate VGA ROM
+    parameter logic [22: 0] P_VGA_FLASH_BASE = 23'h7D_0000 // VGA flash base
 ) (
-    input  logic [16: 0] i_sys_bios_byte_off,
-    input  logic         i_sys_bios_req,
-    output logic [31: 0] o_sys_bios_rdata,
-    output logic         o_sys_bios_ready,
-    input  logic         i_sys_bios_we,
-    input  logic [ 3: 0] i_sys_bios_wstrb,
-    input  logic [31: 0] i_sys_bios_wdata,
-    input  logic [16: 0] i_ext_bios_byte_off,
-    input  logic         i_ext_bios_req,
-    input  logic         i_ext_bios_we,
-    input  logic         i_ext_bios_rom,
-    input  logic [3: 0]  i_ext_bios_wstrb,
-    input  logic [31: 0] i_ext_bios_wdata,
-    output logic [31: 0] o_ext_bios_rdata,
-    output logic         o_ext_bios_ready,
+    input  logic [16: 0] i_sys_bios_byte_off, // Sys BIOS byte offset
+    input  logic         i_sys_bios_req, // Sys BIOS request
+    output logic [31: 0] o_sys_bios_rdata, // Sys BIOS read data
+    output logic         o_sys_bios_ready, // Indicates readiness for sys BIOS
+    input  logic         i_sys_bios_we, // Sys BIOS write enable
+    input  logic [ 3: 0] i_sys_bios_wstrb, // Sys BIOS write byte strobes
+    input  logic [31: 0] i_sys_bios_wdata, // Sys BIOS write data
+    input  logic [16: 0] i_ext_bios_byte_off, // External BIOS byte offset
+    input  logic         i_ext_bios_req, // External BIOS request
+    input  logic         i_ext_bios_we, // External BIOS write enable
+    input  logic         i_ext_bios_rom, // External BIOS ROM
+    input  logic [3: 0]  i_ext_bios_wstrb, // External BIOS write byte strobes
+    input  logic [31: 0] i_ext_bios_wdata, // External BIOS write data
+    output logic [31: 0] o_ext_bios_rdata, // External BIOS read data
+    output logic         o_ext_bios_ready, // Indicates readiness for external BIOS
 
-    output logic         o_flash_req,
-    input  logic         i_flash_grant,
+    output logic         o_flash_req, // Flash request
+    input  logic         i_flash_grant, // Flash grant
 
-    output logic [22: 0] o_bios_flash_controller_phy_addr,
-    output logic [ 7: 0] o_bios_flash_controller_phy_d,
-    output logic         o_bios_flash_controller_phy_d_oe,
-    input  logic [ 7: 0] i_bios_flash_controller_phy_d,
-    input  logic         i_bios_flash_controller_phy_ready,
-    output logic         o_bios_flash_controller_phy_ce_n,
-    output logic         o_bios_flash_controller_phy_oe_n,
-    output logic         o_bios_flash_controller_phy_we_n,
-    output logic         o_bios_flash_controller_phy_rst_n,
-    output logic         o_bios_flash_controller_phy_wp_n,
+    output logic [22: 0] o_bios_flash_controller_phy_addr, // Address
+    output logic [ 7: 0] o_bios_flash_controller_phy_d, // Data
+    output logic         o_bios_flash_controller_phy_d_oe, // Data output enable
+    input  logic [ 7: 0] i_bios_flash_controller_phy_d, // Data
+    input  logic         i_bios_flash_controller_phy_ready, // Indicates readiness for a transfer
+    output logic         o_bios_flash_controller_phy_ce_n, // Ce (active-low)
+    output logic         o_bios_flash_controller_phy_oe_n, // Output enable (active-low)
+    output logic         o_bios_flash_controller_phy_we_n, // Write enable (active-low)
+    output logic         o_bios_flash_controller_phy_rst_n, // Reset (active-low)
+    output logic         o_bios_flash_controller_phy_wp_n, // Wp (active-low)
 
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
-    localparam int unsigned LP_WORDS = 32768;
+    localparam int unsigned LP_WORDS = 32768; // Words constant
 
     typedef enum logic [2: 0] {
         B_CLEAR, B_IDLE, B_LOOKUP, B_WAIT_GRANT, B_READ_BYTE, B_DONE

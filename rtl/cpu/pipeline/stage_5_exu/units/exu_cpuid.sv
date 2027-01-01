@@ -42,12 +42,12 @@
 `include "openx86_defs.h.sv"
 
 module exu_cpuid (
-    input  logic [31: 0] i_eax_in,
-    input  logic [31: 0] i_ecx_in,
-    output logic [31: 0] o_eax,
-    output logic [31: 0] o_ebx,
-    output logic [31: 0] o_ecx,
-    output logic [31: 0] o_edx
+    input  logic [31: 0] i_eax_in, // Eax in
+    input  logic [31: 0] i_ecx_in, // Ecx in
+    output logic [31: 0] o_eax, // Eax
+    output logic [31: 0] o_ebx, // Ebx
+    output logic [31: 0] o_ecx, // Ecx
+    output logic [31: 0] o_edx // Edx
 );
 
     wire logic [31: 0] vendor_ebx = 32'h6E65704F;

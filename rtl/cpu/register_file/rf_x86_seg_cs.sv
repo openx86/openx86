@@ -36,13 +36,13 @@
 // ============================================================================
 
 module rf_x86_seg_cs (
-    input  logic         i_write_enable,
-    input  logic [15: 0] i_write_selector,
-    input  logic [63: 0] i_write_descriptor,
-    output logic [15: 0] o_selector,
-    output logic [63: 0] o_descriptor,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_write_enable, // Enables write
+    input  logic [15: 0] i_write_selector, // Write selector
+    input  logic [63: 0] i_write_descriptor, // Write descriptor
+    output logic [15: 0] o_selector, // Selector
+    output logic [63: 0] o_descriptor, // Descriptor
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 // PC 兼容复位: CS=F000 配合 EIP=FFF0 指向 FFFF0; 隐藏描述符缓存对应实模式代码段

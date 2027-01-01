@@ -30,13 +30,13 @@
 `include "exu_common.h.sv"
 
 module exu_flag_stc (
-    input  logic         i_cf,
-    input  logic         i_pf,
-    input  logic         i_af,
-    input  logic         i_zf,
-    input  logic         i_sf,
-    input  logic         i_of,
-    output exu_result_t  o_result
+    input  logic         i_cf, // Carry flag
+    input  logic         i_pf, // Parity flag
+    input  logic         i_af, // Auxiliary carry flag
+    input  logic         i_zf, // Zero flag
+    input  logic         i_sf, // Sign flag
+    input  logic         i_of, // Overflow flag
+    output exu_result_t  o_result // Computed result
 );
 
     always_comb begin

@@ -28,7 +28,7 @@
 // ============================================================================
 
 module exu_x87_fld1 (
-    output logic [79: 0] o_value
+    output logic [79: 0] o_value // Value
 );
 
     assign o_value = 80'h3fff_8000_0000_0000_0000;

@@ -39,13 +39,13 @@ module vga_testcard_emulator_tb;
 
     import emu_trace_pkg::*;
 
-    localparam int LP_SCREEN_W       = 640;
-    localparam int LP_SCREEN_H       = 480;
-    localparam int LP_FRAME_CYCLES   = 420000;
-    localparam int LP_DEFAULT_CYCLES = 1680000;
-    localparam int LP_SNAP_INTERVAL  = 50000;
-    localparam int LP_CLOCK_HZ       = 100000000;
-    localparam int LP_MIN_FRAMES     = 2;
+    localparam int LP_SCREEN_W       = 640; // Width or value of screen in its destination representation
+    localparam int LP_SCREEN_H       = 480; // Screen h constant
+    localparam int LP_FRAME_CYCLES   = 420000; // Number of clock cycles for frame
+    localparam int LP_DEFAULT_CYCLES = 1680000; // Number of clock cycles for default
+    localparam int LP_SNAP_INTERVAL  = 50000; // Snap interval constant
+    localparam int LP_CLOCK_HZ       = 100000000; // Clock frequency in Hz
+    localparam int LP_MIN_FRAMES     = 2; // Minimum frames constant
 
     logic        clk;
     logic        rst_n;
@@ -77,7 +77,7 @@ module vga_testcard_emulator_tb;
         "chipset.present:1\n",
         "bus.present:1\n",
         "cpu.reset_n:1\n"
-    };
+    }; // Cycle schema constant
 
     function automatic logic [8191:0] cycle_state();
         logic [8191:0] state;

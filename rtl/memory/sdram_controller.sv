@@ -63,12 +63,12 @@
 
 module sdram_controller #(
     // Clock frequency (Hz) used for init delay and refresh period
-    parameter int P_CLK_HZ           = 50_000_000,
+    parameter int P_CLK_HZ           = 50_000_000, // Clock frequency in Hz
     // Wait 200 us after reset before issuing initialization commands.
-    parameter int P_INIT_WAIT_CYCLES = P_CLK_HZ / 5000,
+    parameter int P_INIT_WAIT_CYCLES = P_CLK_HZ / 5000, // Number of clock cycles for init wait
     // When set, host read/write data is backed by an on-chip array so
     // simulation works without a physical SDRAM device on DQ.
-    parameter bit P_BEHAVIORAL_MEM   = 1'b1,
+    parameter bit P_BEHAVIORAL_MEM   = 1'b1, // Behavioral memory
     parameter int P_BEHAVIORAL_WORDS = 262144, // 1MiB by default; valid range 1 to 4194304
     // SDRAM timing (in clock cycles @ P_CLK_HZ)
     parameter int P_T_RP             = int'((64'(P_CLK_HZ) * 64'd2 + 64'd49_999_999) / 64'd50_000_000),   // precharge time
@@ -78,7 +78,7 @@ module sdram_controller #(
     parameter int P_T_WR             = int'((64'(P_CLK_HZ) * 64'd2 + 64'd49_999_999) / 64'd50_000_000),   // write recovery
     parameter int P_CAS              = 2,   // P_CAS latency (2 or 3 typical)
     // Refresh period cycles (typical: 7.8us -> 390 cycles @ 50MHz)
-    parameter int P_REFRESH_CYCLES   = int'((64'(P_CLK_HZ) * 64'd78) / 64'd10_000_000)
+    parameter int P_REFRESH_CYCLES   = int'((64'(P_CLK_HZ) * 64'd78) / 64'd10_000_000) // Number of clock cycles for refresh
 ) (
     // Host (in the SoC driven only by bus_controller o_sdram_*; the CPU accesses SDRAM through bus_controller)
     input  logic         i_en,            // host request: paired with handshake to initiate one 32-bit access
@@ -102,8 +102,8 @@ module sdram_controller #(
     output logic [15: 0] o_sdram_controller_phy_dq_out,  // write data driven onto the DQ bus
     output logic         o_sdram_controller_phy_dq_oe,   // DQ output enable (asserted on write beats)
     input  logic [15: 0] i_sdram_controller_phy_dq_in,   // sampled from the DQ bus (read data)
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     // SDRAM clk is the same as system clk for bring-up
@@ -257,8 +257,8 @@ module sdram_controller #(
     assign o_sdram_controller_phy_dqm = (lat_we && dq_oe_r) ?
                          ((sdram_state == ST_WRITE_BEAT0) ? beat0_mask : beat1_mask) : 2'b00;
     // Optional on-chip backing store for host data (Verilator / no PHY DRAM).
-    localparam int LP_BEHAVIORAL_DEPTH = P_BEHAVIORAL_MEM ? P_BEHAVIORAL_WORDS : 1;
-    localparam int LP_BEHAVIORAL_INDEX_WIDTH = LP_BEHAVIORAL_DEPTH > 1 ? $clog2(LP_BEHAVIORAL_DEPTH) : 1;
+    localparam int LP_BEHAVIORAL_DEPTH = P_BEHAVIORAL_MEM ? P_BEHAVIORAL_WORDS : 1; // Behavioral depth
+    localparam int LP_BEHAVIORAL_INDEX_WIDTH = LP_BEHAVIORAL_DEPTH > 1 ? $clog2(LP_BEHAVIORAL_DEPTH) : 1; // Width of behavioral index in bits
     logic [31: 0]                          behav_mem [0: LP_BEHAVIORAL_DEPTH - 1];
     logic [LP_BEHAVIORAL_INDEX_WIDTH - 1: 0] behav_word_idx0;
     logic [LP_BEHAVIORAL_INDEX_WIDTH - 1: 0] behav_word_idx1;
@@ -276,9 +276,9 @@ module sdram_controller #(
     assign behav_word_idx1  = LP_BEHAVIORAL_INDEX_WIDTH'(lat_addr_off[23: 2] + 23'(lat_halfword_odd));
 
     // Reserve time for the longest in-flight transfer before its refresh deadline.
-    localparam int LP_REFRESH_MARGIN = 2 * (P_T_RCD + P_CAS + P_T_WR + P_T_RP + 8);
+    localparam int LP_REFRESH_MARGIN = 2 * (P_T_RCD + P_CAS + P_T_WR + P_T_RP + 8); // Refresh margin constant
     localparam int LP_REFRESH_TRIGGER = P_REFRESH_CYCLES > LP_REFRESH_MARGIN ?
-                                        P_REFRESH_CYCLES - LP_REFRESH_MARGIN : 1;
+                                        P_REFRESH_CYCLES - LP_REFRESH_MARGIN : 1; // Refresh trigger constant
     logic init_done;
     int unsigned refresh_ctr;
 

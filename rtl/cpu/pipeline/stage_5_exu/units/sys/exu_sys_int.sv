@@ -32,13 +32,13 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_int (
-    input  logic                    [31: 0] i_displacement,
-    input  logic                            i_has_disp,
-    input  logic                    [31: 0] i_eip,
-    input  logic                            i_of,
-    input  logic                    [31: 0] i_immediate,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_displacement, // Displacement
+    input  logic                            i_has_disp, // Has displacement
+    input  logic                    [31: 0] i_eip, // Instruction pointer
+    input  logic                            i_of, // Overflow flag
+    input  logic                    [31: 0] i_immediate, // Immediate
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

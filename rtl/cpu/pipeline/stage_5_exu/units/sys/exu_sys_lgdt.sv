@@ -32,11 +32,11 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_lgdt (
-    input  logic                    [31: 0] i_agu_addr,
-    input  logic                            i_mem_op_complete_eff,
-    input  logic                            i_misc_load_pending_r,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_agu_addr, // Address generation unit address
+    input  logic                            i_mem_op_complete_eff, // Effective memory operation completion indication
+    input  logic                            i_misc_load_pending_r, // Misc load pending read
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

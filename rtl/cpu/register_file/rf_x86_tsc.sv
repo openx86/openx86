@@ -32,12 +32,12 @@
 // ============================================================================
 
 module rf_x86_tsc (
-    input  logic         i_enable,
-    input  logic         i_write,
-    input  logic [63: 0] i_write_data,
-    output logic [63: 0] o_tsc,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_enable, // Enables the interface
+    input  logic         i_write, // Write
+    input  logic [63: 0] i_write_data, // Write data
+    output logic [63: 0] o_tsc, // Tsc
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic [63: 0] tsc_r;

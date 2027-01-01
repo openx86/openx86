@@ -44,9 +44,9 @@ module single_port_rom_tb;
     // ============================================================
     // parameters
     // ============================================================
-    parameter int DATA_WIDTH = 8;
-    parameter int ADDR_WIDTH = 10;
-    parameter int DEPTH      = 1 << ADDR_WIDTH;
+    parameter int DATA_WIDTH = 8; // Width of data in bits
+    parameter int ADDR_WIDTH = 10; // Width of address in bits
+    parameter int DEPTH      = 1 << ADDR_WIDTH; // Storage depth in entries
 
     // ============================================================
     // test signals

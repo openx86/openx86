@@ -59,31 +59,31 @@ module biu_burst_controller (
     // =========================
     // Internal BIU handshake (single beat)
     // =========================
-    input  logic         i_req_valid,
-    output logic         o_req_ready,
-    input  logic         i_req_write,
-    input  logic         i_req_io,
-    input  logic [1: 0]  i_req_size,
-    input  logic [31: 0] i_req_address,
-    input  logic [31: 0] i_req_wdata,
-    output logic [31: 0] o_req_rdata,
+    input  logic         i_req_valid, // Indicates a valid request transfer
+    output logic         o_req_ready, // Indicates readiness for request
+    input  logic         i_req_write, // Request write
+    input  logic         i_req_io, // Request I/O
+    input  logic [1: 0]  i_req_size, // Request size
+    input  logic [31: 0] i_req_address, // Request address
+    input  logic [31: 0] i_req_wdata, // Request write data
+    output logic [31: 0] o_req_rdata, // Request read data
     // Address of the in-flight / completing beat (stable from accept through ready)
-    output logic [31: 0] o_req_beat_addr,
+    output logic [31: 0] o_req_beat_addr, // Request beat address
     // =========================
     // 80486 pin-level bus
     // =========================
-    output logic         o_ads_n,
-    output logic [31: 0] o_address,
-    output logic [31: 0] o_data_out,
-    output logic         o_data_oe,
-    input  logic [31: 0] i_data_in,
-    output logic [3: 0]  o_be_n,
-    output logic         o_wr_n,
-    output logic         o_mio_n,
-    output logic         o_blast_n,
-    input  logic         i_bready_n,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic         o_ads_n, // Ads (active-low)
+    output logic [31: 0] o_address, // Output address
+    output logic [31: 0] o_data_out, // Data out
+    output logic         o_data_oe, // Data output enable
+    input  logic [31: 0] i_data_in, // Data in
+    output logic [3: 0]  o_be_n, // Byte enable (active-low)
+    output logic         o_wr_n, // Write (active-low)
+    output logic         o_mio_n, // Mio (active-low)
+    output logic         o_blast_n, // Active-low burst last indication
+    input  logic         i_bready_n, // Bready (active-low)
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     typedef enum logic [ 1: 0] {

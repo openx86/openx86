@@ -33,12 +33,12 @@
 // ============================================================================
 
 module rf_x86_eip (
-    input  logic         i_write_enable,
-    input  logic [31: 0] i_write_data,
-    output logic [15: 0] o_IP,
-    output logic [31: 0] o_EIP,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_write_enable, // Enables write
+    input  logic [31: 0] i_write_data, // Write data
+    output logic [15: 0] o_IP, // Instruction pointer
+    output logic [31: 0] o_EIP, // Instruction pointer
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

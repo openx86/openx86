@@ -54,35 +54,35 @@
 `include "openx86_defs.h.sv"
 
 module lsu_mmu_translate (
-    input  logic               i_start,
-    input  logic               i_is_write,
-    input  logic [31: 0]       i_effective_address,
-    input  logic [2: 0]        i_segment_index,
-    input  logic               i_protected_mode,
-    input  logic               i_virtual_8086_mode,
-    input  logic [5: 0][15: 0] i_segment_selector,
-    input  logic [5: 0][63: 0] i_segment_descriptor,
-    input  logic [1: 0]        i_cpl,
-    input  logic               i_paging_enable,
-    input  logic [31: 0]       i_page_directory_base,
-    input  logic               i_tlb_invall,
-    input  logic               i_tlb_invlpg,
-    input  logic [31: 0]       i_tlb_invlpg_linear,
-    output logic               o_done,
-    output logic               o_busy,
-    output logic [31: 0]       o_physical_address,
-    output logic               o_segment_fault,
-    output logic               o_segment_not_present,
-    output logic               o_stack_segment_fault,
-    output logic               o_page_fault,
-    output logic               o_fault_present,
-    output logic [31: 0]       o_fault_linear_address,
-    output logic               o_mmu_bus_valid,
-    input  logic               i_mmu_bus_ready,
-    output logic [31: 0]       o_mmu_bus_addr,
-    input  logic [31: 0]       i_mmu_bus_rdata,
-    input  logic               clk,
-    input  logic               rst_n
+    input  logic               i_start, // Start
+    input  logic               i_is_write, // Indicates whether write
+    input  logic [31: 0]       i_effective_address, // Effective address
+    input  logic [2: 0]        i_segment_index, // Segment index
+    input  logic               i_protected_mode, // Protected mode
+    input  logic               i_virtual_8086_mode, // Virtual 8086 mode
+    input  logic [5: 0][15: 0] i_segment_selector, // Segment selector
+    input  logic [5: 0][63: 0] i_segment_descriptor, // Segment descriptor
+    input  logic [1: 0]        i_cpl, // Current privilege level
+    input  logic               i_paging_enable, // Enables paging
+    input  logic [31: 0]       i_page_directory_base, // Page directory base
+    input  logic               i_tlb_invall, // TLB invalidate all
+    input  logic               i_tlb_invlpg, // TLB invalidate page
+    input  logic [31: 0]       i_tlb_invlpg_linear, // TLB invalidate page linear address
+    output logic               o_done, // Done
+    output logic               o_busy, // Indicates the module is busy
+    output logic [31: 0]       o_physical_address, // Physical address
+    output logic               o_segment_fault, // Segment fault
+    output logic               o_segment_not_present, // Segment not present
+    output logic               o_stack_segment_fault, // Stack segment fault
+    output logic               o_page_fault, // Page fault
+    output logic               o_fault_present, // Fault present
+    output logic [31: 0]       o_fault_linear_address, // Fault linear address
+    output logic               o_mmu_bus_valid, // Indicates a valid MMU bus transfer
+    input  logic               i_mmu_bus_ready, // Indicates readiness for MMU bus
+    output logic [31: 0]       o_mmu_bus_addr, // MMU bus address
+    input  logic [31: 0]       i_mmu_bus_rdata, // MMU bus read data
+    input  logic               clk, // Module clock
+    input  logic               rst_n // Active-low reset
 );
 
     logic         mmu_valid;

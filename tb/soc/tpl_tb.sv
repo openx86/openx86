@@ -31,50 +31,50 @@
 `include "devices_model/ps2/ps2_keyboard_model.svh"
 
 module tpl_tb #(
-    parameter bit P_STANDALONE = 1'b1,
-    parameter int P_SCENARIO = 0,
-    parameter string P_DEFAULT_SD = "",
-    parameter bit P_USE_SDIO_DISK     = 1'b0,
-    parameter bit P_USE_PS2_PHY       = 1'b1,
-    parameter bit P_BEHAVIORAL_MEM    = 1'b1,
-    parameter int P_DISK_SECTOR_COUNT = 2880,
-    parameter int P_CLK_HZ            = 50_000_000,
-    parameter int P_PS2_CLK_HZ        = P_CLK_HZ,
-    parameter int P_RTC_CLK_HZ        = 8192,
-    parameter int P_PIT_TICK_DIV      = 1
+    parameter bit P_STANDALONE = 1'b1, // Standalone
+    parameter int P_SCENARIO = 0, // Scenario
+    parameter string P_DEFAULT_SD = "", // Default SD
+    parameter bit P_USE_SDIO_DISK     = 1'b0, // Selects the SDIO disk interface
+    parameter bit P_USE_PS2_PHY       = 1'b1, // Selects the use ps2 phy option
+    parameter bit P_BEHAVIORAL_MEM    = 1'b1, // Behavioral memory
+    parameter int P_DISK_SECTOR_COUNT = 2880, // Number of disk sectors
+    parameter int P_CLK_HZ            = 50_000_000, // Clock frequency in Hz
+    parameter int P_PS2_CLK_HZ        = P_CLK_HZ, // PS/2 clock frequency in Hz
+    parameter int P_RTC_CLK_HZ        = 8192, // RTC clock frequency in Hz
+    parameter int P_PIT_TICK_DIV      = 1 // Clock division factor for PIT tick
 ) (
-    output logic         o_vga_hsync,
-    output logic         o_vga_vsync,
-    output logic [ 3: 0] o_vga_r,
-    output logic [ 3: 0] o_vga_g,
-    output logic [ 3: 0] o_vga_b,
-    output logic         o_ps2_kbd_clk_out,
-    output logic         o_ps2_kbd_clk_oe,
-    input  logic         i_ps2_kbd_clk_in,
-    output logic         o_ps2_kbd_dat_out,
-    output logic         o_ps2_kbd_dat_oe,
-    input  logic         i_ps2_kbd_dat_in,
-    output logic         o_ps2_aux_clk_out,
-    output logic         o_ps2_aux_clk_oe,
-    input  logic         i_ps2_aux_clk_in,
-    output logic         o_ps2_aux_dat_out,
-    output logic         o_ps2_aux_dat_oe,
-    input  logic         i_ps2_aux_dat_in,
-    output logic         o_sdio_clk,
-    inout  logic         io_sdio_cmd,
-    inout  logic [ 3: 0] io_sdio_dat,
-    output logic         o_sdram_clk,
-    output logic         o_sdram_cke,
-    output logic         o_sdram_cs_n,
-    output logic         o_sdram_ras_n,
-    output logic         o_sdram_cas_n,
-    output logic         o_sdram_we_n,
-    output logic [ 1: 0] o_sdram_ba,
-    output logic [12: 0] o_sdram_a,
-    output logic [ 1: 0] o_sdram_dqm,
-    inout  logic [15: 0] io_sdram_dq,
-    input  logic         i_clk,
-    input  logic         i_rst_n
+    output logic         o_vga_hsync, // VGA horizontal sync
+    output logic         o_vga_vsync, // VGA vertical sync
+    output logic [ 3: 0] o_vga_r, // VGA red channel
+    output logic [ 3: 0] o_vga_g, // VGA green channel
+    output logic [ 3: 0] o_vga_b, // VGA blue channel
+    output logic         o_ps2_kbd_clk_out, // PS/2 keyboard clock out
+    output logic         o_ps2_kbd_clk_oe, // PS/2 keyboard clock output enable
+    input  logic         i_ps2_kbd_clk_in, // PS/2 keyboard clock in
+    output logic         o_ps2_kbd_dat_out, // PS/2 keyboard data out
+    output logic         o_ps2_kbd_dat_oe, // PS/2 keyboard data output enable
+    input  logic         i_ps2_kbd_dat_in, // PS/2 keyboard data in
+    output logic         o_ps2_aux_clk_out, // PS/2 auxiliary clock out
+    output logic         o_ps2_aux_clk_oe, // PS/2 auxiliary clock output enable
+    input  logic         i_ps2_aux_clk_in, // PS/2 auxiliary clock in
+    output logic         o_ps2_aux_dat_out, // PS/2 auxiliary data out
+    output logic         o_ps2_aux_dat_oe, // PS/2 auxiliary data output enable
+    input  logic         i_ps2_aux_dat_in, // PS/2 auxiliary data in
+    output logic         o_sdio_clk, // SDIO clock
+    inout  logic         io_sdio_cmd, // I/O SDIO command
+    inout  logic [ 3: 0] io_sdio_dat, // I/O SDIO data
+    output logic         o_sdram_clk, // SDRAM clock
+    output logic         o_sdram_cke, // SDRAM clock enable
+    output logic         o_sdram_cs_n, // SDRAM chip select (active-low)
+    output logic         o_sdram_ras_n, // SDRAM row address strobe (active-low)
+    output logic         o_sdram_cas_n, // SDRAM column address strobe (active-low)
+    output logic         o_sdram_we_n, // SDRAM write enable (active-low)
+    output logic [ 1: 0] o_sdram_ba, // SDRAM bank address
+    output logic [12: 0] o_sdram_a, // SDRAM address
+    output logic [ 1: 0] o_sdram_dqm, // SDRAM data mask
+    inout  logic [15: 0] io_sdram_dq, // I/O SDRAM data bus
+    input  logic         i_clk, // Clock
+    input  logic         i_rst_n // Reset (active-low)
 );
 
     import emu_trace_pkg::*;

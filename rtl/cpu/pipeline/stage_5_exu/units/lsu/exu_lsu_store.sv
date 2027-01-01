@@ -33,13 +33,13 @@
 // ============================================================================
 
 module exu_lsu_store (
-    input  logic [31: 0] i_base,
-    input  logic [31: 0] i_displacement,
-    input  logic [31: 0] i_data,
-    output logic [31: 0] o_address,
-    output logic         o_valid,
-    output logic         o_write,
-    output logic [31: 0] o_data
+    input  logic [31: 0] i_base, // Base
+    input  logic [31: 0] i_displacement, // Displacement
+    input  logic [31: 0] i_data, // Input data
+    output logic [31: 0] o_address, // Output address
+    output logic         o_valid, // Indicates a valid transfer
+    output logic         o_write, // Write
+    output logic [31: 0] o_data // Output data
 );
 
     assign o_address = i_base + i_displacement;

@@ -28,21 +28,21 @@
 //  Reads are combinational and writes commit on the rising edge.
 // ============================================================================
 module pci_host_bridge (
-    input  logic         i_cs_n,
-    input  logic         i_rd_n,
-    input  logic         i_wr_n,
-    input  logic [ 2: 0] i_port,
-    input  logic [ 3: 0] i_be_n,
-    input  logic [31: 0] i_wdata,
-    output logic [31: 0] o_rdata,
-    output logic         o_cfg_valid,
-    output logic         o_cfg_write,
-    output logic [23: 0] o_cfg_addr,
-    output logic [ 3: 0] o_cfg_be,
-    output logic [31: 0] o_cfg_wdata,
-    input  logic [31: 0] i_cfg_rdata,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_cs_n, // Chip select (active-low)
+    input  logic         i_rd_n, // Read (active-low)
+    input  logic         i_wr_n, // Write (active-low)
+    input  logic [ 2: 0] i_port, // Port
+    input  logic [ 3: 0] i_be_n, // Byte enable (active-low)
+    input  logic [31: 0] i_wdata, // Write data
+    output logic [31: 0] o_rdata, // Read data
+    output logic         o_cfg_valid, // Indicates a valid configuration transfer
+    output logic         o_cfg_write, // Configuration write
+    output logic [23: 0] o_cfg_addr, // Configuration address
+    output logic [ 3: 0] o_cfg_be, // Configuration byte enable
+    output logic [31: 0] o_cfg_wdata, // Configuration write data
+    input  logic [31: 0] i_cfg_rdata, // Configuration read data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     logic [31: 0] cfg_addr;

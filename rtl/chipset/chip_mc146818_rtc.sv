@@ -92,38 +92,38 @@
 // ============================================================================
 
 module chip_mc146818_rtc #(
-    parameter logic [15: 0] P_EXT_MEMORY_KB = 16'h0000,
+    parameter logic [15: 0] P_EXT_MEMORY_KB = 16'h0000, // External memory kb
     parameter int           P_CLK_HZ        = 8_192  // Reference frequency for calendar advance and divider (may be lowered for simulation)
 ) (
     // =========================
     // CPU bus interface
     // =========================
-    input  logic        i_cs_n,
-    input  logic        i_rd_n,
-    input  logic        i_wr_n,
-    input  logic        i_a0,
-    input  logic [7: 0] i_d,
-    output logic [7: 0] o_d,
+    input  logic        i_cs_n, // Chip select (active-low)
+    input  logic        i_rd_n, // Read (active-low)
+    input  logic        i_wr_n, // Write (active-low)
+    input  logic        i_a0, // A0
+    input  logic [7: 0] i_d, // Data
+    output logic [7: 0] o_d, // Data
     // =========================
     // interrupt output
     // =========================
-    output logic        o_rtc_irq,
+    output logic        o_rtc_irq, // RTC interrupt
     // =========================
     // NMI mask (0x70 bit7: 0=NMI enabled, 1=masked)
     // =========================
-    output logic        o_nmi_mask,
+    output logic        o_nmi_mask, // Nmi mask
     // =========================
     // clock and reset
     // =========================
-    input  logic        clk,
-    input  logic        rst_n
+    input  logic        clk, // Module clock
+    input  logic        rst_n // Active-low reset
 );
 
     localparam int LP_UIP_CYC = (64'(P_CLK_HZ) * 64'd244 >= 64'd1_000_000) ?
-                             int'((64'(P_CLK_HZ) * 64'd244) / 64'd1_000_000) : 1;
-    localparam int LP_CW      = $clog2(P_CLK_HZ + 1);
-    localparam logic [LP_CW-1: 0] LP_SUB_LAST = LP_CW'(P_CLK_HZ - 1);
-    localparam logic [LP_CW-1: 0] LP_UIP_START = (P_CLK_HZ > LP_UIP_CYC) ? LP_CW'(P_CLK_HZ - LP_UIP_CYC) : LP_CW'(0);
+                             int'((64'(P_CLK_HZ) * 64'd244) / 64'd1_000_000) : 1; // Uip cycles constant
+    localparam int LP_CW      = $clog2(P_CLK_HZ + 1); // Cw constant
+    localparam logic [LP_CW-1: 0] LP_SUB_LAST = LP_CW'(P_CLK_HZ - 1); // Subtraction last constant
+    localparam logic [LP_CW-1: 0] LP_UIP_START = (P_CLK_HZ > LP_UIP_CYC) ? LP_CW'(P_CLK_HZ - LP_UIP_CYC) : LP_CW'(0); // Uip start constant
 
     // ============================================================
     // bus transaction signals

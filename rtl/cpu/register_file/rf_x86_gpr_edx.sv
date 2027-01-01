@@ -39,21 +39,21 @@
 
 module rf_x86_gpr_edx (
     // Write ports
-    input  logic         i_write_enable_EDX,
-    input  logic         i_write_enable_DX,
-    input  logic         i_write_enable_DL,
-    input  logic         i_write_enable_DH,
-    input  logic [31: 0] i_write_data_EDX,
-    input  logic [15: 0] i_write_data_DX,
-    input  logic [7: 0]  i_write_data_DL,
-    input  logic [7: 0]  i_write_data_DH,
+    input  logic         i_write_enable_EDX, // Write enable edx
+    input  logic         i_write_enable_DX, // Write enable dx
+    input  logic         i_write_enable_DL, // Write enable dl
+    input  logic         i_write_enable_DH, // Write enable dh
+    input  logic [31: 0] i_write_data_EDX, // Write data edx
+    input  logic [15: 0] i_write_data_DX, // Write data dx
+    input  logic [7: 0]  i_write_data_DL, // Write data dl
+    input  logic [7: 0]  i_write_data_DH, // Write data dh
     // Read ports (natural widths)
-    output logic [31: 0] o_EDX,
-    output logic [15: 0] o_DX,
-    output logic [7: 0]  o_DH,
-    output logic [7: 0]  o_DL,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_EDX, // Edx
+    output logic [15: 0] o_DX, // Dx
+    output logic [7: 0]  o_DH, // Dh
+    output logic [7: 0]  o_DL, // Dl
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;

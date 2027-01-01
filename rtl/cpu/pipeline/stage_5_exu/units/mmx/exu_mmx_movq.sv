@@ -29,15 +29,15 @@
 // ============================================================================
 
 module exu_mmx_movq (
-    input  logic         i_store,
-    input  logic         i_mem_access,
-    input  logic [63: 0] i_mem_data,
-    input  logic [63: 0] i_reg_data,
-    input  logic [31: 0] i_gpr_data,
-    input  logic [63: 0] i_store_data,
-    output logic         o_rf_we,
-    output logic [63: 0] o_rf_data,
-    output logic [31: 0] o_gpr_data
+    input  logic         i_store, // Store
+    input  logic         i_mem_access, // Memory access
+    input  logic [63: 0] i_mem_data, // Memory data
+    input  logic [63: 0] i_reg_data, // Register data
+    input  logic [31: 0] i_gpr_data, // General-purpose register data
+    input  logic [63: 0] i_store_data, // Store data
+    output logic         o_rf_we, // Rf write enable
+    output logic [63: 0] o_rf_data, // Rf data
+    output logic [31: 0] o_gpr_data // General-purpose register data
 );
 
     always_comb begin

@@ -54,21 +54,21 @@
 `include "openx86_defs.h.sv"
 
 module tss_privilege_stack (
-    input  logic         i_start,
-    input  logic [31: 0] i_tss_base,
-    input  logic [1: 0]  i_target_cpl,
-    output logic         o_busy,
-    output logic         o_done,
-    output logic [31: 0] o_new_esp,
-    output logic [15: 0] o_new_ss,
-    output logic         o_bus_valid,
-    input  logic         i_bus_ready,
-    output logic         o_bus_write_enable,
-    output logic [31: 0] o_bus_address,
-    input  logic [31: 0] i_bus_data_read,
-    output logic [31: 0] o_bus_data_write,
-    input  logic         clk,
-    input  logic         rst_n
+    input  logic         i_start, // Start
+    input  logic [31: 0] i_tss_base, // TSS base
+    input  logic [1: 0]  i_target_cpl, // Target current privilege level
+    output logic         o_busy, // Indicates the module is busy
+    output logic         o_done, // Done
+    output logic [31: 0] o_new_esp, // New esp
+    output logic [15: 0] o_new_ss, // New ss
+    output logic         o_bus_valid, // Indicates a valid bus transfer
+    input  logic         i_bus_ready, // Indicates readiness for bus
+    output logic         o_bus_write_enable, // Enables bus write
+    output logic [31: 0] o_bus_address, // Bus address
+    input  logic [31: 0] i_bus_data_read, // Bus read data
+    output logic [31: 0] o_bus_data_write, // Bus write data
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
     // 386 TSS layout: ESP0@+4, SS0@+8, ESP1@+12, SS1@+16, ESP2@+20, SS2@+24

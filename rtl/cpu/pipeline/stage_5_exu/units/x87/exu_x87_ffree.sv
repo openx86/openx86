@@ -31,9 +31,9 @@
 // ============================================================================
 
 module exu_x87_ffree (
-    input  logic [2: 0] i_top,
-    input  logic [2: 0] i_index,
-    output logic [7: 0] o_tag_mask
+    input  logic [2: 0] i_top, // Top
+    input  logic [2: 0] i_index, // Index
+    output logic [7: 0] o_tag_mask // Tag mask
 );
 
     wire logic [2: 0] physical_index = i_top + i_index;

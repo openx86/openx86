@@ -31,34 +31,34 @@
 // ============================================================================
 
 module vga_scanout #(
-    parameter int P_MAX_WIDTH = 1024
+    parameter int P_MAX_WIDTH = 1024 // Width of maximum in bits
 ) (
-    input  logic [31: 0] i_base,
-    input  logic [17: 0] i_pitch,
-    input  logic [15: 0] i_width,
-    input  logic [15: 0] i_height,
-    input  logic [2: 0]  i_format,
-    input  logic        i_enable,
-    output logic        o_mem_valid,
-    output logic [31: 0] o_mem_addr,
-    input  logic        i_mem_ready,
-    input  logic [31: 0] i_mem_rdata,
-    input  logic [10: 0] i_x,
-    input  logic [9: 0]  i_y,
-    input  logic        i_line_start,
-    input  logic        i_active,
-    output logic [23: 0] o_rgb,
-    output logic [7: 0]  o_index,
-    output logic        o_indexed,
-    output logic        o_pixel_valid,
-    output logic        o_underflow,
-    input  logic        i_mem_clk,
-    input  logic        i_mem_rst_n,
-    input  logic        i_pixel_clk,
-    input  logic        i_pixel_rst_n
+    input  logic [31: 0] i_base, // Base
+    input  logic [17: 0] i_pitch, // Pitch
+    input  logic [15: 0] i_width, // Width
+    input  logic [15: 0] i_height, // Height
+    input  logic [2: 0]  i_format, // Format
+    input  logic        i_enable, // Enables the interface
+    output logic        o_mem_valid, // Indicates a valid memory transfer
+    output logic [31: 0] o_mem_addr, // Memory address
+    input  logic        i_mem_ready, // Indicates readiness for memory
+    input  logic [31: 0] i_mem_rdata, // Memory read data
+    input  logic [10: 0] i_x, // X
+    input  logic [9: 0]  i_y, // Y
+    input  logic        i_line_start, // Line start
+    input  logic        i_active, // Active
+    output logic [23: 0] o_rgb, // RGB
+    output logic [7: 0]  o_index, // Index
+    output logic        o_indexed, // Indexed
+    output logic        o_pixel_valid, // Indicates a valid pixel transfer
+    output logic        o_underflow, // Underflow
+    input  logic        i_mem_clk, // Memory clock
+    input  logic        i_mem_rst_n, // Memory reset (active-low)
+    input  logic        i_pixel_clk, // Pixel clock
+    input  logic        i_pixel_rst_n // Pixel reset (active-low)
 );
-    localparam int LP_PAIRS = (P_MAX_WIDTH * 4 + 11) / 8;
-    localparam int LP_PAIR_WIDTH = $clog2(LP_PAIRS);
+    localparam int LP_PAIRS = (P_MAX_WIDTH * 4 + 11) / 8; // Pairs constant
+    localparam int LP_PAIR_WIDTH = $clog2(LP_PAIRS); // Width of pair in bits
     logic [31: 0] even_mem [0:1][0:LP_PAIRS-1];
     logic [31: 0] odd_mem [0:1][0:LP_PAIRS-1];
     logic [31: 0] even_q [0:1], odd_q [0:1];

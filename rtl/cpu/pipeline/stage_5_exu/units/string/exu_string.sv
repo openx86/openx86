@@ -42,18 +42,18 @@
 `include "exu_common.h.sv"
 
 module exu_string (
-    input  logic        [31: 0] i_src1_data,
-    input  logic        [31: 0] i_src2_data,
-    input  logic        [31: 0] i_ecx,
-    input  logic        [1: 0]  i_mem_size,
-    input  logic                i_is_store,
-    input  logic                i_df,
-    input  logic                i_rep,
-    input  logic                i_repne,
-    input  logic                i_zf,
-    output exu_result_t         o_result,
-    output logic                o_rep_restart,
-    output logic        [31: 0] o_ecx_next
+    input  logic        [31: 0] i_src1_data, // Source 1 data
+    input  logic        [31: 0] i_src2_data, // Source 2 data
+    input  logic        [31: 0] i_ecx, // Ecx
+    input  logic        [1: 0]  i_mem_size, // Memory size
+    input  logic                i_is_store, // Indicates whether store
+    input  logic                i_df, // Direction flag
+    input  logic                i_rep, // Rep
+    input  logic                i_repne, // Repne
+    input  logic                i_zf, // Zero flag
+    output exu_result_t         o_result, // Computed result
+    output logic                o_rep_restart, // Rep restart
+    output logic        [31: 0] o_ecx_next // Ecx next
 );
 
     logic [31: 0] elem_bytes;

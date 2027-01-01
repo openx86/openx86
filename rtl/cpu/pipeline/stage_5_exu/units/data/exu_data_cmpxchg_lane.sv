@@ -33,13 +33,13 @@
 `include "exu_common.h.sv"
 
 module exu_data_cmpxchg_lane (
-    input  logic        [31: 0] i_a,
-    input  logic        [31: 0] i_b,
-    input  logic                i_byte,
-    input  logic                i_word,
-    input  logic        [4: 0]  i_sign_index,
-    output exu_result_t         o_result,
-    output logic                o_equal
+    input  logic        [31: 0] i_a, // Address
+    input  logic        [31: 0] i_b, // Operand B
+    input  logic                i_byte, // Byte
+    input  logic                i_word, // Word
+    input  logic        [4: 0]  i_sign_index, // Sign index
+    output exu_result_t         o_result, // Computed result
+    output logic                o_equal // Equal
 );
 
     logic [32: 0] arithmetic;

@@ -31,9 +31,9 @@
 `include "exu_misc_system_effect.h.sv"
 
 module exu_sys_smsw (
-    input  logic                    [31: 0] i_cr0_data,
-    input  logic                            i_zf,
-    output exu_misc_system_effect_t         o_effect
+    input  logic                    [31: 0] i_cr0_data, // CR0 data
+    input  logic                            i_zf, // Zero flag
+    output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
     always_comb begin

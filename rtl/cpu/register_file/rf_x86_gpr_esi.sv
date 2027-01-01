@@ -36,14 +36,14 @@
 
 module rf_x86_gpr_esi (
     // Write ports
-    input  logic         i_write_enable_ESI,
-    input  logic         i_write_enable_SI,
-    input  logic [31: 0] i_write_data_ESI,
-    input  logic [15: 0] i_write_data_SI,
+    input  logic         i_write_enable_ESI, // Write enable esi
+    input  logic         i_write_enable_SI, // Write enable si
+    input  logic [31: 0] i_write_data_ESI, // Write data esi
+    input  logic [15: 0] i_write_data_SI, // Write data si
     // Read port (natural width)
-    output logic [31: 0] o_ESI,
-    input  logic         clk,
-    input  logic         rst_n
+    output logic [31: 0] o_ESI, // Esi
+    input  logic         clk, // Module clock
+    input  logic         rst_n // Active-low reset
 );
 
 logic [31: 0] register_data;
