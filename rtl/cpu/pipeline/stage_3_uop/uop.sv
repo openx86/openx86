@@ -16,15 +16,15 @@
 // ----------------------------------------------------------------------------
 //  File       : uop.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 19:08:29 (UTC+0)
+//  Updated at : 2026-12-30 22:43:50 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Convert decoded instructions to micro-ops and queue them for dispatch.
+//  Translate decoded instructions to micro-ops.
 // ----------------------------------------------------------------------------
 //  Description:
-//  Decode results feed the combinational converter. The queue accepts a
-//  micro-op on the shared decode fire event, clears on flush and advances
-//  when the register stage is ready.
+//  The combinational converter presents the current decoded operation directly
+//  to the register-read stage. Readiness propagates to decode. IFU retains
+//  the instruction until the execution path accepts it.
 // ============================================================================
 
 `include "openx86_defs.h.sv"
@@ -557,15 +557,8 @@ module uop (
         .o_uop                          (decoded_uop)
     );
 
-    uop_queue u_uop_queue (
-        .i_uop          (decoded_uop),
-        .i_stage2_fire  (i_stage2_fire),
-        .i_flush        (i_flush),
-        .o_stage2_ready (o_stage2_ready),
-        .o_stage_valid  (o_stage_valid),
-        .o_uop          (o_uop),
-        .i_stage4_ready (i_stage4_ready),
-        .clk            (clk),
-        .rst_n          (rst_n)
-    );
+    // Combinational stage transfer. IFU retains the instruction until fire.
+    assign o_stage2_ready = i_stage4_ready;
+    assign o_stage_valid  = i_stage2_valid;
+    assign o_uop          = decoded_uop;
 endmodule

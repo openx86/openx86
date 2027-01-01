@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_pipeline_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 13:02:32 (UTC+0)
+//  Updated at : 2026-12-30 21:27:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify exu_pipeline behavior
@@ -418,6 +418,7 @@ module exu_pipeline_tb;
         .o_slu_bus_wdata             (o_slu_bus_wdata),
         .o_slu_bus_we                (o_slu_bus_we),
         .o_slu_busy                  (o_slu_busy),
+        .o_slu_idu_busy              (),
         .o_slu_far_ret_esp_we        (o_slu_far_ret_esp_we),
         .o_slu_far_ret_new_esp_r     (o_slu_far_ret_new_esp_r),
         .o_slu_ip_write_data         (o_slu_ip_write_data),

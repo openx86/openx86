@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_segment_control.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Coordinate segment loads and far return state.
@@ -77,6 +77,7 @@ module exu_segment_control (
     output logic [31: 0] o_slu_bus_wdata,
     output logic         o_slu_bus_we,
     output logic         o_slu_busy,
+    output logic         o_slu_idu_busy,
     output logic         o_slu_far_ret_esp_we,
     output logic [31: 0] o_slu_far_ret_new_esp_r,
     output logic [31: 0] o_slu_ip_write_data,
@@ -95,6 +96,7 @@ module exu_segment_control (
 
     logic                     idu_slu_req;
     logic                     slu_active_r;
+    logic                     slu_idu_owner_r;
     logic [ 1: 0]             slu_op_type_r;
     logic [31: 0]             slu_req_far_offset;
     logic [15: 0]             slu_req_far_selector;
@@ -115,11 +117,14 @@ module exu_segment_control (
                               idu_slu_req) & ~slu_active_r;
     // Include start pulse so bus mux/ready see SLU on the latch cycle.
     assign o_slu_busy = slu_active_r | slu_start_pulse;
+    // Retain interrupt ownership until its segment transaction finishes.
+    assign o_slu_idu_busy = (slu_active_r & slu_idu_owner_r) | idu_slu_req;
 
     // Functional block: Latch segment-load requests and far-return state for the segment-load unit handshake.
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             slu_active_r            <= 1'b0;
+            slu_idu_owner_r         <= 1'b0;
             slu_op_type_r           <= 2'b00;
             o_slu_far_ret_new_esp_r <= 32'h0;
             o_slu_far_ret_esp_we    <= 1'b0;
@@ -127,6 +132,7 @@ module exu_segment_control (
             o_slu_far_ret_esp_we <= 1'b0;
             if (slu_start_pulse) begin
                 slu_active_r  <= 1'b1;
+                slu_idu_owner_r <= idu_slu_req;
                 slu_op_type_r <= slu_req_op_type;
                 if (slu_req_op_type == 2'b11) begin
                     o_slu_far_ret_new_esp_r <= i_exu_far_ret_new_esp;

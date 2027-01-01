@@ -16,29 +16,19 @@
 // ----------------------------------------------------------------------------
 //  File       : dec.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Three-stage pipelined x86 instruction decoder covering prefix, opcode and
-//  operand decode with length/consumed-byte tracking.
+//  Combinational x86 instruction decoder.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The decoder accepts an instruction byte window, the fetch validity and
-//  fault indications, and the current instruction address from the fetch
-//  stage. It interprets prefixes, opcode bytes and operand encoding using the
-//  default code segment size and any size overrides.
+//  Decodes prefixes, opcode and operands from the current fetch window using
+//  the code segment size and size overrides. The byte count and error
+//  indications are derived from the same window.
 //
-//  The clocked state machine progresses through IDLE, DECODE_PREFIX,
-//  DECODE_OPCODE, DECODE_OPERAND and READY. Stage registers retain decoded
-//  fields, byte counts, validity and error information while the instruction
-//  advances. A pipeline flush discards the pending decode.
-//
-//  READY presents the decoded instruction to the micro-op stage. The
-//  consumption event requires a valid decoded instruction, downstream
-//  readiness and the absence of flush or decode stall. The same event controls
-//  the fetch byte consumption handshake, preventing a stalled instruction from
-//  being consumed twice. The outputs identify the opcode and carry operand and
-//  length information for subsequent translation.
+//  Decode fire requires a valid window, downstream readiness and no flush
+//  or decode stall. IFU retains the window until fire. The decoder has no
+//  intermediate stage registers or clocked state.
 // ============================================================================
 
 `include "openx86_defs.h.sv"
@@ -395,53 +385,8 @@ module dec (
     input  logic               rst_n
 );
 
-    // ============================================================
-    // FSM state definition
-    // ============================================================
-    typedef enum logic [ 2: 0] {
-        LP_STATE_IDLE = 3'b000,
-        LP_STATE_DECODE_PREFIX  = 3'b001,
-        LP_STATE_DECODE_OPCODE  = 3'b010,
-        LP_STATE_DECODE_OPERAND = 3'b011,
-        LP_STATE_READY          = 3'b100
-    } dec_state_t;
-
-    // ============================================================
-    // Pipeline stage registers
-    // ============================================================
-    dec_state_t               state_r;
-    dec_state_t               state_n;
-
-    logic         stage1_valid_r;
-    logic         stage1_valid_n;
-    logic         stage1_error_r;
-    logic         stage1_error_n;
-    logic [ 3: 0] stage1_prefix_bytes_r;
-    logic [ 3: 0] stage1_prefix_bytes_n;
-    logic         stage1_group_3_operand_size_r;
-    logic         stage1_group_3_operand_size_n;
-    logic         stage1_group_4_address_size_r;
-    logic         stage1_group_4_address_size_n;
-
-    logic         stage2_valid_r;
-    logic         stage2_valid_n;
-    logic         stage2_error_r;
-    logic         stage2_error_n;
-    logic [ 3: 0] stage2_prefix_bytes_r;
-    logic [ 3: 0] stage2_prefix_bytes_n;
-    logic [ 3: 0] stage2_opcode_bytes_r;
-    logic [ 3: 0] stage2_opcode_bytes_n;
-    logic         stage2_group_3_operand_size_r;
-    logic         stage2_group_3_operand_size_n;
-    logic         stage2_group_4_address_size_r;
-    logic         stage2_group_4_address_size_n;
-
-    logic         stage3_valid_r;
-    logic         stage3_valid_n;
-    logic         stage3_error_r;
-    logic         stage3_error_n;
-    logic [ 3: 0] stage3_total_bytes_r;
-    logic [ 3: 0] stage3_total_bytes_n;
+    logic [3: 0] decoded_total_bytes;
+    logic        can_fire_to_uop;
 
     // ============================================================
     // Prefix module outputs
@@ -830,150 +775,31 @@ module dec (
     // ============================================================
     // Total byte count calculation
     // ============================================================
-    wire logic [ 3: 0] total_byte_count = stage1_prefix_bytes_r + opcode_byte_count + operand_consume_byte_count;
+    wire logic [ 3: 0] total_byte_count = prefix_byte_count + opcode_byte_count + operand_consume_byte_count;
 
     // ============================================================
-    // Control signals
-    // ============================================================
-    wire logic decode_stages_idle = ~stage1_valid_r & ~stage2_valid_r & ~stage3_valid_r;
-    wire logic can_start_decode   = i_ifu_instruction_valid & decode_stages_idle;
-    wire logic pipeline_stall     = ~i_uop_stage2_ready;
-    // Fire only in READY so o_uop_stage2_valid is high in the same cycle (avoids
-    // IFU consume while dec_to_uop still sees stage2_valid=0 → NOP uop).
-    wire logic can_fire_to_uop = (state_r == LP_STATE_READY) & stage3_valid_r &
-                                 i_uop_stage2_ready & ~i_uop_flush & ~i_dec_stall;
-
-    // ============================================================
-    // FSM next state logic
-    // ============================================================
-    always_comb begin
-        state_n                       = state_r;
-        stage1_valid_n                = stage1_valid_r;
-        stage2_valid_n                = stage2_valid_r;
-        stage3_valid_n                = stage3_valid_r;
-        stage1_error_n                = stage1_error_r;
-        stage2_error_n                = stage2_error_r;
-        stage3_error_n                = stage3_error_r;
-        stage1_prefix_bytes_n         = stage1_prefix_bytes_r;
-        stage2_prefix_bytes_n         = stage2_prefix_bytes_r;
-        stage2_opcode_bytes_n         = stage2_opcode_bytes_r;
-        stage2_group_3_operand_size_n = stage2_group_3_operand_size_r;
-        stage2_group_4_address_size_n = stage2_group_4_address_size_r;
-        stage3_total_bytes_n          = stage3_total_bytes_r;
-
-        if (i_uop_flush) begin
-            state_n        = LP_STATE_IDLE;
-            stage1_valid_n = 1'b0;
-            stage2_valid_n = 1'b0;
-            stage3_valid_n = 1'b0;
-            stage1_error_n = 1'b0;
-            stage2_error_n = 1'b0;
-            stage3_error_n = 1'b0;
-        end else if (~pipeline_stall) begin
-            unique case (state_r)
-                LP_STATE_IDLE: begin
-                    if (can_start_decode) begin
-                        state_n               = LP_STATE_DECODE_PREFIX;
-                        stage1_valid_n        = 1'b1;
-                        stage1_prefix_bytes_n = prefix_byte_count;
-                        stage1_error_n        = prefix_error;
-                    end
-                end
-
-                LP_STATE_DECODE_PREFIX: begin
-                    state_n                       = LP_STATE_DECODE_OPCODE;
-                    stage2_valid_n                = 1'b1;
-                    stage2_prefix_bytes_n         = stage1_prefix_bytes_r;
-                    stage2_opcode_bytes_n         = opcode_byte_count;
-                    stage2_group_3_operand_size_n = stage1_group_3_operand_size_r;
-                    stage2_group_4_address_size_n = stage1_group_4_address_size_r;
-                    stage2_error_n                = stage1_error_r;
-                    stage1_valid_n                = 1'b0;
-                end
-
-                LP_STATE_DECODE_OPCODE: begin
-                    state_n              = LP_STATE_DECODE_OPERAND;
-                    stage3_valid_n       = 1'b1;
-                    stage3_total_bytes_n = total_byte_count;
-                    stage3_error_n       = stage2_error_r | operand_decode_error;
-                    stage2_valid_n       = 1'b0;
-                end
-
-                LP_STATE_DECODE_OPERAND: begin
-                    state_n = LP_STATE_READY;
-                end
-
-                LP_STATE_READY: begin
-                    if (can_fire_to_uop) begin
-                        state_n        = LP_STATE_IDLE;
-                        stage3_valid_n = 1'b0;
-                    end
-                end
-
-                default: begin
-                    state_n = LP_STATE_IDLE;
-                end
-            endcase
-        end
-    end
-
-    // ============================================================
-    // Pipeline register updates
-    // ============================================================
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (~rst_n) begin
-            state_r                       <= LP_STATE_IDLE;
-            stage1_valid_r                <= 1'b0;
-            stage2_valid_r                <= 1'b0;
-            stage3_valid_r                <= 1'b0;
-            stage1_error_r                <= 1'b0;
-            stage2_error_r                <= 1'b0;
-            stage3_error_r                <= 1'b0;
-            stage1_prefix_bytes_r         <= 4'd0;
-            stage2_prefix_bytes_r         <= 4'd0;
-            stage2_opcode_bytes_r         <= 4'd0;
-            stage2_group_3_operand_size_r <= 1'b0;
-            stage2_group_4_address_size_r <= 1'b0;
-            stage3_total_bytes_r          <= 4'd0;
-            stage1_group_3_operand_size_r <= 1'b0;
-            stage1_group_4_address_size_r <= 1'b0;
-        end else begin
-            state_r                       <= state_n;
-            stage1_valid_r                <= stage1_valid_n;
-            stage2_valid_r                <= stage2_valid_n;
-            stage3_valid_r                <= stage3_valid_n;
-            stage1_error_r                <= stage1_error_n;
-            stage2_error_r                <= stage2_error_n;
-            stage3_error_r                <= stage3_error_n;
-            stage1_prefix_bytes_r         <= stage1_prefix_bytes_n;
-            stage2_prefix_bytes_r         <= stage2_prefix_bytes_n;
-            stage2_opcode_bytes_r         <= stage2_opcode_bytes_n;
-            stage2_group_3_operand_size_r <= stage2_group_3_operand_size_n;
-            stage2_group_4_address_size_r <= stage2_group_4_address_size_n;
-            stage3_total_bytes_r          <= stage3_total_bytes_n;
-            stage1_group_3_operand_size_r <= stage1_group_3_operand_size_n;
-            stage1_group_4_address_size_r <= stage1_group_4_address_size_n;
-        end
-    end
+    // Decode the current fetch window without storing intermediate stages.
+    // The fetch window remains owned by IFU until the operation is accepted.
+    assign decoded_total_bytes = total_byte_count;
+    assign can_fire_to_uop = i_ifu_instruction_valid & i_uop_stage2_ready &
+                             ~i_uop_flush & ~i_dec_stall;
 
     // ============================================================
     // Prefix module outputs to stage 1 registers
     // ============================================================
-    assign stage1_group_3_operand_size_n = prefix_group_3_operand_size;
-    assign stage1_group_4_address_size_n = prefix_group_4_address_size;
 
     // ============================================================
     // IFU handshake outputs
     // ============================================================
-    assign o_ifu_dec_ready         = (state_r == LP_STATE_IDLE);
+    assign o_ifu_dec_ready         = i_uop_stage2_ready & ~i_dec_stall;
     assign o_ifu_dec_fire          = can_fire_to_uop;
-    assign o_ifu_dec_consume_bytes = stage3_total_bytes_r;
-    assign o_ifu_dec_error         = stage3_error_r;
+    assign o_ifu_dec_consume_bytes = decoded_total_bytes;
+    assign o_ifu_dec_error         = i_ifu_instruction_valid & (prefix_error | operand_decode_error);
 
     // ============================================================
     // UOP handshake outputs
     // ============================================================
-    assign o_uop_stage2_valid = (state_r == LP_STATE_READY);
+    assign o_uop_stage2_valid = i_ifu_instruction_valid;
 
     // ============================================================
     // Opcode outputs to UOP stage
@@ -1332,8 +1158,8 @@ module dec (
     assign o_dec_rep               = prefix_group_1_repeat_equal;
     assign o_dec_repne             = prefix_group_1_repeat_not_equal;
     assign o_dec_lock              = prefix_group_1_lock_bus;
-    assign o_dec_opsz_32           = i_default_size_32 ^ stage2_group_3_operand_size_r;
-    assign o_dec_addrsz_32         = i_default_size_32 ^ stage2_group_4_address_size_r;
+    assign o_dec_opsz_32           = i_default_size_32 ^ prefix_group_3_operand_size;
+    assign o_dec_addrsz_32         = i_default_size_32 ^ prefix_group_4_address_size;
 
     // ============================================================
     // Prefix module instantiation (bytes[0:3])
@@ -1764,7 +1590,7 @@ module dec (
     // Field expects opcode at [0]; disp/imm are sliced after opcode+modrm+sib.
     // ============================================================
     logic [15: 0][ 7: 0] operand_instruction_bytes;
-    wire logic [ 3: 0] operand_byte_offset = stage2_prefix_bytes_r;
+    wire logic [ 3: 0] operand_byte_offset = prefix_byte_count;
 
     generate
         genvar gen_operand_bytes_index;
@@ -1780,8 +1606,8 @@ module dec (
         .i_instruction_bytes                                                     (operand_instruction_bytes),
         // CS.D (and real-mode default 16): drives ModR/M 16/32 and operand size.
         .i_default_op_size                           ({2'b0, i_default_size_32}),
-        .i_opsz_override                             (stage2_group_3_operand_size_r),
-        .i_adsz_override                             (stage2_group_4_address_size_r),
+        .i_opsz_override                             (prefix_group_3_operand_size),
+        .i_adsz_override                             (prefix_group_4_address_size),
         .i_opcode_x86_CMOVcc                         (opcode_x86_CMOVcc),
         .i_opcode_ext_2byte                          (opcode_ext_2byte),
         .i_opcode_ext_modrm                          (opcode_ext_modrm),

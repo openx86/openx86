@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-30 21:27:07 (UTC+0)
+//  Updated at : 2026-12-30 22:43:50 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x86 execution core integrating architectural registers, MMU and pipeline.
@@ -105,6 +105,47 @@ module cpu_core (
     logic [2: 0]             sr_testreg_widx;
     logic [31: 0]            sr_testreg_wdata;
 
+    logic [7: 0] exu_gpr_write_enable_dword;
+    assign exu_gpr_write_enable_dword[4] = '0;
+    logic [7: 0][31: 0] exu_gpr_write_data_dword;
+    assign exu_gpr_write_data_dword[4] = '0;
+    logic [7: 0] exu_gpr_write_enable_word;
+    logic [7: 0][15: 0] exu_gpr_write_data_word;
+    logic [3: 0] exu_gpr_write_enable_low;
+    logic [3: 0][7: 0] exu_gpr_write_data_low;
+    logic [3: 0] exu_gpr_write_enable_high;
+    logic [3: 0][7: 0] exu_gpr_write_data_high;
+    logic  commit_sr_msr_write_valid;
+    logic [31: 0] commit_sr_msr_address;
+    logic [63: 0] commit_sr_msr_wdata;
+    logic  commit_sr_ldt_we;
+    logic [15: 0] commit_sr_ldt_wdata;
+    logic  commit_sr_tr_sel_we;
+    logic [15: 0] commit_sr_tr_sel_wdata;
+    logic  commit_sr_dr_we;
+    logic [2: 0] commit_sr_dr_widx;
+    logic [31: 0] commit_sr_dr_wdata;
+    logic  commit_sr_testreg_we;
+    logic [2: 0] commit_sr_testreg_widx;
+    logic [31: 0] commit_sr_testreg_wdata;
+    logic [7: 0] commit_fpu_st_we;
+    logic [7: 0][79: 0] commit_fpu_st_wdata;
+    logic  commit_fpu_fcw_we;
+    logic [15: 0] commit_fpu_fcw_wdata;
+    logic  commit_fpu_fsw_we;
+    logic [15: 0] commit_fpu_fsw_wdata;
+    logic [15: 0] commit_cs_selector;
+    logic [63: 0] commit_cs_descriptor;
+    logic [15: 0] commit_ss_selector;
+    logic [63: 0] commit_ss_descriptor;
+    logic exu_write_kill;
+    logic  arb_bus_valid;
+    logic  arb_bus_we;
+    logic [31: 0] arb_bus_addr;
+    logic [31: 0] arb_bus_wdata;
+    logic  arb_bus_io;
+    logic [1: 0] arb_bus_size;
+
     // GPR writeback lanes, indexed by the architectural register number.
     logic [7: 0]            gpr_write_enable_dword;
     logic [7: 0][31: 0]     gpr_write_data_dword;
@@ -167,6 +208,7 @@ module cpu_core (
     logic wrb_cr6_write_enable;
     logic wrb_cr7_write_enable;
     logic [31: 0] wrb_cr_write_data;
+    logic [31: 0] wrb_cr2_write_data;
 
     // ============================================================
     // debug registers write ports (individual write enables)
@@ -377,9 +419,9 @@ module cpu_core (
     );
 
     rf_x86_seg_cs u_rf_seg_cs (
-        .i_write_enable     (wrb_seg_cs_write_enable | fast_seg_valid),
-        .i_write_selector   (fast_seg_valid ? fast_seg_cs_selector : wrb_seg_write_selector),
-        .i_write_descriptor (fast_seg_valid ? fast_seg_cs_descriptor : wrb_seg_write_descriptor),
+        .i_write_enable     (wrb_seg_cs_write_enable),
+        .i_write_selector   (commit_cs_selector),
+        .i_write_descriptor (commit_cs_descriptor),
         .o_selector         (seg_cs_selector),
         .o_descriptor       (seg_cs_descriptor),
         .clk                (clk),
@@ -387,9 +429,9 @@ module cpu_core (
     );
 
     rf_x86_seg_ss u_rf_seg_ss (
-        .i_write_enable     (wrb_seg_ss_write_enable | fast_seg_valid),
-        .i_write_selector   (fast_seg_valid ? fast_seg_ss_selector : wrb_seg_write_selector),
-        .i_write_descriptor (fast_seg_valid ? fast_seg_ss_descriptor : wrb_seg_write_descriptor),
+        .i_write_enable     (wrb_seg_ss_write_enable),
+        .i_write_selector   (commit_ss_selector),
+        .i_write_descriptor (commit_ss_descriptor),
         .o_selector         (seg_ss_selector),
         .o_descriptor       (seg_ss_descriptor),
         .clk                (clk),
@@ -503,7 +545,7 @@ module cpu_core (
 
     rf_x86_cr2 u_rf_cr2 (
         .i_write_enable (wrb_cr2_write_enable),
-        .i_write_data   (wrb_cr_write_data),
+        .i_write_data   (wrb_cr2_write_data),
         .o_data         (cr2_data),
         .clk            (clk),
         .rst_n          (rst_n)
@@ -554,64 +596,64 @@ module cpu_core (
     // debug registers (individual modules)
     // ============================================================
     rf_x86_dr0 u_rf_dr0 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd0),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd0),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr1 u_rf_dr1 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd1),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd1),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr2 u_rf_dr2 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd2),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd2),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr3 u_rf_dr3 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd3),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd3),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr4 u_rf_dr4 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd4),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd4),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr5 u_rf_dr5 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd5),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd5),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr6 u_rf_dr6 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd6),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd6),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_dr7 u_rf_dr7 (
-        .i_write_enable (sr_dr_we && sr_dr_widx == 3'd7),
-        .i_write_data   (sr_dr_wdata),
+        .i_write_enable (commit_sr_dr_we && commit_sr_dr_widx == 3'd7),
+        .i_write_data   (commit_sr_dr_wdata),
         .o_data         (sr_dr_data[7]),
         .clk            (clk),
         .rst_n          (rst_n)
@@ -621,64 +663,64 @@ module cpu_core (
     // test registers (individual modules)
     // ============================================================
     rf_x86_tr0 u_rf_tr0 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd0),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd0),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr1 u_rf_tr1 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd1),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd1),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr2 u_rf_tr2 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd2),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd2),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr3 u_rf_tr3 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd3),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd3),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr4 u_rf_tr4 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd4),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd4),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr5 u_rf_tr5 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd5),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd5),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr6 u_rf_tr6 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd6),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd6),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_tr7 u_rf_tr7 (
-        .i_write_enable (sr_testreg_we && sr_testreg_widx == 3'd7),
-        .i_write_data   (sr_testreg_wdata),
+        .i_write_enable (commit_sr_testreg_we && commit_sr_testreg_widx == 3'd7),
+        .i_write_data   (commit_sr_testreg_wdata),
         .o_data         (sr_testreg_data[7]),
         .clk            (clk),
         .rst_n          (rst_n)
@@ -814,8 +856,8 @@ module cpu_core (
 
     rf_x86_tsc u_rf_tsc (
         .i_enable     (1'b1),
-        .i_write      ((sr_msr_write_valid && (sr_msr_address == 32'h00000010))),
-        .i_write_data (sr_msr_wdata),
+        .i_write      ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000010))),
+        .i_write_data (commit_sr_msr_wdata),
         .o_tsc        (sr_msr_tsc),
         .clk          (clk),
         .rst_n        (rst_n)
@@ -823,16 +865,16 @@ module cpu_core (
 
     rf_x86_pmc0 u_rf_pmc0 (
         .i_enable       ((sr_msr_event_select[0][22] && (sr_msr_event_select[0][7: 0] == 8'h79) && (sr_pmc_user ? sr_msr_event_select[0][16] : sr_msr_event_select[0][17]))),
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h000000c1))),
-        .i_write_data   (sr_msr_wdata[31: 0]),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h000000c1))),
+        .i_write_data   (commit_sr_msr_wdata[31: 0]),
         .o_data         (sr_msr_pmc[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_evtsel0 u_rf_evtsel0 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000186))),
-        .i_write_data   (sr_msr_wdata[31: 0]),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000186))),
+        .i_write_data   (commit_sr_msr_wdata[31: 0]),
         .o_data         (sr_msr_event_select[0]),
         .clk            (clk),
         .rst_n          (rst_n)
@@ -840,200 +882,200 @@ module cpu_core (
 
     rf_x86_pmc1 u_rf_pmc1 (
         .i_enable       ((sr_msr_event_select[1][22] && (sr_msr_event_select[1][7: 0] == 8'h79) && (sr_pmc_user ? sr_msr_event_select[1][16] : sr_msr_event_select[1][17]))),
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h000000c2))),
-        .i_write_data   (sr_msr_wdata[31: 0]),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h000000c2))),
+        .i_write_data   (commit_sr_msr_wdata[31: 0]),
         .o_data         (sr_msr_pmc[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_evtsel1 u_rf_evtsel1 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000187))),
-        .i_write_data   (sr_msr_wdata[31: 0]),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000187))),
+        .i_write_data   (commit_sr_msr_wdata[31: 0]),
         .o_data         (sr_msr_event_select[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_sysenter_cs u_rf_msr_sysenter_cs (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000174))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000174))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_sysenter_cs),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_sysenter_esp u_rf_msr_sysenter_esp (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000175))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000175))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_sysenter_esp),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_sysenter_eip u_rf_msr_sysenter_eip (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000176))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000176))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_sysenter_eip),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_pat u_rf_msr_pat (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000277))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000277))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_pat),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrrdef u_rf_msr_mtrrdef (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h000002ff))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h000002ff))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrrdef),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base0 u_rf_mtrr_base0 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000200))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000200))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask0 u_rf_mtrr_mask0 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000201))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000201))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base1 u_rf_mtrr_base1 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000202))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000202))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask1 u_rf_mtrr_mask1 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000203))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000203))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base2 u_rf_mtrr_base2 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000204))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000204))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask2 u_rf_mtrr_mask2 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000205))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000205))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base3 u_rf_mtrr_base3 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000206))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000206))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask3 u_rf_mtrr_mask3 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000207))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000207))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base4 u_rf_mtrr_base4 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000208))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000208))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask4 u_rf_mtrr_mask4 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h00000209))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h00000209))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base5 u_rf_mtrr_base5 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020a))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h0000020a))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask5 u_rf_mtrr_mask5 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020b))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h0000020b))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base6 u_rf_mtrr_base6 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020c))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h0000020c))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask6 u_rf_mtrr_mask6 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020d))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h0000020d))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_base7 u_rf_mtrr_base7 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020e))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h0000020e))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_base[7]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_msr_mtrr_mask7 u_rf_mtrr_mask7 (
-        .i_write_enable ((sr_msr_write_valid && (sr_msr_address == 32'h0000020f))),
-        .i_write_data   (sr_msr_wdata),
+        .i_write_enable ((commit_sr_msr_write_valid && (commit_sr_msr_address == 32'h0000020f))),
+        .i_write_data   (commit_sr_msr_wdata),
         .o_data         (sr_msr_mtrr_mask[7]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_ldtr u_rf_ldtr (
-        .i_write_enable (sr_ldt_we),
-        .i_write_data   (sr_ldt_wdata),
+        .i_write_enable (commit_sr_ldt_we),
+        .i_write_data   (commit_sr_ldt_wdata),
         .o_data         (sr_ldt_selector),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x86_task_selector u_rf_task_selector (
-        .i_write_enable (sr_tr_sel_we),
-        .i_write_data   (sr_tr_sel_wdata),
+        .i_write_enable (commit_sr_tr_sel_we),
+        .i_write_data   (commit_sr_tr_sel_wdata),
         .o_data         (sr_tr_selector),
         .clk            (clk),
         .rst_n          (rst_n)
@@ -1097,6 +1139,7 @@ module cpu_core (
 
     logic                pipe_idu_busy;
     logic                pipe_slu_busy;
+    logic                pipe_slu_idu_busy;
     logic                pipe_slu_seg_write_enable;
     logic [ 2: 0]        pipe_slu_seg_write_index;
     logic [15: 0]        pipe_slu_seg_write_selector;
@@ -1186,11 +1229,14 @@ module cpu_core (
 
     logic [31: 0]        pipe_pf_cr2_addr;
 
+    logic                pipe_halted;
+    logic                pipe_issue_window_valid;
     logic                pipe_stall_ifu;
     logic                pipe_stall_dec;
     logic                pipe_stall_reg;
     logic                pipe_stall_exu;
     logic                pipe_dec_reg_ready;
+    assign pipe_issue_window_valid = pipe_ifu_instruction_valid & ~pipe_idu_busy & ~pipe_slu_idu_busy & ~pipe_halted;
     assign pipe_pipe_flush = pipe_pipe_flush_ctrl | pipe_eiu_flush;
     assign pipe_mem_stall  = pipe_mem_busy | pipe_multicycle_stall | (lsu_mmu_busy & ~pipe_exu_data_io) |
                             pipe_idu_busy;
@@ -1214,7 +1260,7 @@ module cpu_core (
         .o_flush_dec        (),
         .o_flush_reg        (),
         .o_flush_exu        (),
-        .o_halted           (),
+        .o_halted           (pipe_halted),
         .clk                (clk),
         .rst_n              (rst_n)
     );
@@ -1514,19 +1560,13 @@ module cpu_core (
     logic decu_ifu_dec_ready_raw;
     logic decu_ifu_dec_fire_raw;
 
-    // Fire is the decode consumption event. FSM advance, IFU EIP advance, IFU instruction pop, and queue push
-    // must all observe the same event; previously only fire was gated by ~i_stall while the FSM used the raw condition,
-    // so when fire collided with a stall cycle, IFU did not consume and the decoder decoded the same instruction twice (the true cause of
-    // the progA add double-execution, silently masked by sticky in the static-fingerprint era). Stall is now applied consistently
-    // to the FSM (can_fire_to_uop & ~i_dec_stall), keeping all four parties in agreement on the same cycle; during stalls
-    // decode stays in READY, and backpressure is shared by o_stage2_ready (queue full) and i_stall
-    // together.
+    // Decode fire consumes the current fetch window when execution can advance.
     assign pipe_ifu_dec_ready = decu_ifu_dec_ready_raw;
     assign pipe_ifu_dec_fire  = decu_ifu_dec_fire_raw;
 
     dec u_dec (
         .i_ifu_instruction            (pipe_ifu_instruction),
-        .i_ifu_instruction_valid      (pipe_ifu_instruction_valid),
+        .i_ifu_instruction_valid      (pipe_issue_window_valid),
         .i_ifu_segment_fault          (pipe_ifu_segment_fault),
         .i_ifu_fifo_count             (pipe_ifu_fifo_count),
         .i_ifu_eip                    (pipe_ifu_eip),
@@ -2305,52 +2345,52 @@ module cpu_core (
         .o_lsu_mmu_is_write          (lsu_mmu_is_write),
         .o_lsu_mmu_segment_index     (lsu_mmu_segment_index),
         .o_lsu_mmu_start             (lsu_mmu_start),
-        .o_wrb_gpr_write_data_AH     (gpr_write_data_high[0]),
-        .o_wrb_gpr_write_data_AL     (gpr_write_data_low[0]),
-        .o_wrb_gpr_write_data_AX     (gpr_write_data_word[0]),
-        .o_wrb_gpr_write_data_BH     (gpr_write_data_high[3]),
-        .o_wrb_gpr_write_data_BL     (gpr_write_data_low[3]),
-        .o_wrb_gpr_write_data_BP     (gpr_write_data_word[5]),
-        .o_wrb_gpr_write_data_BX     (gpr_write_data_word[3]),
-        .o_wrb_gpr_write_data_CH     (gpr_write_data_high[1]),
-        .o_wrb_gpr_write_data_CL     (gpr_write_data_low[1]),
-        .o_wrb_gpr_write_data_CX     (gpr_write_data_word[1]),
-        .o_wrb_gpr_write_data_DH     (gpr_write_data_high[2]),
-        .o_wrb_gpr_write_data_DI     (gpr_write_data_word[7]),
-        .o_wrb_gpr_write_data_DL     (gpr_write_data_low[2]),
-        .o_wrb_gpr_write_data_DX     (gpr_write_data_word[2]),
-        .o_wrb_gpr_write_data_EAX    (gpr_write_data_dword[0]),
-        .o_wrb_gpr_write_data_EBP    (gpr_write_data_dword[5]),
-        .o_wrb_gpr_write_data_EBX    (gpr_write_data_dword[3]),
-        .o_wrb_gpr_write_data_ECX    (gpr_write_data_dword[1]),
-        .o_wrb_gpr_write_data_EDI    (gpr_write_data_dword[7]),
-        .o_wrb_gpr_write_data_EDX    (gpr_write_data_dword[2]),
-        .o_wrb_gpr_write_data_ESI    (gpr_write_data_dword[6]),
-        .o_wrb_gpr_write_data_SI     (gpr_write_data_word[6]),
-        .o_wrb_gpr_write_data_SP     (gpr_write_data_word[4]),
-        .o_wrb_gpr_write_enable_AH   (gpr_write_enable_high[0]),
-        .o_wrb_gpr_write_enable_AL   (gpr_write_enable_low[0]),
-        .o_wrb_gpr_write_enable_AX   (gpr_write_enable_word[0]),
-        .o_wrb_gpr_write_enable_BH   (gpr_write_enable_high[3]),
-        .o_wrb_gpr_write_enable_BL   (gpr_write_enable_low[3]),
-        .o_wrb_gpr_write_enable_BP   (gpr_write_enable_word[5]),
-        .o_wrb_gpr_write_enable_BX   (gpr_write_enable_word[3]),
-        .o_wrb_gpr_write_enable_CH   (gpr_write_enable_high[1]),
-        .o_wrb_gpr_write_enable_CL   (gpr_write_enable_low[1]),
-        .o_wrb_gpr_write_enable_CX   (gpr_write_enable_word[1]),
-        .o_wrb_gpr_write_enable_DH   (gpr_write_enable_high[2]),
-        .o_wrb_gpr_write_enable_DI   (gpr_write_enable_word[7]),
-        .o_wrb_gpr_write_enable_DL   (gpr_write_enable_low[2]),
-        .o_wrb_gpr_write_enable_DX   (gpr_write_enable_word[2]),
-        .o_wrb_gpr_write_enable_EAX  (gpr_write_enable_dword[0]),
-        .o_wrb_gpr_write_enable_EBP  (gpr_write_enable_dword[5]),
-        .o_wrb_gpr_write_enable_EBX  (gpr_write_enable_dword[3]),
-        .o_wrb_gpr_write_enable_ECX  (gpr_write_enable_dword[1]),
-        .o_wrb_gpr_write_enable_EDI  (gpr_write_enable_dword[7]),
-        .o_wrb_gpr_write_enable_EDX  (gpr_write_enable_dword[2]),
-        .o_wrb_gpr_write_enable_ESI  (gpr_write_enable_dword[6]),
-        .o_wrb_gpr_write_enable_SI   (gpr_write_enable_word[6]),
-        .o_wrb_gpr_write_enable_SP   (gpr_write_enable_word[4]),
+        .o_wrb_gpr_write_data_AH     (exu_gpr_write_data_high[0]),
+        .o_wrb_gpr_write_data_AL     (exu_gpr_write_data_low[0]),
+        .o_wrb_gpr_write_data_AX     (exu_gpr_write_data_word[0]),
+        .o_wrb_gpr_write_data_BH     (exu_gpr_write_data_high[3]),
+        .o_wrb_gpr_write_data_BL     (exu_gpr_write_data_low[3]),
+        .o_wrb_gpr_write_data_BP     (exu_gpr_write_data_word[5]),
+        .o_wrb_gpr_write_data_BX     (exu_gpr_write_data_word[3]),
+        .o_wrb_gpr_write_data_CH     (exu_gpr_write_data_high[1]),
+        .o_wrb_gpr_write_data_CL     (exu_gpr_write_data_low[1]),
+        .o_wrb_gpr_write_data_CX     (exu_gpr_write_data_word[1]),
+        .o_wrb_gpr_write_data_DH     (exu_gpr_write_data_high[2]),
+        .o_wrb_gpr_write_data_DI     (exu_gpr_write_data_word[7]),
+        .o_wrb_gpr_write_data_DL     (exu_gpr_write_data_low[2]),
+        .o_wrb_gpr_write_data_DX     (exu_gpr_write_data_word[2]),
+        .o_wrb_gpr_write_data_EAX    (exu_gpr_write_data_dword[0]),
+        .o_wrb_gpr_write_data_EBP    (exu_gpr_write_data_dword[5]),
+        .o_wrb_gpr_write_data_EBX    (exu_gpr_write_data_dword[3]),
+        .o_wrb_gpr_write_data_ECX    (exu_gpr_write_data_dword[1]),
+        .o_wrb_gpr_write_data_EDI    (exu_gpr_write_data_dword[7]),
+        .o_wrb_gpr_write_data_EDX    (exu_gpr_write_data_dword[2]),
+        .o_wrb_gpr_write_data_ESI    (exu_gpr_write_data_dword[6]),
+        .o_wrb_gpr_write_data_SI     (exu_gpr_write_data_word[6]),
+        .o_wrb_gpr_write_data_SP     (exu_gpr_write_data_word[4]),
+        .o_wrb_gpr_write_enable_AH   (exu_gpr_write_enable_high[0]),
+        .o_wrb_gpr_write_enable_AL   (exu_gpr_write_enable_low[0]),
+        .o_wrb_gpr_write_enable_AX   (exu_gpr_write_enable_word[0]),
+        .o_wrb_gpr_write_enable_BH   (exu_gpr_write_enable_high[3]),
+        .o_wrb_gpr_write_enable_BL   (exu_gpr_write_enable_low[3]),
+        .o_wrb_gpr_write_enable_BP   (exu_gpr_write_enable_word[5]),
+        .o_wrb_gpr_write_enable_BX   (exu_gpr_write_enable_word[3]),
+        .o_wrb_gpr_write_enable_CH   (exu_gpr_write_enable_high[1]),
+        .o_wrb_gpr_write_enable_CL   (exu_gpr_write_enable_low[1]),
+        .o_wrb_gpr_write_enable_CX   (exu_gpr_write_enable_word[1]),
+        .o_wrb_gpr_write_enable_DH   (exu_gpr_write_enable_high[2]),
+        .o_wrb_gpr_write_enable_DI   (exu_gpr_write_enable_word[7]),
+        .o_wrb_gpr_write_enable_DL   (exu_gpr_write_enable_low[2]),
+        .o_wrb_gpr_write_enable_DX   (exu_gpr_write_enable_word[2]),
+        .o_wrb_gpr_write_enable_EAX  (exu_gpr_write_enable_dword[0]),
+        .o_wrb_gpr_write_enable_EBP  (exu_gpr_write_enable_dword[5]),
+        .o_wrb_gpr_write_enable_EBX  (exu_gpr_write_enable_dword[3]),
+        .o_wrb_gpr_write_enable_ECX  (exu_gpr_write_enable_dword[1]),
+        .o_wrb_gpr_write_enable_EDI  (exu_gpr_write_enable_dword[7]),
+        .o_wrb_gpr_write_enable_EDX  (exu_gpr_write_enable_dword[2]),
+        .o_wrb_gpr_write_enable_ESI  (exu_gpr_write_enable_dword[6]),
+        .o_wrb_gpr_write_enable_SI   (exu_gpr_write_enable_word[6]),
+        .o_wrb_gpr_write_enable_SP   (exu_gpr_write_enable_word[4]),
         .o_pipe_hlt                  (pipe_pipe_hlt),
         .o_pipe_mem_addr             (pipe_pipe_mem_addr),
         .o_pipe_mem_valid            (pipe_pipe_mem_valid),
@@ -2361,6 +2401,7 @@ module cpu_core (
         .o_slu_bus_wdata             (pipe_slu_bus_wdata),
         .o_slu_bus_we                (pipe_slu_bus_we),
         .o_slu_busy                  (pipe_slu_busy),
+        .o_slu_idu_busy              (pipe_slu_idu_busy),
         .o_slu_far_ret_esp_we        (pipe_slu_far_ret_esp_we),
         .o_slu_far_ret_new_esp_r     (pipe_slu_far_ret_new_esp_r),
         .o_slu_ip_write_data         (pipe_slu_ip_write_data),
@@ -2518,171 +2559,256 @@ module cpu_core (
         .i_slu_bus_wdata     (pipe_slu_bus_wdata),
         .i_slu_bus_we        (pipe_slu_bus_we),
         .i_slu_busy          (pipe_slu_busy),
-        .o_data_address      (o_data_address),
-        .o_data_data_write   (o_data_data_write),
-        .o_data_io_access    (o_data_io_access),
-        .o_data_size         (o_data_size),
-        .o_data_valid        (o_data_valid),
-        .o_data_write_enable (o_data_write_enable),
+        .o_data_address      (arb_bus_addr),
+        .o_data_data_write   (arb_bus_wdata),
+        .o_data_io_access    (arb_bus_io),
+        .o_data_size         (arb_bus_size),
+        .o_data_valid        (arb_bus_valid),
+        .o_data_write_enable (arb_bus_we),
         .o_pipe_mem_ready    (pipe_pipe_mem_ready)
     );
 
+    // Interrupt delivery and segment walks may write while handling a fault.
+    assign exu_write_kill = pipe_page_fault_event | pipe_ifu_dec_error | pipe_v86_trap_gp |
+                            pipe_x87_nm | pipe_x87_pending | pipe_mmx_ud | pipe_mmx_nm | pipe_exu_exc_ud_valid |
+                            pipe_exu_exc_de_valid | pipe_exu_exc_gp_valid |
+                            pipe_exu_exc_br_valid | pipe_slu_seg_gp_fault |
+                            pipe_slu_seg_np_fault | pipe_slu_seg_ss_fault;
+
     wbu_pipeline u_wbu_pipeline (
-        .i_eflags_if_cleared        (pipe_eflags_if_cleared),
-        .i_eiu_clear_if             (pipe_eiu_clear_if),
-        .i_eiu_cs_selector          (pipe_eiu_cs_selector),
-        .i_eiu_cs_valid             (pipe_eiu_cs_valid),
-        .i_eiu_eflags_data          (pipe_eiu_eflags_data),
-        .i_eiu_eflags_we            (pipe_eiu_eflags_we),
-        .i_eiu_esp_data             (pipe_eiu_esp_data),
-        .i_eiu_esp_we               (pipe_eiu_esp_we),
-        .i_eiu_ip_valid             (pipe_eiu_ip_valid),
-        .i_eiu_new_eip              (pipe_eiu_new_eip),
-        .i_exu_cr_data              (pipe_exu_cr_data),
-        .i_exu_cr_index             (pipe_exu_cr_index),
-        .i_exu_cr_we                (pipe_exu_cr_we),
-        .i_exu_flags_data           (pipe_exu_flags_data),
-        .i_exu_flags_enable         (pipe_exu_flags_enable),
-        .i_exu_gdtr_base            (pipe_exu_gdtr_base),
-        .i_exu_gdtr_limit           (pipe_exu_gdtr_limit),
-        .i_exu_gdtr_we              (pipe_exu_gdtr_we),
-        .i_exu_gpr_esp_data         (pipe_exu_gpr_esp_data),
-        .i_exu_gpr_esp_we           (pipe_exu_gpr_esp_we),
-        .i_exu_idtr_base            (pipe_exu_idtr_base),
-        .i_exu_idtr_limit           (pipe_exu_idtr_limit),
-        .i_exu_idtr_we              (pipe_exu_idtr_we),
-        .i_exu_ip_data              (pipe_exu_ip_data),
-        .i_exu_ip_enable            (pipe_exu_ip_enable),
-        .i_exu_mem_addr             (pipe_exu_mem_addr),
-        .i_exu_mem_valid            (pipe_exu_mem_valid),
-        .i_exu_mem_wdata            (pipe_exu_mem_wdata),
-        .i_exu_mem_we               (pipe_exu_mem_we),
-        .i_exu_seg_cs               (pipe_exu_seg_cs),
-        .i_exu_seg_descriptor       (pipe_exu_seg_descriptor),
-        .i_exu_seg_ds               (pipe_exu_seg_ds),
-        .i_exu_seg_es               (pipe_exu_seg_es),
-        .i_exu_seg_fs               (pipe_exu_seg_fs),
-        .i_exu_seg_gs               (pipe_exu_seg_gs),
-        .i_exu_seg_selector         (pipe_exu_seg_selector),
-        .i_exu_seg_ss               (pipe_exu_seg_ss),
-        .i_exu_valid                (pipe_exu_valid),
-        .i_protected_mode           (PE),
-        .i_page_fault_event         (pipe_page_fault_event),
-        .i_pf_cr2_addr              (pipe_pf_cr2_addr),
-        .i_slu_far_ret_esp_we       (pipe_slu_far_ret_esp_we),
-        .i_slu_far_ret_new_esp_r    (pipe_slu_far_ret_new_esp_r),
-        .i_slu_ip_write_data        (pipe_slu_ip_write_data),
-        .i_slu_ip_write_enable      (pipe_slu_ip_write_enable),
-        .i_slu_seg_write_descriptor (pipe_slu_seg_write_descriptor),
-        .i_slu_seg_write_enable     (pipe_slu_seg_write_enable),
-        .i_slu_seg_write_index      (pipe_slu_seg_write_index),
-        .i_slu_seg_write_selector   (pipe_slu_seg_write_selector),
-        .o_wrb_FLAGS_write_data     (wrb_FLAGS_write_data),
-        .o_wrb_FLAGS_write_enable   (wrb_FLAGS_write_enable),
-        .o_wrb_IP_write_data        (wrb_IP_write_data),
-        .o_wrb_IP_write_enable      (wrb_IP_write_enable),
-        .o_wrb_cr0_write_enable     (wrb_cr0_write_enable),
-        .o_wrb_cr2_write_enable     (wrb_cr2_write_enable),
-        .o_wrb_cr3_write_enable     (wrb_cr3_write_enable),
-        .o_wrb_cr4_write_enable     (wrb_cr4_write_enable),
-        .o_wrb_cr_write_data        (wrb_cr_write_data),
-        .o_wrb_gdtr_write_base      (wrb_gdtr_write_data_base),
-        .o_wrb_gdtr_write_enable    (wrb_gdtr_write_enable),
-        .o_wrb_gdtr_write_limit     (wrb_gdtr_write_data_limit),
-        .o_wrb_gpr_write_data_ESP   (gpr_write_data_dword[4]),
-        .o_wrb_gpr_write_enable_ESP (gpr_write_enable_dword[4]),
-        .o_wrb_idtr_write_base      (wrb_idtr_write_data_base),
-        .o_wrb_idtr_write_enable    (wrb_idtr_write_enable),
-        .o_wrb_idtr_write_limit     (wrb_idtr_write_data_limit),
-        .o_wrb_seg_cs_write_enable  (wrb_seg_cs_write_enable),
-        .o_wrb_seg_ds_write_enable  (wrb_seg_ds_write_enable),
-        .o_wrb_seg_es_write_enable  (wrb_seg_es_write_enable),
-        .o_wrb_seg_fs_write_enable  (wrb_seg_fs_write_enable),
-        .o_wrb_seg_gs_write_enable  (wrb_seg_gs_write_enable),
-        .o_wrb_seg_ss_write_enable  (wrb_seg_ss_write_enable),
-        .o_wrb_seg_write_descriptor (wrb_seg_write_descriptor),
-        .o_wrb_seg_write_selector   (wrb_seg_write_selector),
-        .o_wbu_ip_data              (pipe_wbu_ip_data),
-        .o_wbu_ip_enable            (pipe_wbu_ip_enable),
-        .clk                        (clk),
-        .rst_n                      (rst_n)
+        .i_gpr_write_enable_dword             (exu_gpr_write_enable_dword),
+        .o_gpr_write_enable_dword             (gpr_write_enable_dword),
+        .i_gpr_write_data_dword               (exu_gpr_write_data_dword),
+        .o_gpr_write_data_dword               (gpr_write_data_dword),
+        .i_gpr_write_enable_word              (exu_gpr_write_enable_word),
+        .o_gpr_write_enable_word              (gpr_write_enable_word),
+        .i_gpr_write_data_word                (exu_gpr_write_data_word),
+        .o_gpr_write_data_word                (gpr_write_data_word),
+        .i_gpr_write_enable_low               (exu_gpr_write_enable_low),
+        .o_gpr_write_enable_low               (gpr_write_enable_low),
+        .i_gpr_write_data_low                 (exu_gpr_write_data_low),
+        .o_gpr_write_data_low                 (gpr_write_data_low),
+        .i_gpr_write_enable_high              (exu_gpr_write_enable_high),
+        .o_gpr_write_enable_high              (gpr_write_enable_high),
+        .i_gpr_write_data_high                (exu_gpr_write_data_high),
+        .o_gpr_write_data_high                (gpr_write_data_high),
+        .i_sr_msr_write_valid                 (sr_msr_write_valid),
+        .o_sr_msr_write_valid                 (commit_sr_msr_write_valid),
+        .i_sr_msr_address                     (sr_msr_address),
+        .o_sr_msr_address                     (commit_sr_msr_address),
+        .i_sr_msr_wdata                       (sr_msr_wdata),
+        .o_sr_msr_wdata                       (commit_sr_msr_wdata),
+        .i_sr_ldt_we                          (sr_ldt_we),
+        .o_sr_ldt_we                          (commit_sr_ldt_we),
+        .i_sr_ldt_wdata                       (sr_ldt_wdata),
+        .o_sr_ldt_wdata                       (commit_sr_ldt_wdata),
+        .i_sr_tr_sel_we                       (sr_tr_sel_we),
+        .o_sr_tr_sel_we                       (commit_sr_tr_sel_we),
+        .i_sr_tr_sel_wdata                    (sr_tr_sel_wdata),
+        .o_sr_tr_sel_wdata                    (commit_sr_tr_sel_wdata),
+        .i_sr_dr_we                           (sr_dr_we),
+        .o_sr_dr_we                           (commit_sr_dr_we),
+        .i_sr_dr_widx                         (sr_dr_widx),
+        .o_sr_dr_widx                         (commit_sr_dr_widx),
+        .i_sr_dr_wdata                        (sr_dr_wdata),
+        .o_sr_dr_wdata                        (commit_sr_dr_wdata),
+        .i_sr_testreg_we                      (sr_testreg_we),
+        .o_sr_testreg_we                      (commit_sr_testreg_we),
+        .i_sr_testreg_widx                    (sr_testreg_widx),
+        .o_sr_testreg_widx                    (commit_sr_testreg_widx),
+        .i_sr_testreg_wdata                   (sr_testreg_wdata),
+        .o_sr_testreg_wdata                   (commit_sr_testreg_wdata),
+        .i_fpu_st_we                          (pipe_fpu_st_we),
+        .o_fpu_st_we                          (commit_fpu_st_we),
+        .i_fpu_st_wdata                       (pipe_fpu_st_wdata),
+        .o_fpu_st_wdata                       (commit_fpu_st_wdata),
+        .i_fpu_fcw_we                         (pipe_fpu_fcw_we),
+        .o_fpu_fcw_we                         (commit_fpu_fcw_we),
+        .i_fpu_fcw_wdata                      (pipe_fpu_fcw_wdata),
+        .o_fpu_fcw_wdata                      (commit_fpu_fcw_wdata),
+        .i_fpu_fsw_we                         (pipe_fpu_fsw_we),
+        .o_fpu_fsw_we                         (commit_fpu_fsw_we),
+        .i_fpu_fsw_wdata                      (pipe_fpu_fsw_wdata),
+        .o_fpu_fsw_wdata                      (commit_fpu_fsw_wdata),
+        .i_fast_seg_valid                     (fast_seg_valid),
+        .i_fast_seg_cs_selector               (fast_seg_cs_selector),
+        .i_fast_seg_ss_selector               (fast_seg_ss_selector),
+        .i_fast_seg_cs_descriptor             (fast_seg_cs_descriptor),
+        .i_fast_seg_ss_descriptor             (fast_seg_ss_descriptor),
+        .o_cs_selector                        (commit_cs_selector),
+        .o_cs_descriptor                      (commit_cs_descriptor),
+        .o_ss_selector                        (commit_ss_selector),
+        .o_ss_descriptor                      (commit_ss_descriptor),
+        .i_exu_write_kill                     (exu_write_kill),
+        .i_bus_exception_delivery             (pipe_slu_busy | pipe_idu_busy),
+        .i_bus_valid                          (arb_bus_valid),
+        .o_bus_valid                          (o_data_valid),
+        .i_bus_we                             (arb_bus_we),
+        .o_bus_we                             (o_data_write_enable),
+        .i_bus_addr                           (arb_bus_addr),
+        .o_bus_addr                           (o_data_address),
+        .i_bus_wdata                          (arb_bus_wdata),
+        .o_bus_wdata                          (o_data_data_write),
+        .i_bus_io                             (arb_bus_io),
+        .o_bus_io                             (o_data_io_access),
+        .i_bus_size                           (arb_bus_size),
+        .o_bus_size                           (o_data_size),
+        .i_eflags_if_cleared                  (pipe_eflags_if_cleared),
+        .i_eiu_clear_if                       (pipe_eiu_clear_if),
+        .i_eiu_cs_selector                    (pipe_eiu_cs_selector),
+        .i_eiu_cs_valid                       (pipe_eiu_cs_valid),
+        .i_eiu_eflags_data                    (pipe_eiu_eflags_data),
+        .i_eiu_eflags_we                      (pipe_eiu_eflags_we),
+        .i_eiu_esp_data                       (pipe_eiu_esp_data),
+        .i_eiu_esp_we                         (pipe_eiu_esp_we),
+        .i_eiu_ip_valid                       (pipe_eiu_ip_valid),
+        .i_eiu_new_eip                        (pipe_eiu_new_eip),
+        .i_exu_cr_data                        (pipe_exu_cr_data),
+        .i_exu_cr_index                       (pipe_exu_cr_index),
+        .i_exu_cr_we                          (pipe_exu_cr_we),
+        .i_exu_flags_data                     (pipe_exu_flags_data),
+        .i_exu_flags_enable                   (pipe_exu_flags_enable),
+        .i_exu_gdtr_base                      (pipe_exu_gdtr_base),
+        .i_exu_gdtr_limit                     (pipe_exu_gdtr_limit),
+        .i_exu_gdtr_we                        (pipe_exu_gdtr_we),
+        .i_exu_gpr_esp_data                   (pipe_exu_gpr_esp_data),
+        .i_exu_gpr_esp_we                     (pipe_exu_gpr_esp_we),
+        .i_exu_idtr_base                      (pipe_exu_idtr_base),
+        .i_exu_idtr_limit                     (pipe_exu_idtr_limit),
+        .i_exu_idtr_we                        (pipe_exu_idtr_we),
+        .i_exu_ip_data                        (pipe_exu_ip_data),
+        .i_exu_ip_enable                      (pipe_exu_ip_enable),
+        .i_exu_mem_addr                       (pipe_exu_mem_addr),
+        .i_exu_mem_valid                      (pipe_exu_mem_valid),
+        .i_exu_mem_wdata                      (pipe_exu_mem_wdata),
+        .i_exu_mem_we                         (pipe_exu_mem_we),
+        .i_exu_seg_cs                         (pipe_exu_seg_cs),
+        .i_exu_seg_descriptor                 (pipe_exu_seg_descriptor),
+        .i_exu_seg_ds                         (pipe_exu_seg_ds),
+        .i_exu_seg_es                         (pipe_exu_seg_es),
+        .i_exu_seg_fs                         (pipe_exu_seg_fs),
+        .i_exu_seg_gs                         (pipe_exu_seg_gs),
+        .i_exu_seg_selector                   (pipe_exu_seg_selector),
+        .i_exu_seg_ss                         (pipe_exu_seg_ss),
+        .i_exu_valid                          (pipe_exu_valid),
+        .i_protected_mode                     (PE),
+        .i_page_fault_event                   (pipe_page_fault_event),
+        .i_pf_cr2_addr                        (pipe_pf_cr2_addr),
+        .i_slu_far_ret_esp_we                 (pipe_slu_far_ret_esp_we),
+        .i_slu_far_ret_new_esp_r              (pipe_slu_far_ret_new_esp_r),
+        .i_slu_ip_write_data                  (pipe_slu_ip_write_data),
+        .i_slu_ip_write_enable                (pipe_slu_ip_write_enable),
+        .i_slu_seg_write_descriptor           (pipe_slu_seg_write_descriptor),
+        .i_slu_seg_write_enable               (pipe_slu_seg_write_enable),
+        .i_slu_seg_write_index                (pipe_slu_seg_write_index),
+        .i_slu_seg_write_selector             (pipe_slu_seg_write_selector),
+        .o_wrb_FLAGS_write_data               (wrb_FLAGS_write_data),
+        .o_wrb_FLAGS_write_enable             (wrb_FLAGS_write_enable),
+        .o_wrb_IP_write_data                  (wrb_IP_write_data),
+        .o_wrb_IP_write_enable                (wrb_IP_write_enable),
+        .o_wrb_cr0_write_enable               (wrb_cr0_write_enable),
+        .o_wrb_cr2_write_enable               (wrb_cr2_write_enable),
+        .o_wrb_cr3_write_enable               (wrb_cr3_write_enable),
+        .o_wrb_cr4_write_enable               (wrb_cr4_write_enable),
+        .o_wrb_cr_write_data                  (wrb_cr_write_data),
+        .o_wrb_cr2_write_data                 (wrb_cr2_write_data),
+        .o_wrb_gdtr_write_base                (wrb_gdtr_write_data_base),
+        .o_wrb_gdtr_write_enable              (wrb_gdtr_write_enable),
+        .o_wrb_gdtr_write_limit               (wrb_gdtr_write_data_limit),
+        .o_wrb_gpr_write_data_ESP             (),
+        .o_wrb_gpr_write_enable_ESP           (),
+        .o_wrb_idtr_write_base                (wrb_idtr_write_data_base),
+        .o_wrb_idtr_write_enable              (wrb_idtr_write_enable),
+        .o_wrb_idtr_write_limit               (wrb_idtr_write_data_limit),
+        .o_wrb_seg_cs_write_enable            (wrb_seg_cs_write_enable),
+        .o_wrb_seg_ds_write_enable            (wrb_seg_ds_write_enable),
+        .o_wrb_seg_es_write_enable            (wrb_seg_es_write_enable),
+        .o_wrb_seg_fs_write_enable            (wrb_seg_fs_write_enable),
+        .o_wrb_seg_gs_write_enable            (wrb_seg_gs_write_enable),
+        .o_wrb_seg_ss_write_enable            (wrb_seg_ss_write_enable),
+        .o_wrb_seg_write_descriptor           (wrb_seg_write_descriptor),
+        .o_wrb_seg_write_selector             (wrb_seg_write_selector),
+        .o_wbu_ip_data                        (pipe_wbu_ip_data),
+        .o_wbu_ip_enable                      (pipe_wbu_ip_enable),
+        .clk                                  (clk),
+        .rst_n                                (rst_n)
     );
 
     rf_x87_fpu_st0 u_rf_fpu_st0 (
-        .i_write_enable (pipe_fpu_st_we[0]),
-        .i_write_data   (pipe_fpu_st_wdata[0]),
+        .i_write_enable (commit_fpu_st_we[0]),
+        .i_write_data   (commit_fpu_st_wdata[0]),
         .o_data         (fpu_st_data[0]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st1 u_rf_fpu_st1 (
-        .i_write_enable (pipe_fpu_st_we[1]),
-        .i_write_data   (pipe_fpu_st_wdata[1]),
+        .i_write_enable (commit_fpu_st_we[1]),
+        .i_write_data   (commit_fpu_st_wdata[1]),
         .o_data         (fpu_st_data[1]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st2 u_rf_fpu_st2 (
-        .i_write_enable (pipe_fpu_st_we[2]),
-        .i_write_data   (pipe_fpu_st_wdata[2]),
+        .i_write_enable (commit_fpu_st_we[2]),
+        .i_write_data   (commit_fpu_st_wdata[2]),
         .o_data         (fpu_st_data[2]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st3 u_rf_fpu_st3 (
-        .i_write_enable (pipe_fpu_st_we[3]),
-        .i_write_data   (pipe_fpu_st_wdata[3]),
+        .i_write_enable (commit_fpu_st_we[3]),
+        .i_write_data   (commit_fpu_st_wdata[3]),
         .o_data         (fpu_st_data[3]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st4 u_rf_fpu_st4 (
-        .i_write_enable (pipe_fpu_st_we[4]),
-        .i_write_data   (pipe_fpu_st_wdata[4]),
+        .i_write_enable (commit_fpu_st_we[4]),
+        .i_write_data   (commit_fpu_st_wdata[4]),
         .o_data         (fpu_st_data[4]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st5 u_rf_fpu_st5 (
-        .i_write_enable (pipe_fpu_st_we[5]),
-        .i_write_data   (pipe_fpu_st_wdata[5]),
+        .i_write_enable (commit_fpu_st_we[5]),
+        .i_write_data   (commit_fpu_st_wdata[5]),
         .o_data         (fpu_st_data[5]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st6 u_rf_fpu_st6 (
-        .i_write_enable (pipe_fpu_st_we[6]),
-        .i_write_data   (pipe_fpu_st_wdata[6]),
+        .i_write_enable (commit_fpu_st_we[6]),
+        .i_write_data   (commit_fpu_st_wdata[6]),
         .o_data         (fpu_st_data[6]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_st7 u_rf_fpu_st7 (
-        .i_write_enable (pipe_fpu_st_we[7]),
-        .i_write_data   (pipe_fpu_st_wdata[7]),
+        .i_write_enable (commit_fpu_st_we[7]),
+        .i_write_data   (commit_fpu_st_wdata[7]),
         .o_data         (fpu_st_data[7]),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_fcw u_rf_fpu_fcw (
-        .i_write_enable (pipe_fpu_fcw_we),
-        .i_write_data   (pipe_fpu_fcw_wdata),
+        .i_write_enable (commit_fpu_fcw_we),
+        .i_write_data   (commit_fpu_fcw_wdata),
         .o_data         (fpu_fcw),
         .clk            (clk),
         .rst_n          (rst_n)
     );
 
     rf_x87_fpu_fsw u_rf_fpu_fsw (
-        .i_write_enable (pipe_fpu_fsw_we),
-        .i_write_data   (pipe_fpu_fsw_wdata),
+        .i_write_enable (commit_fpu_fsw_we),
+        .i_write_data   (commit_fpu_fsw_wdata),
         .o_data         (fpu_fsw),
         .clk            (clk),
         .rst_n          (rst_n)

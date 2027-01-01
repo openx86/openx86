@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-30 09:10:38 (UTC+0)
+//  Updated at : 2026-12-31 06:42:14 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Top-level execute stage that receives micro-ops and operands, dispatches
@@ -320,6 +320,8 @@ module exu (
     logic         load_pending_r;
     logic         seg_load_pending_r;
     logic         seg_load_complete_r;
+    logic         seg_load_complete_eff;
+    logic         seg_load_start_wait;
     logic [ 2: 0] load_dest_r;
     logic         mem_op_complete_r;
     logic [ 7: 0] mem_op_gen_r;
@@ -554,6 +556,10 @@ module exu (
                      i_uop.uop_reg_high, i_uop.uop_rm_high,
                      i_uop.uop_mem_size};
     assign uop_changed    = i_uop_valid & (uop_fp != uop_fp_r);
+    assign seg_load_complete_eff = seg_load_complete_r & ~uop_changed;
+    assign seg_load_start_wait = i_uop_valid & i_cr0_data[0] & seg_load_valid &
+                                 ~load_pending_r & ~far_call_pending_r &
+                                 ~seg_load_pending_r & ~seg_load_complete_eff;
     assign mem_op_gen_eff = mem_op_gen_r + (uop_changed ? 8'd1 : 8'd0);
     // ALU / register Jcc after IN/OUT must not inherit sticky complete.
     // Memory JMP/CALL (FF /4) still need sticky complete so the load is not
@@ -868,12 +874,12 @@ module exu (
 
     always_comb begin
         fx_env_save_image = 2304'd0;
-        fx_env_save_image[15: 0] = o_fpu_fcw_we ? o_fpu_fcw_wdata : i_fpu_fcw;
+        fx_env_save_image[15: 0] = i_fpu_fcw;
         fx_env_linear_ip = ({16'd0, fx_fcs_r} << 4) + fx_fip_r;
         fx_env_linear_dp = ({16'd0, fx_fds_r} << 4) + fx_fdp_r;
         if (i_uop.uop_immediate[12]) begin
             fx_env_save_image[31: 16] = 16'hffff;
-            fx_env_save_image[47: 32] = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
+            fx_env_save_image[47: 32] = i_fpu_fsw;
             fx_env_save_image[63: 48] = 16'hffff;
             fx_env_save_image[79: 64] = fx_full_tags_r;
             fx_env_save_image[95: 80] = 16'hffff;
@@ -893,7 +899,7 @@ module exu (
                 fx_env_save_image[223: 208] = 16'hffff;
             end
         end else begin
-            fx_env_save_image[31: 16] = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
+            fx_env_save_image[31: 16] = i_fpu_fsw;
             fx_env_save_image[47: 32] = fx_full_tags_r;
             if (!i_cr0_data[0] || i_vm) begin
                 fx_env_save_image[63: 48] = fx_env_linear_ip[15: 0];
@@ -912,10 +918,10 @@ module exu (
             for (int k = 0; k < 8; k++) begin
                 if (i_uop.uop_immediate[12])
                     fx_env_save_image[224 + k * 80 +: 80] =
-                        fx_st[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'(k))];
+                        fx_st[3'((i_fpu_fsw[13: 11]) + 3'(k))];
                 else
                     fx_env_save_image[112 + k * 80 +: 80] =
-                        fx_st[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'(k))];
+                        fx_st[3'((i_fpu_fsw[13: 11]) + 3'(k))];
             end
         end
     end
@@ -2569,14 +2575,14 @@ module exu (
     assign fx_env_commit    = fx_done && fx_restore_r && fx_env_r;
     assign fx_env_save_done = fx_done && !fx_restore_r && fx_env_r;
     assign mmx_state_op     = uop_is_mmx;
-    assign fx_st[0]         = o_fpu_st0_we ? o_fpu_st0_wdata : i_fpu_st0;
-    assign fx_st[1]         = o_fpu_st1_we ? o_fpu_st1_wdata : i_fpu_st1;
-    assign fx_st[2]         = o_fpu_st2_we ? o_fpu_st2_wdata : i_fpu_st2;
-    assign fx_st[3]         = o_fpu_st3_we ? o_fpu_st3_wdata : i_fpu_st3;
-    assign fx_st[4]         = o_fpu_st4_we ? o_fpu_st4_wdata : i_fpu_st4;
-    assign fx_st[5]         = o_fpu_st5_we ? o_fpu_st5_wdata : i_fpu_st5;
-    assign fx_st[6]         = o_fpu_st6_we ? o_fpu_st6_wdata : i_fpu_st6;
-    assign fx_st[7]         = o_fpu_st7_we ? o_fpu_st7_wdata : i_fpu_st7;
+    assign fx_st[0]         = i_fpu_st0;
+    assign fx_st[1]         = i_fpu_st1;
+    assign fx_st[2]         = i_fpu_st2;
+    assign fx_st[3]         = i_fpu_st3;
+    assign fx_st[4]         = i_fpu_st4;
+    assign fx_st[5]         = i_fpu_st5;
+    assign fx_st[6]         = i_fpu_st6;
+    assign fx_st[7]         = i_fpu_st7;
     generate
         genvar gen_fx_restore_st_index;
         for (gen_fx_restore_st_index = 0; gen_fx_restore_st_index < 8; gen_fx_restore_st_index++) begin : gen_fx_restore_st
@@ -2586,8 +2592,8 @@ module exu (
 
     always_comb begin
         fx_save_image = 2304'd0;
-        fx_save_image[15: 0] = o_fpu_fcw_we ? o_fpu_fcw_wdata : i_fpu_fcw;
-        fx_save_image[31: 16] = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
+        fx_save_image[15: 0] = i_fpu_fcw;
+        fx_save_image[31: 16] = i_fpu_fsw;
         fx_save_image[39: 32] = fx_tags_r;
         fx_save_image[58: 48] = fx_fop_r;
         fx_save_image[95: 64] = fx_fip_r;
@@ -2596,7 +2602,7 @@ module exu (
         fx_save_image[175: 160] = fx_fds_r;
         for (int k = 0; k < 8; k++) begin
             fx_save_image[256 + k * 128 +: 80] =
-                fx_st[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'(k))];
+                fx_st[3'((i_fpu_fsw[13: 11]) + 3'(k))];
         end
         if (fx_env_op)
             fx_save_image = fx_env_save_image;
@@ -2619,12 +2625,12 @@ module exu (
                 if (x87_fsw_we && i_uop.uop_eee != `EXE_X87_FINCSTP &&
                     i_uop.uop_eee != `EXE_X87_FDECSTP) begin
                     if (x87_fsw_out[13: 11] ==
-                        3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'd1))
-                        fx_tags_next[o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]] = 1'b0;
+                        3'((i_fpu_fsw[13: 11]) + 3'd1))
+                        fx_tags_next[i_fpu_fsw[13: 11]] = 1'b0;
                     if (x87_fsw_out[13: 11] ==
-                        3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'd2)) begin
-                        fx_tags_next[o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]] = 1'b0;
-                        fx_tags_next[3'((o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]) + 3'd1)] = 1'b0;
+                        3'((i_fpu_fsw[13: 11]) + 3'd2)) begin
+                        fx_tags_next[i_fpu_fsw[13: 11]] = 1'b0;
+                        fx_tags_next[3'((i_fpu_fsw[13: 11]) + 3'd1)] = 1'b0;
                     end
                 end
             end
@@ -2714,16 +2720,16 @@ module exu (
                        (trans_opcode[3: 0] <= 4'h3 || trans_opcode[3: 0] == 4'h9 ||
                         trans_opcode[3: 0] == 4'hb || trans_opcode[3: 0] == 4'he ||
                         trans_opcode[3: 0] == 4'hf);
-    assign trans_fsw     = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
-    assign trans_fcw     = o_fpu_fcw_we ? o_fpu_fcw_wdata : i_fpu_fcw;
-    assign trans_phys[0] = o_fpu_st0_we ? o_fpu_st0_wdata : i_fpu_st0;
-    assign trans_phys[1] = o_fpu_st1_we ? o_fpu_st1_wdata : i_fpu_st1;
-    assign trans_phys[2] = o_fpu_st2_we ? o_fpu_st2_wdata : i_fpu_st2;
-    assign trans_phys[3] = o_fpu_st3_we ? o_fpu_st3_wdata : i_fpu_st3;
-    assign trans_phys[4] = o_fpu_st4_we ? o_fpu_st4_wdata : i_fpu_st4;
-    assign trans_phys[5] = o_fpu_st5_we ? o_fpu_st5_wdata : i_fpu_st5;
-    assign trans_phys[6] = o_fpu_st6_we ? o_fpu_st6_wdata : i_fpu_st6;
-    assign trans_phys[7] = o_fpu_st7_we ? o_fpu_st7_wdata : i_fpu_st7;
+    assign trans_fsw     = i_fpu_fsw;
+    assign trans_fcw     = i_fpu_fcw;
+    assign trans_phys[0] = i_fpu_st0;
+    assign trans_phys[1] = i_fpu_st1;
+    assign trans_phys[2] = i_fpu_st2;
+    assign trans_phys[3] = i_fpu_st3;
+    assign trans_phys[4] = i_fpu_st4;
+    assign trans_phys[5] = i_fpu_st5;
+    assign trans_phys[6] = i_fpu_st6;
+    assign trans_phys[7] = i_fpu_st7;
 
     logic [ 3: 0] trans_special_op;
     logic [79: 0] trans_special_a;
@@ -2872,25 +2878,25 @@ module exu (
     logic fpu_exec_i_integer_mem;
     assign fpu_exec_i_integer_mem = i_uop.uop_immediate[11];
     logic [79: 0] fpu_exec_i_st0;
-    assign fpu_exec_i_st0 = o_fpu_st0_we ? o_fpu_st0_wdata : i_fpu_st0;
+    assign fpu_exec_i_st0 = i_fpu_st0;
     logic [79: 0] fpu_exec_i_st1;
-    assign fpu_exec_i_st1 = o_fpu_st1_we ? o_fpu_st1_wdata : i_fpu_st1;
+    assign fpu_exec_i_st1 = i_fpu_st1;
     logic [79: 0] fpu_exec_i_st2;
-    assign fpu_exec_i_st2 = o_fpu_st2_we ? o_fpu_st2_wdata : i_fpu_st2;
+    assign fpu_exec_i_st2 = i_fpu_st2;
     logic [79: 0] fpu_exec_i_st3;
-    assign fpu_exec_i_st3 = o_fpu_st3_we ? o_fpu_st3_wdata : i_fpu_st3;
+    assign fpu_exec_i_st3 = i_fpu_st3;
     logic [79: 0] fpu_exec_i_st4;
-    assign fpu_exec_i_st4 = o_fpu_st4_we ? o_fpu_st4_wdata : i_fpu_st4;
+    assign fpu_exec_i_st4 = i_fpu_st4;
     logic [79: 0] fpu_exec_i_st5;
-    assign fpu_exec_i_st5 = o_fpu_st5_we ? o_fpu_st5_wdata : i_fpu_st5;
+    assign fpu_exec_i_st5 = i_fpu_st5;
     logic [79: 0] fpu_exec_i_st6;
-    assign fpu_exec_i_st6 = o_fpu_st6_we ? o_fpu_st6_wdata : i_fpu_st6;
+    assign fpu_exec_i_st6 = i_fpu_st6;
     logic [79: 0] fpu_exec_i_st7;
-    assign fpu_exec_i_st7 = o_fpu_st7_we ? o_fpu_st7_wdata : i_fpu_st7;
+    assign fpu_exec_i_st7 = i_fpu_st7;
     logic [15: 0] fpu_exec_i_fcw;
-    assign fpu_exec_i_fcw = o_fpu_fcw_we ? o_fpu_fcw_wdata : i_fpu_fcw;
+    assign fpu_exec_i_fcw = i_fpu_fcw;
     logic [15: 0] fpu_exec_i_fsw;
-    assign fpu_exec_i_fsw = o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw;
+    assign fpu_exec_i_fsw = i_fpu_fsw;
     // X87
     logic         fpu_exec_mem_valid;
     logic         fpu_exec_mem_we;
@@ -3888,108 +3894,85 @@ module exu (
         end
     end
 
-    // Functional block: Register FPU stack and control-word write strobes with their data for the writeback stage.
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (~rst_n) begin
-            o_fpu_st0_we    <= 1'b0;
-            o_fpu_st1_we    <= 1'b0;
-            o_fpu_st2_we    <= 1'b0;
-            o_fpu_st3_we    <= 1'b0;
-            o_fpu_st4_we    <= 1'b0;
-            o_fpu_st5_we    <= 1'b0;
-            o_fpu_st6_we    <= 1'b0;
-            o_fpu_st7_we    <= 1'b0;
-            o_fpu_fsw_we    <= 1'b0;
-            o_fpu_fcw_we    <= 1'b0;
-            o_fpu_st0_wdata <= 80'h0;
-            o_fpu_st1_wdata <= 80'h0;
-            o_fpu_st2_wdata <= 80'h0;
-            o_fpu_st3_wdata <= 80'h0;
-            o_fpu_st4_wdata <= 80'h0;
-            o_fpu_st5_wdata <= 80'h0;
-            o_fpu_st6_wdata <= 80'h0;
-            o_fpu_st7_wdata <= 80'h0;
-            o_fpu_fsw_wdata <= 16'h0;
-            o_fpu_fcw_wdata <= 16'h0;
-        end else begin
-            o_fpu_st0_we    <= fpu_st_we_comb[0];
-            o_fpu_st1_we    <= fpu_st_we_comb[1];
-            o_fpu_st2_we    <= fpu_st_we_comb[2];
-            o_fpu_st3_we    <= fpu_st_we_comb[3];
-            o_fpu_st4_we    <= fpu_st_we_comb[4];
-            o_fpu_st5_we    <= fpu_st_we_comb[5];
-            o_fpu_st6_we    <= fpu_st_we_comb[6];
-            o_fpu_st7_we    <= fpu_st_we_comb[7];
-            o_fpu_fsw_we    <= x87_fsw_we;
-            o_fpu_fcw_we    <= x87_fcw_we;
-            o_fpu_st0_wdata <= fpu_st_wdata_comb[0];
-            o_fpu_st1_wdata <= fpu_st_wdata_comb[1];
-            o_fpu_st2_wdata <= fpu_st_wdata_comb[2];
-            o_fpu_st3_wdata <= fpu_st_wdata_comb[3];
-            o_fpu_st4_wdata <= fpu_st_wdata_comb[4];
-            o_fpu_st5_wdata <= fpu_st_wdata_comb[5];
-            o_fpu_st6_wdata <= fpu_st_wdata_comb[6];
-            o_fpu_st7_wdata <= fpu_st_wdata_comb[7];
-            o_fpu_fsw_wdata <= x87_fsw_out;
-            o_fpu_fcw_wdata <= x87_fcw_out;
-            if (mmx_state_op && aux_wr_en) begin
-                o_fpu_fsw_we <= 1'b1;
-                o_fpu_fsw_wdata <= {(o_fpu_fsw_we ? o_fpu_fsw_wdata[15: 14] : i_fpu_fsw[15: 14]),
-                                     3'd0, (o_fpu_fsw_we ? o_fpu_fsw_wdata[10: 0] : i_fpu_fsw[10: 0])};
+    // Route current execution results to writeback in the same cycle.
+    always_comb begin
+        o_fpu_st0_we    = fpu_st_we_comb[0];
+        o_fpu_st1_we    = fpu_st_we_comb[1];
+        o_fpu_st2_we    = fpu_st_we_comb[2];
+        o_fpu_st3_we    = fpu_st_we_comb[3];
+        o_fpu_st4_we    = fpu_st_we_comb[4];
+        o_fpu_st5_we    = fpu_st_we_comb[5];
+        o_fpu_st6_we    = fpu_st_we_comb[6];
+        o_fpu_st7_we    = fpu_st_we_comb[7];
+        o_fpu_fsw_we    = x87_fsw_we;
+        o_fpu_fcw_we    = x87_fcw_we;
+        o_fpu_st0_wdata = fpu_st_wdata_comb[0];
+        o_fpu_st1_wdata = fpu_st_wdata_comb[1];
+        o_fpu_st2_wdata = fpu_st_wdata_comb[2];
+        o_fpu_st3_wdata = fpu_st_wdata_comb[3];
+        o_fpu_st4_wdata = fpu_st_wdata_comb[4];
+        o_fpu_st5_wdata = fpu_st_wdata_comb[5];
+        o_fpu_st6_wdata = fpu_st_wdata_comb[6];
+        o_fpu_st7_wdata = fpu_st_wdata_comb[7];
+        o_fpu_fsw_wdata = x87_fsw_out;
+        o_fpu_fcw_wdata = x87_fcw_out;
+        if (mmx_state_op && aux_wr_en) begin
+            o_fpu_fsw_we = 1'b1;
+            o_fpu_fsw_wdata = {(x87_fsw_we ? x87_fsw_out[15: 14] : i_fpu_fsw[15: 14]),
+                                 3'd0, (x87_fsw_we ? x87_fsw_out[10: 0] : i_fpu_fsw[10: 0])};
+        end
+        if (fx_commit) begin
+            o_fpu_st0_we    = 1'b1;
+            o_fpu_st1_we    = 1'b1;
+            o_fpu_st2_we    = 1'b1;
+            o_fpu_st3_we    = 1'b1;
+            o_fpu_st4_we    = 1'b1;
+            o_fpu_st5_we    = 1'b1;
+            o_fpu_st6_we    = 1'b1;
+            o_fpu_st7_we    = 1'b1;
+            o_fpu_st0_wdata = fx_restore_st[0];
+            o_fpu_st1_wdata = fx_restore_st[1];
+            o_fpu_st2_wdata = fx_restore_st[2];
+            o_fpu_st3_wdata = fx_restore_st[3];
+            o_fpu_st4_wdata = fx_restore_st[4];
+            o_fpu_st5_wdata = fx_restore_st[5];
+            o_fpu_st6_wdata = fx_restore_st[6];
+            o_fpu_st7_wdata = fx_restore_st[7];
+            o_fpu_fsw_we    = 1'b1;
+            o_fpu_fcw_we    = 1'b1;
+            o_fpu_fsw_wdata = fx_restore_image[31: 16];
+            o_fpu_fcw_wdata = fx_restore_image[15: 0];
+        end
+        if (fx_env_commit) begin
+            o_fpu_fsw_we = 1'b1;
+            o_fpu_fcw_we = 1'b1;
+            o_fpu_fsw_wdata = fx_env_fsw;
+            o_fpu_fcw_wdata = fx_env_fcw;
+            if (fx_env_full_r) begin
+                o_fpu_st0_we = 1'b1;
+                o_fpu_st1_we = 1'b1;
+                o_fpu_st2_we = 1'b1;
+                o_fpu_st3_we = 1'b1;
+                o_fpu_st4_we = 1'b1;
+                o_fpu_st5_we = 1'b1;
+                o_fpu_st6_we = 1'b1;
+                o_fpu_st7_we = 1'b1;
+                o_fpu_st0_wdata = fx_env_restore_st[0];
+                o_fpu_st1_wdata = fx_env_restore_st[1];
+                o_fpu_st2_wdata = fx_env_restore_st[2];
+                o_fpu_st3_wdata = fx_env_restore_st[3];
+                o_fpu_st4_wdata = fx_env_restore_st[4];
+                o_fpu_st5_wdata = fx_env_restore_st[5];
+                o_fpu_st6_wdata = fx_env_restore_st[6];
+                o_fpu_st7_wdata = fx_env_restore_st[7];
             end
-            if (fx_commit) begin
-                o_fpu_st0_we    <= 1'b1;
-                o_fpu_st1_we    <= 1'b1;
-                o_fpu_st2_we    <= 1'b1;
-                o_fpu_st3_we    <= 1'b1;
-                o_fpu_st4_we    <= 1'b1;
-                o_fpu_st5_we    <= 1'b1;
-                o_fpu_st6_we    <= 1'b1;
-                o_fpu_st7_we    <= 1'b1;
-                o_fpu_st0_wdata <= fx_restore_st[0];
-                o_fpu_st1_wdata <= fx_restore_st[1];
-                o_fpu_st2_wdata <= fx_restore_st[2];
-                o_fpu_st3_wdata <= fx_restore_st[3];
-                o_fpu_st4_wdata <= fx_restore_st[4];
-                o_fpu_st5_wdata <= fx_restore_st[5];
-                o_fpu_st6_wdata <= fx_restore_st[6];
-                o_fpu_st7_wdata <= fx_restore_st[7];
-                o_fpu_fsw_we    <= 1'b1;
-                o_fpu_fcw_we    <= 1'b1;
-                o_fpu_fsw_wdata <= fx_restore_image[31: 16];
-                o_fpu_fcw_wdata <= fx_restore_image[15: 0];
-            end
-            if (fx_env_commit) begin
-                o_fpu_fsw_we <= 1'b1;
-                o_fpu_fcw_we <= 1'b1;
-                o_fpu_fsw_wdata <= fx_env_fsw;
-                o_fpu_fcw_wdata <= fx_env_fcw;
-                if (fx_env_full_r) begin
-                    o_fpu_st0_we <= 1'b1;
-                    o_fpu_st1_we <= 1'b1;
-                    o_fpu_st2_we <= 1'b1;
-                    o_fpu_st3_we <= 1'b1;
-                    o_fpu_st4_we <= 1'b1;
-                    o_fpu_st5_we <= 1'b1;
-                    o_fpu_st6_we <= 1'b1;
-                    o_fpu_st7_we <= 1'b1;
-                    o_fpu_st0_wdata <= fx_env_restore_st[0];
-                    o_fpu_st1_wdata <= fx_env_restore_st[1];
-                    o_fpu_st2_wdata <= fx_env_restore_st[2];
-                    o_fpu_st3_wdata <= fx_env_restore_st[3];
-                    o_fpu_st4_wdata <= fx_env_restore_st[4];
-                    o_fpu_st5_wdata <= fx_env_restore_st[5];
-                    o_fpu_st6_wdata <= fx_env_restore_st[6];
-                    o_fpu_st7_wdata <= fx_env_restore_st[7];
-                end
-            end
-            if (fx_env_save_done) begin
-                o_fpu_fcw_we <= 1'b1;
-                o_fpu_fcw_wdata <= fx_env_full_r ? 16'h037f : (i_fpu_fcw | 16'h003f);
-                if (fx_env_full_r) begin
-                    o_fpu_fsw_we <= 1'b1;
-                    o_fpu_fsw_wdata <= 16'd0;
-                end
+        end
+        if (fx_env_save_done) begin
+            o_fpu_fcw_we = 1'b1;
+            o_fpu_fcw_wdata = fx_env_full_r ? 16'h037f : (i_fpu_fcw | 16'h003f);
+            if (fx_env_full_r) begin
+                o_fpu_fsw_we = 1'b1;
+                o_fpu_fsw_wdata = 16'd0;
             end
         end
     end
@@ -4719,7 +4702,7 @@ module exu (
         .o_tag_mask (emms_tag_mask)
     );
     exu_x87_ffree u_ffree (
-        .i_top      (o_fpu_fsw_we ? o_fpu_fsw_wdata[13: 11] : i_fpu_fsw[13: 11]),
+        .i_top      (i_fpu_fsw[13: 11]),
         .i_index    (i_uop.uop_src2_reg),
         .o_tag_mask (ffree_tag_mask)
     );
@@ -5108,7 +5091,7 @@ module exu (
                         mem_write_enable = is_store;
                         mem_write_data   = fx_env_op ? fx_save_image[31: 0] : x87_result.mem_write_data;
                     end else if (i_uop.uop_eee == `EXE_X87_FSTSW) begin
-                        tmp_result = {16'h0, (o_fpu_fsw_we ? o_fpu_fsw_wdata : i_fpu_fsw)};
+                        tmp_result = {16'h0, (i_fpu_fsw)};
                         write_gpr  = x87_valid;
                     end else if (x87_compare_flags_we) begin
                         write_flags = 1'b1;
@@ -5582,14 +5565,14 @@ module exu (
     // ============================================================
     function automatic logic [63: 0] f_mm_read(input logic [2: 0] idx);
         unique case (idx)
-            3'd0:    f_mm_read = o_fpu_st0_we ? o_fpu_st0_wdata[63: 0] : i_fpu_st0[63: 0];
-            3'd1:    f_mm_read = o_fpu_st1_we ? o_fpu_st1_wdata[63: 0] : i_fpu_st1[63: 0];
-            3'd2:    f_mm_read = o_fpu_st2_we ? o_fpu_st2_wdata[63: 0] : i_fpu_st2[63: 0];
-            3'd3:    f_mm_read = o_fpu_st3_we ? o_fpu_st3_wdata[63: 0] : i_fpu_st3[63: 0];
-            3'd4:    f_mm_read = o_fpu_st4_we ? o_fpu_st4_wdata[63: 0] : i_fpu_st4[63: 0];
-            3'd5:    f_mm_read = o_fpu_st5_we ? o_fpu_st5_wdata[63: 0] : i_fpu_st5[63: 0];
-            3'd6:    f_mm_read = o_fpu_st6_we ? o_fpu_st6_wdata[63: 0] : i_fpu_st6[63: 0];
-            default: f_mm_read = o_fpu_st7_we ? o_fpu_st7_wdata[63: 0] : i_fpu_st7[63: 0];
+            3'd0:    f_mm_read = i_fpu_st0[63: 0];
+            3'd1:    f_mm_read = i_fpu_st1[63: 0];
+            3'd2:    f_mm_read = i_fpu_st2[63: 0];
+            3'd3:    f_mm_read = i_fpu_st3[63: 0];
+            3'd4:    f_mm_read = i_fpu_st4[63: 0];
+            3'd5:    f_mm_read = i_fpu_st5[63: 0];
+            3'd6:    f_mm_read = i_fpu_st6[63: 0];
+            default: f_mm_read = i_fpu_st7[63: 0];
         endcase
     endfunction
 
@@ -6268,7 +6251,7 @@ module exu (
             end
             // Protected-mode segment loads: wait for SLU before retiring (avoids re-issue).
             if (i_uop_valid & i_wrb_ready & i_cr0_data[0] & ~load_pending_r &
-                ~far_call_pending_r & ~seg_load_pending_r & ~seg_load_complete_r &
+                ~far_call_pending_r & ~seg_load_pending_r & ~seg_load_complete_eff &
                 seg_load_valid) begin
                 seg_load_pending_r <= 1'b1;
             end else if (seg_load_pending_r & i_slu_ready) begin
@@ -6828,7 +6811,7 @@ module exu (
                             (far_call_inst && !mem_access && !mem_op_complete_eff &&
                              !far_call_pending_r);
     // Keep multi-beat uops in EXU until the final data beat retires.
-    // LGDT/LIDT: retire on beat2 done (far_ind_beat2_ok).
+    // LGDT/LIDT: retain the uop through the registered table-write strobe.
     // Far-ind JMP/CALL: retire only after selector beat (step!=0 + done).
     // MOVS REP: keep uop until all elements finish.
     assign multi_beat_mid =
@@ -6843,27 +6826,28 @@ module exu (
         (stack_mem_source && load_pending_r && !stack_mem_store_r) |
         (pop_mem_inst && load_pending_r && !pop_mem_store_r) |
         (far_call_pending_r && far_call_step_r == 2'd0) |
-        far_ind_second_beat_wait;
+        far_ind_second_beat_wait |
+        (load_pending_r & i_mem_done & far_ind_beat2_ok &
+         (misc_is_lgdt | misc_is_lidt));
 
     // Allow ready on the mem_done beat even while load_pending is still set,
     // otherwise IN/OUT never handshake and re-issue forever after each done pulse.
     // Block ready on multi-beat mid so the uop (and CS override) stays in EXU.
-    assign o_stage_ready = i_wrb_ready & ~far_call_pending_r & ~multi_beat_mid & (~trans_req | trans_done) &
-                                 (~seg_load_pending_r | i_slu_ready) &
+    assign o_stage_ready = i_wrb_ready & ~far_call_pending_r & ~multi_beat_mid & ~seg_load_start_wait & (~trans_req | trans_done) &
+                                 ~seg_load_pending_r &
                                  (~load_pending_r | i_mem_done) &
                                  ~(mem_needs_wait & ~load_pending_r);
-    assign o_multicycle_stall = (load_pending_r & ~i_mem_done) | far_call_pending_r | (trans_req & ~trans_done) |
+    assign o_multicycle_stall = (load_pending_r & ~i_mem_done) | far_call_pending_r | seg_load_start_wait | (trans_req & ~trans_done) |
                                  multi_beat_mid |
-                                 (seg_load_pending_r & ~i_slu_ready) |
+                                 seg_load_pending_r |
                                  (mem_needs_wait & ~load_pending_r);
     assign o_stage_valid = ((i_uop_valid & mem_op_complete_eff) |
                                  (movs_finish_r) |
                                  ((load_pending_r | far_call_pending_r) & i_mem_done &
                                   ~multi_beat_mid) |
-                                 (seg_load_pending_r & i_slu_ready) |
-                                 (i_uop_valid & seg_load_complete_r) |
+                                 (i_uop_valid & seg_load_complete_eff) |
                                  (i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                                  ~seg_load_pending_r & ~seg_load_complete_r & ~mem_needs_wait &
+                                  ~seg_load_pending_r & ~seg_load_complete_eff & ~mem_needs_wait &
                                   ~movs_active_r &
                                   ~(i_cr0_data[0] & seg_load_valid))) & (~trans_req | trans_done);
 
@@ -7419,7 +7403,7 @@ module exu (
     assign seg_load_reg_issue = uop_issue_ok & ~seg_load_pending_r;
     assign seg_load_mem_done  = load_pending_r & i_mem_done;
     assign seg_load_far_done  = far_call_pending_r & i_mem_done & (far_call_step_r == 2'd1);
-    assign o_seg_load_valid   = seg_load_valid & ~seg_load_complete_r &
+    assign o_seg_load_valid   = seg_load_valid & ~seg_load_complete_eff &
                                     (seg_load_reg_issue | seg_load_mem_done | seg_load_far_done);
     assign o_seg_load_op_type      = seg_load_op_type;
     assign o_seg_load_target_index = seg_load_target_index;

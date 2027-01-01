@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_segment_control_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 06:50:30 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify exu_segment_control behavior
@@ -51,6 +51,7 @@ module exu_segment_control_tb;
     logic        [31: 0]                o_slu_bus_wdata;
     logic                               o_slu_bus_we;
     logic                               o_slu_busy;
+    logic                               o_slu_idu_busy;
     logic                               o_slu_far_ret_esp_we;
     logic        [31: 0]                o_slu_far_ret_new_esp_r;
     logic        [31: 0]                o_slu_ip_write_data;
@@ -88,6 +89,7 @@ module exu_segment_control_tb;
         .o_slu_bus_wdata             (o_slu_bus_wdata),
         .o_slu_bus_we                (o_slu_bus_we),
         .o_slu_busy                  (o_slu_busy),
+        .o_slu_idu_busy              (o_slu_idu_busy),
         .o_slu_far_ret_esp_we        (o_slu_far_ret_esp_we),
         .o_slu_far_ret_new_esp_r     (o_slu_far_ret_new_esp_r),
         .o_slu_ip_write_data         (o_slu_ip_write_data),
@@ -135,7 +137,7 @@ module exu_segment_control_tb;
         i_exu_seg_load_selector = 16'h8;
         i_gdtr_limit = 16'hffff;
         #1;
-        if (!o_slu_busy)
+        if (!o_slu_busy || o_slu_idu_busy)
             $fatal(1, "FAIL start ownership");
         @(negedge clk);
         #1;
@@ -146,8 +148,23 @@ module exu_segment_control_tb;
         i_data_ready = 1'b1;
         repeat (12) @(negedge clk);
         #1;
-        if (o_slu_busy)
+        if (o_slu_busy || o_slu_idu_busy)
             $fatal(1, "FAIL segment completion");
+        i_eiu_cs_selector = 16'h8;
+        i_eiu_cs_valid = 1'b1;
+        #1;
+        if (!o_slu_idu_busy)
+            $fatal(1, "FAIL interrupt ownership start");
+        @(negedge clk);
+        #1;
+        i_eiu_cs_valid = 1'b0;
+        #1;
+        if (!o_slu_idu_busy)
+            $fatal(1, "FAIL interrupt ownership hold");
+        repeat (12) @(negedge clk);
+        #1;
+        if (o_slu_idu_busy)
+            $fatal(1, "FAIL interrupt ownership release");
         $display("PASS exu_segment_control_tb");
         $finish;
     end

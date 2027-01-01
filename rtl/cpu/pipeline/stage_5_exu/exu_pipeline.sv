@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_pipeline.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 13:02:32 (UTC+0)
+//  Updated at : 2026-12-30 21:27:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Connect execution, translation and segment control.
@@ -222,6 +222,7 @@ module exu_pipeline (
     output logic      [31: 0]       o_slu_bus_wdata,
     output logic                    o_slu_bus_we,
     output logic                    o_slu_busy,
+    output logic                    o_slu_idu_busy,
     output logic                    o_slu_far_ret_esp_we,
     output logic      [31: 0]       o_slu_far_ret_new_esp_r,
     output logic      [31: 0]       o_slu_ip_write_data,
@@ -545,6 +546,7 @@ module exu_pipeline (
         .o_slu_bus_wdata             (o_slu_bus_wdata),
         .o_slu_bus_we                (o_slu_bus_we),
         .o_slu_busy                  (o_slu_busy),
+        .o_slu_idu_busy              (o_slu_idu_busy),
         .o_slu_far_ret_esp_we        (o_slu_far_ret_esp_we),
         .o_slu_far_ret_new_esp_r     (o_slu_far_ret_new_esp_r),
         .o_slu_ip_write_data         (o_slu_ip_write_data),
@@ -569,8 +571,9 @@ module exu_pipeline (
         .i_protected_mode     (i_protected_mode),
         .i_segment_descriptor (i_segment_descriptor),
         .i_vm                 (i_vm),
-        .i_fpu_fsw_wdata      (o_fpu_fsw_wdata),
-        .i_fpu_fsw_we         (o_fpu_fsw_we),
+        // The architectural status register already contains the last commit.
+        .i_fpu_fsw_wdata      (i_fpu_fsw),
+        .i_fpu_fsw_we         (1'b0),
         .i_reg_stage_valid    (i_reg_stage_valid),
         .i_reg_uop            (i_reg_uop),
         .o_issue_valid        (exu_issue_valid),

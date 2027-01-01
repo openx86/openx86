@@ -16,25 +16,15 @@
 // ----------------------------------------------------------------------------
 //  File       : reg_exu_pipeline_reg.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  Register operands and control between REG and EXU.
+//  Pass register operands and control to execution.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The input interface includes i_uop_valid, i_uop, i_src1_data, i_src2_data,
-//  i_src3_data, i_flag_cf, i_flag_pf, among others.
-//
-//  The output interface includes o_stage_valid, o_uop, o_src1_data,
-//  o_src2_data, o_src3_data, o_flag_cf, o_flag_pf, among others.
-//
-//  With asynchronous active-low reset and rising-edge clocking, the sequential
-//  logic updates o_stage_valid, o_uop, o_src1_data, o_src2_data, o_src3_data,
-//  o_flag_cf, o_flag_pf, o_flag_af, o_flag_zf, o_flag_sf, among others.
-//
-//  Clocked updates include o_stage_valid <= i_uop_valid; o_uop <= i_uop;
-//  o_src1_data <= i_src1_data; o_src2_data <= i_src2_data; o_src3_data <=
-//  i_src3_data; o_flag_cf <= i_flag_cf.
+//  Micro-op fields, register operands and flags propagate combinationally.
+//  The interface retains its existing clock and control ports for integration.
+//  Execution transaction state holds multicycle operations while IFU stalls.
 // ============================================================================
 
 `include "openx86_defs.h.sv"
@@ -68,34 +58,17 @@ module reg_exu_pipeline_reg (
     input  logic              rst_n
 );
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            o_stage_valid <= 1'b0;
-            o_uop         <= '0;
-            o_src1_data   <= 32'h0;
-            o_src2_data   <= 32'h0;
-            o_src3_data   <= 32'h0;
-            o_flag_cf     <= 1'b0;
-            o_flag_pf     <= 1'b0;
-            o_flag_af     <= 1'b0;
-            o_flag_zf     <= 1'b0;
-            o_flag_sf     <= 1'b0;
-            o_flag_of     <= 1'b0;
-        end else if (i_flush) begin
-            o_stage_valid <= 1'b0;
-        end else if (i_enable) begin
-            o_stage_valid <= i_uop_valid;
-            o_uop         <= i_uop;
-            o_src1_data   <= i_src1_data;
-            o_src2_data   <= i_src2_data;
-            o_src3_data   <= i_src3_data;
-            o_flag_cf     <= i_flag_cf;
-            o_flag_pf     <= i_flag_pf;
-            o_flag_af     <= i_flag_af;
-            o_flag_zf     <= i_flag_zf;
-            o_flag_sf     <= i_flag_sf;
-            o_flag_of     <= i_flag_of;
-        end
-    end
-
+    // Register reads and execution share a combinational path. Transaction
+    // state remains in the execution units while the current operation waits.
+    assign o_stage_valid = i_uop_valid;
+    assign o_uop         = i_uop;
+    assign o_src1_data   = i_src1_data;
+    assign o_src2_data   = i_src2_data;
+    assign o_src3_data   = i_src3_data;
+    assign o_flag_cf     = i_flag_cf;
+    assign o_flag_pf     = i_flag_pf;
+    assign o_flag_af     = i_flag_af;
+    assign o_flag_zf     = i_flag_zf;
+    assign o_flag_sf     = i_flag_sf;
+    assign o_flag_of     = i_flag_of;
 endmodule

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : reg_exu_pipeline_reg_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-27 06:50:30 (UTC+0)
+//  Updated at : 2026-12-29 04:13:25 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify reg_exu_pipeline_reg behavior
@@ -90,45 +90,39 @@ module reg_exu_pipeline_reg_tb;
     always #5 clk = ~clk;
 
     initial begin
-        i_uop_valid = '0;
-        i_uop = '0;
-        i_src1_data = '0;
-        i_src2_data = '0;
-        i_src3_data = '0;
-        i_flag_cf = '0;
-        i_flag_pf = '0;
-        i_flag_af = '0;
-        i_flag_zf = '0;
-        i_flag_sf = '0;
-        i_flag_of = '0;
-        i_enable = '0;
-        i_flush = '0;
-        rst_n = '0;
-        repeat (2) @(negedge clk);
-        #1;
-        rst_n = 1'b1;
-        i_enable = 1'b1;
+        rst_n        = 1'b0;
+        i_enable     = 1'b0;
+        i_flush      = 1'b0;
+        i_uop_valid  = 1'b0;
+        i_uop        = '0;
+        i_src1_data  = '0;
+        i_src2_data  = '0;
+        i_src3_data  = '0;
+        i_flag_cf    = 1'b0;
+        i_flag_pf    = 1'b0;
+        i_flag_af    = 1'b0;
+        i_flag_zf    = 1'b0;
+        i_flag_sf    = 1'b0;
+        i_flag_of    = 1'b0;
+        @(negedge clk);
+        rst_n       = 1'b1;
         i_uop_valid = 1'b1;
         i_uop.uop_opcode = `UOP_ADD;
         i_src1_data = 32'h1234;
-        i_flag_cf = 1'b1;
-        @(negedge clk);
+        i_flag_cf   = 1'b1;
         #1;
         if (!o_stage_valid || o_uop.uop_opcode != `UOP_ADD || o_src1_data != 32'h1234 || !o_flag_cf)
-            $fatal(1, "FAIL capture");
-        i_enable = 1'b0;
+            $fatal(1, "FAIL combinational transfer");
         i_src1_data = 32'h5678;
-        @(negedge clk);
+        i_flush     = 1'b1;
         #1;
-        if (o_src1_data != 32'h1234 || !o_stage_valid)
-            $fatal(1, "FAIL hold");
-        i_flush = 1'b1;
-        @(negedge clk);
+        if (o_src1_data != 32'h5678 || !o_stage_valid)
+            $fatal(1, "FAIL current operation must remain visible");
+        i_uop_valid = 1'b0;
         #1;
-        if (o_stage_valid || o_src1_data != 32'h1234)
-            $fatal(1, "FAIL flush priority");
+        if (o_stage_valid)
+            $fatal(1, "FAIL invalid operation");
         $display("PASS reg_exu_pipeline_reg_tb");
         $finish;
     end
-
 endmodule
