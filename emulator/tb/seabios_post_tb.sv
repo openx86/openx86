@@ -250,7 +250,7 @@ module seabios_post_tb;
             saw_post_state  = 1'b0;
         end else begin
             thr_cyc   = thr_cyc + 1;
-            eip_probe = dut.u_soc.u_cpu.cpu_core_0.u_pipeline.u_ifu.eip_r;
+            eip_probe = dut.u_soc.u_cpu.cpu_core_0.u_ifu.eip_r;
             cs_probe  = dut.u_soc.u_cpu.cpu_core_0.u_rf_seg_cs.o_selector;
             pe_probe  = dut.u_soc.u_cpu.cpu_core_0.u_rf_cr0.o_data[0];
             if (!saw_reset_fetch && (cs_probe == 16'hF000) && (eip_probe == 32'h0000_FFF0)) begin
