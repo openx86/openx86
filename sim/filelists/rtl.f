@@ -62,9 +62,7 @@ rtl/cpu/pipeline/stage_2_dec/dec_x87_encode.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x87_opcode.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x87_operand.sv
 rtl/cpu/pipeline/stage_2_dec/dec_x87_subop.sv
-rtl/cpu/pipeline/stage_3_uop/dec_to_uop.sv
 rtl/cpu/pipeline/stage_3_uop/uop_queue.sv
-rtl/cpu/pipeline/stage_3_uop/uop_to_exu.sv
 rtl/cpu/pipeline/stage_4_reg/reg_exu_pipeline_reg.sv
 rtl/cpu/pipeline/stage_4_reg/reg_read.sv
 rtl/cpu/pipeline/stage_5_exu/exu.sv

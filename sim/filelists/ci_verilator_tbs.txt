@@ -22,7 +22,6 @@ tb/cpu/pipeline/stage_1_ifu/ifu_tb.sv
 tb/cpu/pipeline/common/eiu_exception_interrupt_unit_tb.sv
 tb/cpu/pipeline/common/eiu_interrupt_delivery_unit_tb.sv
 tb/cpu/pipeline/common/pipeline_controller_tb.sv
-tb/cpu/pipeline/stage_3_uop/uop_to_exu_tb.sv
 tb/cpu/pipeline/stage_4_reg/reg_exu_pipeline_reg_tb.sv
 tb/cpu/pipeline/common/pipeline_bus_arbiter_tb.sv
 tb/cpu/pipeline/stage_5_exu/exu_memory_control_tb.sv
@@ -926,7 +925,6 @@ tb/cpu/mmu/segmentation/segment_descriptor_decode_tb.sv
 tb/cpu/mmu/segmentation/segmentation_unit_tb.sv
 tb/cpu/mmu/lsu_mmu_translate_tb.sv
 tb/cpu/mmu/mmu_subsystem_tb.sv
-tb/cpu/pipeline/stage_3_uop/dec_to_uop_tb.sv
 tb/cpu/cpu_core_pipeline_tb.sv
 tb/cpu/cpu_top_tb.sv
 tb/peripheral/flash/parallel_nor_flash_tb.sv

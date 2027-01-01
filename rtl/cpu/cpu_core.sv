@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-30 22:43:50 (UTC+0)
+//  Updated at : 2027-01-01 15:59:14 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x86 execution core integrating architectural registers, MMU and pipeline.
@@ -1081,8 +1081,6 @@ module cpu_core (
 
     logic                pipe_uop_valid;
     micro_op_t           pipe_uop;
-    micro_op_t           pipe_uop_queue_data;
-    logic                pipe_uop_queue_valid;
     logic [31: 0]        pipe_reg_read_src1;
     logic [31: 0]        pipe_reg_read_src2;
     logic [31: 0]        pipe_reg_read_src3;
@@ -2134,23 +2132,11 @@ module cpu_core (
         .i_stage2_fire            (decu_ifu_dec_fire_raw),
         .i_flush                  (pipe_pipe_flush),
         .o_stage2_ready           (decu_uop_stage2_ready),
-        .o_stage_valid            (pipe_uop_queue_valid),
-        .o_uop                    (pipe_uop_queue_data),
+        .o_stage_valid            (pipe_uop_valid),
+        .o_uop                    (pipe_uop),
         .i_stage4_ready           (pipe_dec_reg_ready),
         .clk                      (clk),
         .rst_n                    (rst_n)
-    );
-
-    uop_to_exu u_uop_to_exu (
-        .i_uop_valid    (pipe_uop_queue_valid),
-        .i_uop          (pipe_uop_queue_data),
-        .i_exu_ready    (pipe_dec_reg_ready),
-        .o_stage3_ready (),
-        .o_uop_valid    (pipe_uop_valid),
-        .o_uop          (pipe_uop),
-        .i_flush        (pipe_pipe_flush),
-        .clk            (clk),
-        .rst_n          (rst_n)
     );
 
     reg_read u_reg_read (
