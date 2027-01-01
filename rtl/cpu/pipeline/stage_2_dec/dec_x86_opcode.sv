@@ -492,7 +492,6 @@ module dec_x86_opcode (
         .o_opcode_x86_WRMSR (o_opcode_x86_WRMSR),
         .o_opcode_x86_RSM   (o_opcode_x86_RSM)
     );
-/* verilator lint_on PINMISSING */
 
     dec_x86_opcode_p6 u_p6 (
         .i_instruction                     (i_instruction),
