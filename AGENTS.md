@@ -45,6 +45,10 @@ Use the latest Git commit timestamp for the file, converted to UTC+0. For a conf
 
 **Naming:** use `P_*` for parameters, `LP_*` for localparams, `<n>_state_t` for FSM types, `<n>_state` / `<n>_state_n` for state registers, and `*_n` for active-low signals. Use `typedef enum logic [...]` for FSMs.
 
+**Combinational logic and timing:** extract complex Boolean conditions and shared intermediate expressions into named `wire logic` signals with a single continuous driver. Keep each name descriptive of its meaning. Select results with an explicit `case`, `priority case` or aligned ternary chain when this improves readability. Preserve branch priority, defaults, exception flags and independent side effects. Keep combinational assignments in `always_comb` where procedural dependencies require them.
+
+**Pipeline analysis:** identify long arithmetic, normalization, shift, division and result selection paths. Comment candidate register boundaries and the data, control and exception signals that must travel together. Verify timing with synthesis and static timing analysis before claiming improvement. Changes to actual pipeline latency require coordinated valid, stall, flush and writeback handling.
+
 **Synthesizability:** use `always_ff` with `<=` and `always_comb` with `=`, defaults and complete branches. Avoid `initial` behavior (ROM initialization wrappers require review), timing controls, `force`, procedural assign/deassign, DPI and ad hoc gated clocks. Prefer clock enables. Use sized literals and width-safe operations with explicit signedness where needed.
 
 **Reset and CDC:** use active-low `rst_n` and `always_ff @(posedge clk or negedge rst_n)` for resettable state. Reset all architectural state; avoid resetting pure datapath unless needed and documented. Use approved synchronizers with at least two flops for single bits and handshakes, FIFOs or Gray coding for multi-bit CDC. Avoid deep combinational logic on asynchronous inputs.

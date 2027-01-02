@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_x87_mem_decode.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-01 22:35:57 (UTC+0)
+//  Updated at : 2027-01-02 07:57:58 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Select the x87_mem_decode execution request.
@@ -129,6 +129,10 @@ module exu_x87_mem_decode (
         .o_req (r_fnop)
     );
 
+    wire logic bcd_memory_op = i_opcode[10: 8] == 3'd7 && i_opcode[7: 6] != 2'b11;
+    wire logic fbld_select = bcd_memory_op && i_opcode[5: 3] == 3'b100;
+    wire logic fbstp_select = bcd_memory_op && i_opcode[5: 3] == 3'b110;
+
     always_comb begin
         o_result = '0;
         case (i_subop)
@@ -153,8 +157,8 @@ module exu_x87_mem_decode (
             `EXE_X87_FLD_STI: o_result = r_fld_sti;
             `EXE_X87_FWAIT  : o_result = r_fwait;
             `EXE_X87_FNOP: begin
-                if (i_opcode[10: 8] == 3'd7 && i_opcode[7: 6] != 2'b11 && i_opcode[5: 3] == 3'b100) o_result = r_fbld;
-                else if (i_opcode[10: 8] == 3'd7 && i_opcode[7: 6] != 2'b11 && i_opcode[5: 3] == 3'b110) o_result = r_fbstp;
+                if (fbld_select) o_result = r_fbld;
+                else if (fbstp_select) o_result = r_fbstp;
                 else o_result = r_fnop;
             end
             default: ;

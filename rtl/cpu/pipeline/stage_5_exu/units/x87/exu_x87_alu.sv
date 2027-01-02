@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_x87_alu.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2027-01-02 07:57:58 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Extended-precision x87 arithmetic and exception flags.
@@ -198,6 +198,32 @@ module exu_x87_alu (
     wire logic unsupported_a = i_st0[78: 64] != 15'd0 && !i_st0[63];
     wire logic unsupported_b = i_sti[78: 64] != 15'd0 && !i_sti[63];
     wire logic sign_b = i_sti[79] ^ i_op_sub;
+    wire logic arithmetic_op = i_op_add || i_op_sub || i_op_mul || i_op_div;
+    wire logic add_sub_op = i_op_add || i_op_sub;
+    wire logic unsupported_operand = unsupported_a || unsupported_b;
+    wire logic nan_operand = nan_a || nan_b;
+    wire logic infinite_operand = inf_a || inf_b;
+    wire logic invalid_infinite_sum = add_sub_op && inf_a && inf_b && i_st0[79] != sign_b;
+    wire logic invalid_infinite_product = i_op_mul && ((inf_a && zero_b) || (inf_b && zero_a));
+    wire logic invalid_quotient = i_op_div && ((zero_a && zero_b) || (inf_a && inf_b));
+    wire logic invalid_arithmetic = invalid_infinite_sum || invalid_infinite_product || invalid_quotient;
+    wire logic denormal_a = i_st0[78: 64] == 15'd0 && !zero_a;
+    wire logic denormal_b = i_sti[78: 64] == 15'd0 && !zero_b;
+    wire logic divide_zero = i_op_div && zero_b;
+    wire logic infinite_sum = add_sub_op && infinite_operand;
+    wire logic infinite_product = i_op_mul && infinite_operand;
+    wire logic divide_infinite_a = i_op_div && inf_a;
+    wire logic divide_infinite_b = i_op_div && inf_b;
+    wire logic quotient_sign = i_st0[79] ^ i_sti[79];
+    wire logic sqrt_round_op = i_op_sqrt || i_op_round;
+    wire logic rem_scale_op = i_op_rem || i_op_scale;
+    wire logic finite_nonzero_a = !inf_a && !zero_a;
+    wire logic negative_sqrt = i_op_sqrt && i_st0[79] && !zero_a;
+    wire logic invalid_remainder = inf_a || zero_b;
+    wire logic invalid_scale = inf_b && ((!i_sti[79] && zero_a) || (i_sti[79] && inf_a));
+    // Candidate pipeline boundary: register operand classification and normalized
+    // operands before arithmetic. Align opcode, masks and exception metadata.
+
     wire logic a_larger = (exp_a > exp_b) || ((exp_a == exp_b) && (sig_a >= sig_b));
     wire logic [127: 0] large_mag = a_larger ? {61'd0, sig_a, 3'd0} : {61'd0, sig_b, 3'd0};
     wire logic [127: 0] small_mag = a_larger ? f_shift_jam({61'd0, sig_b, 3'd0}, exp_a - exp_b) :
@@ -268,11 +294,11 @@ module exu_x87_alu (
         result_sign = 1'b0;
         rounded_up = 1'b0;
         scale = 0;
-        if (i_op_add || i_op_sub || i_op_mul || i_op_div) begin
-            if (unsupported_a || unsupported_b) begin
+        if (arithmetic_op) begin
+            if (unsupported_operand) begin
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
-            end else if (nan_a || nan_b) begin
+            end else if (nan_operand) begin
                 if (nan_a && nan_b) begin
                     if (i_st0[62] != i_sti[62])
                         o_result = i_st0[62] ? i_st0 : i_sti;
@@ -285,78 +311,83 @@ module exu_x87_alu (
                 end
                 o_result[62] = 1'b1;
                 flags[0] = (nan_a && !i_st0[62]) || (nan_b && !i_sti[62]);
-            end else if (((i_op_add || i_op_sub) && inf_a && inf_b && i_st0[79] != sign_b) ||
-                         (i_op_mul && ((inf_a && zero_b) || (inf_b && zero_a))) ||
-                         (i_op_div && ((zero_a && zero_b) || (inf_a && inf_b)))) begin
+            end else if (invalid_arithmetic) begin
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
             end else begin
-                flags[1] = ((i_st0[78: 64] == 15'd0) && !zero_a) ||
-                           ((i_sti[78: 64] == 15'd0) && !zero_b);
-                if (i_op_div && zero_b)
+                flags[1] = denormal_a || denormal_b;
+                if (divide_zero)
                     flags[1] = 1'b0;
-                if ((i_op_add || i_op_sub) && (inf_a || inf_b)) begin
-                    o_result = {inf_a ? i_st0[79] : sign_b, 15'h7fff, 64'h8000_0000_0000_0000};
-                end else if (i_op_mul && (inf_a || inf_b)) begin
-                    o_result = {i_st0[79] ^ i_sti[79], 15'h7fff, 64'h8000_0000_0000_0000};
-                end else if (i_op_div && inf_a) begin
-                    o_result = {i_st0[79] ^ i_sti[79], 15'h7fff, 64'h8000_0000_0000_0000};
-                end else if (i_op_div && inf_b) begin
-                    o_result = {i_st0[79] ^ i_sti[79], 79'd0};
-                end else if (i_op_div && zero_b) begin
-                    o_result = {i_st0[79] ^ i_sti[79], 15'h7fff, 64'h8000_0000_0000_0000};
-                    flags[2] = 1'b1;
-                end else begin
-                    if (i_op_add || i_op_sub) begin
-                        if (zero_a && zero_b) begin
-                            result_sign = (i_st0[79] == sign_b) ? i_st0[79] : (i_round_mode == 2'b01);
-                        end else if (zero_a || zero_b) begin
-                            magnitude = zero_a ? {64'd0, sig_b} : {64'd0, sig_a};
-                            scale = (zero_a ? exp_b : exp_a) - 63;
-                            result_sign = zero_a ? sign_b : i_st0[79];
-                        end else begin
-                            magnitude = (i_st0[79] == sign_b) ? large_mag + small_mag : large_mag - small_mag;
-                            scale = (a_larger ? exp_a : exp_b) - 66;
-                            result_sign = a_larger ? i_st0[79] : sign_b;
-                            if (magnitude == 128'd0)
-                                result_sign = i_round_mode == 2'b01;
-                        end
-                    end else if (i_op_mul) begin
-                        magnitude = 128'(sig_a) * 128'(sig_b);
-                        scale = exp_a + exp_b - 126;
-                        result_sign = i_st0[79] ^ i_sti[79];
-                    end else begin
-                        result_sign = i_st0[79] ^ i_sti[79];
-                        if (!zero_a) begin
-                            numerator = {sig_a, 64'd0};
-                            quotient = numerator / 128'(sig_b);
-                            remainder_sig = 64'(numerator % 128'(sig_b));
-                            fraction_num = {remainder_sig, 3'd0};
-                            fraction_q = fraction_num / 67'(sig_b);
-                            fraction_rem = 64'(fraction_num % 67'(sig_b));
-                            magnitude = (quotient << 3) | 128'(fraction_q[2: 0]);
-                            magnitude[0] = magnitude[0] | (|fraction_rem);
-                            scale = exp_a - exp_b - 67;
-                        end
+                // Priority is significant when operation inputs overlap.
+                priority case (1'b1)
+                    infinite_sum: begin
+                        o_result = {inf_a ? i_st0[79] : sign_b, 15'h7fff, 64'h8000_0000_0000_0000};
                     end
-                    packed_result = f_pack(magnitude, scale, result_sign, i_precision, i_round_mode, i_exception_mask);
-                    o_result = packed_result[79: 0];
-                    flags = flags | packed_result[85: 80];
-                    rounded_up = packed_result[86];
-                end
+                    infinite_product, divide_infinite_a: begin
+                        o_result = {quotient_sign, 15'h7fff, 64'h8000_0000_0000_0000};
+                    end
+                    divide_infinite_b: begin
+                        o_result = {quotient_sign, 79'd0};
+                    end
+                    divide_zero: begin
+                        o_result = {quotient_sign, 15'h7fff, 64'h8000_0000_0000_0000};
+                        flags[2] = 1'b1;
+                    end
+                    default: begin
+                        if (i_op_add || i_op_sub) begin
+                            if (zero_a && zero_b) begin
+                                result_sign = (i_st0[79] == sign_b) ? i_st0[79] : (i_round_mode == 2'b01);
+                            end else if (zero_a || zero_b) begin
+                                magnitude = zero_a ? {64'd0, sig_b} : {64'd0, sig_a};
+                                scale = (zero_a ? exp_b : exp_a) - 63;
+                                result_sign = zero_a ? sign_b : i_st0[79];
+                            end else begin
+                                magnitude = (i_st0[79] == sign_b) ? large_mag + small_mag : large_mag - small_mag;
+                                scale = (a_larger ? exp_a : exp_b) - 66;
+                                result_sign = a_larger ? i_st0[79] : sign_b;
+                                if (magnitude == 128'd0)
+                                    result_sign = i_round_mode == 2'b01;
+                            end
+                        end else if (i_op_mul) begin
+                            magnitude = 128'(sig_a) * 128'(sig_b);
+                            scale = exp_a + exp_b - 126;
+                            result_sign = i_st0[79] ^ i_sti[79];
+                        end else begin
+                            result_sign = i_st0[79] ^ i_sti[79];
+                            if (!zero_a) begin
+                                // Long path: quotient and remainder feed rounding.
+                                // Candidate boundary after division, before packing.
+                                numerator = {sig_a, 64'd0};
+                                quotient = numerator / 128'(sig_b);
+                                remainder_sig = 64'(numerator % 128'(sig_b));
+                                fraction_num = {remainder_sig, 3'd0};
+                                fraction_q = fraction_num / 67'(sig_b);
+                                fraction_rem = 64'(fraction_num % 67'(sig_b));
+                                magnitude = (quotient << 3) | 128'(fraction_q[2: 0]);
+                                magnitude[0] = magnitude[0] | (|fraction_rem);
+                                scale = exp_a - exp_b - 67;
+                            end
+                        end
+                        // Pack consumes magnitude, scale, sign, precision and masks together.
+                        packed_result = f_pack(magnitude, scale, result_sign, i_precision, i_round_mode, i_exception_mask);
+                        o_result = packed_result[79: 0];
+                        flags = flags | packed_result[85: 80];
+                        rounded_up = packed_result[86];
+                    end
+                endcase
             end
         end
-        if (i_op_sqrt || i_op_round) begin
+        if (sqrt_round_op) begin
             if (unsupported_a) begin
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
             end else if (nan_a) begin
                 o_result[62] = 1'b1;
                 flags[0] = !i_st0[62];
-            end else if (i_op_sqrt && i_st0[79] && !zero_a) begin
+            end else if (negative_sqrt) begin
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
-            end else if (!inf_a && !zero_a) begin
+            end else if (finite_nonzero_a) begin
                 flags[1] = i_st0[78: 64] == 15'd0;
                 if (i_op_sqrt) begin
                     // Restoring integer square root with three extra rounding bits.
@@ -400,11 +431,11 @@ module exu_x87_alu (
                 end
             end
         end
-        if (i_op_rem || i_op_scale) begin
-            if (unsupported_a || unsupported_b) begin
+        if (rem_scale_op) begin
+            if (unsupported_operand) begin
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
-            end else if (nan_a || nan_b) begin
+            end else if (nan_operand) begin
                 if (nan_a && nan_b) begin
                     if (i_st0[62] != i_sti[62])
                         o_result = i_st0[62] ? i_st0 : i_sti;
@@ -418,7 +449,7 @@ module exu_x87_alu (
                 o_result[62] = 1'b1;
                 flags[0] = (nan_a && !i_st0[62]) || (nan_b && !i_sti[62]);
             end else if (i_op_rem) begin
-                if (inf_a || zero_b) begin
+                if (invalid_remainder) begin
                     o_result = 80'hffff_c000_0000_0000_0000;
                     flags[0] = 1'b1;
                 end else begin
@@ -464,7 +495,7 @@ module exu_x87_alu (
                     end
                 end
             end else begin
-                if ((inf_b && ((!i_sti[79] && zero_a) || (i_sti[79] && inf_a)))) begin
+                if (invalid_scale) begin
                     o_result = 80'hffff_c000_0000_0000_0000;
                     flags[0] = 1'b1;
                 end else begin
@@ -473,7 +504,7 @@ module exu_x87_alu (
                     if (inf_b) begin
                         o_result = i_sti[79] ? {i_st0[79], 79'd0} :
                                                {i_st0[79], 15'h7fff, 64'h8000_0000_0000_0000};
-                    end else if (!inf_a && !zero_a) begin
+                    end else if (finite_nonzero_a) begin
                         if (!zero_b && exp_b >= 0) begin
                             if (exp_b >= 16)
                                 scale_count = 65536;

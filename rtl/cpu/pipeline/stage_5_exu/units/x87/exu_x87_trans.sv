@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_x87_trans.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-01 19:27:22 (UTC+0)
+//  Updated at : 2027-01-02 07:57:58 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Iterative x87 transcendental arithmetic.
@@ -243,6 +243,12 @@ module exu_x87_trans (
     logic [63: 0] sig_a;
     logic [63: 0] sig_b;
     wire logic uses_b = op_r == 4'h1 || op_r == 4'h3 || op_r == 4'h9;
+    wire logic bad_operand = f_bad(a_r) || (uses_b && f_bad(b_r));
+    wire logic nan_a = f_nan(a_r);
+    wire logic nan_b_used = uses_b && f_nan(b_r);
+    wire logic nan_operand = nan_a || nan_b_used;
+    wire logic signaling_nan = (nan_a && !a_r[62]) || (nan_b_used && !b_r[62]);
+
     wire logic trig_op = op_r == 4'h2 || op_r == 4'hb || op_r == 4'he || op_r == 4'hf;
     logic special;
     logic [79: 0] special_result;
@@ -735,14 +741,14 @@ module exu_x87_trans (
         special_flags = 6'd0;
         special_range = 1'b0;
         special_angle = 180'd0;
-        if (f_bad(a_r) || (uses_b && f_bad(b_r))) begin
+        if (bad_operand) begin
             special_result = LP_INDEF;
             special_aux = LP_INDEF;
             special_flags[0] = 1'b1;
-        end else if (f_nan(a_r) || (uses_b && f_nan(b_r))) begin
-            special_result = f_nan(a_r) ? f_quiet(a_r) : f_quiet(b_r);
+        end else if (nan_operand) begin
+            special_result = nan_a ? f_quiet(a_r) : f_quiet(b_r);
             special_aux = special_result;
-            special_flags[0] = (f_nan(a_r) && !a_r[62]) || (uses_b && f_nan(b_r) && !b_r[62]);
+            special_flags[0] = signaling_nan;
         end else begin
             special = i_special.special;
             special_result = i_special.result;
@@ -796,6 +802,8 @@ module exu_x87_trans (
     assign o_exceptions = exceptions_r;
     assign o_rounded_up = rounded_r;
 
+    // PREP captures classification before iterative arithmetic. Preserve the
+    // operand, opcode and exception state across the existing state boundaries.
     always_ff @(posedge clk or negedge rst_n) begin : ff_trans
         if (!rst_n) begin
             // Datapath registers are initialized by their entry states.
