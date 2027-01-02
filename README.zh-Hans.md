@@ -231,7 +231,7 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
   - `emulator/tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
     Hard Disk/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
   - `tb/cpu/isa/*`：指令级 ISA 覆盖（ALU/栈/串/IO/原始冒险/指令足迹）。
-  - `tb/cpu/mmu/*`、`tb/cpu/core/pipeline/*`、`tb/cpu/core/biu/*` 等模块级 TB。
+  - `tb/cpu/core/mmu/*`、`tb/cpu/core/pipeline/*`、`tb/cpu/core/biu/*` 等模块级 TB。
 - **质量门槛**：lint 0 error、回归全 PASS、无新增可综合警告、不变量断言。
 
 ## FPGA（DE2-115）

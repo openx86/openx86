@@ -19,11 +19,11 @@ tb/cpu/core/pipeline/common/eiu_exception_interrupt_unit_tb.sv,passed
 tb/cpu/core/pipeline/common/eiu_interrupt_delivery_unit_tb.sv,passed
 tb/cpu/core/pipeline/common/pipeline_controller_tb.sv,passed
 tb/cpu/core/cpu_core_tb.sv,passed
-tb/cpu/mmu/paging_unit_tb.sv,passed
-tb/cpu/mmu/tlb_simple_tb.sv,passed
-tb/cpu/mmu/tss_privilege_stack_tb.sv,passed
-tb/cpu/mmu/segment_load_unit_tb.sv,passed
-tb/cpu/mmu/mmu_core_tb.sv,passed
+tb/cpu/core/mmu/paging_unit_tb.sv,passed
+tb/cpu/core/mmu/tlb_simple_tb.sv,passed
+tb/cpu/core/mmu/tss_privilege_stack_tb.sv,passed
+tb/cpu/core/mmu/segment_load_unit_tb.sv,passed
+tb/cpu/core/mmu/mmu_core_tb.sv,passed
 tb/cpu/core/pipeline/common/v86_sensitive_check_tb.sv,passed
 tb/cpu/core/pipeline/stage_2_dec/decode_x87_tb.sv,passed
 tb/cpu/core/pipeline/stage_2_dec/dec_tb.sv,passed

@@ -43,7 +43,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 
 ### M2 — Protected mode / paging
 
-- [x] Simple TLB (`rtl/cpu/mmu/paging/tlb_simple.sv`) + INVLPG invalidate path
+- [x] Simple TLB (`rtl/cpu/core/mmu/tlb_simple.sv`) + INVLPG invalidate path
 - [x] Wire TLB into `paging_unit` (fill on walk, hit bypass, invall/invlpg ports)
 - [x] System instruction MISC subcodes (LAR/LSL/VERR/VERW/LLDT/LTR/CLTS/SMSW/LEAVE/…)
 - [x] EXU stubs: CLTS (clear CR0.TS), SMSW (read CR0[15:0]), LEAVE (ESP=EBP + POP skeleton)
@@ -52,7 +52,7 @@ Win95 disk/BIOS images are **not** committed; load via `+SEABIOS_BIN=` / `+DISK_
 
 ### M3 — Interrupt / TSS
 
-- [x] TSS privilege stack helper (`rtl/cpu/mmu/tss/tss_privilege_stack.sv`)
+- [x] TSS privilege stack helper (`rtl/cpu/core/mmu/tss_privilege_stack.sv`)
 - [x] IDU optional stack-switch inputs (`i_need_stack_switch`, `i_new_ss`, `i_new_esp`, …)
 - [x] Wire TSS helper + old SS cache into EIU parent (CPL≠0 → ESP0/SS0 fetch)
 - [ ] Full task gate / task switch (ongoing)
