@@ -50,9 +50,9 @@ module exu_cpuid (
     output logic [31: 0] o_edx // Edx
 );
 
-    wire logic [31: 0] vendor_ebx = 32'h6E65704F;
-    wire logic [31: 0] vendor_edx = 32'h2D363858;
-    wire logic [31: 0] vendor_ecx = 32'h65657246;
+    wire logic [31: 0] vendor_ebx = 32'h6E65704F; // "Open"
+    wire logic [31: 0] vendor_edx = 32'h2D363858; // "X86-"
+    wire logic [31: 0] vendor_ecx = 32'h65657246; // "Free"
     logic [31: 0] feature_edx;
     logic [31: 0] version_eax;
 
@@ -60,10 +60,6 @@ module exu_cpuid (
     // verilator lint_off UNUSEDSIGNAL
     wire logic unused_ecx = |i_ecx_in;
     // verilator lint_on UNUSEDSIGNAL
-
-     // "Open"
-     // "X86-"
-     // "Free"
 
     // Standard leaf-1 EAX: {ExtFamily, ExtModel, Type, Family, Model, Stepping}
     assign version_eax = {
