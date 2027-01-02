@@ -27,8 +27,8 @@
 //  own register aliases and write priority; the MMU subsystem owns page
 //  walks and TLB invalidation. Special register storage resides in the core,
 //  with write controls and read values routed through the pipeline.
-//  The external code/data/MMU channels connect
-//  to the bus interface in cpu_top.
+//  The BIU connects the core channels to the external 80486 bus.
+//  P_EXTERNAL_CHANNELS allows testbenches to drive channel responses directly.
 // ============================================================================
 
 // ============================================================================
@@ -37,7 +37,9 @@
 `include "openx86_defs.h.sv"
 `include "exu_common.h.sv"
 
-module cpu_core (
+module cpu_core #(
+    parameter bit P_EXTERNAL_CHANNELS = 1'b0
+) (
     // =========================
     // MMU channel
     // =========================
@@ -71,11 +73,55 @@ module cpu_core (
     input  logic [7: 0]  i_inta_vector, // Inta vector
     output logic         o_inta, // Inta
     // =========================
+    // External 80486 bus
+    output logic         o_ads_n,
+    output logic [31: 0] o_address,
+    output logic [31: 0] o_data_out,
+    output logic         o_data_oe,
+    input  logic [31: 0] i_data_in,
+    output logic [3: 0]  o_be_n,
+    output logic         o_wr_n,
+    output logic         o_mio_n,
+    output logic         o_blast_n,
+    input  logic         i_bready_n,
     // clock and reset
     // =========================
     input  logic         clk, // Module clock
     input  logic         rst_n // Active-low reset
 );
+    // Direct channel injection is available for core testbenches.
+    logic         biu_mmu_ready;
+    logic [31: 0] biu_mmu_data_read;
+    logic         biu_code_ready;
+    logic [31: 0] biu_code_data;
+    logic         biu_data_ready;
+    logic [31: 0] biu_data_read;
+    wire logic         core_mmu_ready = P_EXTERNAL_CHANNELS ? i_mmu_ready : biu_mmu_ready;
+    wire logic [31: 0] core_mmu_data_read = P_EXTERNAL_CHANNELS ? i_mmu_data_read : biu_mmu_data_read;
+    wire logic         core_code_ready = P_EXTERNAL_CHANNELS ? i_code_ready : biu_code_ready;
+    wire logic [31: 0] core_code_data_read = P_EXTERNAL_CHANNELS ? i_code_data_read : biu_code_data;
+    wire logic         core_data_ready = P_EXTERNAL_CHANNELS ? i_data_ready : biu_data_ready;
+    wire logic [31: 0] core_data_data_read = P_EXTERNAL_CHANNELS ? i_data_data_read : biu_data_read;
+    logic         adapter_mem_valid;
+    logic         adapter_mem_ready;
+    logic         adapter_mem_write;
+    logic         adapter_mem_io;
+    logic [ 1: 0] adapter_mem_size;
+    logic [31: 0] adapter_mem_address;
+    logic [31: 0] adapter_mem_wdata;
+    logic [31: 0] adapter_mem_rdata;
+
+    logic         biu_bus_valid;
+    logic         biu_bus_write_enable;
+    logic         biu_bus_io_access;
+    logic [ 1: 0] biu_bus_size;
+    logic [31: 0] biu_bus_address;
+    logic [31: 0] biu_bus_read_data;
+    logic [31: 0] biu_bus_write_data;
+
+    logic         biu_bus_ready;
+
+
     logic [63: 0]            sr_msr_tsc;
     logic [1: 0][39: 0]      sr_msr_pmc;
     logic [1: 0][31: 0]      sr_msr_event_select;
@@ -832,9 +878,9 @@ module cpu_core (
         .o_lsu_fault_present        (lsu_mmu_fault_present),
         .o_lsu_fault_linear_address (lsu_mmu_fault_linear_address),
         .o_mmu_valid                (o_mmu_valid),
-        .i_mmu_ready                (i_mmu_ready),
+        .i_mmu_ready                (core_mmu_ready),
         .o_mmu_address              (o_mmu_address),
-        .i_mmu_data_read            (i_mmu_data_read),
+        .i_mmu_data_read            (core_mmu_data_read),
         .clk                        (clk),
         .rst_n                      (rst_n)
     );
@@ -1247,9 +1293,9 @@ module cpu_core (
 
     ifu u_ifu (
         .o_code_valid               (o_code_valid),
-        .i_code_ready               (i_code_ready),
+        .i_code_ready               (core_code_ready),
         .o_code_address             (o_code_address),
-        .i_code_data_read           (i_code_data_read),
+        .i_code_data_read           (core_code_data_read),
         .o_mmu_req_valid            (ifu_mmu_valid),
         .o_mmu_effective_address    (ifu_mmu_effective_address),
         .i_mmu_req_ready            (ifu_mmu_ready),
@@ -2192,8 +2238,8 @@ module cpu_core (
         .i_cr2_data                  (cr2_data),
         .i_cr3_data                  (cr3_data),
         .i_cr4_data                  (cr4_data),
-        .i_data_data_read            (i_data_data_read),
-        .i_data_ready                (i_data_ready),
+        .i_data_data_read            (core_data_data_read),
+        .i_data_ready                (core_data_ready),
         .i_df                        (DF),
         .i_eip                       (EIP),
         .i_fpu_fcw                   (fpu_fcw),
@@ -2436,8 +2482,8 @@ module cpu_core (
         .i_af                           (AF),
         .i_cf                           (CF),
         .i_cpl                          (cpl),
-        .i_data_data_read               (i_data_data_read),
-        .i_data_ready                   (i_data_ready),
+        .i_data_data_read               (core_data_data_read),
+        .i_data_ready                   (core_data_ready),
         .i_df                           (DF),
         .i_gpr_esp                      (gpr_read_data[4]),
         .i_idtr_base                    (IDTR_base),
@@ -2516,7 +2562,7 @@ module cpu_core (
         .i_eiu_mem_we        (pipe_eiu_mem_we),
         .i_exu_data_io       (pipe_exu_data_io),
         .i_exu_mem_size      (pipe_exu_mem_size),
-        .i_data_ready        (i_data_ready),
+        .i_data_ready        (core_data_ready),
         .i_idu_busy          (pipe_idu_busy),
         .i_pipe_mem_addr     (pipe_pipe_mem_addr),
         .i_pipe_mem_valid    (pipe_pipe_mem_valid),
@@ -2781,4 +2827,79 @@ module cpu_core (
         .clk            (clk),
         .rst_n          (rst_n)
     );
+    // Uncached direct CPU request adapter replacing the former cache unit.
+    biu_uncached_adapter u_adapter (
+        .i_code_valid        (~P_EXTERNAL_CHANNELS && o_code_valid),
+        .o_code_ready        (biu_code_ready),
+        .i_code_address      (o_code_address),
+        .o_code_data         (biu_code_data),
+        .i_data_valid        (~P_EXTERNAL_CHANNELS && o_data_valid),
+        .o_data_ready        (biu_data_ready),
+        .i_data_write_enable (o_data_write_enable),
+        .i_data_io_access    (o_data_io_access),
+        .i_data_size         (o_data_size),
+        .i_data_address      (o_data_address),
+        .i_data_wdata        (o_data_data_write),
+        .o_data_rdata        (biu_data_read),
+        .o_mem_valid         (adapter_mem_valid),
+        .i_mem_ready         (adapter_mem_ready),
+        .o_mem_write         (adapter_mem_write),
+        .o_mem_io            (adapter_mem_io),
+        .o_mem_size          (adapter_mem_size),
+        .o_mem_address       (adapter_mem_address),
+        .o_mem_wdata         (adapter_mem_wdata),
+        .i_mem_rdata         (adapter_mem_rdata),
+        .clk                 (clk),
+        .rst_n               (rst_n)
+    );
+
+    biu_bus_interface_unit biu_0 (
+        .i_mmu_valid        (~P_EXTERNAL_CHANNELS && o_mmu_valid),
+        .o_mmu_ready        (biu_mmu_ready),
+        .i_mmu_address      (o_mmu_address),
+        .o_mmu_data_read    (biu_mmu_data_read),
+        .i_access_valid     (adapter_mem_valid),
+        .o_access_ready     (adapter_mem_ready),
+        .i_access_write     (adapter_mem_write),
+        .i_access_io        (adapter_mem_io),
+        .i_access_size      (adapter_mem_size),
+        .i_access_address   (adapter_mem_address),
+        .i_access_wdata     (adapter_mem_wdata),
+        .o_access_rdata     (adapter_mem_rdata),
+        .o_bus_valid        (biu_bus_valid),
+        .i_bus_ready        (biu_bus_ready),
+        .o_bus_write_enable (biu_bus_write_enable),
+        .o_bus_io_access    (biu_bus_io_access),
+        .o_bus_size         (biu_bus_size),
+        .o_bus_address      (biu_bus_address),
+        .i_bus_data_read    (biu_bus_read_data),
+        .o_bus_data_write   (biu_bus_write_data),
+        .clk                (clk),
+        .rst_n              (rst_n)
+    );
+
+    biu_burst_controller u_burst (
+        .i_req_valid     (biu_bus_valid),
+        .o_req_ready     (biu_bus_ready),
+        .i_req_write     (biu_bus_write_enable),
+        .i_req_io        (biu_bus_io_access),
+        .i_req_size      (biu_bus_size),
+        .i_req_address   (biu_bus_address),
+        .i_req_wdata     (biu_bus_write_data),
+        .o_req_rdata     (biu_bus_read_data),
+        .o_req_beat_addr (),
+        .o_ads_n         (o_ads_n),
+        .o_address       (o_address),
+        .o_data_out      (o_data_out),
+        .o_data_oe       (o_data_oe),
+        .i_data_in       (i_data_in),
+        .o_be_n          (o_be_n),
+        .o_wr_n          (o_wr_n),
+        .o_mio_n         (o_mio_n),
+        .o_blast_n       (o_blast_n),
+        .i_bready_n      (i_bready_n),
+        .clk             (clk),
+        .rst_n           (rst_n)
+    );
+
 endmodule

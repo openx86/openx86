@@ -261,7 +261,7 @@ module isa_alu_stack_tb;
                      data_data_write);
     end
 
-    cpu_core dut (
+    cpu_core #(.P_EXTERNAL_CHANNELS(1'b1)) dut (
         .o_mmu_valid         (mmu_valid),
         .i_mmu_ready         (mmu_ready),
         .o_mmu_address       (mmu_address),
@@ -282,6 +282,16 @@ module isa_alu_stack_tb;
         .i_nmi               (1'b0),
         .i_inta_vector       (8'h00),
         .o_inta              (),
+        .o_ads_n             (),
+        .o_address           (),
+        .o_data_out          (),
+        .o_data_oe           (),
+        .i_data_in           ('0),
+        .o_be_n              (),
+        .o_wr_n              (),
+        .o_mio_n             (),
+        .o_blast_n           (),
+        .i_bready_n          ('0),
         .clk                 (clk),
         .rst_n               (rst_n)
     );
