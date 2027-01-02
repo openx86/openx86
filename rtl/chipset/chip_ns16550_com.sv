@@ -263,8 +263,8 @@ module chip_ns16550_com (
                 if (rx_pop)
                     rx_rptr <= rx_rptr + 4'd1;
                 case ({rx_push && rx_space, rx_pop})
-                    2'b10: rx_count <= rx_count + 5'd1;
-                    2'b01: rx_count <= rx_count - 5'd1;
+                    2'b10  : rx_count <= rx_count + 5'd1;
+                    2'b01  : rx_count <= rx_count - 5'd1;
                     default: ;
                 endcase
             end

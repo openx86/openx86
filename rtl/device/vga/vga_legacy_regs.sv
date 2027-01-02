@@ -117,8 +117,8 @@ module vga_legacy_regs (
                     16'h03C8: o_rdata = palette_write_index;
                     16'h03C9: begin
                         unique case (read_component)
-                            2'd0: o_rdata = {2'b00, dac_read_q[17:12]};
-                            2'd1: o_rdata = {2'b00, dac_read_q[11: 6]};
+                            2'd0   : o_rdata = {2'b00, dac_read_q[17:12]};
+                            2'd1   : o_rdata = {2'b00, dac_read_q[11: 6]};
                             default: o_rdata = {2'b00, dac_read_q[5: 0]};
                         endcase
                     end
@@ -126,7 +126,7 @@ module vga_legacy_regs (
                     16'h03CC: o_rdata = misc;
                     16'h03CE: o_rdata = gc_index;
                     16'h03CF: o_rdata = gc_index < 8'd9 ? gc[gc_index[3: 0]] : 8'hFF;
-                    default: o_rdata = 8'hFF;
+                    default : o_rdata = 8'hFF;
                 endcase
             end
         end
@@ -141,9 +141,9 @@ module vga_legacy_regs (
         dac_read_q <= palette[palette_read_index];
         if (accept && i_write && i_addr == 16'h03C9) begin
             unique case (write_component)
-                2'd0: palette[palette_write_index][17:12] <= i_wdata[5: 0];
-                2'd1: palette[palette_write_index][11: 6] <= i_wdata[5: 0];
-                default: palette[palette_write_index][5: 0] <= i_wdata[5: 0];
+                2'd0   : palette[palette_write_index][17:12] <= i_wdata[5: 0];
+                2'd1   : palette[palette_write_index][11: 6] <= i_wdata[5: 0];
+                default: palette[palette_write_index][5: 0]  <= i_wdata[5: 0];
             endcase
         end
     end
@@ -202,10 +202,10 @@ module vga_legacy_regs (
                                 attr[attr_index] <= i_wdata;
                             attr_data_phase <= !attr_data_phase;
                         end
-                        16'h03C2: misc <= i_wdata;
-                        16'h03C4: seq_index <= i_wdata;
+                        16'h03C2: misc                                       <= i_wdata;
+                        16'h03C4: seq_index                                  <= i_wdata;
                         16'h03C5: if (seq_index < 8'd5) seq[seq_index[2: 0]] <= i_wdata;
-                        16'h03C6: dac_mask <= i_wdata;
+                        16'h03C6: dac_mask                                   <= i_wdata;
                         16'h03C7: begin
                             palette_read_index <= i_wdata;
                             read_component <= 2'd0;
@@ -223,7 +223,7 @@ module vga_legacy_regs (
                             end else
                                 write_component <= write_component + 1'b1;
                         end
-                        16'h03CE: gc_index <= i_wdata;
+                        16'h03CE: gc_index                                <= i_wdata;
                         16'h03CF: if (gc_index < 8'd9) gc[gc_index[3: 0]] <= i_wdata;
                         default: begin end
                     endcase

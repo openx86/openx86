@@ -47,9 +47,9 @@ module exu_shift_sar (
     output exu_result_t         o_result // Computed result
 );
 
-    wire logic signed [31: 0] shift_operand = (i_mem_size == 2'b00) ? $signed({{24{i_src1_data[7]}}, i_src1_data[7: 0]}) :
-                                (i_mem_size == 2'b01) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
-                                                       $signed(i_src1_data);
+    wire logic signed [31: 0] shift_operand = (i_mem_size == 2'b00) ? $signed({{24{i_src1_data[7]}}, i_src1_data[7: 0]})   :
+                                              (i_mem_size == 2'b01) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
+                                                                      $signed(i_src1_data);
     logic [ 4: 0] shift_count;
     logic signed [31: 0] result;
     logic [31: 0] result_unsigned;

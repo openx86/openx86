@@ -144,8 +144,8 @@ module exu_x87_load_store_tb;
             st_val = vectors[i][143: 64];
             case (vectors[i][175: 168])
                 8'd0, 8'd3: result_mask = 64'h0000_0000_ffff_ffff;
-                8'd2: result_mask = 64'h0000_0000_0000_ffff;
-                default: result_mask = 64'hffff_ffff_ffff_ffff;
+                8'd2      : result_mask = 64'h0000_0000_0000_ffff;
+                default   : result_mask = 64'hffff_ffff_ffff_ffff;
             endcase
             #1;
             if ((mem_out[63: 0] & result_mask) !== (vectors[i][63: 0] & result_mask) ||

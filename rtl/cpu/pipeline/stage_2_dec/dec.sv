@@ -769,8 +769,8 @@ module dec (
     // Opcode byte count (1/2/3 from operand field classification)
     // ============================================================
     wire logic [ 3: 0] opcode_byte_count = operand_opcode_byte_3 ? 4'd3 :
-                               operand_opcode_byte_2 ? 4'd2 :
-                               4'd1;
+                                           operand_opcode_byte_2 ? 4'd2 :
+                                                                   4'd1;
 
     // ============================================================
     // Total byte count calculation

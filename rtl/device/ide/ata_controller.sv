@@ -308,12 +308,12 @@ module ata_controller #(
                 end
             end else if (io_write_strobe) begin
                 unique case (i_addr)
-                    16'h01F1: features <= wdata_low;
+                    16'h01F1: features   <= wdata_low;
                     16'h01F2: sector_cnt <= wdata_low;
-                    16'h01F3: lba_lo  <= wdata_low;
-                    16'h01F4: lba_mid <= wdata_low;
-                    16'h01F5: lba_hi  <= wdata_low;
-                    16'h01F6: drv_head <= wdata_low;
+                    16'h01F3: lba_lo     <= wdata_low;
+                    16'h01F4: lba_mid    <= wdata_low;
+                    16'h01F5: lba_hi     <= wdata_low;
+                    16'h01F6: drv_head   <= wdata_low;
                     16'h01F7: if (!drv_head[4]) begin
                         irq_pending <= 1'b0;
                         if (cmd_is_read || cmd_is_write) begin
@@ -403,7 +403,7 @@ module ata_controller #(
                         end
                     end
                     16'h03F6: ;
-                    default: ;
+                    default : ;
                 endcase
             end
 
@@ -507,10 +507,10 @@ module ata_controller #(
     // Minimal ATA IDENTIFY DEVICE payload (little-endian words on the wire).
     function automatic logic [15: 0] f_identify_word(input logic [ 8: 0] idx);
         unique case (idx)
-            9'd0:  f_identify_word = 16'h0040;  // fixed disk
-            9'd1:  f_identify_word = 16'(LP_CYLINDERS); // cylinders
-            9'd3:  f_identify_word = 16'(P_CHS_HEADS);
-            9'd6:  f_identify_word = 16'(P_CHS_SECTORS);
+            9'd0 : f_identify_word = 16'h0040;  // fixed disk
+            9'd1 : f_identify_word = 16'(LP_CYLINDERS); // cylinders
+            9'd3 : f_identify_word = 16'(P_CHS_HEADS);
+            9'd6 : f_identify_word = 16'(P_CHS_SECTORS);
             9'd10: f_identify_word = 16'h4f50;
             9'd11: f_identify_word = 16'h454e;
             9'd12: f_identify_word = 16'h5838;
@@ -558,8 +558,8 @@ module ata_controller #(
             9'd61: f_identify_word = 16'(P_SECTOR_COUNT >> 16);
             9'd63: f_identify_word = P_ENABLE_DMA ?
                                       (dma_mode_selected ? 16'h0101 : 16'h0001) : 16'h0000;
-            9'd80: f_identify_word = 16'h0010;  // ATA-4
-            9'd83: f_identify_word = 16'h0000;  // no LBA48
+            9'd80  : f_identify_word = 16'h0010;  // ATA-4
+            9'd83  : f_identify_word = 16'h0000;  // no LBA48
             default: f_identify_word = 16'h0000;
         endcase
     endfunction
@@ -590,7 +590,7 @@ module ata_controller #(
                 16'h01F6: o_rdata = {8'hFF, drv_head};
                 16'h01F7: o_rdata = {status_r, status_r}; // both lanes (odd-port IN)
                 16'h03F6: o_rdata = {status_r, status_r}; // alternate status
-                default: o_rdata = 16'hFFFF; // unimplemented port
+                default : o_rdata = 16'hFFFF; // unimplemented port
             endcase
         end
         // An absent slave reports zero status so firmware can select the master.

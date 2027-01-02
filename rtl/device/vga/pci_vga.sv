@@ -126,7 +126,7 @@ module pci_vga #(
     wire logic [1: 0] plane_select = chain4 ? legacy_offset[1: 0] :
                           odd_even ? {gc[33], legacy_offset[0]} : gc[33: 32];
     wire logic [3: 0] plane_mask = odd_even ? (seq[19: 16] & (legacy_offset[0] ? 4'b1010 : 4'b0101)) :
-                                   seq[19: 16];
+                                              seq[19: 16];
     logic [31: 0] request_addr;
     logic [31: 0] request_data;
     logic [3: 0] request_be;
@@ -137,11 +137,11 @@ module pci_vga #(
     logic [7: 0] plane_rdata;
     logic [31: 0] plane_wdata;
     logic [3: 0] write_planes;
-    wire logic [31: 0] memory_offset = bar_hit[0] ? i_mem_addr - bars[31: 0] :
-                           o_vbe_enabled ? {bank, 16'h0000} + {16'h0000, legacy_offset[15: 0]} :
-                           chain4 ? {15'h0000, legacy_offset[16: 2], 2'b00} :
-                           odd_even ? {14'h0000, legacy_offset[16: 1], 2'b00} :
-                                      {13'h0000, legacy_offset, 2'b00};
+    wire logic [31: 0] memory_offset = bar_hit[0]    ? i_mem_addr - bars[31: 0]                            :
+                                       o_vbe_enabled ? {bank, 16'h0000} + {16'h0000, legacy_offset[15: 0]} :
+                                       chain4        ? {15'h0000, legacy_offset[16: 2], 2'b00}             :
+                                       odd_even      ? {14'h0000, legacy_offset[16: 1], 2'b00}             :
+                                                       {13'h0000, legacy_offset, 2'b00};
     wire logic mem_selected = command[1] && (bar_hit[0] ||
                           ((o_vbe_enabled ? (i_mem_addr >= 32'h000A_0000 && i_mem_addr < 32'h000B_0000 &&
                              bank < 16'((P_VRAM_BYTES + 65535) >> 16)) : legacy_window)));
@@ -286,7 +286,7 @@ module pci_vga #(
                     io_state <= IO_RESPONSE;
                 end
                 IO_RESPONSE: io_state <= IO_IDLE;
-                default: io_state <= IO_IDLE;
+                default    : io_state <= IO_IDLE;
             endcase
         end
     end
@@ -387,7 +387,7 @@ module pci_vga #(
                     mem_state <= MEM_RESPONSE;
                 end
                 MEM_RESPONSE: mem_state <= MEM_IDLE;
-                default: mem_state <= MEM_IDLE;
+                default     : mem_state <= MEM_IDLE;
             endcase
         end
     end

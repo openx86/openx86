@@ -55,15 +55,15 @@ module exu_alu_imul (
 
     assign right_data = exu_select_src2(i_has_imm, i_immediate, i_src2_data);
     wire logic signed [31: 0] left_operand = (mem_size_is_byte) ? $signed({{24{i_src1_data[ 7]}}, i_src1_data[ 7: 0]}) :
-                          (mem_size_is_word) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
-                                                  $signed(i_src1_data);
+                                             (mem_size_is_word) ? $signed({{16{i_src1_data[15]}}, i_src1_data[15: 0]}) :
+                                                                  $signed(i_src1_data);
     wire logic signed [31: 0] right_operand = (mem_size_is_byte) ? $signed({{24{right_data[ 7]}}, right_data[ 7: 0]}) :
-                           (mem_size_is_word) ? $signed({{16{right_data[15]}}, right_data[15: 0]}) :
-                                                   $signed(right_data);
+                                              (mem_size_is_word) ? $signed({{16{right_data[15]}}, right_data[15: 0]}) :
+                                                                   $signed(right_data);
     wire logic signed [63: 0] product = left_operand * right_operand;
     wire logic               overflow = (mem_size_is_byte) ? (product[63: 8]  != {56{product[ 7]}}) :
-                           (mem_size_is_word) ? (product[63: 16] != {48{product[15]}}) :
-                                                   (product[63: 32] != {32{product[31]}});
+                                        (mem_size_is_word) ? (product[63: 16] != {48{product[15]}}) :
+                                                             (product[63: 32] != {32{product[31]}});
     assign o_result      = '{result: product[31: 0], cf: overflow, of: overflow, default: '0};
     assign o_result_high = (mem_size_is_word) ? {16'd0, product[31: 16]} : product[63: 32];
 

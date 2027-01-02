@@ -47,10 +47,10 @@ module exu_sys_mov_from_cr (
         o_effect        = '0;
         o_effect.new_zf = i_zf;
         unique case (i_eee[2: 0])
-            3'd0: o_effect.tmp_result = i_cr0_data;
-            3'd2: o_effect.tmp_result = i_cr2_data;
-            3'd3: o_effect.tmp_result = i_cr3_data;
-            3'd4: o_effect.tmp_result = i_cr4_data;
+            3'd0   : o_effect.tmp_result = i_cr0_data;
+            3'd2   : o_effect.tmp_result = i_cr2_data;
+            3'd3   : o_effect.tmp_result = i_cr3_data;
+            3'd4   : o_effect.tmp_result = i_cr4_data;
             default: o_effect.tmp_result = 32'h0;
         endcase
         o_effect.write_gpr  = 1'b1;

@@ -105,17 +105,17 @@ module vga_vbe_dispi #(
     always_comb begin
         reg_data = 16'h0000;
         unique case (index_reg)
-            16'd0: reg_data = id_reg;
-            16'd1: reg_data = caps ? P_MAX_XRES : xres;
-            16'd2: reg_data = caps ? P_MAX_YRES : yres;
-            16'd3: reg_data = caps ? 16'd32 : bpp;
-            16'd4: reg_data = enable_reg;
-            16'd5: reg_data = bank;
-            16'd6: reg_data = virt_width;
-            16'd7: reg_data = virt_height;
-            16'd8: reg_data = x_offset;
-            16'd9: reg_data = y_offset;
-            16'd10: reg_data = 16'(P_VRAM_BYTES >> 16);
+            16'd0  : reg_data = id_reg;
+            16'd1  : reg_data = caps ? P_MAX_XRES : xres;
+            16'd2  : reg_data = caps ? P_MAX_YRES : yres;
+            16'd3  : reg_data = caps ? 16'd32 : bpp;
+            16'd4  : reg_data = enable_reg;
+            16'd5  : reg_data = bank;
+            16'd6  : reg_data = virt_width;
+            16'd7  : reg_data = virt_height;
+            16'd8  : reg_data = x_offset;
+            16'd9  : reg_data = y_offset;
+            16'd10 : reg_data = 16'(P_VRAM_BYTES >> 16);
             default: reg_data = 16'hFFFF;
         endcase
     end
@@ -133,11 +133,11 @@ module vga_vbe_dispi #(
     always_comb begin
         pitch = 18'h00000;
         unique case (bpp)
-            16'd8: pitch = {2'b00, virt_width};
+            16'd8         : pitch = {2'b00, virt_width};
             16'd15, 16'd16: pitch = {1'b0, virt_width, 1'b0};
-            16'd24: pitch = {2'b00, virt_width} + {1'b0, virt_width, 1'b0};
-            16'd32: pitch = {virt_width, 2'b00};
-            default: pitch = 18'h00000;
+            16'd24        : pitch = {2'b00, virt_width} + {1'b0, virt_width, 1'b0};
+            16'd32        : pitch = {virt_width, 2'b00};
+            default       : pitch = 18'h00000;
         endcase
     end
 

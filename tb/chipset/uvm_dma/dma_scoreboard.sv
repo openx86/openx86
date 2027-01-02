@@ -150,11 +150,11 @@ class dma_scoreboard extends uvm_scoreboard;
                     first_last = ~first_last;
                 end else begin
                     unique case (a[3:0])
-                        4'h8: reg_command = tr.data;
+                        4'h8: reg_command               = tr.data;
                         4'h9: reg_request[tr.data[1:0]] = tr.data[2];
-                        4'hA: reg_mask[tr.data[1:0]] = tr.data[2];
-                        4'hB: reg_mode_last = tr.data;
-                        4'hC: first_last = 1'b0;
+                        4'hA: reg_mask[tr.data[1:0]]    = tr.data[2];
+                        4'hB: reg_mode_last             = tr.data;
+                        4'hC: first_last                = 1'b0;
                         4'hD: begin
 
                             // For block: Iterate over int i = 0; i < 4; i++ to apply and verify each directed vector or element.

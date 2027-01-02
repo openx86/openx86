@@ -70,6 +70,7 @@ rtl/cpu/pipeline/stage_5_exu/exu_issue_control.sv
 rtl/cpu/pipeline/stage_5_exu/exu_memory_control.sv
 rtl/cpu/pipeline/stage_5_exu/exu_pipeline.sv
 rtl/cpu/pipeline/stage_5_exu/exu_segment_control.sv
+rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_adc.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_add.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_and.sv
@@ -88,16 +89,20 @@ rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_sbb.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_sub.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_test.sv
 rtl/cpu/pipeline/stage_5_exu/units/alu/exu_alu_xor.sv
+rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit.sv
 rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit_bsf.sv
 rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit_bsr.sv
 rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit_bt.sv
 rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit_btc.sv
 rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit_btr.sv
 rtl/cpu/pipeline/stage_5_exu/units/bit/exu_bit_bts.sv
+rtl/cpu/pipeline/stage_5_exu/units/branch/exu_branch.sv
 rtl/cpu/pipeline/stage_5_exu/units/branch/exu_branch_cxz.sv
 rtl/cpu/pipeline/stage_5_exu/units/branch/exu_branch_loop.sv
 rtl/cpu/pipeline/stage_5_exu/units/branch/exu_branch_loope.sv
 rtl/cpu/pipeline/stage_5_exu/units/branch/exu_branch_loopne.sv
+rtl/cpu/pipeline/stage_5_exu/units/data/exu_data.sv
+rtl/cpu/pipeline/stage_5_exu/units/data/exu_data_exchange.sv
 rtl/cpu/pipeline/stage_5_exu/units/data/exu_data_bswap.sv
 rtl/cpu/pipeline/stage_5_exu/units/data/exu_data_cmov.sv
 rtl/cpu/pipeline/stage_5_exu/units/data/exu_data_cmpxchg.sv
@@ -115,6 +120,7 @@ rtl/cpu/pipeline/stage_5_exu/units/exu_bound_check.sv
 rtl/cpu/pipeline/stage_5_exu/units/exu_cmpxchg8b.sv
 rtl/cpu/pipeline/stage_5_exu/units/exu_cpuid.sv
 rtl/cpu/pipeline/stage_5_exu/units/exu_msr.sv
+rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag.sv
 rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_clc.sv
 rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_cld.sv
 rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_cli.sv
@@ -124,9 +130,11 @@ rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_sahf.sv
 rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_stc.sv
 rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_std.sv
 rtl/cpu/pipeline/stage_5_exu/units/flag/exu_flag_sti.sv
+rtl/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu.sv
 rtl/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu_access_memory.sv
 rtl/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu_load.sv
 rtl/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu_store.sv
+rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc.sv
 rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_aaa.sv
 rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_aad.sv
 rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_aam.sv
@@ -139,6 +147,7 @@ rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_cwde.sv
 rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_daa.sv
 rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_das.sv
 rtl/cpu/pipeline/stage_5_exu/units/misc/exu_misc_nop.sv
+rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx.sv
 rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_emms.sv
 rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_movd.sv
 rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_movq.sv
@@ -194,6 +203,7 @@ rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_punpcklbw.sv
 rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_punpckldq.sv
 rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_punpcklwd.sv
 rtl/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_pxor.sv
+rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift.sv
 rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_rcl.sv
 rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_rcr.sv
 rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_rol.sv
@@ -203,10 +213,12 @@ rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_shl.sv
 rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_shld.sv
 rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_shr.sv
 rtl/cpu/pipeline/stage_5_exu/units/shift/exu_shift_shrd.sv
+rtl/cpu/pipeline/stage_5_exu/units/stack/exu_stack.sv
 rtl/cpu/pipeline/stage_5_exu/units/stack/exu_stack_call.sv
 rtl/cpu/pipeline/stage_5_exu/units/stack/exu_stack_pop.sv
 rtl/cpu/pipeline/stage_5_exu/units/stack/exu_stack_push.sv
 rtl/cpu/pipeline/stage_5_exu/units/stack/exu_stack_ret.sv
+rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_requests.sv
 rtl/cpu/pipeline/stage_5_exu/units/string/exu_string.sv
 rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_cmps.sv
 rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_compare.sv
@@ -216,6 +228,7 @@ rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_movs.sv
 rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_outs.sv
 rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_scas.sv
 rtl/cpu/pipeline/stage_5_exu/units/string/exu_string_stos.sv
+rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys.sv
 rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_arpl.sv
 rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_bound.sv
 rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_clts.sv
@@ -270,6 +283,11 @@ rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_verw.sv
 rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_wbinvd.sv
 rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_wrmsr.sv
 rtl/cpu/pipeline/stage_5_exu/units/sys/exu_sys_xlat.sv
+rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_arith_decode.sv
+rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_compare_decode.sv
+rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_constants.sv
+rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_mem_decode.sv
+rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans_special.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_alu.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_compare.sv
 rtl/cpu/pipeline/stage_5_exu/units/x87/exu_x87_f2xm1.sv

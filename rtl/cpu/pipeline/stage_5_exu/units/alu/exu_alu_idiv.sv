@@ -72,9 +72,9 @@ module exu_alu_idiv (
     wire logic         mem_size_is_word = (i_mem_size == 2'b01);
     wire logic         mem_size_is_dword = (i_mem_size == 2'b10);
 
-    wire logic                quotient_fits = (mem_size_is_byte) ? (quotient[64: 8] == {57{quotient[7]}}) :
-                             (mem_size_is_word) ? (quotient[64: 16] == {49{quotient[15]}}) :
-                                                      (quotient[64: 32] == {33{quotient[31]}});
+    wire logic                quotient_fits = (mem_size_is_byte) ? (quotient[64: 8] == {57{quotient[7]}})   :
+                                              (mem_size_is_word) ? (quotient[64: 16] == {49{quotient[15]}}) :
+                                                                   (quotient[64: 32] == {33{quotient[31]}});
     assign o_divide_error  = (divisor == 65'sd0) || !quotient_fits;
     wire logic [31: 0]         quotient_result = (mem_size_is_byte) ?
                              {16'h0, remainder[7: 0], quotient[7: 0]} : quotient[31: 0];

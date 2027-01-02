@@ -403,7 +403,7 @@ module sdcard_native_host_4bit #(
                         gap_clocks <= 4'h0;
                         state <= ST_COMMAND_GAP;
                         case (sd_sequence_state)
-                            SEQ_CMD8: sd_sequence_state <= SEQ_CMD55_INIT;
+                            SEQ_CMD8      : sd_sequence_state <= SEQ_CMD55_INIT;
                             SEQ_CMD55_INIT: sd_sequence_state <= SEQ_ACMD41;
                             SEQ_ACMD41: begin
                                 if (response[39]) begin
@@ -426,7 +426,7 @@ module sdcard_native_host_4bit #(
                                 wait_count <= 32'h00000000;
                                 state <= ST_WAIT_SELECT_BUSY;
                             end
-                            SEQ_CMD16: sd_sequence_state <= SEQ_CMD55_BUS;
+                            SEQ_CMD16    : sd_sequence_state <= SEQ_CMD55_BUS;
                             SEQ_CMD55_BUS: sd_sequence_state <= SEQ_ACMD6;
                             SEQ_ACMD6: begin
                                 sd_sequence_state <= latched_write ? SEQ_CMD24 : SEQ_CMD17;

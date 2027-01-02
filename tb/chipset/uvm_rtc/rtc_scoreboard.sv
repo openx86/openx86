@@ -95,7 +95,7 @@ class rtc_scoreboard extends uvm_scoreboard;
                                      (tr.data[5] && cmos_ram[11][5]) ||
                                      (tr.data[4] && cmos_ram[11][4])), tr.data[6:4], 4'b0000};
                     end
-                    7'h0D: expected = 8'h80;
+                    7'h0D  : expected = 8'h80;
                     default: expected = cmos_ram[idx];
                 endcase
 

@@ -83,6 +83,6 @@ module pipeline_bus_arbiter (
     // delivery takes ownership immediately after a port instruction.
     assign o_data_io_access = i_exu_data_io && !i_idu_busy && !i_slu_busy;
     assign o_data_size      = i_slu_busy ? 2'b10 :
-                              (i_idu_busy ? i_eiu_mem_size : i_exu_mem_size);
+                                           (i_idu_busy ? i_eiu_mem_size : i_exu_mem_size);
 
 endmodule

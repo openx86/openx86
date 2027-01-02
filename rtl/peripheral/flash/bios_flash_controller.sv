@@ -124,7 +124,7 @@ module bios_flash_controller #(
     logic         ready_sync;
     wire logic         bios_read_req = i_sys_bios_req || i_ext_bios_req;
     wire logic [16: 0] req_word_addr = i_sys_bios_req ? {i_sys_bios_byte_off[16: 2], 2'b00} :
-                                           {i_ext_bios_byte_off[16: 2], 2'b00};
+                                                        {i_ext_bios_byte_off[16: 2], 2'b00};
 
     // System ROM aliases its high and low windows. Optional VGA ROM has independent backing.
     always_comb begin
@@ -175,9 +175,9 @@ module bios_flash_controller #(
                             {1'b1, i_ext_bios_wdata[8 * lane +: 8]};
         end else if (state_r == B_IDLE && bios_read_req) begin
             if (P_SEPARATE_VGA_ROM && !i_sys_bios_req)
-                shadow_read_r <= i_ext_bios_rom ? 36'h0 :
+                shadow_read_r <= i_ext_bios_rom    ? 36'h0         :
                                  req_word_addr[16] ? 36'hFFFFFFFFF :
-                                 vga_shadow_mem[req_word_addr[15:2]];
+                                                     vga_shadow_mem[req_word_addr[15:2]];
             else
                 shadow_read_r <= shadow_mem[req_word_addr[16:2]];
         end
@@ -246,7 +246,7 @@ module bios_flash_controller #(
                     end else if (wait_count != 32'd0)
                         wait_count <= wait_count - 32'd1;
                 end
-                B_DONE: state_r <= B_IDLE;
+                B_DONE : state_r <= B_IDLE;
                 default: state_r <= B_CLEAR;
             endcase
         end

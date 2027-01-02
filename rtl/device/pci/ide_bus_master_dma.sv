@@ -105,9 +105,9 @@ module ide_bus_master_dma (
     assign o_mem_valid = (dma_state == ST_FETCH_ADDR || dma_state == ST_FETCH_COUNT) ||
                          (dma_state == ST_TRANSFER && (!direction || i_disk_word_valid));
     assign o_mem_write = dma_state == ST_TRANSFER && direction;
-    assign o_mem_addr = dma_state == ST_FETCH_ADDR ? descriptor :
+    assign o_mem_addr = dma_state == ST_FETCH_ADDR  ? descriptor         :
                         dma_state == ST_FETCH_COUNT ? descriptor + 32'd4 :
-                        {data_addr[31: 2], 2'b00};
+                                                      {data_addr[31: 2], 2'b00};
     assign o_mem_wdata = data_addr[1] ? {i_disk_word, 16'h0000} : {16'h0000, i_disk_word};
     assign o_mem_be = dma_state != ST_TRANSFER ? 4'hF : data_addr[1] ? 4'b1100 : 4'b0011;
     assign o_disk_word_ready = dma_state == ST_TRANSFER && direction && i_mem_ready && !i_mem_error;

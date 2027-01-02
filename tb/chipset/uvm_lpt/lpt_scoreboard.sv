@@ -79,8 +79,8 @@ class lpt_scoreboard extends uvm_scoreboard;
 
             // Case block: Decode tr.addr[2:0] and select the corresponding branch/operation.
             case (tr.addr[2:0])
-                3'h0: data_reg = tr.data;
-                3'h2: ctrl_reg = tr.data;
+                3'h0   : data_reg = tr.data;
+                3'h2   : ctrl_reg = tr.data;
                 default: ;
             endcase
         end

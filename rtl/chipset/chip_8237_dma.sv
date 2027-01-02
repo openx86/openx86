@@ -165,9 +165,9 @@ module chip_8237_dma (
                     high_byte <= !high_byte;
                 end else if (primary_hit) begin
                     case (i_addr[3:0])
-                        4'h8: command <= i_d;
+                        4'h8: command           <= i_d;
                         4'h9: request[i_d[1:0]] <= i_d[2];
-                        4'hA: mask[i_d[1:0]] <= i_d[2];
+                        4'hA: mask[i_d[1:0]]    <= i_d[2];
                         4'hB: begin
                             mode[i_d[1:0]] <= i_d;
                             last_mode      <= i_d;
@@ -189,8 +189,8 @@ module chip_8237_dma (
                                 mode[ch]          <= 8'h00;
                             end
                         end
-                        4'hE: mask <= 4'h0;
-                        4'hF: mask <= i_d[3:0];
+                        4'hE   : mask <= 4'h0;
+                        4'hF   : mask <= i_d[3:0];
                         default: ;
                     endcase
                 end else if (page_hit) begin
@@ -212,11 +212,11 @@ module chip_8237_dma (
                     o_d = high_byte ? current_addr[channel][15:8] : current_addr[channel][7:0];
             end else if (primary_hit) begin
                 case (i_addr[3:0])
-                    4'h8: o_d = {request | {1'b0, i_drq, 2'b0}, status_tc};
-                    4'h9: o_d = 8'h00;
+                    4'h8      : o_d = {request | {1'b0, i_drq, 2'b0}, status_tc};
+                    4'h9      : o_d = 8'h00;
                     4'hA, 4'hF: o_d = {4'h0, mask};
-                    4'hB: o_d = last_mode;
-                    default: ;
+                    4'hB      : o_d = last_mode;
+                    default   : ;
                 endcase
             end else if (page_hit) begin
                 o_d = page[i_addr[3:0]];

@@ -53,7 +53,7 @@ module exu_shift_shr (
     logic [31: 0] result;
     wire logic         result_flags_valid = (shift_count != 5'd0);
     wire logic         operand_msb = mem_size_is_byte ? shift_operand[ 7] :
-                                mem_size_is_word ? shift_operand[15] :
+                                     mem_size_is_word ? shift_operand[15] :
                                                         shift_operand[31];
 
     assign shift_operand      = exu_width_mask(i_src1_data, i_mem_size);

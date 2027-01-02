@@ -151,14 +151,14 @@ module chip_8254_pit #(
     // Functional block: Map the 3-bit programming mode to the internal mode encoding, folding legacy aliases onto modes 2 and 3.
     function automatic logic [ 2: 0] f_decode_mode(input logic [ 2: 0] i_mode_raw);
         unique case (i_mode_raw)
-            3'b000: f_decode_mode = LP_MODE0;
-            3'b001: f_decode_mode = LP_MODE1;
-            3'b010: f_decode_mode = LP_MODE2;
-            3'b011: f_decode_mode = LP_MODE3;
-            3'b100: f_decode_mode = LP_MODE4;
-            3'b101: f_decode_mode = LP_MODE5;
-            3'b110: f_decode_mode = LP_MODE2;
-            3'b111: f_decode_mode = LP_MODE3;
+            3'b000 : f_decode_mode = LP_MODE0;
+            3'b001 : f_decode_mode = LP_MODE1;
+            3'b010 : f_decode_mode = LP_MODE2;
+            3'b011 : f_decode_mode = LP_MODE3;
+            3'b100 : f_decode_mode = LP_MODE4;
+            3'b101 : f_decode_mode = LP_MODE5;
+            3'b110 : f_decode_mode = LP_MODE2;
+            3'b111 : f_decode_mode = LP_MODE3;
             default: f_decode_mode = LP_MODE0;
         endcase
     endfunction
@@ -247,9 +247,9 @@ module chip_8254_pit #(
         input  logic         i_msb_phase
     );
         unique case (i_rw)
-            2'b01: f_pick_read_byte = i_value[ 7: 0];
-            2'b10: f_pick_read_byte = i_value[15: 8];
-            2'b11: f_pick_read_byte = i_msb_phase ? i_value[15: 8] : i_value[ 7: 0];
+            2'b01  : f_pick_read_byte = i_value[ 7: 0];
+            2'b10  : f_pick_read_byte = i_value[15: 8];
+            2'b11  : f_pick_read_byte = i_msb_phase ? i_value[15: 8] : i_value[ 7: 0];
             default: f_pick_read_byte = i_value[ 7: 0];
         endcase
     endfunction
@@ -559,9 +559,9 @@ module chip_8254_pit #(
         o_d = 8'hFF;
         if (io_read_strobe) begin
             unique case (i_a)
-                2'd0: o_d = status_valid[0] ? latch_status[0] : f_pick_read_byte(read0, rw_fmt[0], read_msb_phase[0]);
-                2'd1: o_d = status_valid[1] ? latch_status[1] : f_pick_read_byte(read1, rw_fmt[1], read_msb_phase[1]);
-                2'd2: o_d = status_valid[2] ? latch_status[2] : f_pick_read_byte(read2, rw_fmt[2], read_msb_phase[2]);
+                2'd0   : o_d = status_valid[0] ? latch_status[0] : f_pick_read_byte(read0, rw_fmt[0], read_msb_phase[0]);
+                2'd1   : o_d = status_valid[1] ? latch_status[1] : f_pick_read_byte(read1, rw_fmt[1], read_msb_phase[1]);
+                2'd2   : o_d = status_valid[2] ? latch_status[2] : f_pick_read_byte(read2, rw_fmt[2], read_msb_phase[2]);
                 default: o_d = 8'hFF;
             endcase
         end

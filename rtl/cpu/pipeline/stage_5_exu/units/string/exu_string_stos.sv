@@ -56,8 +56,8 @@ module exu_string_stos (
             o_req.address      = i_src_addr;
             o_req.write_enable = 1'b1;
             case (i_size)
-                2'b00: o_req.data = {24'd0, i_src2[7: 0]};
-                2'b01: o_req.data = {16'd0, i_src2[15: 0]};
+                2'b00  : o_req.data = {24'd0, i_src2[7: 0]};
+                2'b01  : o_req.data = {16'd0, i_src2[15: 0]};
                 default: o_req.data = i_src2;
             endcase
         end

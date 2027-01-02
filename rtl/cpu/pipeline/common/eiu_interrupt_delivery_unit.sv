@@ -166,7 +166,7 @@ module eiu_interrupt_delivery_unit (
                          (i_idtr_base + {21'd0, vector_r, 3'b000}) :
                          ({22'd0, vector_r, 2'b00});
     wire logic [31: 0] stack_lane_rdata = (pm_r || stack_lin[ 1: 0] == 2'b11) ? i_mem_rdata :
-                              i_mem_rdata >> {stack_lin[ 1: 0], 3'b000};
+                                                                                i_mem_rdata >> {stack_lin[ 1: 0], 3'b000};
     logic         mem_issue_r;
     wire logic         mem_issue_done = mem_issue_r & i_mem_ready;
     wire logic         state_active = (state != S_IDLE);
@@ -458,7 +458,7 @@ module eiu_interrupt_delivery_unit (
                     o_mem_address      <= stack_lin;
                     if (mem_issue_done) begin
                         iret_eflags_r <= pm_r ? i_mem_rdata :
-                                         {16'h0, stack_lane_rdata[15: 0]};
+                                                {16'h0, stack_lane_rdata[15: 0]};
                         esp_r       <= esp_r + stack_delta;
                         state       <= S_IRET_COMMIT;
                         mem_issue_r <= 1'b0;

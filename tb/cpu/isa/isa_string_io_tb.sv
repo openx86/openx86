@@ -254,8 +254,8 @@ module isa_string_io_tb;
             unique case (data_size)
                 2'b00: begin
                     unique case (data_address[ 1: 0])
-                        2'b00: data_mem[data_address[11: 2]][ 7: 0] <= data_data_write[ 7: 0];
-                        2'b01: data_mem[data_address[11: 2]][15: 8] <= data_data_write[ 7: 0];
+                        2'b00: data_mem[data_address[11: 2]][ 7: 0]  <= data_data_write[ 7: 0];
+                        2'b01: data_mem[data_address[11: 2]][15: 8]  <= data_data_write[ 7: 0];
                         2'b10: data_mem[data_address[11: 2]][23: 16] <= data_data_write[ 7: 0];
                         2'b11: data_mem[data_address[11: 2]][31: 24] <= data_data_write[ 7: 0];
                     endcase

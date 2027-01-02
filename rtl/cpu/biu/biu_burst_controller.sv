@@ -112,25 +112,25 @@ module biu_burst_controller (
     always_comb begin
         if (i_req_io) begin
             unique case (i_req_size)
-                2'b00:   be_n_calc = 4'b1110;
-                2'b01:   be_n_calc = 4'b1100;
+                2'b00  : be_n_calc = 4'b1110;
+                2'b01  : be_n_calc = 4'b1100;
                 default: be_n_calc = 4'b0000;
             endcase
         end else begin
             unique case (i_req_size)
                 2'b00: begin
                     unique case (i_req_address[ 1: 0])
-                        2'b00:   be_n_calc = 4'b1110;
-                        2'b01:   be_n_calc = 4'b1101;
-                        2'b10:   be_n_calc = 4'b1011;
+                        2'b00  : be_n_calc = 4'b1110;
+                        2'b01  : be_n_calc = 4'b1101;
+                        2'b10  : be_n_calc = 4'b1011;
                         default: be_n_calc = 4'b0111;
                     endcase
                 end
                 2'b01: begin
                     unique case (i_req_address[ 1: 0])
-                        2'b00:   be_n_calc = 4'b1100;
-                        2'b01:   be_n_calc = 4'b1001;
-                        2'b10:   be_n_calc = 4'b0011;
+                        2'b00  : be_n_calc = 4'b1100;
+                        2'b01  : be_n_calc = 4'b1001;
+                        2'b10  : be_n_calc = 4'b0011;
                         default: be_n_calc = 4'b0111;
                     endcase
                 end
@@ -143,14 +143,14 @@ module biu_burst_controller (
     always_comb begin
         if (i_req_io) begin
             unique case (i_req_size)
-                2'b00:   wdata_lanes = {24'h0, i_req_wdata[ 7: 0]};
-                2'b01:   wdata_lanes = {16'h0, i_req_wdata[15: 0]};
+                2'b00  : wdata_lanes = {24'h0, i_req_wdata[ 7: 0]};
+                2'b01  : wdata_lanes = {16'h0, i_req_wdata[15: 0]};
                 default: wdata_lanes = i_req_wdata;
             endcase
         end else begin
             unique case (i_req_size)
-                2'b00:   wdata_lanes = {24'h0, i_req_wdata[ 7: 0]} << (i_req_address[ 1: 0] * 8);
-                2'b01:   wdata_lanes = {16'h0, i_req_wdata[15: 0]} << (i_req_address[ 1: 0] * 8);
+                2'b00  : wdata_lanes = {24'h0, i_req_wdata[ 7: 0]} << (i_req_address[ 1: 0] * 8);
+                2'b01  : wdata_lanes = {16'h0, i_req_wdata[15: 0]} << (i_req_address[ 1: 0] * 8);
                 default: wdata_lanes = i_req_wdata;
             endcase
         end
@@ -239,25 +239,25 @@ module biu_burst_controller (
                             // IO: chipset returns payload in D[7:0]/D[15:0] already.
                             if (latched_io) begin
                                 unique case (latched_size)
-                                    2'b00:   o_req_rdata <= {24'h0, i_data_in[ 7: 0]};
-                                    2'b01:   o_req_rdata <= {16'h0, i_data_in[15: 0]};
+                                    2'b00  : o_req_rdata <= {24'h0, i_data_in[ 7: 0]};
+                                    2'b01  : o_req_rdata <= {16'h0, i_data_in[15: 0]};
                                     default: o_req_rdata <= i_data_in;
                                 endcase
                             end else begin
                                 unique case (latched_size)
                                     2'b00: begin
                                         unique case (latched_addr[ 1: 0])
-                                            2'b00:   o_req_rdata <= {24'h0, i_data_in[ 7: 0]};
-                                            2'b01:   o_req_rdata <= {24'h0, i_data_in[15: 8]};
-                                            2'b10:   o_req_rdata <= {24'h0, i_data_in[23: 16]};
+                                            2'b00  : o_req_rdata <= {24'h0, i_data_in[ 7: 0]};
+                                            2'b01  : o_req_rdata <= {24'h0, i_data_in[15: 8]};
+                                            2'b10  : o_req_rdata <= {24'h0, i_data_in[23: 16]};
                                             default: o_req_rdata <= {24'h0, i_data_in[31: 24]};
                                         endcase
                                     end
                                     2'b01: begin
                                         unique case (latched_addr[ 1: 0])
-                                            2'b00:   o_req_rdata <= {16'h0, i_data_in[15: 0]};
-                                            2'b01:   o_req_rdata <= {16'h0, i_data_in[23: 8]};
-                                            2'b10:   o_req_rdata <= {16'h0, i_data_in[31: 16]};
+                                            2'b00  : o_req_rdata <= {16'h0, i_data_in[15: 0]};
+                                            2'b01  : o_req_rdata <= {16'h0, i_data_in[23: 8]};
+                                            2'b10  : o_req_rdata <= {16'h0, i_data_in[31: 16]};
                                             default: o_req_rdata <= {24'h0, i_data_in[31: 24]};
                                         endcase
                                     end

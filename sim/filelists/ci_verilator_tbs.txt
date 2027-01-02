@@ -112,6 +112,7 @@ tb/cpu/isa/isa_test_sbb_memory_tb.sv
 tb/cpu/isa/isa_test_cmp_result_tb.sv
 tb/cpu/isa/isa_test_cmp_flags_tb.sv
 tb/cpu/isa/isa_test_cmp_memory_tb.sv
+tb/cpu/isa/isa_test_cmp_direction_tb.sv
 tb/cpu/isa/isa_test_and_result_tb.sv
 tb/cpu/isa/isa_test_and_flags_tb.sv
 tb/cpu/isa/isa_test_and_memory_tb.sv
@@ -845,6 +846,7 @@ tb/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu_store_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/misc/exu_misc_nop_tb.sv
 
 # Standalone EXU unit and dispatch tests.
+tb/cpu/pipeline/stage_5_exu/units/alu/exu_alu_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/alu/exu_alu_adc_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/alu/exu_alu_add_tb.sv
 tb/cpu/pipeline/stage_5_exu/units/alu/exu_alu_and_tb.sv
@@ -957,3 +959,20 @@ tb/cpu/register_file/rf_x86_msr_mtrr_mask7_tb.sv
 tb/cpu/register_file/rf_x86_ldtr_tb.sv
 tb/cpu/register_file/rf_x86_task_selector_tb.sv
 tb/cpu/isa/isa_test_mtrr_roundtrip_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/bit/exu_bit_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/shift/exu_shift_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/stack/exu_stack_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/data/exu_data_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/data/exu_data_exchange_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/flag/exu_flag_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/misc/exu_misc_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/mmx/exu_mmx_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/lsu/exu_lsu_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/branch/exu_branch_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/string/exu_string_requests_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/sys/exu_sys_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_mem_decode_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_compare_decode_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_arith_decode_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_constants_tb.sv
+tb/cpu/pipeline/stage_5_exu/units/x87/exu_x87_trans_special_tb.sv

@@ -112,8 +112,8 @@ class pit_scoreboard extends uvm_scoreboard;
                 return;
             value = counters[ch].latch_valid ? counters[ch].latched : current_count(ch);
             case (counters[ch].format)
-                2'b10: expected = value[15:8];
-                2'b11: expected = counters[ch].read_high ? value[15:8] : value[7:0];
+                2'b10  : expected = value[15:8];
+                2'b11  : expected = counters[ch].read_high ? value[15:8] : value[7:0];
                 default: expected = value[7:0];
             endcase
             if (tr.data !== expected)
@@ -152,8 +152,8 @@ class pit_scoreboard extends uvm_scoreboard;
                 counters[ch].next_high = 1;
             end else begin
                 case (counters[ch].format)
-                    2'b10: value = {tr.data, 8'h00};
-                    2'b11: value = {tr.data, counters[ch].latched[7:0]};
+                    2'b10  : value = {tr.data, 8'h00};
+                    2'b11  : value = {tr.data, counters[ch].latched[7:0]};
                     default: value = {8'h00, tr.data};
                 endcase
                 counters[ch].reload = decode_count(value, counters[ch].bcd);

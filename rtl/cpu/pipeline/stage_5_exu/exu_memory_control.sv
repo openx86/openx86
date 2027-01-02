@@ -90,7 +90,7 @@ module exu_memory_control (
     logic [ 2: 0]             lsu_seg_hold_r;
     logic [ 2: 0]             lsu_seg_req;
     wire logic [31: 0]             mem_phys_addr = i_exu_data_io ? i_exu_mem_addr :
-                                          i_lsu_mmu_physical_address;
+                                                                   i_lsu_mmu_physical_address;
     logic                     mem_start;
 
     // Requested segment for this EXU mem op (before hold override).
@@ -125,9 +125,9 @@ module exu_memory_control (
     // cannot change LSU translation while CMP/LGDT still holds mem_valid.
     // A replacement request must present its new segment on the start cycle,
     // even while the previous translation result is still held.
-    wire logic [ 2: 0]             lsu_seg_index = lsu_mmu_start ? lsu_seg_req :
-                                     (i_lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
-                                     lsu_seg_req;
+    wire logic [ 2: 0]             lsu_seg_index = lsu_mmu_start                        ? lsu_seg_req    :
+                                                   (i_lsu_mmu_busy | lsu_result_hold_r) ? lsu_seg_hold_r :
+                                                                                          lsu_seg_req;
     assign o_lsu_mmu_segment_index = lsu_seg_index;
 
     assign mem_start     = i_exu_data_io ? i_exu_mem_valid :

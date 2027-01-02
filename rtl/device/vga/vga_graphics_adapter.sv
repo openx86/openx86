@@ -127,7 +127,7 @@ module vga_graphics_adapter (
     logic [ 7: 0] gc_misc;
 
     wire logic [ 1: 0] vga_mode = gc_misc[0] ? (seq_memory_mode[3] ? LP_MODE_13H : LP_MODE_GRAPHICS) :
-                      (attr_mode[3] ? LP_MODE_TEXT_COLOR : LP_MODE_TEXT_INTENSE);
+                                               (attr_mode[3] ? LP_MODE_TEXT_COLOR : LP_MODE_TEXT_INTENSE);
 
     // ============================================================
     // VRAM: true dual-port — port A CPU R/W, port B VGA scan
@@ -243,7 +243,7 @@ module vga_graphics_adapter (
     // Prefetch the next pixel's palette entry for the synchronous ROM.
     logic [ 4: 0] palette_addr;
     wire logic         palette_pixel_on = h_count[2: 0] == 3'd7 ? font_data[7] :
-                              text_glyph[3'd6 - h_count[2: 0]];
+                                                                  text_glyph[3'd6 - h_count[2: 0]];
     wire logic         palette_intense = vga_mode == LP_MODE_TEXT_INTENSE;
     wire logic [ 3: 0] palette_color = h_count[2: 0] == 3'd7 ?
                            (palette_pixel_on ? text_attr_next[3: 0] : {1'b0, text_attr_next[6: 4]}) :
@@ -357,10 +357,10 @@ module vga_graphics_adapter (
                             attr_mode <= i_io_data_w;
                         attr_data_phase <= !attr_data_phase;
                     end
-                    LP_PORT_SEQ_INDEX: seq_index <= i_io_data_w;
-                    LP_PORT_SEQ_DATA: if (seq_index == 8'h04) seq_memory_mode <= i_io_data_w;
-                    LP_PORT_GC_INDEX: gc_index <= i_io_data_w;
-                    LP_PORT_GC_DATA: if (gc_index == 8'h06) gc_misc <= i_io_data_w;
+                    LP_PORT_SEQ_INDEX: seq_index                               <= i_io_data_w;
+                    LP_PORT_SEQ_DATA : if (seq_index == 8'h04) seq_memory_mode <= i_io_data_w;
+                    LP_PORT_GC_INDEX : gc_index                                <= i_io_data_w;
+                    LP_PORT_GC_DATA  : if (gc_index == 8'h06) gc_misc          <= i_io_data_w;
                     default: begin
                         // other ports not yet implemented
                     end
@@ -378,13 +378,13 @@ module vga_graphics_adapter (
                 LP_PORT_MISC_OUT: begin // MISC readback
                     o_io_data_r = misc_out_reg;
                 end
-                16'h03CC: o_io_data_r = misc_out_reg;
-                LP_PORT_ATTR: o_io_data_r = {2'b00, display_enable, attr_index};
-                16'h03C1: if (attr_index == 5'h10) o_io_data_r = attr_mode;
-                LP_PORT_SEQ_INDEX: o_io_data_r = seq_index;
-                LP_PORT_SEQ_DATA: if (seq_index == 8'h04) o_io_data_r = seq_memory_mode;
-                LP_PORT_GC_INDEX: o_io_data_r = gc_index;
-                LP_PORT_GC_DATA: if (gc_index == 8'h06) o_io_data_r = gc_misc;
+                16'h03CC         : o_io_data_r                          = misc_out_reg;
+                LP_PORT_ATTR     : o_io_data_r                          = {2'b00, display_enable, attr_index};
+                16'h03C1         : if (attr_index == 5'h10) o_io_data_r = attr_mode;
+                LP_PORT_SEQ_INDEX: o_io_data_r                          = seq_index;
+                LP_PORT_SEQ_DATA : if (seq_index == 8'h04) o_io_data_r  = seq_memory_mode;
+                LP_PORT_GC_INDEX : o_io_data_r                          = gc_index;
+                LP_PORT_GC_DATA  : if (gc_index == 8'h06) o_io_data_r   = gc_misc;
                 LP_PORT_STATUS1: begin
                     // Simplified status register 1 (0x3DA):
                     // bit 3: VSYNC status

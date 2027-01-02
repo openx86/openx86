@@ -141,8 +141,8 @@ module parallel_nor_flash #(
     function automatic logic [22: 0] f_cfi_address(input logic [ 4: 0] index);
         case (index)
             5'd0, 5'd1, 5'd2, 5'd3, 5'd4: f_cfi_address = 23'h20 + (23'(index) << 1);
-            5'd5: f_cfi_address = 23'h4E;
-            default: f_cfi_address = 23'h58 + ((23'(index) - 23'd6) << 1);
+            5'd5                        : f_cfi_address = 23'h4E;
+            default                     : f_cfi_address = 23'h58 + ((23'(index) - 23'd6) << 1);
         endcase
     endfunction
 
@@ -165,7 +165,7 @@ module parallel_nor_flash #(
                 cycle_wdata = 8'hF0;
             end
             NOR_READ, NOR_POLL: ;
-            NOR_ERASE_CHECK: cycle_addr = request_addr + 23'(erase_byte);
+            NOR_ERASE_CHECK   : cycle_addr = request_addr + 23'(erase_byte);
             NOR_PROGRAM, NOR_ERASE: begin
                 cycle_we = 1'b1;
                 case (command_step)
@@ -224,7 +224,7 @@ module parallel_nor_flash #(
                 end
                 PINS_HOLD: pins_state <= PINS_DONE;
                 PINS_DONE: pins_state <= PINS_IDLE;
-                default: pins_state <= PINS_IDLE;
+                default  : pins_state <= PINS_IDLE;
             endcase
         end
     end

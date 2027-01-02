@@ -298,9 +298,11 @@ module exu_pipeline_cases (output logic done);
         #1;
         if (dut.mmx_result != 64'h1112_1314_1516_1718)
             $fatal(1, "MMX pipeline result mismatch");
-        @(negedge clk);
         if (!dut.o_fpu_st0_we || dut.o_fpu_st0_wdata[63:0] != 64'h1112_1314_1516_1718)
             $fatal(1, "MMX writeback mismatch");
+        @(negedge clk);
+        if (dut.o_fpu_st0_we)
+            $fatal(1, "MMX writeback repeated");
         valid = 1'b0;
         uop.uop_src2_reg = 3'd1;
         #1;

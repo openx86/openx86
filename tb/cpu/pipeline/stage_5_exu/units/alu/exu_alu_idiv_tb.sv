@@ -81,7 +81,7 @@ module exu_alu_idiv_tb;
                 endcase
                 quotient = divisor_s != 0 ? dividend_s / divisor_s : 0;
                 remainder = divisor_s != 0 ? dividend_s % divisor_s : 0;
-                fits = size == 2'd0 ? (quotient >= -128 && quotient <= 127) :
+                fits = size == 2'd0 ? (quotient >= -128 && quotient <= 127)     :
                        size == 2'd1 ? (quotient >= -32768 && quotient <= 32767) :
                                       (quotient >= -64'sd2147483648 && quotient <= 64'sd2147483647);
                 if (o_divide_error !== (divisor_s == 0 || !fits)) $fatal(1, "divide error mismatch at %0d", i);

@@ -44,7 +44,7 @@ module exu_data_movsx (
 );
 
     wire logic [31: 0] src_data = i_immediate[0] ? {{16{i_src2_data[15]}}, i_src2_data[15: 0]} :
-                                       {{24{i_src2_data[ 7]}}, i_src2_data[ 7: 0]};
+                                                   {{24{i_src2_data[ 7]}}, i_src2_data[ 7: 0]};
 
 
     assign o_result.result           = src_data;

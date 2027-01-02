@@ -140,7 +140,7 @@ module exu_x87_load_store (
         if ((value[78: 64] != 15'd0 && !value[63]) || value[78: 64] == 15'h7fff || exponent >= 60)
             return 80'hffff_c000_0000_0000_0000;
         magnitude = value[63: 0] == 64'd0 ? 64'd0 :
-                    f_round_significand(value[63: 0], 63 - exponent, value[79], i_round_mode);
+                                            f_round_significand(value[63: 0], 63 - exponent, value[79], i_round_mode);
         if (magnitude > 64'd999999999999999999)
             return 80'hffff_c000_0000_0000_0000;
         result = 80'd0;
@@ -240,9 +240,9 @@ module exu_x87_load_store (
         above_half = (shift <= 64) && (discarded > halfway);
         at_half = (shift <= 64) && (discarded == halfway);
         case (rc)
-            2'b00: increment = above_half || (at_half && truncated[0]);
-            2'b01: increment = sign && (discarded != 64'd0);
-            2'b10: increment = !sign && (discarded != 64'd0);
+            2'b00  : increment = above_half || (at_half && truncated[0]);
+            2'b01  : increment = sign && (discarded != 64'd0);
+            2'b10  : increment = !sign && (discarded != 64'd0);
             default: increment = 1'b0;
         endcase
         return truncated + {63'd0, increment};
@@ -329,7 +329,7 @@ module exu_x87_load_store (
                     if (rounded > 64'd999999999999999999)
                         invalid_value = 1'b1;
                     inexact = shift >= 64 ? (|i_st_val[63: 0]) :
-                              shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
+                                            shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
                 end
             end else if (i_integer) begin
                 width_bits = i_real64 ? 64 : i_int16 ? 16 : 32;
@@ -342,7 +342,7 @@ module exu_x87_load_store (
                     if (rounded > limit)
                         invalid_value = 1'b1;
                     inexact = shift >= 64 ? (|i_st_val[63: 0]) :
-                              shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
+                                            shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
                 end
             end else if (i_st_val[78: 64] == 15'h7fff) begin
                 invalid_value = invalid_value || ((|i_st_val[62: 0]) && !i_st_val[62]);
@@ -353,7 +353,7 @@ module exu_x87_load_store (
                 shift = 64 - width_bits + (exponent < min_exp ? min_exp - exponent : 0);
                 rounded = f_round_significand(i_st_val[63: 0], shift, i_st_val[79], i_round_mode);
                 inexact = shift >= 64 ? (|i_st_val[63: 0]) :
-                          ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
+                                        ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
                 if (exponent > max_exp || (exponent == max_exp && rounded[width_bits])) begin
                     o_store_exceptions[3] = 1'b1;
                     inexact = 1'b1;

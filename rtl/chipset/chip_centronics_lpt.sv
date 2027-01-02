@@ -89,8 +89,8 @@ module chip_centronics_lpt (
             ctrl_reg <= 8'h0C;
         end else if (io_write_strobe) begin
             unique case (off)
-                3'd0: data_reg <= i_d;
-                3'd2: ctrl_reg <= i_d;
+                3'd0   : data_reg <= i_d;
+                3'd2   : ctrl_reg <= i_d;
                 default: ;
             endcase
         end
@@ -114,9 +114,9 @@ module chip_centronics_lpt (
         o_d = 8'hFF;
         if (io_read_strobe) begin
             unique case (off)
-                3'd0: o_d = data_reg;
-                3'd1: o_d = LP_IDLE_STATUS;
-                3'd2: o_d = ctrl_reg;
+                3'd0   : o_d = data_reg;
+                3'd1   : o_d = LP_IDLE_STATUS;
+                3'd2   : o_d = ctrl_reg;
                 default: o_d = 8'hFF;
             endcase
         end

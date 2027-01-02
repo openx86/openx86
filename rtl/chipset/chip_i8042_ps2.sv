@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : chip_i8042_ps2.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-01 19:27:22 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Intel 8042 keyboard controller model supporting keyboard and PS/2 AUX
@@ -33,11 +33,14 @@
 //  logic updates kbd_wptr, kbd_rptr, kbd_count, aux_wptr, aux_rptr, aux_count,
 //  use_aux_out, kbd_if_en, aux_if_en, kbd_irq_en, among others.
 //
+//  Command-byte bit 6 enables keyboard set 2 to set 1 translation.
+//  The F0 release prefix is consumed and sets bit 7 of the next code.
+//  Buffered reads briefly deassert the corresponding IRQ for edge-triggered PICs.
 //  Selection logic uses case decoding on i_d, {kbd_push_event, kbd_pop_event}
 //  and {aux_push_event, aux_pop_event}.
 //
-//  Continuous assignments include o_kbd_irq = kbd_if_en && kbd_irq_en &&
-//  kbd_obf; o_aux_irq = aux_if_en && aux_irq_en && aux_obf; o_chip_i8042_ps2_phy_ps2_kbd_clk_out
+//  Continuous assignments include gated keyboard and AUX IRQ outputs and
+//  o_chip_i8042_ps2_phy_ps2_kbd_clk_out
 //  = 1'b1; o_chip_i8042_ps2_phy_ps2_kbd_clk_oe = 1'b0; o_chip_i8042_ps2_phy_ps2_kbd_dat_out = 1'b1.
 //
 //  Clocked updates include kbd_irq_en <= kbd_irq_en; aux_irq_en <= aux_irq_en;
@@ -158,6 +161,104 @@ module chip_i8042_ps2 #(
     logic cmd_byte_pending;
     logic kbd_push_event, aux_push_event, kbd_pop_event, aux_pop_event;
     logic [7: 0] kbd_push_data, aux_push_data;
+    logic kbd_break_pending;
+    logic kbd_irq_gap;
+    logic aux_irq_gap;
+
+    // Translate keyboard set 2 make codes to set 1. Extended prefixes pass
+    // through unchanged and F0 is handled by the receive-side state below.
+    function automatic logic [7: 0] translate_set2(input logic [7: 0] code);
+        case (code)
+            8'h76  : translate_set2 = 8'h01;
+            8'h16  : translate_set2 = 8'h02;
+            8'h1e  : translate_set2 = 8'h03;
+            8'h26  : translate_set2 = 8'h04;
+            8'h25  : translate_set2 = 8'h05;
+            8'h2e  : translate_set2 = 8'h06;
+            8'h36  : translate_set2 = 8'h07;
+            8'h3d  : translate_set2 = 8'h08;
+            8'h3e  : translate_set2 = 8'h09;
+            8'h46  : translate_set2 = 8'h0a;
+            8'h45  : translate_set2 = 8'h0b;
+            8'h4e  : translate_set2 = 8'h0c;
+            8'h55  : translate_set2 = 8'h0d;
+            8'h66  : translate_set2 = 8'h0e;
+            8'h0d  : translate_set2 = 8'h0f;
+            8'h15  : translate_set2 = 8'h10;
+            8'h1d  : translate_set2 = 8'h11;
+            8'h24  : translate_set2 = 8'h12;
+            8'h2d  : translate_set2 = 8'h13;
+            8'h2c  : translate_set2 = 8'h14;
+            8'h35  : translate_set2 = 8'h15;
+            8'h3c  : translate_set2 = 8'h16;
+            8'h43  : translate_set2 = 8'h17;
+            8'h44  : translate_set2 = 8'h18;
+            8'h4d  : translate_set2 = 8'h19;
+            8'h54  : translate_set2 = 8'h1a;
+            8'h5b  : translate_set2 = 8'h1b;
+            8'h5a  : translate_set2 = 8'h1c;
+            8'h14  : translate_set2 = 8'h1d;
+            8'h1c  : translate_set2 = 8'h1e;
+            8'h1b  : translate_set2 = 8'h1f;
+            8'h23  : translate_set2 = 8'h20;
+            8'h2b  : translate_set2 = 8'h21;
+            8'h34  : translate_set2 = 8'h22;
+            8'h33  : translate_set2 = 8'h23;
+            8'h3b  : translate_set2 = 8'h24;
+            8'h42  : translate_set2 = 8'h25;
+            8'h4b  : translate_set2 = 8'h26;
+            8'h4c  : translate_set2 = 8'h27;
+            8'h52  : translate_set2 = 8'h28;
+            8'h0e  : translate_set2 = 8'h29;
+            8'h12  : translate_set2 = 8'h2a;
+            8'h5d  : translate_set2 = 8'h2b;
+            8'h1a  : translate_set2 = 8'h2c;
+            8'h22  : translate_set2 = 8'h2d;
+            8'h21  : translate_set2 = 8'h2e;
+            8'h2a  : translate_set2 = 8'h2f;
+            8'h32  : translate_set2 = 8'h30;
+            8'h31  : translate_set2 = 8'h31;
+            8'h3a  : translate_set2 = 8'h32;
+            8'h41  : translate_set2 = 8'h33;
+            8'h49  : translate_set2 = 8'h34;
+            8'h4a  : translate_set2 = 8'h35;
+            8'h59  : translate_set2 = 8'h36;
+            8'h7c  : translate_set2 = 8'h37;
+            8'h11  : translate_set2 = 8'h38;
+            8'h29  : translate_set2 = 8'h39;
+            8'h58  : translate_set2 = 8'h3a;
+            8'h05  : translate_set2 = 8'h3b;
+            8'h06  : translate_set2 = 8'h3c;
+            8'h04  : translate_set2 = 8'h3d;
+            8'h0c  : translate_set2 = 8'h3e;
+            8'h03  : translate_set2 = 8'h3f;
+            8'h0b  : translate_set2 = 8'h40;
+            8'h83  : translate_set2 = 8'h41;
+            8'h0a  : translate_set2 = 8'h42;
+            8'h01  : translate_set2 = 8'h43;
+            8'h09  : translate_set2 = 8'h44;
+            8'h77  : translate_set2 = 8'h45;
+            8'h7e  : translate_set2 = 8'h46;
+            8'h6c  : translate_set2 = 8'h47;
+            8'h75  : translate_set2 = 8'h48;
+            8'h7d  : translate_set2 = 8'h49;
+            8'h7b  : translate_set2 = 8'h4a;
+            8'h6b  : translate_set2 = 8'h4b;
+            8'h73  : translate_set2 = 8'h4c;
+            8'h74  : translate_set2 = 8'h4d;
+            8'h79  : translate_set2 = 8'h4e;
+            8'h69  : translate_set2 = 8'h4f;
+            8'h72  : translate_set2 = 8'h50;
+            8'h7a  : translate_set2 = 8'h51;
+            8'h70  : translate_set2 = 8'h52;
+            8'h71  : translate_set2 = 8'h53;
+            8'h61  : translate_set2 = 8'h56;
+            8'h78  : translate_set2 = 8'h57;
+            8'h07  : translate_set2 = 8'h58;
+            8'h84  : translate_set2 = 8'h54;
+            default: translate_set2 = code;
+        endcase
+    endfunction
     logic cmd_d2_pending;
     logic cmd_d3_pending;
     logic kbd_parity_err;
@@ -200,8 +301,9 @@ module chip_i8042_ps2 #(
     assign ibf_stat       = kbd_tx_pending | aux_tx_pending | next_wr_to_aux | cmd_d2_pending | cmd_d3_pending |
                             (1'b0 & phy_tx_activity);
 
-    assign o_kbd_irq = kbd_if_en && kbd_irq_en && kbd_obf;
-    assign o_aux_irq = aux_if_en && aux_irq_en && aux_obf;
+    // Reassert IRQ for the next buffered byte after the previous one is read.
+    assign o_kbd_irq = kbd_if_en && kbd_irq_en && kbd_obf && !kbd_irq_gap;
+    assign o_aux_irq = aux_if_en && aux_irq_en && aux_obf && !aux_irq_gap;
 
     wire logic [ 7: 0] status_rd = {
         kbd_parity_err | aux_parity_err,
@@ -222,9 +324,10 @@ module chip_i8042_ps2 #(
         aux_push_event = 1'b0;
         kbd_push_data = 8'h00;
         aux_push_data = 8'h00;
-        if (P_USE_REAL_PS2 && kbd_rx_str) begin
+        if (P_USE_REAL_PS2 && kbd_rx_str && !(command_byte[6] && kbd_rx_dat == 8'hf0)) begin
             kbd_push_event = 1'b1;
-            kbd_push_data = kbd_rx_dat;
+            kbd_push_data = command_byte[6] ? translate_set2(kbd_rx_dat) |
+                            (kbd_break_pending ? 8'h80 : 8'h00) : kbd_rx_dat;
         end
         if (i_kbd_push) begin
             kbd_push_event = 1'b1;
@@ -345,6 +448,9 @@ module chip_i8042_ps2 #(
             cmd_d2_pending <= 1'b0;
             cmd_d3_pending <= 1'b0;
             kbd_parity_err <= 1'b0;
+            kbd_break_pending <= 1'b0;
+            kbd_irq_gap <= 1'b0;
+            aux_irq_gap <= 1'b0;
             aux_parity_err <= 1'b0;
             kbd_tx_req     <= 1'b0;
             aux_tx_req     <= 1'b0;
@@ -356,6 +462,12 @@ module chip_i8042_ps2 #(
             aux_tx_hold    <= '0;
             rd_data_port_d <= 1'b0;
         end else begin
+            kbd_irq_gap <= kbd_pop_event;
+            aux_irq_gap <= aux_pop_event;
+            if (!command_byte[6])
+                kbd_break_pending <= 1'b0;
+            else if (P_USE_REAL_PS2 && kbd_rx_str)
+                kbd_break_pending <= kbd_rx_dat == 8'hf0;
             kbd_tx_req     <= 1'b0;
             aux_tx_req     <= 1'b0;
             kbd_irq_en     <= kbd_irq_en;
@@ -378,13 +490,13 @@ module chip_i8042_ps2 #(
                 aux_wptr <= aux_wptr + 4'd1;
             end
             case ({kbd_push_event, kbd_pop_event})
-                2'b10: kbd_count <= kbd_count + 5'd1;
-                2'b01: kbd_count <= kbd_count - 5'd1;
+                2'b10  : kbd_count <= kbd_count + 5'd1;
+                2'b01  : kbd_count <= kbd_count - 5'd1;
                 default: ;
             endcase
             case ({aux_push_event, aux_pop_event})
-                2'b10: aux_count <= aux_count + 5'd1;
-                2'b01: aux_count <= aux_count - 5'd1;
+                2'b10  : aux_count <= aux_count + 5'd1;
+                2'b01  : aux_count <= aux_count - 5'd1;
                 default: ;
             endcase
             if (kbd_pop_event)

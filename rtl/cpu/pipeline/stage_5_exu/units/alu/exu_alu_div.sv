@@ -51,14 +51,14 @@ module exu_alu_div (
     wire logic         mem_size_is_word = (i_mem_size == 2'b01);
     wire logic         mem_size_is_dword = (i_mem_size == 2'b10);
 
-    wire logic [63: 0] divisor = (mem_size_is_byte) ? {56'h0, i_src1_data[7: 0]} :
-                             (mem_size_is_word) ? {48'h0, i_src1_data[15: 0]} :
+    wire logic [63: 0] divisor = (mem_size_is_byte) ? {56'h0, i_src1_data[7: 0]}  :
+                                 (mem_size_is_word) ? {48'h0, i_src1_data[15: 0]} :
                                                       {32'h0, i_src1_data};
     wire logic [63: 0] quotient = (divisor != 64'd0) ? i_dividend / divisor : 64'd0;
     wire logic [63: 0] remainder = (divisor != 64'd0) ? i_dividend % divisor : 64'd0;
-    wire logic         quotient_fits = (mem_size_is_byte) ? (quotient[63: 8] == 56'd0) :
-                             (mem_size_is_word) ? (quotient[63: 16] == 48'd0) :
-                                                      (quotient[63: 32] == 32'd0);
+    wire logic         quotient_fits = (mem_size_is_byte) ? (quotient[63: 8] == 56'd0)  :
+                                       (mem_size_is_word) ? (quotient[63: 16] == 48'd0) :
+                                                            (quotient[63: 32] == 32'd0);
     assign o_divide_error  = (divisor == 64'd0) || !quotient_fits;
     wire logic [31: 0] quotient_result = (mem_size_is_byte) ?
                              {16'h0, remainder[7: 0], quotient[7: 0]} : quotient[31: 0];

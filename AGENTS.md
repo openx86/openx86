@@ -37,6 +37,10 @@ Use the latest Git commit timestamp for the file, converted to UTC+0. For a conf
 
 **Ports and formatting:** use `logic` ports with `i_`/`o_`/`b_` prefixes. PHY ports use `{dir}_{module}_phy_{name}`. Place `clk`, `rst_n` last. Use one port or connection per line, align declaration columns and related assignment operators, and use widths such as `[31: 0]`. Format connections as `.port_name (signal)` and align opening parentheses within each instantiation.
 
+**Expression alignment:** remove redundant parentheses such as `((a == b))` when a single pair preserves precedence. Keep parentheses required for grouping, casts and function arguments. In multiline ternary chains, align `?` and `:` in columns and align the start of each corresponding branch expression. Align assignment operators in related statements.
+
+**Case alignment:** for adjacent single-line case items, align the case-label colons, assignment targets, assignment operators and right-hand-side signals in columns. Align `default:` with the other labels. Preserve block case items and expression semantics.
+
 **Internals:** use `logic` instead of `reg`. In project-owned `rtl/**/*.sv` and `tb/**/*.sv`, prefer `wire logic x = expr;` for internal signals with a single continuous driver. Keep separate `logic` and `assign` statements where merging would change semantics. Preserve port declarations and their assignments. A declaration such as `logic x = expr;` initializes once and must not be used for combinational logic.
 
 **Naming:** use `P_*` for parameters, `LP_*` for localparams, `<n>_state_t` for FSM types, `<n>_state` / `<n>_state_n` for state registers, and `*_n` for active-low signals. Use `typedef enum logic [...]` for FSMs.

@@ -115,25 +115,25 @@ module biu_uncached_adapter_tb;
     always_comb begin
         if (mem_io) begin
             unique case (mem_size)
-                2'b00:   bus_be_n = 4'b1110;
-                2'b01:   bus_be_n = 4'b1100;
+                2'b00  : bus_be_n = 4'b1110;
+                2'b01  : bus_be_n = 4'b1100;
                 default: bus_be_n = 4'b0000;
             endcase
         end else begin
             unique case (mem_size)
                 2'b00: begin
                     unique case (mem_address[1: 0])
-                        2'b00:   bus_be_n = 4'b1110;
-                        2'b01:   bus_be_n = 4'b1101;
-                        2'b10:   bus_be_n = 4'b1011;
+                        2'b00  : bus_be_n = 4'b1110;
+                        2'b01  : bus_be_n = 4'b1101;
+                        2'b10  : bus_be_n = 4'b1011;
                         default: bus_be_n = 4'b0111;
                     endcase
                 end
                 2'b01: begin
                     unique case (mem_address[1: 0])
-                        2'b00:   bus_be_n = 4'b1100;
-                        2'b01:   bus_be_n = 4'b1001;
-                        2'b10:   bus_be_n = 4'b0011;
+                        2'b00  : bus_be_n = 4'b1100;
+                        2'b01  : bus_be_n = 4'b1001;
+                        2'b10  : bus_be_n = 4'b0011;
                         default: bus_be_n = 4'b0111;
                     endcase
                 end
@@ -142,14 +142,14 @@ module biu_uncached_adapter_tb;
         end
         if (mem_io) begin
             unique case (mem_size)
-                2'b00:   bus_lanes = {24'h0, mem_wdata[7: 0]};
-                2'b01:   bus_lanes = {16'h0, mem_wdata[15: 0]};
+                2'b00  : bus_lanes = {24'h0, mem_wdata[7: 0]};
+                2'b01  : bus_lanes = {16'h0, mem_wdata[15: 0]};
                 default: bus_lanes = mem_wdata;
             endcase
         end else begin
             unique case (mem_size)
-                2'b00:   bus_lanes = {24'h0, mem_wdata[7: 0]} << {mem_address[1: 0], 3'b000};
-                2'b01:   bus_lanes = {16'h0, mem_wdata[15: 0]} << {mem_address[1: 0], 3'b000};
+                2'b00  : bus_lanes = {24'h0, mem_wdata[7: 0]} << {mem_address[1: 0], 3'b000};
+                2'b01  : bus_lanes = {16'h0, mem_wdata[15: 0]} << {mem_address[1: 0], 3'b000};
                 default: bus_lanes = mem_wdata;
             endcase
         end
@@ -194,17 +194,17 @@ module biu_uncached_adapter_tb;
                     unique case (mem_size)
                         2'b00: begin
                             unique case (mem_address[1: 0])
-                                2'b00:   mem_rdata <= {24'h0, bus_dword[ 7: 0]};
-                                2'b01:   mem_rdata <= {24'h0, bus_dword[15: 8]};
-                                2'b10:   mem_rdata <= {24'h0, bus_dword[23: 16]};
+                                2'b00  : mem_rdata <= {24'h0, bus_dword[ 7: 0]};
+                                2'b01  : mem_rdata <= {24'h0, bus_dword[15: 8]};
+                                2'b10  : mem_rdata <= {24'h0, bus_dword[23: 16]};
                                 default: mem_rdata <= {24'h0, bus_dword[31: 24]};
                             endcase
                         end
                         2'b01: begin
                             unique case (mem_address[1: 0])
-                                2'b00:   mem_rdata <= {16'h0, bus_dword[15: 0]};
-                                2'b01:   mem_rdata <= {16'h0, bus_dword[23: 8]};
-                                2'b10:   mem_rdata <= {16'h0, bus_dword[31: 16]};
+                                2'b00  : mem_rdata <= {16'h0, bus_dword[15: 0]};
+                                2'b01  : mem_rdata <= {16'h0, bus_dword[23: 8]};
+                                2'b10  : mem_rdata <= {16'h0, bus_dword[31: 16]};
                                 default: mem_rdata <= {24'h0, bus_dword[31: 24]};
                             endcase
                         end

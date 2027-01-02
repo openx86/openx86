@@ -622,9 +622,9 @@ module dec_x86_operand_field (
         i_opcode_ext_modrm |
         1'b0;
     wire logic [ 7: 0] mod_rm_instruction = o_opcode_byte_1 ? i_instruction[1] :
-        o_opcode_byte_2 ? i_instruction[2] :
-        o_opcode_byte_3 ? i_instruction[3] :
-        8'b0;
+                                            o_opcode_byte_2 ? i_instruction[2] :
+                                            o_opcode_byte_3 ? i_instruction[3] :
+                                                              8'b0;
     assign {o_mod, o_rm} = {mod_rm_instruction[ 7: 6], mod_rm_instruction[ 2: 0]};
     assign o_eee         = o_modrm_present ? mod_rm_instruction[ 5: 3] : 3'b0;
     // Raw ModR/M byte: offset depends on whether the primary opcode is 1, 2, or 3 bytes

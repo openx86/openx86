@@ -68,11 +68,11 @@ module pci_host_bridge (
     always_comb begin
         host_rdata = 32'h0000_0000;
         unique case (cfg_addr[7: 2])
-            6'h00: host_rdata = 32'h1237_8086;
-            6'h02: host_rdata = 32'h0600_0000;
-            6'h0B: host_rdata = 32'h1100_1AF4;
-            6'h16: host_rdata = {pam[2], pam[1], pam[0], 8'h00};
-            6'h17: host_rdata = {pam[6], pam[5], pam[4], pam[3]};
+            6'h00  : host_rdata = 32'h1237_8086;
+            6'h02  : host_rdata = 32'h0600_0000;
+            6'h0B  : host_rdata = 32'h1100_1AF4;
+            6'h16  : host_rdata = {pam[2], pam[1], pam[0], 8'h00};
+            6'h17  : host_rdata = {pam[6], pam[5], pam[4], pam[3]};
             default: host_rdata = 32'h0000_0000;
         endcase
     end

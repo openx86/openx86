@@ -39,9 +39,9 @@ module exu_x87_fcmov (
 
     always_comb begin
         case (i_opcode[4: 3])
-            2'b00: o_move = i_cf;
-            2'b01: o_move = i_zf;
-            2'b10: o_move = i_cf || i_zf;
+            2'b00  : o_move = i_cf;
+            2'b01  : o_move = i_zf;
+            2'b10  : o_move = i_cf || i_zf;
             default: o_move = i_pf;
         endcase
         if (i_opcode[10: 8] == 3'd3)

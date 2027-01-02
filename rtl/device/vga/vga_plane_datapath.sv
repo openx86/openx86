@@ -91,10 +91,10 @@ module vga_plane_datapath (
                 result_byte = latch_byte;
             end else begin
                 unique case (op)
-                    2'd0: result_byte = source_byte;
-                    2'd1: result_byte = source_byte & latch_byte;
-                    2'd2: result_byte = source_byte | latch_byte;
-                    2'd3: result_byte = source_byte ^ latch_byte;
+                    2'd0   : result_byte = source_byte;
+                    2'd1   : result_byte = source_byte & latch_byte;
+                    2'd2   : result_byte = source_byte | latch_byte;
+                    2'd3   : result_byte = source_byte ^ latch_byte;
                     default: result_byte = source_byte;
                 endcase
                 result_byte = (result_byte & effective_mask) |
@@ -120,7 +120,7 @@ module vga_plane_datapath (
                         {8{i_color_care[plane]}};
         end
         o_rdata = i_read_mode && !i_chain4 ? ~mismatch :
-                  i_plane_data[int'(i_plane_select) * 8 +: 8];
+                                             i_plane_data[int'(i_plane_select) * 8 +: 8];
     end
 
     always_ff @(posedge clk or negedge rst_n) begin

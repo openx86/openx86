@@ -276,7 +276,7 @@ module eiu_exception_interrupt_unit (
                         latched_esp    <= i_current_esp;
                         // Real mode: SS.base = selector<<4 (ignore stale PM descriptor)
                         latched_ss_base     <= i_protected_mode ? i_ss_base :
-                                               {12'h0, i_current_ss_selector, 4'h0};
+                                                                  {12'h0, i_current_ss_selector, 4'h0};
                         if (need_tss_fetch) begin
                             state <= EIU_TSS;
                         end else begin

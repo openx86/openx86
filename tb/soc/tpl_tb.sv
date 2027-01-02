@@ -614,12 +614,12 @@ module tpl_tb #(
         end else begin
             if (mode >= 4'd2) begin
                 case (mode)
-                    4'd2:    segment_index = 3'd1;
-                    4'd3:    segment_index = 3'd3;
-                    4'd4:    segment_index = 3'd0;
-                    4'd5:    segment_index = 3'd4;
-                    4'd6:    segment_index = 3'd5;
-                    4'd7:    segment_index = 3'd2;
+                    4'd2   : segment_index = 3'd1;
+                    4'd3   : segment_index = 3'd3;
+                    4'd4   : segment_index = 3'd0;
+                    4'd5   : segment_index = 3'd4;
+                    4'd6   : segment_index = 3'd5;
+                    4'd7   : segment_index = 3'd2;
                     default: segment_index = 3'd0;
                 endcase
                 descriptor = u_soc.u_cpu.cpu_core_0.descriptor_cache[segment_index];

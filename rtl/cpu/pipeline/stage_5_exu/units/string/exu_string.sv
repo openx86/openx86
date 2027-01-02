@@ -62,8 +62,8 @@ module exu_string (
 
     always_comb begin
         unique case (i_mem_size)
-            2'b00:   elem_bytes = 32'd1;
-            2'b01:   elem_bytes = 32'd2;
+            2'b00  : elem_bytes = 32'd1;
+            2'b01  : elem_bytes = 32'd2;
             default: elem_bytes = 32'd4;
         endcase
     end

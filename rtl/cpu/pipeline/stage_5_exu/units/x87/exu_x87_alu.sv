@@ -114,8 +114,8 @@ module exu_x87_alu (
         if (msb < 0)
             return {1'b0, flags, sign, 79'd0};
         case (precision)
-            2'b00: bits = 24;
-            2'b10: bits = 53;
+            2'b00  : bits = 24;
+            2'b10  : bits = 53;
             default: bits = 64;
         endcase
         exponent = scale + msb;
@@ -143,8 +143,8 @@ module exu_x87_alu (
             2'b00: increment = shift > 0 && shift <= 128 &&
                               ((remainder_bits > halfway) ||
                                ((remainder_bits == halfway) && rounded[0]));
-            2'b01: increment = sign && (|remainder_bits);
-            2'b10: increment = !sign && (|remainder_bits);
+            2'b01  : increment = sign && (|remainder_bits);
+            2'b10  : increment = !sign && (|remainder_bits);
             default: increment = 1'b0;
         endcase
         if (|remainder_bits)
@@ -201,7 +201,7 @@ module exu_x87_alu (
     wire logic a_larger = (exp_a > exp_b) || ((exp_a == exp_b) && (sig_a >= sig_b));
     wire logic [127: 0] large_mag = a_larger ? {61'd0, sig_a, 3'd0} : {61'd0, sig_b, 3'd0};
     wire logic [127: 0] small_mag = a_larger ? f_shift_jam({61'd0, sig_b, 3'd0}, exp_a - exp_b) :
-                                 f_shift_jam({61'd0, sig_a, 3'd0}, exp_b - exp_a);
+                                               f_shift_jam({61'd0, sig_a, 3'd0}, exp_b - exp_a);
     logic [127: 0] magnitude;
     logic [127: 0] numerator;
     logic [127: 0] quotient;
@@ -388,8 +388,8 @@ module exu_x87_alu (
                     case (i_round_mode)
                         2'b00: round_increment = integer_shift <= 64 &&
                             ((discarded > halfway_int) || ((discarded == halfway_int) && integer_part[0]));
-                        2'b01: round_increment = i_st0[79] && (|discarded);
-                        2'b10: round_increment = !i_st0[79] && (|discarded);
+                        2'b01  : round_increment = i_st0[79] && (|discarded);
+                        2'b10  : round_increment = !i_st0[79] && (|discarded);
                         default: round_increment = 1'b0;
                     endcase
                     integer_part = integer_part + 64'(round_increment);

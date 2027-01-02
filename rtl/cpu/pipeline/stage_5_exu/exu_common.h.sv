@@ -187,22 +187,22 @@ function automatic logic compute_condition (
     input  logic        pf_val
 );
     case (tttn_val)
-        4'h0: compute_condition = of_val;
-        4'h1: compute_condition = ~of_val;
-        4'h2: compute_condition = cf_val;
-        4'h3: compute_condition = ~cf_val;
-        4'h4: compute_condition = zf_val;
-        4'h5: compute_condition = ~zf_val;
-        4'h6: compute_condition = cf_val | zf_val;
-        4'h7: compute_condition = ~(cf_val | zf_val);
-        4'h8: compute_condition = sf_val;
-        4'h9: compute_condition = ~sf_val;
-        4'hA: compute_condition = pf_val;
-        4'hB: compute_condition = ~pf_val;
-        4'hC: compute_condition = sf_val ^ of_val;                 // JL/JNGE
-        4'hD: compute_condition = ~(sf_val ^ of_val);              // JNL/JGE
-        4'hE: compute_condition = (sf_val ^ of_val) | zf_val;      // JLE/JNG
-        4'hF: compute_condition = ~((sf_val ^ of_val) | zf_val);   // JG/JNLE
+        4'h0   : compute_condition = of_val;
+        4'h1   : compute_condition = ~of_val;
+        4'h2   : compute_condition = cf_val;
+        4'h3   : compute_condition = ~cf_val;
+        4'h4   : compute_condition = zf_val;
+        4'h5   : compute_condition = ~zf_val;
+        4'h6   : compute_condition = cf_val | zf_val;
+        4'h7   : compute_condition = ~(cf_val | zf_val);
+        4'h8   : compute_condition = sf_val;
+        4'h9   : compute_condition = ~sf_val;
+        4'hA   : compute_condition = pf_val;
+        4'hB   : compute_condition = ~pf_val;
+        4'hC   : compute_condition = sf_val ^ of_val;                 // JL/JNGE
+        4'hD   : compute_condition = ~(sf_val ^ of_val);              // JNL/JGE
+        4'hE   : compute_condition = (sf_val ^ of_val) | zf_val;      // JLE/JNG
+        4'hF   : compute_condition = ~((sf_val ^ of_val) | zf_val);   // JG/JNLE
         default: compute_condition = 1'b0;
     endcase
 endfunction
@@ -465,8 +465,8 @@ function automatic logic [31: 0] exu_lane_extract (
     input  logic         high
 );
     unique case (size)
-        2'b00:   exu_lane_extract = {24'h0, high ? val[15: 8] : val[ 7: 0]};
-        2'b01:   exu_lane_extract = {16'h0, val[15: 0]};
+        2'b00  : exu_lane_extract = {24'h0, high ? val[15: 8] : val[ 7: 0]};
+        2'b01  : exu_lane_extract = {16'h0, val[15: 0]};
         default: exu_lane_extract = val;
     endcase
 endfunction

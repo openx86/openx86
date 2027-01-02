@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : uop.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-01 10:43:05 (UTC+0)
+//  Updated at : 2027-01-01 19:27:22 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Translate decoded instructions to micro-ops and transfer them to EXU.
@@ -302,7 +302,7 @@ module uop (
     micro_op_t uop_next;
     wire logic [31: 0] branch_rel8 = {{24{i_dec_displacement[7]}}, i_dec_displacement[ 7: 0]};
     wire logic [31: 0] branch_rel16 = i_dec_opsz_32 ? i_dec_displacement :
-                          {{16{i_dec_displacement[15]}}, i_dec_displacement[15: 0]};
+                                                      {{16{i_dec_displacement[15]}}, i_dec_displacement[15: 0]};
     wire logic [ 2: 0] dec_base_reg_sel = i_dec_base_reg_is_present ? i_dec_base_reg_index : 3'b0;
     wire logic [ 2: 0] dec_index_reg_sel = i_dec_index_reg_is_present ? i_dec_index_reg_index : 3'b0;
     wire logic [ 1: 0] dec_sib_scale_sel = i_dec_index_reg_is_present ? i_dec_sib_scale_factor : 2'b0;
@@ -322,7 +322,7 @@ module uop (
         unique case (bw)
             `bit_width_gpr__8: f_mem_size_enc = 2'b00;
             `bit_width_gpr_16: f_mem_size_enc = 2'b01;
-            default:           f_mem_size_enc = 2'b10;
+            default          : f_mem_size_enc = 2'b10;
         endcase
     endfunction
 
@@ -471,7 +471,7 @@ module uop (
                     uop_next.uop_displacement = i_dec_displacement;
                     uop_next.uop_agu_base     = i_dec_base_reg_is_present;
                     uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                               (dec_index_reg_sel);
+                                                                            (dec_index_reg_sel);
                     uop_next.uop_agu_index = i_dec_index_reg_is_present;
                     uop_next.uop_src2_reg  = dec_index_reg_sel;
                     uop_next.uop_sib_scale = dec_sib_scale_sel;
@@ -527,7 +527,7 @@ module uop (
                     uop_next.uop_displacement = i_dec_displacement;
                     uop_next.uop_agu_base     = i_dec_base_reg_is_present;
                     uop_next.uop_src1_reg     = i_dec_base_reg_is_present ? i_dec_base_reg_index :
-                                               (dec_index_reg_sel);
+                                                                            (dec_index_reg_sel);
                     uop_next.uop_agu_index = i_dec_index_reg_is_present;
                     uop_next.uop_src2_reg  = dec_index_reg_sel;
                     uop_next.uop_sib_scale = dec_sib_scale_sel;
@@ -842,10 +842,15 @@ module uop (
             end else if (i_opcode_cmp_mem_reg || i_opcode_cmp_reg_mem) begin
                 uop_next.uop_opcode = `UOP_CMP;
                 if (modrm_is_reg) begin
-                    uop_next.uop_src1_reg = rm_reg_parent;
-                    uop_next.uop_src2_reg = f_gpr_parent(i_eee, dec_is_byte_op);
-                    uop_next.uop_rm_high  = rm_reg_high_byte;
-                    uop_next.uop_reg_high = reg_field_high_byte;
+                    // CMP subtracts the second operand from the first. The
+                    // direction bit selects the ModRM reg field first for
+                    // CMP reg, r/m, including high-byte lanes.
+                    uop_next.uop_src1_reg = i_opcode_cmp_reg_mem ?
+                                            f_gpr_parent(i_eee, dec_is_byte_op) : rm_reg_parent;
+                    uop_next.uop_src2_reg = i_opcode_cmp_reg_mem ?
+                                            rm_reg_parent : f_gpr_parent(i_eee, dec_is_byte_op);
+                    uop_next.uop_rm_high  = i_opcode_cmp_reg_mem ? reg_field_high_byte : rm_reg_high_byte;
+                    uop_next.uop_reg_high = i_opcode_cmp_reg_mem ? rm_reg_high_byte : reg_field_high_byte;
                 end else begin
                     // CMP r/m,r or CMP r,r/m — load r/m then compare in EXU
                     uop_next.uop_mem_access   = 1'b1;
@@ -1221,10 +1226,10 @@ module uop (
                 uop_next.uop_has_imm   = i_opcode_imul_imm;
                 uop_next.uop_immediate = i_dec_immediate;
                 uop_next.uop_mem_size  = i_opcode_imul_acc ? f_mem_size_enc(i_gpr_bit_width) :
-                                         (dec_opsz_mem_size);
+                                                             (dec_opsz_mem_size);
                 if (modrm_is_reg) begin
                     uop_next.uop_src1_reg = i_opcode_imul_imm ? i_dec_base_reg_index :
-                                            uop_next.uop_dest_reg;
+                                                                uop_next.uop_dest_reg;
                     uop_next.uop_src2_reg = rm_reg_parent;
                     uop_next.uop_rm_high  = i_opcode_imul_acc && rm_reg_high_byte;
                 end else begin

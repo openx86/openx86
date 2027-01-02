@@ -160,7 +160,7 @@ module biu_uncached_adapter (
             o_mem_size    = (beat_bytes == 3'd2) ? 2'b01 : 2'b00;
             o_mem_address = beat_address;
             o_mem_wdata   = (beat_bytes == 3'd2) ? {16'h0, beat_write_data[15:0]} :
-                            {24'h0, beat_write_data[7:0]};
+                                                   {24'h0, beat_write_data[7:0]};
         end
     end
 

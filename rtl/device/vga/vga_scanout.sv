@@ -120,7 +120,7 @@ module vga_scanout #(
     assign pixel_ok = enable_sync2 && i_active &&
                       (i_line_start ? (bank_valid[i_y[0]] && bank_line[i_y[0]] == i_y) : line_ok);
     wire logic [63: 0] pixel_pair = parity_q ? {even_q[bank_q], odd_q[bank_q]} :
-                                   {odd_q[bank_q], even_q[bank_q]};
+                                               {odd_q[bank_q], even_q[bank_q]};
     wire logic [23: 0] pixel_word = 24'(pixel_pair >> {lane_q, 3'b000});
     assign o_index = pixel_word[7: 0];
     assign o_indexed = format_q == 3'd0;

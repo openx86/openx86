@@ -444,7 +444,7 @@ assign vga_lfb_hit = P_ENABLE_PCI_VGA && vga_command[1] && vga_lfb_base != 0 &&
 assign vga_bank_hit = P_ENABLE_PCI_VGA && i_dev_pci_vga_active && vga_command[1] &&
                       decode_addr[31:16] == 16'h000A;
     wire logic [23: 0] vga_cpu_offset = vga_bank_hit ? LP_VRAM_BASE + {2'b00, vga_bank[5:0], decode_addr[15:0]} :
-                        LP_VRAM_BASE + {2'b00, decode_addr[21:0]};
+                                                       LP_VRAM_BASE + {2'b00, decode_addr[21:0]};
 
 assign is_io_access       = mux_io;
 assign chip_io_addr       = mux_addr[15: 0];
@@ -475,13 +475,13 @@ logic         vram_wr_busy_r;
 logic [ 2: 0] vram_wr_count_r;
 logic [19: 0] vram_wr_addr_r;
 logic [31: 0] vram_wr_wdata_r;
-wire logic [ 7: 0] vram_wr_lane_data = (vram_wr_addr_r[ 1: 0] == 2'b01) ? vram_wr_wdata_r[15: 8] :
-                           (vram_wr_addr_r[ 1: 0] == 2'b10) ? vram_wr_wdata_r[23: 16] :
-                           (vram_wr_addr_r[ 1: 0] == 2'b11) ? vram_wr_wdata_r[31: 24] :
-                                                              vram_wr_wdata_r[ 7: 0];
+wire logic [ 7: 0] vram_wr_lane_data = (vram_wr_addr_r[ 1: 0] == 2'b01) ? vram_wr_wdata_r[15: 8]  :
+                                       (vram_wr_addr_r[ 1: 0] == 2'b10) ? vram_wr_wdata_r[23: 16] :
+                                       (vram_wr_addr_r[ 1: 0] == 2'b11) ? vram_wr_wdata_r[31: 24] :
+                                                                          vram_wr_wdata_r[ 7: 0];
 wire logic [ 3: 0] mux_be_act = ~i_bus_be_n;
 wire logic [ 7: 0] io_byte_data = is_vga_io_access ? i_vga_io_data_r :
-                      (chipset_io_hit ? chipset_io_rdata : 8'hFF);
+                                                     (chipset_io_hit ? chipset_io_rdata : 8'hFF);
 
     wire logic vram_write_access = is_vram_access & mux_valid & mux_we;
     wire logic vram_read_access = is_vram_access & mux_valid & ~mux_we;
@@ -761,17 +761,17 @@ assign o_vga_mem_en_w = vram_wr_busy_r ||
                         (vram_write_access);
 assign o_vga_mem_en_r = vram_read_access;
 assign o_vga_mem_addr = vram_wr_busy_r ? vram_wr_addr_r :
-                        vram_offset;
-assign o_vga_mem_data_w = vram_wr_busy_r ? vram_wr_lane_data :
-                          (decode_addr[ 1: 0] == 2'b01) ? mux_wdata[15: 8] :
+                                         vram_offset;
+assign o_vga_mem_data_w = vram_wr_busy_r                ? vram_wr_lane_data :
+                          (decode_addr[ 1: 0] == 2'b01) ? mux_wdata[15: 8]  :
                           (decode_addr[ 1: 0] == 2'b10) ? mux_wdata[23: 16] :
                           (decode_addr[ 1: 0] == 2'b11) ? mux_wdata[31: 24] :
-                          mux_wdata[ 7: 0];
+                                                          mux_wdata[ 7: 0];
 
 // BIOS window: low E0000-FFFFF and high FFFE0000-FFFFFFFF share the same 128 KiB image
 assign o_bios_addr     = {decode_addr[16: 2], 2'b00};
 assign o_ext_bios_addr = vga_rom_hit ? {1'b0, decode_addr[15:2], 2'b00} :
-                         {decode_addr[16: 2], 2'b00};
+                                       {decode_addr[16: 2], 2'b00};
 assign o_bios_req      = is_sys_bios_access && mux_valid && !mux_we;
 assign o_ext_bios_rom  = vga_rom_hit;
 assign o_ext_bios_req  = is_ext_bios_access && mux_valid && !mux_we;
@@ -792,12 +792,12 @@ assign o_sdram_en = dma_selected ? dma_master_valid :
                     pci_dma_selected ? (pci_dma_valid && pci_dma_addr_valid) :
                     vga_selected ? vga_valid : (is_main_mem_access && mux_valid);
 assign o_sdram_we = dma_selected ? dma_master_we : pci_dma_selected ? pci_dma_write : vga_selected ? vga_write : mux_we;
-assign o_sdram_addr_off = dma_selected ? dma_master_addr[23:0] :
-                          pci_dma_selected ? pci_dma_addr[23:0] :
-                          vga_selected ? LP_VRAM_BASE + {2'b00, vga_addr[21:0]} :
-                          (vga_lfb_hit || vga_bank_hit) ? vga_cpu_offset :
-                          is_ram_access ? decode_addr[23:0] :
-                          (decode_addr[23:0] - LP_MEM_BASE_SDRAM[23:0]);
+assign o_sdram_addr_off = dma_selected                  ? dma_master_addr[23:0]                  :
+                          pci_dma_selected              ? pci_dma_addr[23:0]                     :
+                          vga_selected                  ? LP_VRAM_BASE + {2'b00, vga_addr[21:0]} :
+                          (vga_lfb_hit || vga_bank_hit) ? vga_cpu_offset                         :
+                          is_ram_access                 ? decode_addr[23:0]                      :
+                                                          (decode_addr[23:0] - LP_MEM_BASE_SDRAM[23:0]);
 assign o_sdram_wdata = dma_selected ? ({24'h0, dma_master_wdata} << (8 * dma_master_addr[1:0])) :
                        pci_dma_selected ? pci_dma_wdata : vga_selected ? vga_wdata : mux_wdata;
 assign o_sdram_be_n = dma_selected ? ~(4'b0001 << dma_master_addr[1:0]) :
@@ -805,7 +805,7 @@ assign o_sdram_be_n = dma_selected ? ~(4'b0001 << dma_master_addr[1:0]) :
 
 // VGA I/O port access control
 assign o_vga_io_en_w   = P_ENABLE_PCI_VGA ? vga_legacy_write :
-                         (is_vga_io_access && mux_valid && mux_we);
+                                            (is_vga_io_access && mux_valid && mux_we);
 assign o_vga_io_en_r   = is_vga_io_access && !vga_dispi_hit && mux_valid && !mux_we &&
                          (!P_ENABLE_PCI_VGA || vga_io_ready);
 assign o_vga_io_addr   = P_ENABLE_PCI_VGA && vga_legacy_write ? vga_legacy_addr : mux_addr[15: 0];

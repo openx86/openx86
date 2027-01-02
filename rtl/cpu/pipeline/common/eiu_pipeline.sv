@@ -150,7 +150,7 @@ module eiu_pipeline (
     wire logic                     inta_vector_valid = eiu_inta_req;
     wire logic                     pf_from_ifu = i_ifu_page_fault;
     wire logic                     pf_present = pf_from_ifu ? i_ifu_mmu_fault_present :
-                                              i_lsu_mmu_fault_present;
+                                                              i_lsu_mmu_fault_present;
     wire logic                     pf_write = ~pf_from_ifu & i_lsu_mmu_page_fault & i_exu_mem_we;
     logic [31: 0]             retired_next_eip;
     wire logic                     seg_gp_fault_event = i_ifu_mmu_segment_fault |
