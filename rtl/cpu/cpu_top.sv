@@ -16,16 +16,14 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_top.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 13:02:32 (UTC+0)
+//  Updated at : 2027-01-02 09:06:53 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
-//  80486 pin-level CPU top connecting the core to a two-master BIU.
+//  80486 pin-level wrapper for the CPU core.
 // ----------------------------------------------------------------------------
 //  Description:
-//  The core exports independent page-table, instruction, and data channels.
-//  The uncached adapter sequences fetch and data beats; the BIU arbitrates
-//  the resulting access stream against the MMU and the burst controller
-//  drives the 80486 external bus pins.
+//  The core owns the BIU and connects its external bus and interrupt signals.
+//  This wrapper preserves the pin-level interface used by the SoC.
 // ============================================================================
 
 module cpu_top (

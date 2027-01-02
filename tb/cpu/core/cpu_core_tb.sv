@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 19:07:30 (UTC+0)
+//  Updated at : 2027-01-02 09:06:53 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Testbench: Smoke and fetch activity test for cpu_core.

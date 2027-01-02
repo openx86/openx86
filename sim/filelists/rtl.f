@@ -13,6 +13,7 @@ rtl/chipset/chip_mc146818_rtc.sv
 rtl/chipset/chip_ns16550_com.sv
 rtl/chipset/chip_pc_sysport.sv
 rtl/chipset/soc_chipset.sv
+rtl/common/opcode_groups_pkg.sv
 rtl/common/segment_descriptor_pkg.sv
 rtl/common/fifo.sv
 rtl/common/register.sv

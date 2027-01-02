@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : dec.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-02 09:09:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Combinational x86 instruction decoder.
@@ -64,224 +64,7 @@ module dec (
     // =========================
     // Decoded opcode outputs (to uop)
     // =========================
-    output logic               o_mopcode_aaa, // Opcode aaa
-    output logic               o_mopcode_aad, // Opcode aad
-    output logic               o_mopcode_aam, // Opcode aam
-    output logic               o_mopcode_aas, // Opcode aas
-    output logic               o_mopcode_adc_reg_to_reg_mem, // Opcode adc register to register memory
-    output logic               o_mopcode_adc_reg_mem_to_reg, // Opcode adc register memory to register
-    output logic               o_mopcode_adc_imm_to_reg_mem, // Opcode adc immediate to register memory
-    output logic               o_mopcode_adc_imm_to_acc, // Opcode adc immediate to accumulator
-    output logic               o_mopcode_add_reg_to_reg_mem, // Opcode add register to register memory
-    output logic               o_mopcode_add_reg_mem_to_reg, // Opcode add register memory to register
-    output logic               o_mopcode_add_imm_to_reg_mem, // Opcode add immediate to register memory
-    output logic               o_mopcode_add_imm_to_acc, // Opcode add immediate to accumulator
-    output logic               o_mopcode_and_reg_to_reg_mem, // Opcode and register to register memory
-    output logic               o_mopcode_and_reg_mem_to_reg, // Opcode and register memory to register
-    output logic               o_mopcode_and_imm_to_reg_mem, // Opcode and immediate to register memory
-    output logic               o_mopcode_and_imm_to_acc, // Opcode and immediate to accumulator
-    output logic               o_mopcode_arpl, // Opcode arpl
-    output logic               o_mopcode_bound, // Opcode bound
-    output logic               o_mopcode_bsf, // Opcode bsf
-    output logic               o_mopcode_bsr, // Opcode bsr
-    output logic               o_mopcode_bswap, // Opcode bswap
-    output logic               o_mopcode_bt_imm, // Opcode bt immediate
-    output logic               o_mopcode_bt_reg, // Opcode bt register
-    output logic               o_mopcode_btc_imm, // Opcode btc immediate
-    output logic               o_mopcode_btc_reg, // Opcode btc register
-    output logic               o_mopcode_btr_imm, // Opcode btr immediate
-    output logic               o_mopcode_btr_reg, // Opcode btr register
-    output logic               o_mopcode_bts_imm, // Opcode bts immediate
-    output logic               o_mopcode_bts_reg, // Opcode bts register
-    output logic               o_mopcode_call_near_direct, // Opcode call near direct
-    output logic               o_mopcode_call_near_indirect, // Opcode call near indirect
-    output logic               o_mopcode_call_far_direct, // Opcode call far direct
-    output logic               o_mopcode_call_far_indirect, // Opcode call far indirect
-    output logic               o_mopcode_cbw, // Opcode cbw
-    output logic               o_mopcode_cdq, // Opcode cdq
-    output logic               o_mopcode_clc, // Opcode clc
-    output logic               o_mopcode_cld, // Opcode cld
-    output logic               o_mopcode_cli, // Opcode cli
-    output logic               o_mopcode_clts, // Opcode clts
-    output logic               o_mopcode_cmc, // Opcode cmc
-    output logic               o_mopcode_cmp_mem_reg, // Opcode cmp memory register
-    output logic               o_mopcode_cmp_reg_mem, // Opcode cmp register memory
-    output logic               o_mopcode_cmp_imm_reg_mem, // Opcode cmp immediate register memory
-    output logic               o_mopcode_cmp_imm_acc, // Opcode cmp immediate accumulator
-    output logic               o_mopcode_cmps, // Opcode cmps
-    output logic               o_mopcode_cmpxchg, // Opcode cmpxchg
-    output logic               o_mopcode_cpuid, // Opcode cpuid
-    output logic               o_mopcode_cwd, // Opcode cwd
-    output logic               o_mopcode_cwde, // Opcode cwde
-    output logic               o_mopcode_daa, // Opcode daa
-    output logic               o_mopcode_das, // Opcode das
-    output logic               o_mopcode_dec_reg_mem, // Opcode decode register memory
-    output logic               o_mopcode_dec_reg, // Opcode decode register
-    output logic               o_mopcode_div, // Opcode division
-    output logic               o_mopcode_hlt, // Opcode hlt
-    output logic               o_mopcode_idiv, // Opcode idiv
-    output logic               o_mopcode_imul_acc, // Opcode imul accumulator
-    output logic               o_mopcode_imul_reg, // Opcode imul register
-    output logic               o_mopcode_imul_imm, // Opcode imul immediate
-    output logic               o_mopcode_in_fixed, // Opcode in fixed
-    output logic               o_mopcode_in_var, // Opcode in var
-    output logic               o_mopcode_inc_reg_mem, // Opcode inc register memory
-    output logic               o_mopcode_inc_reg, // Opcode inc register
-    output logic               o_mopcode_ins, // Opcode ins
-    output logic               o_mopcode_str_w, // Opcode str write
-    output logic               o_mopcode_int_n, // Opcode interrupt (active-low)
-    output logic               o_mopcode_int_3, // Opcode interrupt 3
-    output logic               o_mopcode_int_4, // Opcode interrupt 4
-    output logic               o_mopcode_invd, // Opcode invd
-    output logic               o_mopcode_invlpg, // Opcode invalidate page
-    output logic               o_mopcode_invpcid, // Opcode invpcid
-    output logic               o_mopcode_iret, // Opcode iret
-    output logic               o_mopcode_jcc_short, // Opcode jcc short
-    output logic               o_mopcode_jcc_near, // Opcode jcc near
-    output logic               o_mopcode_jcxz, // Opcode jcxz
-    output logic               o_mopcode_jmp_short, // Opcode jump short
-    output logic               o_mopcode_jmp_near_direct, // Opcode jump near direct
-    output logic               o_mopcode_jmp_near_indirect, // Opcode jump near indirect
-    output logic               o_mopcode_jmp_far_direct, // Opcode jump far direct
-    output logic               o_mopcode_jmp_far_indirect, // Opcode jump far indirect
-    output logic               o_mopcode_lahf, // Opcode lahf
-    output logic               o_mopcode_lar, // Opcode lar
-    output logic               o_mopcode_lds, // Opcode lds
-    output logic               o_mopcode_lea, // Opcode lea
-    output logic               o_mopcode_enter, // Opcode enter
-    output logic               o_mopcode_leave, // Opcode leave
-    output logic               o_mopcode_les, // Opcode les
-    output logic               o_mopcode_lfs, // Opcode lfs
-    output logic               o_mopcode_lgdt, // Opcode lgdt
-    output logic               o_mopcode_lgs, // Opcode lgs
-    output logic               o_mopcode_lidt, // Opcode lidt
-    output logic               o_mopcode_lldt, // Opcode lldt
-    output logic               o_mopcode_lmsw, // Opcode lmsw
-    output logic               o_mopcode_lods, // Opcode lods
-    output logic               o_mopcode_loop, // Opcode loop
-    output logic               o_mopcode_loopz, // Opcode loopz
-    output logic               o_mopcode_loopnz, // Opcode loopnz
-    output logic               o_mopcode_lsl, // Opcode lsl
-    output logic               o_mopcode_lss, // Opcode lss
-    output logic               o_mopcode_ltr, // Opcode ltr
-    output logic               o_mopcode_mov_reg_to_reg_mem, // Opcode mov register to register memory
-    output logic               o_mopcode_mov_reg_mem_to_reg, // Opcode mov register memory to register
-    output logic               o_mopcode_mov_imm_to_reg_mem, // Opcode mov immediate to register memory
-    output logic               o_mopcode_mov_imm_to_reg, // Opcode mov immediate to register
-    output logic               o_mopcode_mov_mem_to_acc, // Opcode mov memory to accumulator
-    output logic               o_mopcode_mov_acc_to_mem, // Opcode mov accumulator to memory
-    output logic               o_mopcode_mov_cr_from_reg, // Opcode mov control register from register
-    output logic               o_mopcode_mov_reg_from_cr, // Opcode mov register from control register
-    output logic               o_mopcode_mov_dr_from_reg, // Opcode mov debug register from register
-    output logic               o_mopcode_mov_reg_from_dr, // Opcode mov register from debug register
-    output logic               o_mopcode_mov_tr_from_reg, // Opcode mov tr from register
-    output logic               o_mopcode_mov_reg_from_tr, // Opcode mov register from tr
-    output logic               o_mopcode_mov_reg_mem_to_sreg, // Opcode mov register memory to segment register
-    output logic               o_mopcode_mov_sreg_to_reg_mem, // Opcode mov segment register to register memory
-    output logic               o_mopcode_movbe_mem_reg, // Opcode movbe memory register
-    output logic               o_mopcode_movbe_reg_mem, // Opcode movbe register memory
-    output logic               o_mopcode_movs, // Opcode movs
-    output logic               o_mopcode_movsx, // Opcode movsx
-    output logic               o_mopcode_movzx, // Opcode movzx
-    output logic               o_mopcode_mul, // Opcode multiplication
-    output logic               o_mopcode_neg, // Opcode neg
-    output logic               o_mopcode_nop, // Opcode nop
-    output logic               o_mopcode_nop_multibyte, // Opcode nop multibyte
-    output logic               o_mopcode_not, // Opcode not
-    output logic               o_mopcode_or_reg_to_reg_mem, // Opcode or register to register memory
-    output logic               o_mopcode_or_reg_mem_to_reg, // Opcode or register memory to register
-    output logic               o_mopcode_or_imm_to_reg_mem, // Opcode or immediate to register memory
-    output logic               o_mopcode_or_imm_to_acc, // Opcode or immediate to accumulator
-    output logic               o_mopcode_out_fixed, // Opcode out fixed
-    output logic               o_mopcode_out_var, // Opcode out var
-    output logic               o_mopcode_outs, // Opcode outs
-    output logic               o_mopcode_pop_reg_mem, // Opcode pop register memory
-    output logic               o_mopcode_pop_reg, // Opcode pop register
-    output logic               o_mopcode_pop_sreg_2, // Opcode pop segment register 2
-    output logic               o_mopcode_pop_sreg_3, // Opcode pop segment register 3
-    output logic               o_mopcode_popa, // Opcode popa
-    output logic               o_mopcode_popf, // Opcode popf
-    output logic               o_mopcode_push_reg_mem, // Opcode push register memory
-    output logic               o_mopcode_push_reg, // Opcode push register
-    output logic               o_mopcode_push_sreg_2, // Opcode push segment register 2
-    output logic               o_mopcode_push_sreg_3, // Opcode push segment register 3
-    output logic               o_mopcode_push_imm, // Opcode push immediate
-    output logic               o_mopcode_pusha, // Opcode pusha
-    output logic               o_mopcode_pushf, // Opcode pushf
-    output logic               o_mopcode_rcl_1, // Opcode rcl 1
-    output logic               o_mopcode_rcl_cl, // Opcode rcl count low
-    output logic               o_mopcode_rcl_imm, // Opcode rcl immediate
-    output logic               o_mopcode_rcr_1, // Opcode rcr 1
-    output logic               o_mopcode_rcr_cl, // Opcode rcr count low
-    output logic               o_mopcode_rcr_imm, // Opcode rcr immediate
-    output logic               o_mopcode_rdmsr, // Opcode rdmsr
-    output logic               o_mopcode_rdpmc, // Opcode rdpmc
-    output logic               o_mopcode_rdtsc, // Opcode rdtsc
-    output logic               o_mopcode_rdtscp, // Opcode rdtscp
-    output logic               o_mopcode_ret_near, // Opcode return near
-    output logic               o_mopcode_ret_near_imm, // Opcode return near immediate
-    output logic               o_mopcode_ret_far, // Opcode return far
-    output logic               o_mopcode_ret_far_imm, // Opcode return far immediate
-    output logic               o_mopcode_rol_1, // Opcode rol 1
-    output logic               o_mopcode_rol_cl, // Opcode rol count low
-    output logic               o_mopcode_rol_imm, // Opcode rol immediate
-    output logic               o_mopcode_ror_1, // Opcode ror 1
-    output logic               o_mopcode_ror_cl, // Opcode ror count low
-    output logic               o_mopcode_ror_imm, // Opcode ror immediate
-    output logic               o_mopcode_rsm, // Opcode rsm
-    output logic               o_mopcode_sahf, // Opcode sahf
-    output logic               o_mopcode_sar_1, // Opcode sar 1
-    output logic               o_mopcode_sar_cl, // Opcode sar count low
-    output logic               o_mopcode_sar_imm, // Opcode sar immediate
-    output logic               o_mopcode_sbb_reg_to_reg_mem, // Opcode sbb register to register memory
-    output logic               o_mopcode_sbb_reg_mem_to_reg, // Opcode sbb register memory to register
-    output logic               o_mopcode_sbb_imm_to_reg_mem, // Opcode sbb immediate to register memory
-    output logic               o_mopcode_sbb_imm_to_acc, // Opcode sbb immediate to accumulator
-    output logic               o_mopcode_scas, // Opcode scas
-    output logic               o_mopcode_setcc, // Opcode setcc
-    output logic               o_mopcode_sgdt, // Opcode sgdt
-    output logic               o_mopcode_shl_1, // Opcode shl 1
-    output logic               o_mopcode_shl_cl, // Opcode shl count low
-    output logic               o_mopcode_shl_imm, // Opcode shl immediate
-    output logic               o_mopcode_shld_imm, // Opcode shld immediate
-    output logic               o_mopcode_shld_cl, // Opcode shld count low
-    output logic               o_mopcode_shr_1, // Opcode shr 1
-    output logic               o_mopcode_shr_cl, // Opcode shr count low
-    output logic               o_mopcode_shr_imm, // Opcode shr immediate
-    output logic               o_mopcode_shrd_imm, // Opcode shrd immediate
-    output logic               o_mopcode_shrd_cl, // Opcode shrd count low
-    output logic               o_mopcode_sidt, // Opcode sidt
-    output logic               o_mopcode_sldt, // Opcode sldt
-    output logic               o_mopcode_smsw, // Opcode smsw
-    output logic               o_mopcode_stc, // Opcode stc
-    output logic               o_mopcode_std, // Opcode std
-    output logic               o_mopcode_sti, // Opcode STI
-    output logic               o_mopcode_stos, // Opcode stos
-    output logic               o_mopcode_str, // Opcode str
-    output logic               o_mopcode_sub_reg_to_reg_mem, // Opcode subtraction register to register memory
-    output logic               o_mopcode_sub_reg_mem_to_reg, // Opcode subtraction register memory to register
-    output logic               o_mopcode_sub_imm_to_reg_mem, // Opcode subtraction immediate to register memory
-    output logic               o_mopcode_sub_imm_to_acc, // Opcode subtraction immediate to accumulator
-    output logic               o_mopcode_test_reg_mem, // Opcode test register memory
-    output logic               o_mopcode_test_imm_reg_mem, // Opcode test immediate register memory
-    output logic               o_mopcode_test_imm_acc, // Opcode test immediate accumulator
-    output logic               o_mopcode_ud0, // Opcode ud0
-    output logic               o_mopcode_ud1, // Opcode ud1
-    output logic               o_mopcode_ud2, // Opcode ud2
-    output logic               o_mopcode_verr, // Opcode verr
-    output logic               o_mopcode_verw, // Opcode verw
-    output logic               o_mopcode_wait, // Opcode wait
-    output logic               o_mopcode_wbinvd, // Opcode wbinvd
-    output logic               o_mopcode_wrmsr, // Opcode wrmsr
-    output logic               o_mopcode_xadd, // Opcode xadd
-    output logic               o_mopcode_xchg_reg_mem, // Opcode xchg register memory
-    output logic               o_mopcode_xchg_acc, // Opcode xchg accumulator
-    output logic               o_mopcode_xlat, // Opcode xlat
-    output logic               o_mopcode_xor_reg_to_reg_mem, // Opcode xor register to register memory
-    output logic               o_mopcode_xor_reg_mem_to_reg, // Opcode xor register memory to register
-    output logic               o_mopcode_xor_imm_to_reg_mem, // Opcode xor immediate to register memory
-    output logic               o_mopcode_xor_imm_to_acc, // Opcode xor immediate to accumulator
-    output logic               o_mopcode_x87_esc, // Opcode x87 esc
+    output  opcode_groups_pkg::mopcode_t o_mopcode,
     output logic [5: 0]        o_x87_exe_subop, // X87 exe subop
     output logic [2: 0]        o_x87_sti, // X87 STI
     output logic               o_x87_mem_access, // X87 memory access
@@ -289,70 +72,6 @@ module dec (
     output logic               o_x87_mem64, // X87 mem64
     output logic [10: 0]       o_x87_opcode, // X87 opcode
     output logic [1: 0]        o_x87_int_mem, // X87 interrupt memory
-    output logic               o_mopcode_mmx_any, // Opcode MMX any
-    output logic               o_mopcode_mmx_emms, // Opcode MMX emms
-    output logic               o_mopcode_mmx_MOVQ,             // move_64_bit
-    output logic               o_mopcode_mmx_MOVD,             // move_32_bit
-    output logic               o_mopcode_mmx_PADDB,            // add_packed_8_bit
-    output logic               o_mopcode_mmx_PADDW,            // add_packed_16_bit
-    output logic               o_mopcode_mmx_PADDD,            // add_packed_32_bit
-    output logic               o_mopcode_mmx_PADDQ,            // add_packed_64_bit
-    output logic               o_mopcode_mmx_PSUBB,            // subtract_packed_8_bit
-    output logic               o_mopcode_mmx_PSUBW,            // subtract_packed_16_bit
-    output logic               o_mopcode_mmx_PSUBD,            // subtract_packed_32_bit
-    output logic               o_mopcode_mmx_PSUBQ,            // subtract_packed_64_bit
-    output logic               o_mopcode_mmx_PADDSB,           // add_packed_8_bit_signed_saturation
-    output logic               o_mopcode_mmx_PADDSW,           // add_packed_16_bit_signed_saturation
-    output logic               o_mopcode_mmx_PADDUSB,          // add_packed_8_bit_unsigned_saturation
-    output logic               o_mopcode_mmx_PADDUSW,          // add_packed_16_bit_unsigned_saturation
-    output logic               o_mopcode_mmx_PSUBSB,           // subtract_packed_8_bit_signed_saturation
-    output logic               o_mopcode_mmx_PSUBSW,           // subtract_packed_16_bit_signed_saturation
-    output logic               o_mopcode_mmx_PSUBUSB,          // subtract_packed_8_bit_unsigned_saturation
-    output logic               o_mopcode_mmx_PSUBUSW,          // subtract_packed_16_bit_unsigned_saturation
-    output logic               o_mopcode_mmx_PMULLW,           // multiply_packed_16_bit_low
-    output logic               o_mopcode_mmx_PMULHW,           // multiply_packed_16_bit_high
-    output logic               o_mopcode_mmx_PMADDWD,          // multiply_and_add_packed_16_bit
-    output logic               o_mopcode_mmx_PCMPEQB,          // compare_packed_8_bit_equal
-    output logic               o_mopcode_mmx_PCMPEQW,          // compare_packed_16_bit_equal
-    output logic               o_mopcode_mmx_PCMPEQD,          // compare_packed_32_bit_equal
-    output logic               o_mopcode_mmx_PCMPGTB,          // compare_packed_8_bit_greater
-    output logic               o_mopcode_mmx_PCMPGTW,          // compare_packed_16_bit_greater
-    output logic               o_mopcode_mmx_PCMPGTD,          // compare_packed_32_bit_greater
-    output logic               o_mopcode_mmx_PAND,             // bitwise_and
-    output logic               o_mopcode_mmx_PANDN,            // bitwise_and_not
-    output logic               o_mopcode_mmx_POR,              // bitwise_or
-    output logic               o_mopcode_mmx_PXOR,             // bitwise_xor
-    output logic               o_mopcode_mmx_PSLLW,            // shift_left_logical_packed_16_bit
-    output logic               o_mopcode_mmx_PSLLD,            // shift_left_logical_packed_32_bit
-    output logic               o_mopcode_mmx_PSLLQ,            // shift_left_logical_packed_64_bit
-    output logic               o_mopcode_mmx_PSRLW,            // shift_right_logical_packed_16_bit
-    output logic               o_mopcode_mmx_PSRLD,            // shift_right_logical_packed_32_bit
-    output logic               o_mopcode_mmx_PSRLQ,            // shift_right_logical_packed_64_bit
-    output logic               o_mopcode_mmx_PSRAW,            // shift_right_arithmetic_packed_16_bit
-    output logic               o_mopcode_mmx_PSRAD,            // shift_right_arithmetic_packed_32_bit
-    output logic               o_mopcode_mmx_PSLLW_imm,        // shift_left_logical_packed_16_bit
-    output logic               o_mopcode_mmx_PSLLD_imm,        // shift_left_logical_packed_32_bit
-    output logic               o_mopcode_mmx_PSLLQ_imm,        // shift_left_logical_packed_64_bit
-    output logic               o_mopcode_mmx_PSRLW_imm,        // shift_right_logical_packed_16_bit
-    output logic               o_mopcode_mmx_PSRLD_imm,        // shift_right_logical_packed_32_bit
-    output logic               o_mopcode_mmx_PSRLQ_imm,        // shift_right_logical_packed_64_bit
-    output logic               o_mopcode_mmx_PSRAW_imm,        // shift_right_arithmetic_packed_16_bit
-    output logic               o_mopcode_mmx_PSRAD_imm,        // shift_right_arithmetic_packed_32_bit
-    output logic               o_mopcode_mmx_PACKSSWB,         // pack_signed_saturate_16_to_8
-    output logic               o_mopcode_mmx_PACKSSDW,         // pack_signed_saturate_32_to_16
-    output logic               o_mopcode_mmx_PACKUSWB,         // pack_unsigned_saturate_16_to_8
-    output logic               o_mopcode_mmx_PUNPCKHBW,        // unpack_high_packed_8_to_16
-    output logic               o_mopcode_mmx_PUNPCKHWD,        // unpack_high_packed_16_to_32
-    output logic               o_mopcode_mmx_PUNPCKHDQ,        // unpack_high_packed_32_to_64
-    output logic               o_mopcode_mmx_PUNPCKLBW,        // unpack_low_packed_8_to_16
-    output logic               o_mopcode_mmx_PUNPCKLWD,        // unpack_low_packed_16_to_32
-    output logic               o_mopcode_mmx_PUNPCKLDQ,        // unpack_low_packed_32_to_64
-    output logic               o_mopcode_x86_CMOVcc,           // conditional_move
-    output logic               o_mopcode_x86_CMPXCHG8B,        // compare_and_exchange_8_bytes
-    output logic               o_mopcode_x86_SYSENTER,         // fast_system_call
-    output logic               o_mopcode_x86_SYSEXIT,          // fast_system_return
-    output logic               o_mopcode_x86_FXSAVE,           // save_FPU_MMX_state
-    output logic               o_mopcode_x86_FXRSTOR,          // restore_FPU_MMX_state
     output logic [5: 0]        o_mmx_subop, // MMX subop
     output logic               o_mmx_mem_store, // MMX memory store
     output logic [3: 0]        o_tttn, // Tttn
@@ -802,224 +521,224 @@ module dec (
     // ============================================================
     // Opcode outputs to UOP stage
     // ============================================================
-    assign o_mopcode_aaa                 = mopcode_aaa;
-    assign o_mopcode_aad                 = mopcode_aad;
-    assign o_mopcode_aam                 = mopcode_aam;
-    assign o_mopcode_aas                 = mopcode_aas;
-    assign o_mopcode_adc_reg_to_reg_mem  = mopcode_adc_reg_to_reg_mem;
-    assign o_mopcode_adc_reg_mem_to_reg  = mopcode_adc_reg_mem_to_reg;
-    assign o_mopcode_adc_imm_to_reg_mem  = mopcode_adc_imm_to_reg_mem;
-    assign o_mopcode_adc_imm_to_acc      = mopcode_adc_imm_to_acc;
-    assign o_mopcode_add_reg_to_reg_mem  = mopcode_add_reg_to_reg_mem;
-    assign o_mopcode_add_reg_mem_to_reg  = mopcode_add_reg_mem_to_reg;
-    assign o_mopcode_add_imm_to_reg_mem  = mopcode_add_imm_to_reg_mem;
-    assign o_mopcode_add_imm_to_acc      = mopcode_add_imm_to_acc;
-    assign o_mopcode_and_reg_to_reg_mem  = mopcode_and_reg_to_reg_mem;
-    assign o_mopcode_and_reg_mem_to_reg  = mopcode_and_reg_mem_to_reg;
-    assign o_mopcode_and_imm_to_reg_mem  = mopcode_and_imm_to_reg_mem;
-    assign o_mopcode_and_imm_to_acc      = mopcode_and_imm_to_acc;
-    assign o_mopcode_arpl                = mopcode_arpl;
-    assign o_mopcode_bound               = mopcode_bound;
-    assign o_mopcode_bsf                 = mopcode_bsf;
-    assign o_mopcode_bsr                 = mopcode_bsr;
-    assign o_mopcode_bswap               = mopcode_bswap;
-    assign o_mopcode_bt_imm              = mopcode_bt_imm;
-    assign o_mopcode_bt_reg              = mopcode_bt_reg;
-    assign o_mopcode_btc_imm             = mopcode_btc_imm;
-    assign o_mopcode_btc_reg             = mopcode_btc_reg;
-    assign o_mopcode_btr_imm             = mopcode_btr_imm;
-    assign o_mopcode_btr_reg             = mopcode_btr_reg;
-    assign o_mopcode_bts_imm             = mopcode_bts_imm;
-    assign o_mopcode_bts_reg             = mopcode_bts_reg;
-    assign o_mopcode_call_near_direct    = mopcode_call_near_direct;
-    assign o_mopcode_call_near_indirect  = mopcode_call_near_indirect;
-    assign o_mopcode_call_far_direct     = mopcode_call_far_direct;
-    assign o_mopcode_call_far_indirect   = mopcode_call_far_indirect;
-    assign o_mopcode_cbw                 = mopcode_cbw;
-    assign o_mopcode_cdq                 = mopcode_cdq;
-    assign o_mopcode_clc                 = mopcode_clc;
-    assign o_mopcode_cld                 = mopcode_cld;
-    assign o_mopcode_cli                 = mopcode_cli;
-    assign o_mopcode_clts                = mopcode_clts;
-    assign o_mopcode_cmc                 = mopcode_cmc;
-    assign o_mopcode_cmp_mem_reg         = mopcode_cmp_mem_reg;
-    assign o_mopcode_cmp_reg_mem         = mopcode_cmp_reg_mem;
-    assign o_mopcode_cmp_imm_reg_mem     = mopcode_cmp_imm_reg_mem;
-    assign o_mopcode_cmp_imm_acc         = mopcode_cmp_imm_acc;
-    assign o_mopcode_cmps                = mopcode_cmps;
-    assign o_mopcode_cmpxchg             = mopcode_cmpxchg;
-    assign o_mopcode_cpuid               = mopcode_cpuid;
-    assign o_mopcode_cwd                 = mopcode_cwd;
-    assign o_mopcode_cwde                = mopcode_cwde;
-    assign o_mopcode_daa                 = mopcode_daa;
-    assign o_mopcode_das                 = mopcode_das;
-    assign o_mopcode_dec_reg_mem         = mopcode_dec_reg_mem;
-    assign o_mopcode_dec_reg             = mopcode_dec_reg;
-    assign o_mopcode_div                 = mopcode_div;
-    assign o_mopcode_hlt                 = mopcode_hlt;
-    assign o_mopcode_idiv                = mopcode_idiv;
-    assign o_mopcode_imul_acc            = mopcode_imul_acc;
-    assign o_mopcode_imul_reg            = mopcode_imul_reg;
-    assign o_mopcode_imul_imm            = mopcode_imul_imm;
-    assign o_mopcode_in_fixed            = mopcode_in_fixed;
-    assign o_mopcode_in_var              = mopcode_in_var;
-    assign o_mopcode_inc_reg_mem         = mopcode_inc_reg_mem;
-    assign o_mopcode_inc_reg             = mopcode_inc_reg;
-    assign o_mopcode_ins                 = mopcode_ins;
-    assign o_mopcode_str_w               = mopcode_str_w;
-    assign o_mopcode_int_n               = mopcode_int_n;
-    assign o_mopcode_int_3               = mopcode_int_3;
-    assign o_mopcode_int_4               = mopcode_int_4;
-    assign o_mopcode_invd                = mopcode_invd;
-    assign o_mopcode_invlpg              = mopcode_invlpg;
-    assign o_mopcode_invpcid             = mopcode_invpcid;
-    assign o_mopcode_iret                = mopcode_iret;
-    assign o_mopcode_jcc_short           = mopcode_jcc_short;
-    assign o_mopcode_jcc_near            = mopcode_jcc_near;
-    assign o_mopcode_jcxz                = mopcode_jcxz;
-    assign o_mopcode_jmp_short           = mopcode_jmp_short;
-    assign o_mopcode_jmp_near_direct     = mopcode_jmp_near_direct;
-    assign o_mopcode_jmp_near_indirect   = mopcode_jmp_near_indirect;
-    assign o_mopcode_jmp_far_direct      = mopcode_jmp_far_direct;
-    assign o_mopcode_jmp_far_indirect    = mopcode_jmp_far_indirect;
-    assign o_mopcode_lahf                = mopcode_lahf;
-    assign o_mopcode_lar                 = mopcode_lar;
-    assign o_mopcode_lds                 = mopcode_lds;
-    assign o_mopcode_lea                 = mopcode_lea;
-    assign o_mopcode_enter               = mopcode_enter;
-    assign o_mopcode_leave               = mopcode_leave;
-    assign o_mopcode_les                 = mopcode_les;
-    assign o_mopcode_lfs                 = mopcode_lfs;
-    assign o_mopcode_lgdt                = mopcode_lgdt;
-    assign o_mopcode_lgs                 = mopcode_lgs;
-    assign o_mopcode_lidt                = mopcode_lidt;
-    assign o_mopcode_lldt                = mopcode_lldt;
-    assign o_mopcode_lmsw                = mopcode_lmsw;
-    assign o_mopcode_lods                = mopcode_lods;
-    assign o_mopcode_loop                = mopcode_loop;
-    assign o_mopcode_loopz               = mopcode_loopz;
-    assign o_mopcode_loopnz              = mopcode_loopnz;
-    assign o_mopcode_lsl                 = mopcode_lsl;
-    assign o_mopcode_lss                 = mopcode_lss;
-    assign o_mopcode_ltr                 = mopcode_ltr;
-    assign o_mopcode_mov_reg_to_reg_mem  = mopcode_mov_reg_to_reg_mem;
-    assign o_mopcode_mov_reg_mem_to_reg  = mopcode_mov_reg_mem_to_reg;
-    assign o_mopcode_mov_imm_to_reg_mem  = mopcode_mov_imm_to_reg_mem;
-    assign o_mopcode_mov_imm_to_reg      = mopcode_mov_imm_to_reg;
-    assign o_mopcode_mov_mem_to_acc      = mopcode_mov_mem_to_acc;
-    assign o_mopcode_mov_acc_to_mem      = mopcode_mov_acc_to_mem;
-    assign o_mopcode_mov_cr_from_reg     = mopcode_mov_cr_from_reg;
-    assign o_mopcode_mov_reg_from_cr     = mopcode_mov_reg_from_cr;
-    assign o_mopcode_mov_dr_from_reg     = mopcode_mov_dr_from_reg;
-    assign o_mopcode_mov_reg_from_dr     = mopcode_mov_reg_from_dr;
-    assign o_mopcode_mov_tr_from_reg     = mopcode_mov_tr_from_reg;
-    assign o_mopcode_mov_reg_from_tr     = mopcode_mov_reg_from_tr;
-    assign o_mopcode_mov_reg_mem_to_sreg = mopcode_mov_reg_mem_to_sreg;
-    assign o_mopcode_mov_sreg_to_reg_mem = mopcode_mov_sreg_to_reg_mem;
-    assign o_mopcode_movbe_mem_reg       = mopcode_movbe_mem_reg;
-    assign o_mopcode_movbe_reg_mem       = mopcode_movbe_reg_mem;
-    assign o_mopcode_movs                = mopcode_movs;
-    assign o_mopcode_movsx               = mopcode_movsx;
-    assign o_mopcode_movzx               = mopcode_movzx;
-    assign o_mopcode_mul                 = mopcode_mul;
-    assign o_mopcode_neg                 = mopcode_neg;
-    assign o_mopcode_nop                 = mopcode_nop;
-    assign o_mopcode_nop_multibyte       = mopcode_nop_multibyte;
-    assign o_mopcode_not                 = mopcode_not;
-    assign o_mopcode_or_reg_to_reg_mem   = mopcode_or_reg_to_reg_mem;
-    assign o_mopcode_or_reg_mem_to_reg   = mopcode_or_reg_mem_to_reg;
-    assign o_mopcode_or_imm_to_reg_mem   = mopcode_or_imm_to_reg_mem;
-    assign o_mopcode_or_imm_to_acc       = mopcode_or_imm_to_acc;
-    assign o_mopcode_out_fixed           = mopcode_out_fixed;
-    assign o_mopcode_out_var             = mopcode_out_var;
-    assign o_mopcode_outs                = mopcode_outs;
-    assign o_mopcode_pop_reg_mem         = mopcode_pop_reg_mem;
-    assign o_mopcode_pop_reg             = mopcode_pop_reg;
-    assign o_mopcode_pop_sreg_2          = mopcode_pop_sreg_2;
-    assign o_mopcode_pop_sreg_3          = mopcode_pop_sreg_3;
-    assign o_mopcode_popa                = mopcode_popa;
-    assign o_mopcode_popf                = mopcode_popf;
-    assign o_mopcode_push_reg_mem        = mopcode_push_reg_mem;
-    assign o_mopcode_push_reg            = mopcode_push_reg;
-    assign o_mopcode_push_sreg_2         = mopcode_push_sreg_2;
-    assign o_mopcode_push_sreg_3         = mopcode_push_sreg_3;
-    assign o_mopcode_push_imm            = mopcode_push_imm;
-    assign o_mopcode_pusha               = mopcode_pusha;
-    assign o_mopcode_pushf               = mopcode_pushf;
-    assign o_mopcode_rcl_1               = mopcode_rcl_1;
-    assign o_mopcode_rcl_cl              = mopcode_rcl_cl;
-    assign o_mopcode_rcl_imm             = mopcode_rcl_imm;
-    assign o_mopcode_rcr_1               = mopcode_rcr_1;
-    assign o_mopcode_rcr_cl              = mopcode_rcr_cl;
-    assign o_mopcode_rcr_imm             = mopcode_rcr_imm;
-    assign o_mopcode_rdmsr               = mopcode_rdmsr;
-    assign o_mopcode_rdpmc               = mopcode_rdpmc;
-    assign o_mopcode_rdtsc               = mopcode_rdtsc;
-    assign o_mopcode_rdtscp              = mopcode_rdtscp;
-    assign o_mopcode_ret_near            = mopcode_ret_near;
-    assign o_mopcode_ret_near_imm        = mopcode_ret_near_imm;
-    assign o_mopcode_ret_far             = mopcode_ret_far;
-    assign o_mopcode_ret_far_imm         = mopcode_ret_far_imm;
-    assign o_mopcode_rol_1               = mopcode_rol_1;
-    assign o_mopcode_rol_cl              = mopcode_rol_cl;
-    assign o_mopcode_rol_imm             = mopcode_rol_imm;
-    assign o_mopcode_ror_1               = mopcode_ror_1;
-    assign o_mopcode_ror_cl              = mopcode_ror_cl;
-    assign o_mopcode_ror_imm             = mopcode_ror_imm;
-    assign o_mopcode_rsm                 = mopcode_rsm;
-    assign o_mopcode_sahf                = mopcode_sahf;
-    assign o_mopcode_sar_1               = mopcode_sar_1;
-    assign o_mopcode_sar_cl              = mopcode_sar_cl;
-    assign o_mopcode_sar_imm             = mopcode_sar_imm;
-    assign o_mopcode_sbb_reg_to_reg_mem  = mopcode_sbb_reg_to_reg_mem;
-    assign o_mopcode_sbb_reg_mem_to_reg  = mopcode_sbb_reg_mem_to_reg;
-    assign o_mopcode_sbb_imm_to_reg_mem  = mopcode_sbb_imm_to_reg_mem;
-    assign o_mopcode_sbb_imm_to_acc      = mopcode_sbb_imm_to_acc;
-    assign o_mopcode_scas                = mopcode_scas;
-    assign o_mopcode_setcc               = mopcode_setcc;
-    assign o_mopcode_sgdt                = mopcode_sgdt;
-    assign o_mopcode_shl_1               = mopcode_shl_1;
-    assign o_mopcode_shl_cl              = mopcode_shl_cl;
-    assign o_mopcode_shl_imm             = mopcode_shl_imm;
-    assign o_mopcode_shld_imm            = mopcode_shld_imm;
-    assign o_mopcode_shld_cl             = mopcode_shld_cl;
-    assign o_mopcode_shr_1               = mopcode_shr_1;
-    assign o_mopcode_shr_cl              = mopcode_shr_cl;
-    assign o_mopcode_shr_imm             = mopcode_shr_imm;
-    assign o_mopcode_shrd_imm            = mopcode_shrd_imm;
-    assign o_mopcode_shrd_cl             = mopcode_shrd_cl;
-    assign o_mopcode_sidt                = mopcode_sidt;
-    assign o_mopcode_sldt                = mopcode_sldt;
-    assign o_mopcode_smsw                = mopcode_smsw;
-    assign o_mopcode_stc                 = mopcode_stc;
-    assign o_mopcode_std                 = mopcode_std;
-    assign o_mopcode_sti                 = mopcode_sti;
-    assign o_mopcode_stos                = mopcode_stos;
-    assign o_mopcode_str                 = mopcode_str;
-    assign o_mopcode_sub_reg_to_reg_mem  = mopcode_sub_reg_to_reg_mem;
-    assign o_mopcode_sub_reg_mem_to_reg  = mopcode_sub_reg_mem_to_reg;
-    assign o_mopcode_sub_imm_to_reg_mem  = mopcode_sub_imm_to_reg_mem;
-    assign o_mopcode_sub_imm_to_acc      = mopcode_sub_imm_to_acc;
-    assign o_mopcode_test_reg_mem        = mopcode_test_reg_mem;
-    assign o_mopcode_test_imm_reg_mem    = mopcode_test_imm_reg_mem;
-    assign o_mopcode_test_imm_acc        = mopcode_test_imm_acc;
-    assign o_mopcode_ud0                 = mopcode_ud0;
-    assign o_mopcode_ud1                 = mopcode_ud1;
-    assign o_mopcode_ud2                 = mopcode_ud2;
-    assign o_mopcode_verr                = mopcode_verr;
-    assign o_mopcode_verw                = mopcode_verw;
-    assign o_mopcode_wait                = mopcode_wait;
-    assign o_mopcode_wbinvd              = mopcode_wbinvd;
-    assign o_mopcode_wrmsr               = mopcode_wrmsr;
-    assign o_mopcode_xadd                = mopcode_xadd;
-    assign o_mopcode_xchg_reg_mem        = mopcode_xchg_reg_mem;
-    assign o_mopcode_xchg_acc            = mopcode_xchg_acc;
-    assign o_mopcode_xlat                = mopcode_xlat;
-    assign o_mopcode_xor_reg_to_reg_mem  = mopcode_xor_reg_to_reg_mem;
-    assign o_mopcode_xor_reg_mem_to_reg  = mopcode_xor_reg_mem_to_reg;
-    assign o_mopcode_xor_imm_to_reg_mem  = mopcode_xor_imm_to_reg_mem;
-    assign o_mopcode_xor_imm_to_acc      = mopcode_xor_imm_to_acc;
-    assign o_mopcode_x87_esc             = mopcode_x87_esc;
+    assign o_mopcode.arithmetic.op_aaa                = mopcode_aaa;
+    assign o_mopcode.arithmetic.op_aad                = mopcode_aad;
+    assign o_mopcode.arithmetic.op_aam                = mopcode_aam;
+    assign o_mopcode.arithmetic.op_aas                = mopcode_aas;
+    assign o_mopcode.arithmetic.op_adc_reg_to_reg_mem = mopcode_adc_reg_to_reg_mem;
+    assign o_mopcode.arithmetic.op_adc_reg_mem_to_reg = mopcode_adc_reg_mem_to_reg;
+    assign o_mopcode.arithmetic.op_adc_imm_to_reg_mem = mopcode_adc_imm_to_reg_mem;
+    assign o_mopcode.arithmetic.op_adc_imm_to_acc     = mopcode_adc_imm_to_acc;
+    assign o_mopcode.arithmetic.op_add_reg_to_reg_mem = mopcode_add_reg_to_reg_mem;
+    assign o_mopcode.arithmetic.op_add_reg_mem_to_reg = mopcode_add_reg_mem_to_reg;
+    assign o_mopcode.arithmetic.op_add_imm_to_reg_mem = mopcode_add_imm_to_reg_mem;
+    assign o_mopcode.arithmetic.op_add_imm_to_acc     = mopcode_add_imm_to_acc;
+    assign o_mopcode.logic_ops.op_and_reg_to_reg_mem  = mopcode_and_reg_to_reg_mem;
+    assign o_mopcode.logic_ops.op_and_reg_mem_to_reg  = mopcode_and_reg_mem_to_reg;
+    assign o_mopcode.logic_ops.op_and_imm_to_reg_mem  = mopcode_and_imm_to_reg_mem;
+    assign o_mopcode.logic_ops.op_and_imm_to_acc      = mopcode_and_imm_to_acc;
+    assign o_mopcode.system_ops.op_arpl               = mopcode_arpl;
+    assign o_mopcode.system_ops.op_bound              = mopcode_bound;
+    assign o_mopcode.bit_ops.op_bsf                   = mopcode_bsf;
+    assign o_mopcode.bit_ops.op_bsr                   = mopcode_bsr;
+    assign o_mopcode.bit_ops.op_bswap                 = mopcode_bswap;
+    assign o_mopcode.bit_ops.op_bt_imm                = mopcode_bt_imm;
+    assign o_mopcode.bit_ops.op_bt_reg                = mopcode_bt_reg;
+    assign o_mopcode.bit_ops.op_btc_imm               = mopcode_btc_imm;
+    assign o_mopcode.bit_ops.op_btc_reg               = mopcode_btc_reg;
+    assign o_mopcode.bit_ops.op_btr_imm               = mopcode_btr_imm;
+    assign o_mopcode.bit_ops.op_btr_reg               = mopcode_btr_reg;
+    assign o_mopcode.bit_ops.op_bts_imm               = mopcode_bts_imm;
+    assign o_mopcode.bit_ops.op_bts_reg               = mopcode_bts_reg;
+    assign o_mopcode.control.op_call_near_direct      = mopcode_call_near_direct;
+    assign o_mopcode.control.op_call_near_indirect    = mopcode_call_near_indirect;
+    assign o_mopcode.control.op_call_far_direct       = mopcode_call_far_direct;
+    assign o_mopcode.control.op_call_far_indirect     = mopcode_call_far_indirect;
+    assign o_mopcode.data.op_cbw                      = mopcode_cbw;
+    assign o_mopcode.data.op_cdq                      = mopcode_cdq;
+    assign o_mopcode.system_ops.op_clc                = mopcode_clc;
+    assign o_mopcode.system_ops.op_cld                = mopcode_cld;
+    assign o_mopcode.system_ops.op_cli                = mopcode_cli;
+    assign o_mopcode.system_ops.op_clts               = mopcode_clts;
+    assign o_mopcode.system_ops.op_cmc                = mopcode_cmc;
+    assign o_mopcode.arithmetic.op_cmp_mem_reg        = mopcode_cmp_mem_reg;
+    assign o_mopcode.arithmetic.op_cmp_reg_mem        = mopcode_cmp_reg_mem;
+    assign o_mopcode.arithmetic.op_cmp_imm_reg_mem    = mopcode_cmp_imm_reg_mem;
+    assign o_mopcode.arithmetic.op_cmp_imm_acc        = mopcode_cmp_imm_acc;
+    assign o_mopcode.string_ops.op_cmps               = mopcode_cmps;
+    assign o_mopcode.data.op_cmpxchg                  = mopcode_cmpxchg;
+    assign o_mopcode.system_ops.op_cpuid              = mopcode_cpuid;
+    assign o_mopcode.data.op_cwd                      = mopcode_cwd;
+    assign o_mopcode.data.op_cwde                     = mopcode_cwde;
+    assign o_mopcode.arithmetic.op_daa                = mopcode_daa;
+    assign o_mopcode.arithmetic.op_das                = mopcode_das;
+    assign o_mopcode.arithmetic.op_dec_reg_mem        = mopcode_dec_reg_mem;
+    assign o_mopcode.arithmetic.op_dec_reg            = mopcode_dec_reg;
+    assign o_mopcode.arithmetic.op_div                = mopcode_div;
+    assign o_mopcode.system_ops.op_hlt                = mopcode_hlt;
+    assign o_mopcode.arithmetic.op_idiv               = mopcode_idiv;
+    assign o_mopcode.arithmetic.op_imul_acc           = mopcode_imul_acc;
+    assign o_mopcode.arithmetic.op_imul_reg           = mopcode_imul_reg;
+    assign o_mopcode.arithmetic.op_imul_imm           = mopcode_imul_imm;
+    assign o_mopcode.system_ops.op_in_fixed           = mopcode_in_fixed;
+    assign o_mopcode.system_ops.op_in_var             = mopcode_in_var;
+    assign o_mopcode.arithmetic.op_inc_reg_mem        = mopcode_inc_reg_mem;
+    assign o_mopcode.arithmetic.op_inc_reg            = mopcode_inc_reg;
+    assign o_mopcode.string_ops.op_ins                = mopcode_ins;
+    assign o_mopcode.string_ops.op_str_w              = mopcode_str_w;
+    assign o_mopcode.control.op_int_n                 = mopcode_int_n;
+    assign o_mopcode.control.op_int_3                 = mopcode_int_3;
+    assign o_mopcode.control.op_int_4                 = mopcode_int_4;
+    assign o_mopcode.system_ops.op_invd               = mopcode_invd;
+    assign o_mopcode.system_ops.op_invlpg             = mopcode_invlpg;
+    assign o_mopcode.system_ops.op_invpcid            = mopcode_invpcid;
+    assign o_mopcode.control.op_iret                  = mopcode_iret;
+    assign o_mopcode.control.op_jcc_short             = mopcode_jcc_short;
+    assign o_mopcode.control.op_jcc_near              = mopcode_jcc_near;
+    assign o_mopcode.control.op_jcxz                  = mopcode_jcxz;
+    assign o_mopcode.control.op_jmp_short             = mopcode_jmp_short;
+    assign o_mopcode.control.op_jmp_near_direct       = mopcode_jmp_near_direct;
+    assign o_mopcode.control.op_jmp_near_indirect     = mopcode_jmp_near_indirect;
+    assign o_mopcode.control.op_jmp_far_direct        = mopcode_jmp_far_direct;
+    assign o_mopcode.control.op_jmp_far_indirect      = mopcode_jmp_far_indirect;
+    assign o_mopcode.data.op_lahf                     = mopcode_lahf;
+    assign o_mopcode.data.op_lar                      = mopcode_lar;
+    assign o_mopcode.data.op_lds                      = mopcode_lds;
+    assign o_mopcode.data.op_lea                      = mopcode_lea;
+    assign o_mopcode.stack_ops.op_enter               = mopcode_enter;
+    assign o_mopcode.stack_ops.op_leave               = mopcode_leave;
+    assign o_mopcode.data.op_les                      = mopcode_les;
+    assign o_mopcode.data.op_lfs                      = mopcode_lfs;
+    assign o_mopcode.system_ops.op_lgdt               = mopcode_lgdt;
+    assign o_mopcode.data.op_lgs                      = mopcode_lgs;
+    assign o_mopcode.system_ops.op_lidt               = mopcode_lidt;
+    assign o_mopcode.system_ops.op_lldt               = mopcode_lldt;
+    assign o_mopcode.system_ops.op_lmsw               = mopcode_lmsw;
+    assign o_mopcode.string_ops.op_lods               = mopcode_lods;
+    assign o_mopcode.control.op_loop                  = mopcode_loop;
+    assign o_mopcode.control.op_loopz                 = mopcode_loopz;
+    assign o_mopcode.control.op_loopnz                = mopcode_loopnz;
+    assign o_mopcode.data.op_lsl                      = mopcode_lsl;
+    assign o_mopcode.data.op_lss                      = mopcode_lss;
+    assign o_mopcode.system_ops.op_ltr                = mopcode_ltr;
+    assign o_mopcode.data.op_mov_reg_to_reg_mem       = mopcode_mov_reg_to_reg_mem;
+    assign o_mopcode.data.op_mov_reg_mem_to_reg       = mopcode_mov_reg_mem_to_reg;
+    assign o_mopcode.data.op_mov_imm_to_reg_mem       = mopcode_mov_imm_to_reg_mem;
+    assign o_mopcode.data.op_mov_imm_to_reg           = mopcode_mov_imm_to_reg;
+    assign o_mopcode.data.op_mov_mem_to_acc           = mopcode_mov_mem_to_acc;
+    assign o_mopcode.data.op_mov_acc_to_mem           = mopcode_mov_acc_to_mem;
+    assign o_mopcode.data.op_mov_cr_from_reg          = mopcode_mov_cr_from_reg;
+    assign o_mopcode.data.op_mov_reg_from_cr          = mopcode_mov_reg_from_cr;
+    assign o_mopcode.data.op_mov_dr_from_reg          = mopcode_mov_dr_from_reg;
+    assign o_mopcode.data.op_mov_reg_from_dr          = mopcode_mov_reg_from_dr;
+    assign o_mopcode.data.op_mov_tr_from_reg          = mopcode_mov_tr_from_reg;
+    assign o_mopcode.data.op_mov_reg_from_tr          = mopcode_mov_reg_from_tr;
+    assign o_mopcode.data.op_mov_reg_mem_to_sreg      = mopcode_mov_reg_mem_to_sreg;
+    assign o_mopcode.data.op_mov_sreg_to_reg_mem      = mopcode_mov_sreg_to_reg_mem;
+    assign o_mopcode.data.op_movbe_mem_reg            = mopcode_movbe_mem_reg;
+    assign o_mopcode.data.op_movbe_reg_mem            = mopcode_movbe_reg_mem;
+    assign o_mopcode.string_ops.op_movs               = mopcode_movs;
+    assign o_mopcode.data.op_movsx                    = mopcode_movsx;
+    assign o_mopcode.data.op_movzx                    = mopcode_movzx;
+    assign o_mopcode.arithmetic.op_mul                = mopcode_mul;
+    assign o_mopcode.arithmetic.op_neg                = mopcode_neg;
+    assign o_mopcode.system_ops.op_nop                = mopcode_nop;
+    assign o_mopcode.system_ops.op_nop_multibyte      = mopcode_nop_multibyte;
+    assign o_mopcode.logic_ops.op_not                 = mopcode_not;
+    assign o_mopcode.logic_ops.op_or_reg_to_reg_mem   = mopcode_or_reg_to_reg_mem;
+    assign o_mopcode.logic_ops.op_or_reg_mem_to_reg   = mopcode_or_reg_mem_to_reg;
+    assign o_mopcode.logic_ops.op_or_imm_to_reg_mem   = mopcode_or_imm_to_reg_mem;
+    assign o_mopcode.logic_ops.op_or_imm_to_acc       = mopcode_or_imm_to_acc;
+    assign o_mopcode.system_ops.op_out_fixed          = mopcode_out_fixed;
+    assign o_mopcode.system_ops.op_out_var            = mopcode_out_var;
+    assign o_mopcode.string_ops.op_outs               = mopcode_outs;
+    assign o_mopcode.stack_ops.op_pop_reg_mem         = mopcode_pop_reg_mem;
+    assign o_mopcode.stack_ops.op_pop_reg             = mopcode_pop_reg;
+    assign o_mopcode.stack_ops.op_pop_sreg_2          = mopcode_pop_sreg_2;
+    assign o_mopcode.stack_ops.op_pop_sreg_3          = mopcode_pop_sreg_3;
+    assign o_mopcode.stack_ops.op_popa                = mopcode_popa;
+    assign o_mopcode.stack_ops.op_popf                = mopcode_popf;
+    assign o_mopcode.stack_ops.op_push_reg_mem        = mopcode_push_reg_mem;
+    assign o_mopcode.stack_ops.op_push_reg            = mopcode_push_reg;
+    assign o_mopcode.stack_ops.op_push_sreg_2         = mopcode_push_sreg_2;
+    assign o_mopcode.stack_ops.op_push_sreg_3         = mopcode_push_sreg_3;
+    assign o_mopcode.stack_ops.op_push_imm            = mopcode_push_imm;
+    assign o_mopcode.stack_ops.op_pusha               = mopcode_pusha;
+    assign o_mopcode.stack_ops.op_pushf               = mopcode_pushf;
+    assign o_mopcode.shift.op_rcl_1                   = mopcode_rcl_1;
+    assign o_mopcode.shift.op_rcl_cl                  = mopcode_rcl_cl;
+    assign o_mopcode.shift.op_rcl_imm                 = mopcode_rcl_imm;
+    assign o_mopcode.shift.op_rcr_1                   = mopcode_rcr_1;
+    assign o_mopcode.shift.op_rcr_cl                  = mopcode_rcr_cl;
+    assign o_mopcode.shift.op_rcr_imm                 = mopcode_rcr_imm;
+    assign o_mopcode.system_ops.op_rdmsr              = mopcode_rdmsr;
+    assign o_mopcode.system_ops.op_rdpmc              = mopcode_rdpmc;
+    assign o_mopcode.system_ops.op_rdtsc              = mopcode_rdtsc;
+    assign o_mopcode.system_ops.op_rdtscp             = mopcode_rdtscp;
+    assign o_mopcode.control.op_ret_near              = mopcode_ret_near;
+    assign o_mopcode.control.op_ret_near_imm          = mopcode_ret_near_imm;
+    assign o_mopcode.control.op_ret_far               = mopcode_ret_far;
+    assign o_mopcode.control.op_ret_far_imm           = mopcode_ret_far_imm;
+    assign o_mopcode.shift.op_rol_1                   = mopcode_rol_1;
+    assign o_mopcode.shift.op_rol_cl                  = mopcode_rol_cl;
+    assign o_mopcode.shift.op_rol_imm                 = mopcode_rol_imm;
+    assign o_mopcode.shift.op_ror_1                   = mopcode_ror_1;
+    assign o_mopcode.shift.op_ror_cl                  = mopcode_ror_cl;
+    assign o_mopcode.shift.op_ror_imm                 = mopcode_ror_imm;
+    assign o_mopcode.system_ops.op_rsm                = mopcode_rsm;
+    assign o_mopcode.data.op_sahf                     = mopcode_sahf;
+    assign o_mopcode.shift.op_sar_1                   = mopcode_sar_1;
+    assign o_mopcode.shift.op_sar_cl                  = mopcode_sar_cl;
+    assign o_mopcode.shift.op_sar_imm                 = mopcode_sar_imm;
+    assign o_mopcode.arithmetic.op_sbb_reg_to_reg_mem = mopcode_sbb_reg_to_reg_mem;
+    assign o_mopcode.arithmetic.op_sbb_reg_mem_to_reg = mopcode_sbb_reg_mem_to_reg;
+    assign o_mopcode.arithmetic.op_sbb_imm_to_reg_mem = mopcode_sbb_imm_to_reg_mem;
+    assign o_mopcode.arithmetic.op_sbb_imm_to_acc     = mopcode_sbb_imm_to_acc;
+    assign o_mopcode.string_ops.op_scas               = mopcode_scas;
+    assign o_mopcode.data.op_setcc                    = mopcode_setcc;
+    assign o_mopcode.system_ops.op_sgdt               = mopcode_sgdt;
+    assign o_mopcode.shift.op_shl_1                   = mopcode_shl_1;
+    assign o_mopcode.shift.op_shl_cl                  = mopcode_shl_cl;
+    assign o_mopcode.shift.op_shl_imm                 = mopcode_shl_imm;
+    assign o_mopcode.shift.op_shld_imm                = mopcode_shld_imm;
+    assign o_mopcode.shift.op_shld_cl                 = mopcode_shld_cl;
+    assign o_mopcode.shift.op_shr_1                   = mopcode_shr_1;
+    assign o_mopcode.shift.op_shr_cl                  = mopcode_shr_cl;
+    assign o_mopcode.shift.op_shr_imm                 = mopcode_shr_imm;
+    assign o_mopcode.shift.op_shrd_imm                = mopcode_shrd_imm;
+    assign o_mopcode.shift.op_shrd_cl                 = mopcode_shrd_cl;
+    assign o_mopcode.system_ops.op_sidt               = mopcode_sidt;
+    assign o_mopcode.system_ops.op_sldt               = mopcode_sldt;
+    assign o_mopcode.system_ops.op_smsw               = mopcode_smsw;
+    assign o_mopcode.system_ops.op_stc                = mopcode_stc;
+    assign o_mopcode.system_ops.op_std                = mopcode_std;
+    assign o_mopcode.system_ops.op_sti                = mopcode_sti;
+    assign o_mopcode.string_ops.op_stos               = mopcode_stos;
+    assign o_mopcode.system_ops.op_str                = mopcode_str;
+    assign o_mopcode.arithmetic.op_sub_reg_to_reg_mem = mopcode_sub_reg_to_reg_mem;
+    assign o_mopcode.arithmetic.op_sub_reg_mem_to_reg = mopcode_sub_reg_mem_to_reg;
+    assign o_mopcode.arithmetic.op_sub_imm_to_reg_mem = mopcode_sub_imm_to_reg_mem;
+    assign o_mopcode.arithmetic.op_sub_imm_to_acc     = mopcode_sub_imm_to_acc;
+    assign o_mopcode.logic_ops.op_test_reg_mem        = mopcode_test_reg_mem;
+    assign o_mopcode.logic_ops.op_test_imm_reg_mem    = mopcode_test_imm_reg_mem;
+    assign o_mopcode.logic_ops.op_test_imm_acc        = mopcode_test_imm_acc;
+    assign o_mopcode.system_ops.op_ud0                = mopcode_ud0;
+    assign o_mopcode.system_ops.op_ud1                = mopcode_ud1;
+    assign o_mopcode.system_ops.op_ud2                = mopcode_ud2;
+    assign o_mopcode.system_ops.op_verr               = mopcode_verr;
+    assign o_mopcode.system_ops.op_verw               = mopcode_verw;
+    assign o_mopcode.system_ops.op_wait               = mopcode_wait;
+    assign o_mopcode.system_ops.op_wbinvd             = mopcode_wbinvd;
+    assign o_mopcode.system_ops.op_wrmsr              = mopcode_wrmsr;
+    assign o_mopcode.arithmetic.op_xadd               = mopcode_xadd;
+    assign o_mopcode.data.op_xchg_reg_mem             = mopcode_xchg_reg_mem;
+    assign o_mopcode.data.op_xchg_acc                 = mopcode_xchg_acc;
+    assign o_mopcode.data.op_xlat                     = mopcode_xlat;
+    assign o_mopcode.logic_ops.op_xor_reg_to_reg_mem  = mopcode_xor_reg_to_reg_mem;
+    assign o_mopcode.logic_ops.op_xor_reg_mem_to_reg  = mopcode_xor_reg_mem_to_reg;
+    assign o_mopcode.logic_ops.op_xor_imm_to_reg_mem  = mopcode_xor_imm_to_reg_mem;
+    assign o_mopcode.logic_ops.op_xor_imm_to_acc      = mopcode_xor_imm_to_acc;
+    assign o_mopcode.x87.op_x87_esc                   = mopcode_x87_esc;
     logic [ 3: 0][ 7: 0] opcode_instruction_bytes;
     dec_x87_subop u_x87_subop (
         .i_instruction        (opcode_instruction_bytes),
@@ -1038,8 +757,8 @@ module dec (
     wire logic mopcode_mmx_any = opcode_mmx_any_raw && !prefix_group_3_operand_size &&
                             !prefix_group_1_repeat_equal && !prefix_group_1_repeat_not_equal &&
                             !prefix_group_1_lock_bus;
-    assign o_mopcode_mmx_any   = mopcode_mmx_any;
-    assign o_mopcode_mmx_emms  = mopcode_mmx_emms;
+    assign o_mopcode.mmx.op_mmx_any  = mopcode_mmx_any;
+    assign o_mopcode.mmx.op_mmx_emms = mopcode_mmx_emms;
 
     // Extension opcode geometry: all MMX/P6 encodings are 0F two-byte forms.
     assign opcode_ext_2byte       = mopcode_sgdt | mopcode_mmx_any |
@@ -1062,68 +781,68 @@ module dec (
                               mopcode_mmx_PSRLQ_imm |
                               mopcode_mmx_PSRAW_imm |
                               mopcode_mmx_PSRAD_imm;
-    assign o_mopcode_mmx_MOVQ      = mopcode_mmx_MOVQ; // move_64_bit
-    assign o_mopcode_mmx_MOVD      = mopcode_mmx_MOVD; // move_32_bit
-    assign o_mopcode_mmx_PADDB     = mopcode_mmx_PADDB; // add_packed_8_bit
-    assign o_mopcode_mmx_PADDW     = mopcode_mmx_PADDW; // add_packed_16_bit
-    assign o_mopcode_mmx_PADDD     = mopcode_mmx_PADDD; // add_packed_32_bit
-    assign o_mopcode_mmx_PADDQ     = mopcode_mmx_PADDQ; // add_packed_64_bit
-    assign o_mopcode_mmx_PSUBB     = mopcode_mmx_PSUBB; // subtract_packed_8_bit
-    assign o_mopcode_mmx_PSUBW     = mopcode_mmx_PSUBW; // subtract_packed_16_bit
-    assign o_mopcode_mmx_PSUBD     = mopcode_mmx_PSUBD; // subtract_packed_32_bit
-    assign o_mopcode_mmx_PSUBQ     = mopcode_mmx_PSUBQ; // subtract_packed_64_bit
-    assign o_mopcode_mmx_PADDSB    = mopcode_mmx_PADDSB; // add_packed_8_bit_signed_saturation
-    assign o_mopcode_mmx_PADDSW    = mopcode_mmx_PADDSW; // add_packed_16_bit_signed_saturation
-    assign o_mopcode_mmx_PADDUSB   = mopcode_mmx_PADDUSB; // add_packed_8_bit_unsigned_saturation
-    assign o_mopcode_mmx_PADDUSW   = mopcode_mmx_PADDUSW; // add_packed_16_bit_unsigned_saturation
-    assign o_mopcode_mmx_PSUBSB    = mopcode_mmx_PSUBSB; // subtract_packed_8_bit_signed_saturation
-    assign o_mopcode_mmx_PSUBSW    = mopcode_mmx_PSUBSW; // subtract_packed_16_bit_signed_saturation
-    assign o_mopcode_mmx_PSUBUSB   = mopcode_mmx_PSUBUSB; // subtract_packed_8_bit_unsigned_saturation
-    assign o_mopcode_mmx_PSUBUSW   = mopcode_mmx_PSUBUSW; // subtract_packed_16_bit_unsigned_saturation
-    assign o_mopcode_mmx_PMULLW    = mopcode_mmx_PMULLW; // multiply_packed_16_bit_low
-    assign o_mopcode_mmx_PMULHW    = mopcode_mmx_PMULHW; // multiply_packed_16_bit_high
-    assign o_mopcode_mmx_PMADDWD   = mopcode_mmx_PMADDWD; // multiply_and_add_packed_16_bit
-    assign o_mopcode_mmx_PCMPEQB   = mopcode_mmx_PCMPEQB; // compare_packed_8_bit_equal
-    assign o_mopcode_mmx_PCMPEQW   = mopcode_mmx_PCMPEQW; // compare_packed_16_bit_equal
-    assign o_mopcode_mmx_PCMPEQD   = mopcode_mmx_PCMPEQD; // compare_packed_32_bit_equal
-    assign o_mopcode_mmx_PCMPGTB   = mopcode_mmx_PCMPGTB; // compare_packed_8_bit_greater
-    assign o_mopcode_mmx_PCMPGTW   = mopcode_mmx_PCMPGTW; // compare_packed_16_bit_greater
-    assign o_mopcode_mmx_PCMPGTD   = mopcode_mmx_PCMPGTD; // compare_packed_32_bit_greater
-    assign o_mopcode_mmx_PAND      = mopcode_mmx_PAND; // bitwise_and
-    assign o_mopcode_mmx_PANDN     = mopcode_mmx_PANDN; // bitwise_and_not
-    assign o_mopcode_mmx_POR       = mopcode_mmx_POR; // bitwise_or
-    assign o_mopcode_mmx_PXOR      = mopcode_mmx_PXOR; // bitwise_xor
-    assign o_mopcode_mmx_PSLLW     = mopcode_mmx_PSLLW; // shift_left_logical_packed_16_bit
-    assign o_mopcode_mmx_PSLLD     = mopcode_mmx_PSLLD; // shift_left_logical_packed_32_bit
-    assign o_mopcode_mmx_PSLLQ     = mopcode_mmx_PSLLQ; // shift_left_logical_packed_64_bit
-    assign o_mopcode_mmx_PSRLW     = mopcode_mmx_PSRLW; // shift_right_logical_packed_16_bit
-    assign o_mopcode_mmx_PSRLD     = mopcode_mmx_PSRLD; // shift_right_logical_packed_32_bit
-    assign o_mopcode_mmx_PSRLQ     = mopcode_mmx_PSRLQ; // shift_right_logical_packed_64_bit
-    assign o_mopcode_mmx_PSRAW     = mopcode_mmx_PSRAW; // shift_right_arithmetic_packed_16_bit
-    assign o_mopcode_mmx_PSRAD     = mopcode_mmx_PSRAD; // shift_right_arithmetic_packed_32_bit
-    assign o_mopcode_mmx_PSLLW_imm = mopcode_mmx_PSLLW_imm; // shift_left_logical_packed_16_bit
-    assign o_mopcode_mmx_PSLLD_imm = mopcode_mmx_PSLLD_imm; // shift_left_logical_packed_32_bit
-    assign o_mopcode_mmx_PSLLQ_imm = mopcode_mmx_PSLLQ_imm; // shift_left_logical_packed_64_bit
-    assign o_mopcode_mmx_PSRLW_imm = mopcode_mmx_PSRLW_imm; // shift_right_logical_packed_16_bit
-    assign o_mopcode_mmx_PSRLD_imm = mopcode_mmx_PSRLD_imm; // shift_right_logical_packed_32_bit
-    assign o_mopcode_mmx_PSRLQ_imm = mopcode_mmx_PSRLQ_imm; // shift_right_logical_packed_64_bit
-    assign o_mopcode_mmx_PSRAW_imm = mopcode_mmx_PSRAW_imm; // shift_right_arithmetic_packed_16_bit
-    assign o_mopcode_mmx_PSRAD_imm = mopcode_mmx_PSRAD_imm; // shift_right_arithmetic_packed_32_bit
-    assign o_mopcode_mmx_PACKSSWB  = mopcode_mmx_PACKSSWB; // pack_signed_saturate_16_to_8
-    assign o_mopcode_mmx_PACKSSDW  = mopcode_mmx_PACKSSDW; // pack_signed_saturate_32_to_16
-    assign o_mopcode_mmx_PACKUSWB  = mopcode_mmx_PACKUSWB; // pack_unsigned_saturate_16_to_8
-    assign o_mopcode_mmx_PUNPCKHBW = mopcode_mmx_PUNPCKHBW; // unpack_high_packed_8_to_16
-    assign o_mopcode_mmx_PUNPCKHWD = mopcode_mmx_PUNPCKHWD; // unpack_high_packed_16_to_32
-    assign o_mopcode_mmx_PUNPCKHDQ = mopcode_mmx_PUNPCKHDQ; // unpack_high_packed_32_to_64
-    assign o_mopcode_mmx_PUNPCKLBW = mopcode_mmx_PUNPCKLBW; // unpack_low_packed_8_to_16
-    assign o_mopcode_mmx_PUNPCKLWD = mopcode_mmx_PUNPCKLWD; // unpack_low_packed_16_to_32
-    assign o_mopcode_mmx_PUNPCKLDQ = mopcode_mmx_PUNPCKLDQ; // unpack_low_packed_32_to_64
-    assign o_mopcode_x86_CMOVcc    = mopcode_x86_CMOVcc; // conditional_move
-    assign o_mopcode_x86_CMPXCHG8B = mopcode_x86_CMPXCHG8B; // compare_and_exchange_8_bytes
-    assign o_mopcode_x86_SYSENTER  = mopcode_x86_SYSENTER; // fast_system_call
-    assign o_mopcode_x86_SYSEXIT   = mopcode_x86_SYSEXIT; // fast_system_return
-    assign o_mopcode_x86_FXSAVE    = mopcode_x86_FXSAVE; // save_FPU_MMX_state
-    assign o_mopcode_x86_FXRSTOR   = mopcode_x86_FXRSTOR; // restore_FPU_MMX_state
+    assign o_mopcode.mmx.op_mmx_MOVQ             = mopcode_mmx_MOVQ; // move_64_bit
+    assign o_mopcode.mmx.op_mmx_MOVD             = mopcode_mmx_MOVD; // move_32_bit
+    assign o_mopcode.mmx.op_mmx_PADDB            = mopcode_mmx_PADDB; // add_packed_8_bit
+    assign o_mopcode.mmx.op_mmx_PADDW            = mopcode_mmx_PADDW; // add_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PADDD            = mopcode_mmx_PADDD; // add_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PADDQ            = mopcode_mmx_PADDQ; // add_packed_64_bit
+    assign o_mopcode.mmx.op_mmx_PSUBB            = mopcode_mmx_PSUBB; // subtract_packed_8_bit
+    assign o_mopcode.mmx.op_mmx_PSUBW            = mopcode_mmx_PSUBW; // subtract_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSUBD            = mopcode_mmx_PSUBD; // subtract_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PSUBQ            = mopcode_mmx_PSUBQ; // subtract_packed_64_bit
+    assign o_mopcode.mmx.op_mmx_PADDSB           = mopcode_mmx_PADDSB; // add_packed_8_bit_signed_saturation
+    assign o_mopcode.mmx.op_mmx_PADDSW           = mopcode_mmx_PADDSW; // add_packed_16_bit_signed_saturation
+    assign o_mopcode.mmx.op_mmx_PADDUSB          = mopcode_mmx_PADDUSB; // add_packed_8_bit_unsigned_saturation
+    assign o_mopcode.mmx.op_mmx_PADDUSW          = mopcode_mmx_PADDUSW; // add_packed_16_bit_unsigned_saturation
+    assign o_mopcode.mmx.op_mmx_PSUBSB           = mopcode_mmx_PSUBSB; // subtract_packed_8_bit_signed_saturation
+    assign o_mopcode.mmx.op_mmx_PSUBSW           = mopcode_mmx_PSUBSW; // subtract_packed_16_bit_signed_saturation
+    assign o_mopcode.mmx.op_mmx_PSUBUSB          = mopcode_mmx_PSUBUSB; // subtract_packed_8_bit_unsigned_saturation
+    assign o_mopcode.mmx.op_mmx_PSUBUSW          = mopcode_mmx_PSUBUSW; // subtract_packed_16_bit_unsigned_saturation
+    assign o_mopcode.mmx.op_mmx_PMULLW           = mopcode_mmx_PMULLW; // multiply_packed_16_bit_low
+    assign o_mopcode.mmx.op_mmx_PMULHW           = mopcode_mmx_PMULHW; // multiply_packed_16_bit_high
+    assign o_mopcode.mmx.op_mmx_PMADDWD          = mopcode_mmx_PMADDWD; // multiply_and_add_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PCMPEQB          = mopcode_mmx_PCMPEQB; // compare_packed_8_bit_equal
+    assign o_mopcode.mmx.op_mmx_PCMPEQW          = mopcode_mmx_PCMPEQW; // compare_packed_16_bit_equal
+    assign o_mopcode.mmx.op_mmx_PCMPEQD          = mopcode_mmx_PCMPEQD; // compare_packed_32_bit_equal
+    assign o_mopcode.mmx.op_mmx_PCMPGTB          = mopcode_mmx_PCMPGTB; // compare_packed_8_bit_greater
+    assign o_mopcode.mmx.op_mmx_PCMPGTW          = mopcode_mmx_PCMPGTW; // compare_packed_16_bit_greater
+    assign o_mopcode.mmx.op_mmx_PCMPGTD          = mopcode_mmx_PCMPGTD; // compare_packed_32_bit_greater
+    assign o_mopcode.mmx.op_mmx_PAND             = mopcode_mmx_PAND; // bitwise_and
+    assign o_mopcode.mmx.op_mmx_PANDN            = mopcode_mmx_PANDN; // bitwise_and_not
+    assign o_mopcode.mmx.op_mmx_POR              = mopcode_mmx_POR; // bitwise_or
+    assign o_mopcode.mmx.op_mmx_PXOR             = mopcode_mmx_PXOR; // bitwise_xor
+    assign o_mopcode.mmx.op_mmx_PSLLW            = mopcode_mmx_PSLLW; // shift_left_logical_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSLLD            = mopcode_mmx_PSLLD; // shift_left_logical_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PSLLQ            = mopcode_mmx_PSLLQ; // shift_left_logical_packed_64_bit
+    assign o_mopcode.mmx.op_mmx_PSRLW            = mopcode_mmx_PSRLW; // shift_right_logical_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSRLD            = mopcode_mmx_PSRLD; // shift_right_logical_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PSRLQ            = mopcode_mmx_PSRLQ; // shift_right_logical_packed_64_bit
+    assign o_mopcode.mmx.op_mmx_PSRAW            = mopcode_mmx_PSRAW; // shift_right_arithmetic_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSRAD            = mopcode_mmx_PSRAD; // shift_right_arithmetic_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PSLLW_imm        = mopcode_mmx_PSLLW_imm; // shift_left_logical_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSLLD_imm        = mopcode_mmx_PSLLD_imm; // shift_left_logical_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PSLLQ_imm        = mopcode_mmx_PSLLQ_imm; // shift_left_logical_packed_64_bit
+    assign o_mopcode.mmx.op_mmx_PSRLW_imm        = mopcode_mmx_PSRLW_imm; // shift_right_logical_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSRLD_imm        = mopcode_mmx_PSRLD_imm; // shift_right_logical_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PSRLQ_imm        = mopcode_mmx_PSRLQ_imm; // shift_right_logical_packed_64_bit
+    assign o_mopcode.mmx.op_mmx_PSRAW_imm        = mopcode_mmx_PSRAW_imm; // shift_right_arithmetic_packed_16_bit
+    assign o_mopcode.mmx.op_mmx_PSRAD_imm        = mopcode_mmx_PSRAD_imm; // shift_right_arithmetic_packed_32_bit
+    assign o_mopcode.mmx.op_mmx_PACKSSWB         = mopcode_mmx_PACKSSWB; // pack_signed_saturate_16_to_8
+    assign o_mopcode.mmx.op_mmx_PACKSSDW         = mopcode_mmx_PACKSSDW; // pack_signed_saturate_32_to_16
+    assign o_mopcode.mmx.op_mmx_PACKUSWB         = mopcode_mmx_PACKUSWB; // pack_unsigned_saturate_16_to_8
+    assign o_mopcode.mmx.op_mmx_PUNPCKHBW        = mopcode_mmx_PUNPCKHBW; // unpack_high_packed_8_to_16
+    assign o_mopcode.mmx.op_mmx_PUNPCKHWD        = mopcode_mmx_PUNPCKHWD; // unpack_high_packed_16_to_32
+    assign o_mopcode.mmx.op_mmx_PUNPCKHDQ        = mopcode_mmx_PUNPCKHDQ; // unpack_high_packed_32_to_64
+    assign o_mopcode.mmx.op_mmx_PUNPCKLBW        = mopcode_mmx_PUNPCKLBW; // unpack_low_packed_8_to_16
+    assign o_mopcode.mmx.op_mmx_PUNPCKLWD        = mopcode_mmx_PUNPCKLWD; // unpack_low_packed_16_to_32
+    assign o_mopcode.mmx.op_mmx_PUNPCKLDQ        = mopcode_mmx_PUNPCKLDQ; // unpack_low_packed_32_to_64
+    assign o_mopcode.data.op_x86_CMOVcc          = mopcode_x86_CMOVcc; // conditional_move
+    assign o_mopcode.arithmetic.op_x86_CMPXCHG8B = mopcode_x86_CMPXCHG8B; // compare_and_exchange_8_bytes
+    assign o_mopcode.control.op_x86_SYSENTER     = mopcode_x86_SYSENTER; // fast_system_call
+    assign o_mopcode.control.op_x86_SYSEXIT      = mopcode_x86_SYSEXIT; // fast_system_return
+    assign o_mopcode.system_ops.op_x86_FXSAVE    = mopcode_x86_FXSAVE; // save_FPU_MMX_state
+    assign o_mopcode.system_ops.op_x86_FXRSTOR   = mopcode_x86_FXRSTOR; // restore_FPU_MMX_state
     assign o_tttn                 = operand_tttn;
     assign o_eee                  = operand_eee;
 

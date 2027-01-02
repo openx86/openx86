@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core_pipeline_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-30 22:26:56 (UTC+0)
+//  Updated at : 2027-01-02 09:06:53 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify MOV AX retirement through the core pipeline.

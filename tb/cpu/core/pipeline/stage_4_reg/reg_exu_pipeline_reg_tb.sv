@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : reg_exu_pipeline_reg_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-02 09:09:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Verify reg_exu_pipeline_reg behavior

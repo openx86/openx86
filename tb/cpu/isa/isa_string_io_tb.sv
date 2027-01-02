@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : isa_string_io_tb.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 19:08:29 (UTC+0)
+//  Updated at : 2027-01-02 09:09:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Testbench: End-to-end ISA test for the string family through.

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segment_load_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-02 09:02:57 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  State machine that loads segment descriptors from the GDT or LDT through
@@ -72,10 +72,8 @@
 //  latched_op_type <= LP_OP_MOV_SEG; latched_op_type <= i_op_type; latched_cpl
 //  <= i_cpl; latched_target_seg_index <= i_target_seg_index.
 //
-//  The module instantiates segment_descriptor_decode
-//  (u_ldtr_descriptor_decode), segment_descriptor_decode
-//  (u_segment_descriptor_decode) and segment_descriptor_decode
-//  (u_entry_ldtr_decode).
+//  The descriptor fields are extracted by decode_segment_descriptor for
+//  the current descriptor, the LDTR and the entry checks.
 //
 //  Check selector bounds and privilege for a segment load, reporting SS or GP
 //  faults.

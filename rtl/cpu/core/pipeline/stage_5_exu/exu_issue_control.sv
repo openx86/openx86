@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_issue_control.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2027-01-02 09:09:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Check execution permissions and track x87 exception state.

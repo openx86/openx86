@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segment_descriptor_pkg.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-02 08:54:56 (UTC+0)
+//  Updated at : 2027-01-02 08:59:27 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Convert between the internal segment descriptor layout and its fields.

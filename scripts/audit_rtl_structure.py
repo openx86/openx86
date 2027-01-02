@@ -69,6 +69,10 @@ def check(root: Path, modules: list[RtlModule]) -> list[str]:
         if line.startswith("rtl/")
     }
     expected = {module.path for module in modules}
+    expected.update(
+        path.relative_to(root).as_posix()
+        for path in (root / "rtl").rglob("*_pkg.sv")
+    )
     for name, count in Counter(module.name for module in modules).items():
         if count != 1:
             issues.append(f"Duplicate module name: {name}")

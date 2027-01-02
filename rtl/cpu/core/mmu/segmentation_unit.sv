@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segmentation_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-02 09:02:57 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Segmentation check unit that validates segment limits and access rights and
@@ -36,8 +36,7 @@
 //  o_linear_address = effective_base + i_effective_address; segment_descriptor
 //  = i_segment_descriptor[i_segment_index].
 //
-//  The module instantiates segment_descriptor_decode
-//  (u_segment_descriptor_decode).
+//  The descriptor fields are extracted by decode_segment_descriptor.
 // ============================================================================
 
 module segmentation_unit #(

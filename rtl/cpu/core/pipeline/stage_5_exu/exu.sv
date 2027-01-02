@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-01 19:27:22 (UTC+0)
+//  Updated at : 2027-01-02 09:09:07 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Top-level execute stage that receives micro-ops and operands, dispatches
@@ -402,35 +402,7 @@ module exu (
     logic [15: 0] far_ret_slot_bytes;
     wire logic [31: 0] far_ret_selector_address = {16'h0, far_ind_addr_r[15: 0] + far_ret_slot_bytes};
     logic [31: 0] stack_slot_bytes;
-    logic         uop_is_misc;
-    logic         uop_is_pop;
-    logic         uop_is_branch;
-    logic         uop_is_mmx;
-    logic         uop_is_cmpxchg8b;
-    logic         uop_is_bound;
-    logic         uop_is_string;
-    logic         uop_is_push;
-    logic         uop_is_mov;
-    logic         uop_is_cmp;
-    logic         uop_is_call;
-    logic         uop_is_ret;
-    logic         uop_is_neg;
-    logic         uop_is_sbb;
-    logic         uop_is_cmov;
-    logic         uop_is_movbe;
-    logic         uop_is_movsx;
-    logic         uop_is_movzx;
-    logic         uop_is_mul;
-    logic         uop_is_not;
-    logic         uop_is_test;
-    logic         uop_is_and;
-    logic         uop_is_or;
-    logic         uop_is_xor;
-    logic         uop_is_sub;
-    logic         uop_is_dec;
-    logic         uop_is_adc;
-    logic         uop_is_flag_ctrl;
-    logic         uop_is_xchg;
+    opcode_groups_pkg::uopcode_flags_t uopcode_flags;
     logic         misc_is_lgdt;
     logic         misc_is_lidt;
     logic         misc_is_push_seg;
@@ -458,7 +430,7 @@ module exu (
     logic         mem_size_is_word;
     logic         reg_form_sticky_exempt_opcode;
     wire logic         reg_form_sticky_exempt = reg_form_sticky_exempt_opcode & ~mem_access;
-    wire logic         stack_mem_push_call = (uop_is_push) || (uop_is_call);
+    wire logic         stack_mem_push_call = (uopcode_flags.stack_ops.op_push) || (uopcode_flags.control.op_call);
     logic [31: 0] stack_mem_push_addr;
     logic [31: 0] pop_mem_advance_addr;
     logic [31: 0] pop_mem_base_term;
@@ -470,7 +442,7 @@ module exu (
     wire logic         far_ptr_misc_inst = (misc_is_far_jmp) |
                                (misc_is_far_call) |
                                far_ret_real;
-    wire logic         far_ind_second_beat_wait = load_pending_r & uop_is_misc &
+    wire logic         far_ind_second_beat_wait = load_pending_r & uopcode_flags.system_ops.op_misc &
         (((misc_is_lgdt) | (misc_is_lidt)) ?
          ~(far_ind_beat2_ok & i_mem_done) :
          (far_ptr_misc_inst & ~far_ptr16 & (far_ind_step_r == 2'd0)));
@@ -487,13 +459,13 @@ module exu (
     logic         stack_mem_stack16;
     logic [31: 0] stack_mem_next_sp;
     logic [31: 0] near_call_target_r;
-    wire logic         pop_mem_inst = (uop_is_pop) && mem_access;
+    wire logic         pop_mem_inst = (uopcode_flags.stack_ops.op_pop) && mem_access;
     logic         pop_mem_store_r;
     logic         pop_mem_stack16;
     logic [31: 0] pop_mem_base;
     logic [31: 0] pop_mem_ea_full;
     logic [31: 0] pop_mem_ea;
-    wire logic         far_call_inst = uop_is_misc &&
+    wire logic         far_call_inst = uopcode_flags.system_ops.op_misc &&
                                      (imm_sub_is_far_call);
     wire logic         far_call_op16 = immediate[24];
     logic         far_call_stack16;
@@ -551,10 +523,10 @@ module exu (
     // Mem-form ADD/SUB must KEEP sticky — excluding them left mem_valid=1 with
     // mem_op_complete_r=1 so load_pending never armed (FreeDOS ADD SI,[BP+disp]).
     assign reg_form_sticky_exempt_opcode = exu_opcode_is_alu(uopcode) |
-                                           uop_is_branch | uop_is_flag_ctrl |
+                                           uopcode_flags.control.op_branch | uopcode_flags.system_ops.op_flag_ctrl |
                                            (uopcode == `UOP_SETCC) |
-                                           uop_is_mmx | uop_is_cmpxchg8b |
-                                           uop_is_cmov | uop_is_movbe |
+                                           uopcode_flags.mmx.op_mmx | uopcode_flags.arithmetic.op_cmpxchg8b |
+                                           uopcode_flags.data.op_cmov | uopcode_flags.data.op_movbe |
                                            (uopcode == `UOP_EMMS) | (uopcode == `UOP_NOR);
     assign mem_op_complete_eff    = mem_op_complete_r &
                                  (mem_op_complete_gen_r == mem_op_gen_eff) &
@@ -589,35 +561,35 @@ module exu (
     assign pop_mem_ea_full    = pop_mem_base_term + pop_mem_index_term + pop_mem_disp_term;
     assign pop_mem_ea         = f_stack_wrap(pop_mem_ea_full, !i_uop.uop_addr_32);
     // Decoded uop opcode / immediate predicates shared across EXU logic.
-    assign uop_is_misc         = (uopcode == `UOP_MISC);
-    assign uop_is_pop          = (uopcode == `UOP_POP);
-    assign uop_is_branch       = (uopcode == `UOP_BRANCH);
-    assign uop_is_mmx          = (uopcode == `UOP_MMX);
-    assign uop_is_cmpxchg8b    = (uopcode == `UOP_CMPXCHG8B);
-    assign uop_is_bound        = uop_is_misc && (immediate[7: 0] == `MISC_SUB_BOUND);
-    assign uop_is_string       = (uopcode == `UOP_STRING);
-    assign uop_is_push         = (uopcode == `UOP_PUSH);
-    assign uop_is_mov          = (uopcode == `UOP_MOV);
-    assign uop_is_cmp          = (uopcode == `UOP_CMP);
-    assign uop_is_call         = (uopcode == `UOP_CALL);
-    assign uop_is_ret          = (uopcode == `UOP_RET);
-    assign uop_is_neg          = (uopcode == `UOP_NEG);
-    assign uop_is_sbb          = (uopcode == `UOP_SBB);
-    assign uop_is_cmov         = (uopcode == `UOP_CMOV);
-    assign uop_is_movbe        = (uopcode == `UOP_MOVBE);
-    assign uop_is_movsx        = (uopcode == `UOP_MOVSX);
-    assign uop_is_movzx        = (uopcode == `UOP_MOVZX);
-    assign uop_is_mul          = (uopcode == `UOP_MUL);
-    assign uop_is_not          = (uopcode == `UOP_NOT);
-    assign uop_is_test         = (uopcode == `UOP_TEST);
-    assign uop_is_and          = (uopcode == `UOP_AND);
-    assign uop_is_or           = (uopcode == `UOP_OR);
-    assign uop_is_xor          = (uopcode == `UOP_XOR);
-    assign uop_is_sub          = (uopcode == `UOP_SUB);
-    assign uop_is_dec          = (uopcode == `UOP_DEC);
-    assign uop_is_adc          = (uopcode == `UOP_ADC);
-    assign uop_is_flag_ctrl    = (uopcode == `UOP_FLAG_CTRL);
-    assign uop_is_xchg         = (uopcode == `UOP_XCHG);
+    assign uopcode_flags.system_ops.op_misc      = (uopcode == `UOP_MISC);
+    assign uopcode_flags.stack_ops.op_pop        = (uopcode == `UOP_POP);
+    assign uopcode_flags.control.op_branch       = (uopcode == `UOP_BRANCH);
+    assign uopcode_flags.mmx.op_mmx              = (uopcode == `UOP_MMX);
+    assign uopcode_flags.arithmetic.op_cmpxchg8b = (uopcode == `UOP_CMPXCHG8B);
+    assign uopcode_flags.system_ops.op_bound     = uopcode_flags.system_ops.op_misc && (immediate[7: 0] == `MISC_SUB_BOUND);
+    assign uopcode_flags.string_ops.op_string    = (uopcode == `UOP_STRING);
+    assign uopcode_flags.stack_ops.op_push       = (uopcode == `UOP_PUSH);
+    assign uopcode_flags.data.op_mov             = (uopcode == `UOP_MOV);
+    assign uopcode_flags.arithmetic.op_cmp       = (uopcode == `UOP_CMP);
+    assign uopcode_flags.control.op_call         = (uopcode == `UOP_CALL);
+    assign uopcode_flags.control.op_ret          = (uopcode == `UOP_RET);
+    assign uopcode_flags.arithmetic.op_neg       = (uopcode == `UOP_NEG);
+    assign uopcode_flags.arithmetic.op_sbb       = (uopcode == `UOP_SBB);
+    assign uopcode_flags.data.op_cmov            = (uopcode == `UOP_CMOV);
+    assign uopcode_flags.data.op_movbe           = (uopcode == `UOP_MOVBE);
+    assign uopcode_flags.data.op_movsx           = (uopcode == `UOP_MOVSX);
+    assign uopcode_flags.data.op_movzx           = (uopcode == `UOP_MOVZX);
+    assign uopcode_flags.arithmetic.op_mul       = (uopcode == `UOP_MUL);
+    assign uopcode_flags.logic_ops.op_not        = (uopcode == `UOP_NOT);
+    assign uopcode_flags.logic_ops.op_test       = (uopcode == `UOP_TEST);
+    assign uopcode_flags.logic_ops.op_and        = (uopcode == `UOP_AND);
+    assign uopcode_flags.logic_ops.op_or         = (uopcode == `UOP_OR);
+    assign uopcode_flags.logic_ops.op_xor        = (uopcode == `UOP_XOR);
+    assign uopcode_flags.arithmetic.op_sub       = (uopcode == `UOP_SUB);
+    assign uopcode_flags.arithmetic.op_dec       = (uopcode == `UOP_DEC);
+    assign uopcode_flags.arithmetic.op_adc       = (uopcode == `UOP_ADC);
+    assign uopcode_flags.system_ops.op_flag_ctrl = (uopcode == `UOP_FLAG_CTRL);
+    assign uopcode_flags.data.op_xchg            = (uopcode == `UOP_XCHG);
     assign misc_is_lgdt        = (misc_subcode_r == `MISC_SUB_LGDT);
     assign misc_is_lidt        = (misc_subcode_r == `MISC_SUB_LIDT);
     assign misc_is_push_seg    = (misc_subcode_r == `MISC_SUB_PUSH_SEG);
@@ -650,12 +622,12 @@ module exu (
                                                   far_call_stack16);
     wire logic [31: 0] far_call_stack_after_ip = f_stack_wrap(far_call_stack_after_cs - far_call_slot_bytes,
                                                   far_call_stack16);
-    wire logic         far_jmp_ptr16 = uop_is_misc &&
+    wire logic         far_jmp_ptr16 = uopcode_flags.system_ops.op_misc &&
                             (misc_is_far_jmp) && immediate[8];
-    wire logic         far_call_ptr16 = uop_is_misc &&
+    wire logic         far_call_ptr16 = uopcode_flags.system_ops.op_misc &&
                             (misc_is_far_call) && far_call_op16;
     assign far_ptr16    = far_jmp_ptr16 || far_call_ptr16;
-    assign far_ret_real = !i_cr0_data[0] && uop_is_misc &&
+    assign far_ret_real = !i_cr0_data[0] && uopcode_flags.system_ops.op_misc &&
                           (immediate[ 7: 0] == `MISC_SUB_FAR_RET);
     assign far_ret_slot_bytes       = stack_slot_bytes[15: 0];
     wire logic [31: 0] far_call_mem_addr = (far_call_step_r == 2'd0) ?
@@ -919,7 +891,7 @@ module exu (
                                          80 * int'(3'(gen_env_restore_st_index - fx_env_fsw[13: 11])) +: 80];
         end
     endgenerate
-    wire logic         mmx_state_op = uop_is_mmx;
+    wire logic         mmx_state_op = uopcode_flags.mmx.op_mmx;
     wire logic [ 95: 0] wide_rdata_final = wide_rdata_r |
                               ((load_pending_r & i_mem_done & wide_active_r) ?
                                ({64'h0, i_mem_rdata} << (wide_beat_r * 32)) : 96'h0);
@@ -943,9 +915,9 @@ module exu (
     logic [63: 0]  cmpxchg8b_store_data;
     logic          rdtsc_wb;
     wire logic          rdmsr_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & !msr_access_fault & (imm_sub_is_rdmsr);
+                      (uopcode_flags.system_ops.op_misc) & !msr_access_fault & (imm_sub_is_rdmsr);
     logic          rdpmc_wb;
-    wire logic          cmpxchg8b_wb = wide_done_now & (uop_is_cmpxchg8b) &
+    wire logic          cmpxchg8b_wb = wide_done_now & (uopcode_flags.arithmetic.op_cmpxchg8b) &
                           ~cmpxchg8b_store_r & ~cmpxchg8b_eq;
     logic [ 31: 0] desc_lar_result;
     logic [ 31: 0] desc_lsl_result;
@@ -974,7 +946,7 @@ module exu (
                                    (branch_count_dec == 32'd0) : (branch_count_dec[15: 0] == 16'd0);
 
     logic [ 2: 0] string_kind;
-    wire logic         string_is_str = (uop_is_string);
+    wire logic         string_is_str = (uopcode_flags.string_ops.op_string);
     assign string_kind   = i_uop.uop_immediate[ 4: 2];
     // For these string operations, phase0 accesses use the DS segment (loads of MOVS/CMPS/LODS/OUTS); others use the uop segment
     function automatic logic f_str_kind_uses_ds (input logic [ 2: 0] kind);
@@ -1175,7 +1147,7 @@ module exu (
     logic [ 4: 0] alu_sign_index;
     logic [31: 0] alu_a;
     logic [31: 0] alu_b;
-    wire logic         alu_no_flags = (uop_is_not); // NOT
+    wire logic         alu_no_flags = (uopcode_flags.logic_ops.op_not); // NOT
     logic [31: 0] exchange_a;
     logic [31: 0] exchange_b;
     exu_result_t exchange_lane_result;
@@ -1252,17 +1224,17 @@ module exu (
                                  i_uop.uop_rm_high != i_uop.uop_reg_high)) ||
                                ((uopcode == `UOP_CMPXCHG) && !exchange_equal))) ||
                              (i_uop_valid && !load_pending_r && !far_call_pending_r && !mem_access &&
-                              uop_is_xchg && !mem_size_is_byte && i_uop.uop_src1_reg != 3'd0 &&
+                              uopcode_flags.data.op_xchg && !mem_size_is_byte && i_uop.uop_src1_reg != 3'd0 &&
                               i_uop.uop_src1_reg != dest_reg);
-    assign exchange_aux_reg = uop_is_xchg ? i_uop.uop_src1_reg :
+    assign exchange_aux_reg = uopcode_flags.data.op_xchg ? i_uop.uop_src1_reg :
                               (uopcode == `UOP_CMPXCHG) ? 3'd0 : i_uop.uop_src2_reg;
-    assign exchange_aux_data = uop_is_xchg ? src2_data :
+    assign exchange_aux_data = uopcode_flags.data.op_xchg ? src2_data :
                                exu_lane_extract(src1_data, alu_size, i_uop.uop_rm_high) <<
                                ((mem_size_is_byte && i_uop.uop_reg_high &&
                                  (uopcode == `UOP_XADD)) ? 8 : 0);
 
-    assign alu_mask_en = exu_opcode_is_alu(uopcode) | (uop_is_mov) |
-                         ((uop_is_misc) & (immediate[ 7: 0] == `MISC_SUB_XLAT));
+    assign alu_mask_en = exu_opcode_is_alu(uopcode) | (uopcode_flags.data.op_mov) |
+                         ((uopcode_flags.system_ops.op_misc) & (immediate[ 7: 0] == `MISC_SUB_XLAT));
     assign alu_size       = i_uop.uop_mem_size;
     assign alu_sign_index = (mem_size_is_byte) ? 5'd7 : (mem_size_is_word) ? 5'd15 : 5'd31;
     // Memory-form ALU completion cycle: a/b switch to memory operand versus register value; other cycles use register-file data
@@ -1278,13 +1250,13 @@ module exu (
                             uopcode != `UOP_CMP && uopcode != `UOP_TEST) ||
                            (bit_mem_access && uopcode != `UOP_BT) || exchange_mem);
     // Dispatcher (register-form) inputs: src1 = r/m (dest), src2/imm = register field
-    assign alu_a = uop_is_neg    ? 32'h0000_0000                              :
+    assign alu_a = uopcode_flags.arithmetic.op_neg    ? 32'h0000_0000                              :
                    alu_done_beat ? (alu_load_dir ? alu_reg_val : alu_mem_val) :
                                    exu_lane_extract(src1_data, alu_size, i_uop.uop_rm_high);
-    assign alu_b = uop_is_neg ? (alu_done_beat ? alu_mem_val :
+    assign alu_b = uopcode_flags.arithmetic.op_neg ? (alu_done_beat ? alu_mem_val :
                                    exu_lane_extract(src1_data, alu_size, i_uop.uop_rm_high)) :
                    alu_done_beat ? (alu_load_dir ? alu_mem_val : alu_reg_val) :
-                   ((uop_is_neg) ? 32'h0 :
+                   ((uopcode_flags.arithmetic.op_neg) ? 32'h0 :
                     (has_imm ? exu_lane_extract(immediate, alu_size, 1'b0) :
                      exu_lane_extract(src2_data, alu_size, i_uop.uop_reg_high)));
     // Write dispatcher results back by width/lane (*H writeback port takes [15:8])
@@ -1371,8 +1343,8 @@ module exu (
     logic          shift_high_byte;
     logic          imul_inst;
     logic          imul_accumulator;
-    wire logic          mov_extend_inst = (uop_is_movsx) || (uop_is_movzx);
-    wire logic          muldiv_accumulator = (uop_is_mul) || divide_inst || imul_accumulator;
+    wire logic          mov_extend_inst = (uopcode_flags.data.op_movsx) || (uopcode_flags.data.op_movzx);
+    wire logic          muldiv_accumulator = (uopcode_flags.arithmetic.op_mul) || divide_inst || imul_accumulator;
     wire logic [31: 0]  imul_left_operand = mem_access ? (has_imm ? mem_operand : src3_data) : src1_data;
     logic [31: 0]  dispatch_src2_data;
     wire logic [31: 0]  dispatch_src1_shift = shift_high_byte ? {24'h0, src1_data[15: 8]} : src1_data;
@@ -1409,18 +1381,18 @@ module exu (
                        (muldiv_wb_reg_issue || muldiv_wb_mem_done);
     wire logic [31: 0]  imul_right_operand = mem_access ? mem_operand : src2_lane_ext;
     wire logic [31: 0]  dispatch_src1_data = alu_mask_en ? alu_a                                                 :
-                                             uop_is_mul  ? exu_lane_extract(src1_data, i_uop.uop_mem_size, 1'b0) :
+                                             uopcode_flags.arithmetic.op_mul  ? exu_lane_extract(src1_data, i_uop.uop_mem_size, 1'b0) :
                                              divide_inst ? divide_operand                                        :
                                              imul_inst   ? imul_left_operand                                     :
                                                            dispatch_src1_shift;
     assign dispatch_src2_data = alu_mask_en ? alu_b :
-                                uop_is_mul ? src2_lane_ext :
+                                uopcode_flags.arithmetic.op_mul ? src2_lane_ext :
                                 imul_inst ? imul_right_operand :
                                 mov_extend_inst ? src2_lane_ext : src2_data;
 
     always_comb begin
         muldiv_hi_wb = muldiv_hi_r;
-        if (load_pending_r && i_mem_done && mem_access && uop_is_mul) begin
+        if (load_pending_r && i_mem_done && mem_access && uopcode_flags.arithmetic.op_mul) begin
             unique case (i_uop.uop_mem_size)
                 2'b00  : muldiv_hi_wb = 32'h0;
                 2'b01  : muldiv_hi_wb = {16'h0, mul_mem_result.result[31: 16]};
@@ -1782,10 +1754,10 @@ module exu (
     assign fx_env_op = uopcode == `UOP_X87 && mem_access && i_uop.uop_eee == `EXE_X87_ENV &&
                        (i_uop.uop_immediate[10: 8] == 3'd1 || i_uop.uop_immediate[10: 8] == 3'd5) &&
                        (i_uop.uop_immediate[5: 3] == 3'b100 || i_uop.uop_immediate[5: 3] == 3'b110);
-    assign fx_op = fx_env_op || (uop_is_misc && ((immediate[7: 0] == `MISC_SUB_FXSAVE) ||
+    assign fx_op = fx_env_op || (uopcode_flags.system_ops.op_misc && ((immediate[7: 0] == `MISC_SUB_FXSAVE) ||
                                                 (immediate[7: 0] == `MISC_SUB_FXRSTOR)));
     assign fx_restore = (fx_env_op && i_uop.uop_immediate[5: 3] == 3'b100) ||
-                        (uop_is_misc && immediate[7: 0] == `MISC_SUB_FXRSTOR);
+                        (uopcode_flags.system_ops.op_misc && immediate[7: 0] == `MISC_SUB_FXRSTOR);
     assign fx_done          = fx_active_r && load_pending_r && i_mem_done && fx_beat_r == fx_last_beat_r;
     wire logic         fx_commit = fx_done && fx_restore_r && !fx_env_r;
     assign fx_st[0]         = i_fpu_st0;
@@ -2845,8 +2817,8 @@ module exu (
                 (stack_mem_source |
                  exu_opcode_is_alu(uopcode) | bit_mem_access | exchange_mem |
                  muldiv_accumulator | imul_inst |
-                 (uop_is_cmov) |
-                 (uop_is_movbe))) begin
+                 (uopcode_flags.data.op_cmov) |
+                 (uopcode_flags.data.op_movbe))) begin
                 mem_address      = bit_mem_access ? bit_mem_addr : agu_addr;
                 mem_valid        = 1'b1;
                 mem_write_enable = 1'b0;
@@ -2856,7 +2828,7 @@ module exu (
                                                      disp_out.data.result;
                 if (uopcode == `UOP_SETCC && alu_dest_high)
                     tmp_result = {16'h0, disp_out.data.result[7: 0], 8'h0};
-                if (uop_is_xchg && mem_size_is_word)
+                if (uopcode_flags.data.op_xchg && mem_size_is_word)
                     tmp_result = {src2_data[31: 16], src1_data[15: 0]};
                 new_cf           = disp_out.data.cf;
                 new_pf           = disp_out.data.pf;
@@ -2866,11 +2838,11 @@ module exu (
                 new_of           = disp_out.data.of;
                 write_gpr        = disp_out.write_gpr;
                 write_flags      = disp_out.write_flags;
-                if (uop_is_flag_ctrl && immediate[7: 0] == 8'h08) begin
+                if (uopcode_flags.system_ops.op_flag_ctrl && immediate[7: 0] == 8'h08) begin
                     tmp_result  = lahf_result;
                     write_gpr   = 1'b1;
                     write_flags = 1'b0;
-                end else if (uop_is_flag_ctrl && immediate[7: 0] == 8'h09) begin
+                end else if (uopcode_flags.system_ops.op_flag_ctrl && immediate[7: 0] == 8'h09) begin
                     new_cf = sahf_result.cf;
                     new_pf = sahf_result.pf;
                     new_af = sahf_result.af;
@@ -2879,7 +2851,7 @@ module exu (
                     new_of = i_of;
                     write_flags = 1'b1;
                 end
-                if (uop_is_misc && immediate[7: 0] >= `MISC_SUB_AAA &&
+                if (uopcode_flags.system_ops.op_misc && immediate[7: 0] >= `MISC_SUB_AAA &&
                     immediate[7: 0] <= `MISC_SUB_AAM) begin
                     write_flags = 1'b1;
                     if (immediate[7: 0] <= `MISC_SUB_AAS) begin
@@ -2955,7 +2927,7 @@ module exu (
                     flags_data = pack_eflags_status(eflags_base, exchange_cf, exchange_pf,
                                                     exchange_af, exchange_zf, exchange_sf, exchange_of);
                 end
-                if (uop_is_mul) begin
+                if (uopcode_flags.arithmetic.op_mul) begin
                     new_cf = mem_size_is_byte ? (disp_out.data.result[15: 8] != 8'h00)     :
                              mem_size_is_word ? (disp_out.data.result[31: 16] != 16'h0000) :
                                                 disp_out.data.cf;
@@ -2998,7 +2970,7 @@ module exu (
                 // PUSHA (UOP_TAG_PUSHA): the FSM takes over the 8-cycle push sequence. The first beat issues using current uop values,
                 // emitting the first store (mem_valid=1 prevents uop retirement this cycle); subsequent beats advance via
                 // the pusha_active_r FSM through mem_hold.
-                if ((uop_is_push) &&
+                if ((uopcode_flags.stack_ops.op_push) &&
                     (tag_is_pusha)) begin
                     mem_address      = pusha_push_addr;
                     mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
@@ -3006,14 +2978,14 @@ module exu (
                     mem_write_data   = pusha_active_r ? pusha_push_data : i_gpr_eax;
                 end
                 // PUSHF: push EFLAGS (status + IF/DF/IOPL; TF/NT currently 0)
-                if ((uop_is_push) &&
+                if ((uopcode_flags.stack_ops.op_push) &&
                     (i_uop.uop_immediate[ 7: 0] == `UOP_TAG_PUSHF)) begin
                     mem_write_data = pack_eflags_status(eflags_base, i_cf, i_pf, i_af,
                                                         i_zf, i_sf, i_of);
                 end
                 // POPA (UOP_TAG_POPA): the FSM takes over the 8-cycle pop sequence. The first beat issues using current uop values,
                 // emitting the first load ([ESP]=DI); subsequent beats advance via the FSM through mem_hold.
-                if ((uop_is_pop) &&
+                if ((uopcode_flags.stack_ops.op_pop) &&
                     (tag_is_popa)) begin
                     mem_address      = pusha_pop_addr;
                     mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
@@ -3031,10 +3003,10 @@ module exu (
                     mem_write_data   = string_req.data;
                     data_io_access   = string_req.io_access;
                 end
-                if (uop_is_ret)
+                if (uopcode_flags.control.op_ret)
                     mem_address = f_stack_wrap(src1_data, !i_stack_addr_32);
                 // POP: mem data → dest on done; do not write new_esp to dest on issue
-                if (uop_is_pop) begin
+                if (uopcode_flags.stack_ops.op_pop) begin
                     write_gpr = 1'b0;
                     if (pop_mem_inst)
                         mem_address = f_stack_wrap(src1_data, pop_mem_stack16);
@@ -3042,13 +3014,13 @@ module exu (
                 // A2/A3 moffs store (UOP_MOV + is_store): the dispatcher MOV entry
                 // had no mem field (mem_valid=0), so stores never issued (hit during SeaBIOS protected-mode
                 // IVT initialization). Address = moffs disp, data = acc (src3 defaults to EAX).
-                if ((uop_is_mov) & is_store & mem_access) begin
+                if ((uopcode_flags.data.op_mov) & is_store & mem_access) begin
                     mem_address      = agu_addr;
                     mem_valid        = 1'b1;
                     mem_write_enable = 1'b1;
                     mem_write_data   = src3_data;
                 end
-                if (uop_is_branch && has_imm && branch_count_valid) begin
+                if (uopcode_flags.control.op_branch && has_imm && branch_count_valid) begin
                     write_ip = branch_count_taken;
                     if (branch_count_we) begin
                         tmp_result = branch_count_value;
@@ -3058,7 +3030,7 @@ module exu (
                 // FF /4 mem JMP: dispatcher branch_entry has mem_valid=0 and would
                 // early-write IP to the AGU displacement (often 0). Load the
                 // target dword and redirect only on mem_done.
-                if ((uop_is_branch) && mem_access) begin
+                if ((uopcode_flags.control.op_branch) && mem_access) begin
                     write_ip         = 1'b0;
                     ip_data          = 32'd0;
                     mem_address      = agu_addr;
@@ -3222,9 +3194,9 @@ module exu (
             end
 
             flags_data = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-            if (uop_is_misc && immediate[7: 0] == `MISC_SUB_SYSENTER && fast_seg_allowed)
+            if (uopcode_flags.system_ops.op_misc && immediate[7: 0] == `MISC_SUB_SYSENTER && fast_seg_allowed)
                 flags_data[9] = 1'b0;
-            if (uop_is_flag_ctrl && write_flags) begin
+            if (uopcode_flags.system_ops.op_flag_ctrl && write_flags) begin
                 unique case (immediate[ 7: 0])
                     8'h04, 8'h05: flags_data[10] = disp_out.data.result[10];
                     8'h06, 8'h07: flags_data[ 9] = disp_out.data.result[ 9];
@@ -3234,14 +3206,14 @@ module exu (
         end
 
         if (load_pending_r & i_mem_done) begin
-            if ((uop_is_cmov) && !wide_active_r) begin
+            if ((uopcode_flags.data.op_cmov) && !wide_active_r) begin
                 tmp_result = compute_condition(tttn, i_of, i_cf, i_zf, i_sf, i_pf) ?
                              mem_operand : src2_data;
                 write_gpr  = 1'b1;
-            end else if ((uop_is_movbe) && !wide_active_r) begin
+            end else if ((uopcode_flags.data.op_movbe) && !wide_active_r) begin
                 tmp_result = data_mem_result.result;
                 write_gpr  = 1'b1;
-            end else if (wide_done_now && (uop_is_cmpxchg8b) && ~cmpxchg8b_store_r) begin
+            end else if (wide_done_now && (uopcode_flags.arithmetic.op_cmpxchg8b) && ~cmpxchg8b_store_r) begin
                 write_flags = 1'b1;
                 new_zf      = cmpxchg8b_eq;
                 flags_data  = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
@@ -3252,7 +3224,7 @@ module exu (
                 end
             end else if (wide_active_r) begin
                 // Intermediate and store beats must not use the scalar load path.
-            end else if (uop_is_branch) begin
+            end else if (uopcode_flags.control.op_branch) begin
                 write_ip = 1'b1;
                 ip_data  = mem_operand;
             end else if (exchange_mem && !alu_rmw_store_r) begin
@@ -3273,8 +3245,8 @@ module exu (
                 // Memory-form ALU completion cycle: alu_a/alu_b are switched to memory operand / register value,
                 // flags and result are computed at operand width (including *H lanes); the RMW direction then arms the store beat.
                 tmp_result = alu_done_result;
-                write_gpr  = alu_load_dir & ~((uop_is_cmp) |
-                                               (uop_is_test));
+                write_gpr  = alu_load_dir & ~((uopcode_flags.arithmetic.op_cmp) |
+                                               (uopcode_flags.logic_ops.op_test));
                 write_flags = ~alu_no_flags;
                 if (~alu_no_flags) begin
                     new_cf     = alu_cf;
@@ -3286,7 +3258,7 @@ module exu (
                     flags_data = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
                                                      new_zf, new_sf, new_of);
                 end
-            end else if ((uop_is_mul) & mem_access) begin
+            end else if ((uopcode_flags.arithmetic.op_mul) & mem_access) begin
                 tmp_result = mul_mem_result.result;
                 write_gpr   = 1'b1;
                 write_flags = 1'b1;
@@ -3306,12 +3278,12 @@ module exu (
                 exc_de_valid = divide_error;
                 tmp_result   = disp_out.data.result;
                 write_gpr    = !divide_error;
-            end else if ((uop_is_string) &
+            end else if ((uopcode_flags.string_ops.op_string) &
                          (string_kind == `STRING_KIND_LODS)) begin
                 // LODS: completion cycle writes the [DS:ESI] element into AL/AX/EAX (pointer committed at finish).
                 tmp_result = str_elem;
                 write_gpr  = 1'b1;
-            end else if ((uop_is_string) & movs_active_r &
+            end else if ((uopcode_flags.string_ops.op_string) & movs_active_r &
                          ((movs_kind_r == `STRING_KIND_SCAS) |
                           (movs_kind_r == `STRING_KIND_CMPS)) &
                          (movs_store_phase_r |
@@ -3329,14 +3301,14 @@ module exu (
                                                 new_zf, new_sf, new_of);
             end else if (stack_mem_source) begin
                 tmp_result = stack_mem_next_sp;
-                if ((uop_is_call) && stack_mem_store_r) begin
+                if ((uopcode_flags.control.op_call) && stack_mem_store_r) begin
                     write_ip = 1'b1;
                     ip_data  = near_call_target_r;
                 end
             end else if (pop_mem_inst) begin
                 tmp_result = pop_mem_next_sp;
                 write_gpr  = pop_mem_store_r;
-            end else if ((uop_is_pop) &
+            end else if ((uopcode_flags.stack_ops.op_pop) &
                          (tag_is_popf)) begin
                 // POPF: pop value into EFLAGS (bit 1 is always 1; privileged-bit masking to be completed in batch 3)
                 write_gpr   = 1'b0;
@@ -3345,21 +3317,21 @@ module exu (
                     flags_data = {16'h0, mem_operand[15: 0]} | 32'h0000_0002;
                 else
                     flags_data = mem_operand | 32'h0000_0002;
-            end else if (~((uop_is_push) | (uop_is_call) |
-                  (uop_is_ret) |
+            end else if (~((uopcode_flags.stack_ops.op_push) | (uopcode_flags.control.op_call) |
+                  (uopcode_flags.control.op_ret) |
                   (uopcode == `UOP_STORE) |
-                  (uop_is_branch) |
-                  (uop_is_string) |
+                  (uopcode_flags.control.op_branch) |
+                  (uopcode_flags.string_ops.op_string) |
                   (uopcode == `UOP_X87) |
                   ((uopcode == `UOP_SETCC) & mem_access) |
                   // Memory-form ALU already wrote back at completion (load direction); the RMW store beat must not
                   // write the GPR again (otherwise the store beat writes memory data into the destination register)
                   (exu_opcode_is_alu(uopcode) & mem_access) |
                   // POPF: popped value goes to EFLAGS rather than a GPR (handled by a dedicated branch)
-                  ((uop_is_pop) &
+                  ((uopcode_flags.stack_ops.op_pop) &
                    (tag_is_popf)) |
-                  ((uop_is_mov) & is_store) |
-                  ((uop_is_misc) &
+                  ((uopcode_flags.data.op_mov) & is_store) |
+                  ((uopcode_flags.system_ops.op_misc) &
                    ((misc_is_mov_seg) |
                     (misc_is_far_jmp) |
                     (misc_is_far_call) |
@@ -3397,9 +3369,9 @@ module exu (
                             2'b11: lane_data = {24'h0, i_mem_rdata[31: 24]};
                         endcase
                     end
-                    if (uop_is_movzx) begin
+                    if (uopcode_flags.data.op_movzx) begin
                         tmp_result = data_mem_result.result;
-                    end else if (uop_is_movsx) begin
+                    end else if (uopcode_flags.data.op_movsx) begin
                         tmp_result = data_mem_result.result;
                     end else begin
                         // *H lane of a byte load (mov ah/ch/dh/bh,[mem]): writeback places the byte into
@@ -3417,7 +3389,7 @@ module exu (
                 write_gpr  = 1'b1;
             end
             // CALL: commit ESP and redirect only after return address is stored.
-            if ((uop_is_call) && !stack_mem_source) begin
+            if ((uopcode_flags.control.op_call) && !stack_mem_source) begin
                 tmp_result = (mem_size_is_word) ?
                              {16'h0, 16'(src2_data - 32'd2)} :
                              (src2_data - 32'd4);
@@ -3434,7 +3406,7 @@ module exu (
                 write_ip   = 1'b1;
                 ip_data    = mem_operand;
             end
-            if ((uop_is_misc) && (misc_is_mov_seg)) begin
+            if ((uopcode_flags.system_ops.op_misc) && (misc_is_mov_seg)) begin
                 seg_load_valid        = 1'b1;
                 seg_load_op_type      = 2'b00;
                 seg_load_target_index = immediate[10: 8];
@@ -3442,7 +3414,7 @@ module exu (
                 mov_seg_real_enable   = 1'b1;
                 mov_seg_real_index    = immediate[10: 8];
                 mov_seg_real_selector = mem_operand[15: 0];
-            end else if ((uop_is_misc) && (misc_is_pop_seg)) begin
+            end else if ((uopcode_flags.system_ops.op_misc) && (misc_is_pop_seg)) begin
                 mov_seg_real_enable   = 1'b1;
                 mov_seg_real_index    = immediate[10: 8];
                 mov_seg_real_selector = mem_operand[15: 0];
@@ -3450,12 +3422,12 @@ module exu (
                              {16'h0, 16'(i_gpr_esp + 32'd2)} :
                              (i_gpr_esp + 32'd4);
                 write_gpr  = 1'b1;
-            end else if ((uop_is_misc) && (misc_is_push_seg)) begin
+            end else if ((uopcode_flags.system_ops.op_misc) && (misc_is_push_seg)) begin
                 tmp_result = (mem_size_is_word) ?
                              {16'h0, 16'(i_gpr_esp - 32'd2)} :
                              (i_gpr_esp - 32'd4);
                 write_gpr  = 1'b1;
-            end else if ((uop_is_misc) &&
+            end else if ((uopcode_flags.system_ops.op_misc) &&
                          ((misc_is_lds) |
                           (misc_is_les) |
                           (misc_is_lfs) |
@@ -3485,7 +3457,7 @@ module exu (
                     write_ip              = 1'b1;
                     ip_data               = far_ind_offset_r;
                 end
-            end else if ((uop_is_misc) &&
+            end else if ((uopcode_flags.system_ops.op_misc) &&
                          ((misc_is_far_jmp) ||
                           (misc_is_far_call))) begin
                 if ((far_ind_step_r == 2'd0) && ~far_ptr16) begin
@@ -3506,7 +3478,7 @@ module exu (
                     end
                 end
             end
-        end else if (mem_op_complete_eff & (uop_is_pop)) begin
+        end else if (mem_op_complete_eff & (uopcode_flags.stack_ops.op_pop)) begin
             // Sticky POP retirement: dest write used latched mem rdata path via
             // load_pending&done; ESP adjust is enabled separately below.
             write_gpr = 1'b0;
@@ -3520,14 +3492,14 @@ module exu (
             mem_write_enable = alu_rmw_store_r;
             mem_write_data   = alu_rmw_data_r;
         end else if (load_pending_r &
-                     (((uop_is_mov) & ~is_store) |
-                      (uop_is_movzx) |
-                      (uop_is_movsx) |
-                      (uop_is_branch))) begin
-            mem_address      = (uop_is_branch) ? mem_hold_addr_r : agu_addr;
+                     (((uopcode_flags.data.op_mov) & ~is_store) |
+                      (uopcode_flags.data.op_movzx) |
+                      (uopcode_flags.data.op_movsx) |
+                      (uopcode_flags.control.op_branch))) begin
+            mem_address      = (uopcode_flags.control.op_branch) ? mem_hold_addr_r : agu_addr;
             mem_valid        = ~i_mem_done;
             mem_write_enable = 1'b0;
-        end else if (load_pending_r & (uop_is_string)) begin
+        end else if (load_pending_r & (uopcode_flags.string_ops.op_string)) begin
             // STRING FSM hold: drives the current access by kind/phase until the LSU/BIU completes.
             // I/O direction is latched in mem_hold_io_r at issue/advance and exported via o_data_io_access.
             if (movs_active_r) begin
@@ -3541,13 +3513,13 @@ module exu (
                 mem_write_enable = is_store;
                 mem_write_data   = mem_hold_wdata_r;
             end
-        end else if (load_pending_r & (uop_is_mov) & is_store) begin
+        end else if (load_pending_r & (uopcode_flags.data.op_mov) & is_store) begin
             mem_address      = agu_addr;
             mem_valid        = ~i_mem_done;
             mem_write_enable = 1'b1;
             mem_write_data   = has_imm ? immediate :
                                          exu_lane_extract(src3_data, i_uop.uop_mem_size, i_uop.uop_reg_high);
-        end else if (load_pending_r & (uop_is_misc) &
+        end else if (load_pending_r & (uopcode_flags.system_ops.op_misc) &
                      ((misc_is_lgdt) |
                       (misc_is_lidt))) begin
             // step0: original addr; step1+: addr+4 for base[31:16]
@@ -3556,7 +3528,7 @@ module exu (
                                (far_ind_addr_r + 32'd4);
             mem_valid        = ~i_mem_done;
             mem_write_enable = 1'b0;
-        end else if (load_pending_r & (uop_is_misc) &
+        end else if (load_pending_r & (uopcode_flags.system_ops.op_misc) &
                      ((misc_is_lds) |
                       (misc_is_les) |
                       (misc_is_lfs) |
@@ -3569,7 +3541,7 @@ module exu (
             mem_valid        = ~i_mem_done;
             mem_write_enable = (misc_is_push_seg);
             mem_write_data   = mem_hold_wdata_r;
-        end else if (load_pending_r & (uop_is_misc) &
+        end else if (load_pending_r & (uopcode_flags.system_ops.op_misc) &
                      ((misc_is_in) |
                       (misc_is_out))) begin
             // Hold IN/OUT until BIU completes — same one-cycle-pulse issue as CMP.
@@ -3654,22 +3626,22 @@ module exu (
     endfunction
 
     assign mmx_subop   = i_uop.uop_immediate[ 7: 0];
-    assign mmx_src_idx = ((uop_is_mmx) && is_store) ?
+    assign mmx_src_idx = ((uopcode_flags.mmx.op_mmx) && is_store) ?
                          i_uop.uop_src3_reg : i_uop.uop_src1_reg;
     wire logic [ 63: 0] mmx_dest_val = f_mm_read(i_uop.uop_dest_reg);
     wire logic [ 63: 0] mmx_src_reg_val = f_mm_read(mmx_src_idx);
-    wire logic [ 63: 0] mmx_src_val = (mem_access && !is_store && (uop_is_mmx)) ?
+    wire logic [ 63: 0] mmx_src_val = (mem_access && !is_store && (uopcode_flags.mmx.op_mmx)) ?
                              wide_rdata_final[63: 0] : mmx_src_reg_val;
     assign mmx_store_val  = f_mm_read(i_uop.uop_src3_reg);
     wire logic [  2: 0] wide_req_beats = f_wide_beats(mmx_subop);
-    assign table_store    = uop_is_misc && ((immediate[7: 0] == `MISC_SUB_SGDT) ||
+    assign table_store    = uopcode_flags.system_ops.op_misc && ((immediate[7: 0] == `MISC_SUB_SGDT) ||
                                          (immediate[7: 0] == `MISC_SUB_SIDT));
     assign wide_req_wdata = table_store ?
                              ((immediate[7: 0] == `MISC_SUB_SGDT) ?
                               {48'h0, i_gdtr_base, i_gdtr_limit} :
                               {48'h0, i_idtr_base, i_idtr_limit}) :
                              x87_mem64 ? {16'd0, x87_mem_wdata_hi, x87_result.mem_write_data} :
-                             (uop_is_mmx) ? {32'h0, mmx_store_val} :
+                             (uopcode_flags.mmx.op_mmx) ? {32'h0, mmx_store_val} :
                              96'h0;
     exu_bound_check u_bound_check (
         .i_word    (mem_size_is_word),
@@ -3717,7 +3689,7 @@ module exu (
 
     assign rdpmc_access_fault = !pmc_valid ||
                                 (!i_cr4_data[8] && (i_vm || (i_cr0_data[0] && (i_cpl != 2'b00))));
-    assign msr_valid          = uop_issue_ok & !msr_access_fault & (uop_is_misc) &
+    assign msr_valid          = uop_issue_ok & !msr_access_fault & (uopcode_flags.system_ops.op_misc) &
                          ((imm_sub_is_rdmsr) |
                           (imm_sub_is_wrmsr));
 
@@ -3785,7 +3757,7 @@ module exu (
         mmx_rf_we    = 1'b0;
         mmx_rf_waddr = i_uop.uop_dest_reg;
         mmx_rf_wdata = 64'd0;
-        if (aux_wr_en && uop_is_mmx) begin
+        if (aux_wr_en && uopcode_flags.mmx.op_mmx) begin
             if (mmx_subop == `MMX_OP_MOVD || mmx_subop == `MMX_OP_MOVQ) begin
                 mmx_rf_we    = mmx_move_rf_we;
                 mmx_rf_wdata = mmx_move_rf_data;
@@ -3797,9 +3769,9 @@ module exu (
     end
 
     assign rdtsc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & !rdtsc_access_fault & (immediate[7: 0] == `MISC_SUB_RDTSC);
+                      (uopcode_flags.system_ops.op_misc) & !rdtsc_access_fault & (immediate[7: 0] == `MISC_SUB_RDTSC);
     assign rdpmc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & !rdpmc_access_fault & (immediate[7: 0] == `MISC_SUB_RDPMC);
+                      (uopcode_flags.system_ops.op_misc) & !rdpmc_access_fault & (immediate[7: 0] == `MISC_SUB_RDPMC);
 
     // Functional block: Load-completion FSM: track pending loads, segment loads, and control-flow redirections.
     always_ff @(posedge clk or negedge rst_n) begin : ff_load_pending
@@ -3909,7 +3881,7 @@ module exu (
                 mem_op_gen_r      <= mem_op_gen_eff;
                 uop_fp_r          <= uop_fp;
             end
-            if (aux_wr_en && uop_is_mmx)
+            if (aux_wr_en && uopcode_flags.mmx.op_mmx)
                 aux_wb_done_r <= 1'b1;
             if (x87_valid && !mem_access)
                 aux_wb_done_r <= 1'b1;
@@ -3936,13 +3908,13 @@ module exu (
             // PUSHA/POPA start: uop arrival enters the 8-cycle FSM (suppressing single-beat PUSH/POP issue)
             if (i_uop_valid & i_wrb_ready & ~load_pending_r & ~far_call_pending_r &
                 ~mem_op_complete_eff &
-                (((uop_is_push) &
+                (((uopcode_flags.stack_ops.op_push) &
                   (tag_is_pusha)) |
-                 ((uop_is_pop) &
+                 ((uopcode_flags.stack_ops.op_pop) &
                   (tag_is_popa))) &
                 ~pusha_active_r) begin
                 pusha_active_r   <= 1'b1;
-                pusha_is_popa_r  <= (uop_is_pop);
+                pusha_is_popa_r  <= (uopcode_flags.stack_ops.op_pop);
                 pusha_step_r     <= 4'd0;
                 pusha_esp_base_r <= i_gpr_esp;
                 pusha_size_r     <= i_uop.uop_mem_size;
@@ -3981,15 +3953,15 @@ module exu (
                         fx_last_beat_r <= i_uop.uop_immediate[12] ? 7'd6 : 7'd3;
                     fx_beat_r    <= 7'd0;
                     fx_image_r   <= fx_restore ? 2304'd0 : fx_save_image;
-                end else if (((uop_is_mmx) || table_store || uop_is_bound || x87_mem64 ||
-                     (uop_is_cmpxchg8b)) && mem_access) begin
+                end else if (((uopcode_flags.mmx.op_mmx) || table_store || uopcode_flags.system_ops.op_bound || x87_mem64 ||
+                     (uopcode_flags.arithmetic.op_cmpxchg8b)) && mem_access) begin
                     wide_active_r <= 1'b1;
                     wide_beats_r  <= x87_mem80 ? 3'd3 :
-                                     (uop_is_cmpxchg8b || table_store || uop_is_bound || x87_mem64) ? 3'd2 : wide_req_beats;
+                                     (uopcode_flags.arithmetic.op_cmpxchg8b || table_store || uopcode_flags.system_ops.op_bound || x87_mem64) ? 3'd2 : wide_req_beats;
                     wide_beat_r   <= 3'd0;
                     wide_base_r   <= mem_address;
                     wide_rdata_r  <= 96'h0;
-                    wide_wdata_r  <= (uop_is_cmpxchg8b) ? 96'h0 : wide_req_wdata;
+                    wide_wdata_r  <= (uopcode_flags.arithmetic.op_cmpxchg8b) ? 96'h0 : wide_req_wdata;
                 end
                 if (string_is_str & ~movs_active_r) begin
                     movs_active_r      <= 1'b1;
@@ -4035,10 +4007,10 @@ module exu (
                         movs_cmp_r <= exu_lane_extract(src2_data, i_uop.uop_mem_size, 1'b0);
                     end
                 end
-                if (uop_is_ret) begin
+                if (uopcode_flags.control.op_ret) begin
                     ret_pending_r <= 1'b1;
                 end
-                if (uop_is_misc) begin
+                if (uopcode_flags.system_ops.op_misc) begin
                     misc_load_pending_r <= 1'b1;
                     misc_subcode_r      <= immediate[ 7: 0];
                     if (imm_sub_is_leave) begin
@@ -4092,16 +4064,16 @@ module exu (
                         mem_op_complete_r <= 1'b0;
                     end
                 end else if (wide_active_r) begin
-                    wide_rdata_r[wide_beat_r * 32 +: 32] <= uop_is_bound ? mem_operand : i_mem_rdata;
+                    wide_rdata_r[wide_beat_r * 32 +: 32] <= uopcode_flags.system_ops.op_bound ? mem_operand : i_mem_rdata;
                     if (wide_beat_r + 3'd1 < wide_beats_r) begin
                         wide_beat_r      <= wide_beat_r + 3'd1;
-                        mem_hold_addr_r  <= uop_is_bound ?
+                        mem_hold_addr_r  <= uopcode_flags.system_ops.op_bound ?
                                             wide_base_r + (mem_size_is_word ? 32'd2 : 32'd4) :
                                             wide_base_r + {27'h0, wide_beat_r + 3'd1, 2'b00};
                         load_pending_r   <= 1'b1;
                         mem_hold_valid_r <= 1'b1;
                         mem_op_complete_r <= 1'b0;
-                    end else if ((uop_is_cmpxchg8b) && !cmpxchg8b_store_r) begin
+                    end else if ((uopcode_flags.arithmetic.op_cmpxchg8b) && !cmpxchg8b_store_r) begin
                         cmpxchg8b_store_r  <= 1'b1;
                         wide_beat_r        <= 3'd0;
                         wide_beats_r       <= 3'd2;
@@ -4258,7 +4230,7 @@ module exu (
                     mem_hold_valid_r      <= 1'b0;
                     mem_op_complete_r     <= 1'b1;
                     mem_op_complete_gen_r <= mem_op_gen_eff;
-                end else if ((uop_is_push) &
+                end else if ((uopcode_flags.stack_ops.op_push) &
                              (tag_is_pusha)) begin
                     // PUSHA store-beat advance: finish on the last step and commit ESP
                     if (pusha_step_r == 4'd7) begin
@@ -4280,7 +4252,7 @@ module exu (
                                              pusha_size_r == 2'b01);
                         mem_hold_wdata_r <= f_pusha_data(pusha_step_r + 4'd1);
                     end
-                end else if ((uop_is_pop) &
+                end else if ((uopcode_flags.stack_ops.op_pop) &
                              (tag_is_popa)) begin
                     // POPA load-beat advance: finish on the last step and commit ESP
                     if (pusha_step_r == 4'd7) begin
@@ -4301,7 +4273,7 @@ module exu (
                                               pusha_size_bytes),
                                              pusha_size_r == 2'b01);
                     end
-                end else if ((uop_is_misc) &
+                end else if ((uopcode_flags.system_ops.op_misc) &
                              (imm_sub_is_enter) & ~enter_active_r) begin
                     // ENTER first beat (push EBP) complete: initialize the FSM
                     enter_active_r <= 1'b1;
@@ -4368,7 +4340,7 @@ module exu (
                         stack_mem_store_r <= 1'b1;
                         mem_hold_we_r    <= 1'b1;
                         mem_hold_addr_r  <= stack_mem_next_sp;
-                        mem_hold_wdata_r   <= (uop_is_call) ? immediate : mem_operand;
+                        mem_hold_wdata_r   <= (uopcode_flags.control.op_call) ? immediate : mem_operand;
                         near_call_target_r <= mem_operand;
                     end else begin
                         stack_mem_store_r      <= 1'b0;
@@ -4393,8 +4365,8 @@ module exu (
                 end else begin
                 load_pending_r   <= 1'b0;
                 mem_hold_valid_r <= 1'b0;
-                if ((uop_is_cmp) ||
-                    ((uop_is_misc) &&
+                if ((uopcode_flags.arithmetic.op_cmp) ||
+                    ((uopcode_flags.system_ops.op_misc) &&
                      ((misc_is_in) ||
                       (misc_is_out)))) begin
                     // Sticky complete prevents IN/OUT from re-asserting mem_valid
@@ -4404,7 +4376,7 @@ module exu (
                 end
                 // Multi-beat continuation only applies to the active UOP_MISC that
                 // started the pending sequence — never to PUSH/POP/etc.
-                if ((uop_is_misc) &&
+                if ((uopcode_flags.system_ops.op_misc) &&
                     ((misc_is_far_jmp) ||
                      (misc_is_far_call) ||
                      far_ret_real ||
@@ -4509,7 +4481,7 @@ module exu (
     wire logic multi_beat_mid = (movs_active_r & ~movs_finish_r) |
         (fx_active_r & ~fx_done) |
         (wide_active_r & load_pending_r & ~wide_done_now) |
-        (wide_done_now & uop_is_cmpxchg8b & ~cmpxchg8b_store_r) |
+        (wide_done_now & uopcode_flags.arithmetic.op_cmpxchg8b & ~cmpxchg8b_store_r) |
         alu_rmw_load |
         (pusha_active_r) |
         (enter_active_r) |
@@ -4551,7 +4523,7 @@ module exu (
         logic [ 2: 0] active_dest;
         active_dest = (far_call_pending_r & i_mem_done) ? 3'd4 :
                       (load_pending_r & i_mem_done &
-                       (uop_is_string) &
+                       (uopcode_flags.string_ops.op_string) &
                        (string_kind == `STRING_KIND_LODS)) ? 3'd0 :
                       (load_pending_r & i_mem_done) ? load_dest_r : dest_reg;
 
@@ -4591,7 +4563,7 @@ module exu (
         // capture and writeback (progA 0x1235 pattern); root fix = stage_4 directed writeback
         // bypass, scheduled for R2.
         if (((i_uop_valid & ~load_pending_r & ~far_call_pending_r & ~mem_op_complete_eff &
-              (~exu_opcode_is_alu(uopcode) | (uop_is_cmp) |
+              (~exu_opcode_is_alu(uopcode) | (uopcode_flags.arithmetic.op_cmp) |
                uop_changed | ~alu_wb_done_r)) |
              (load_pending_r & i_mem_done) |
              (far_call_pending_r & i_mem_done & (far_call_step_r == 2'd1))) && write_gpr) begin
@@ -4640,7 +4612,7 @@ module exu (
         end
         // Byte MOV r8,imm: only AL/*L or AH/*H (eee[0]), never full EAX/ESP.
         if (i_uop_valid & ~load_pending_r & ~far_call_pending_r & ~mem_op_complete_eff &
-            (uop_is_mov) & ~mem_access & has_imm &
+            (uopcode_flags.data.op_mov) & ~mem_access & has_imm &
             (mem_size_is_byte) & write_gpr) begin
             o_wrb_gpr_enable_EAX = 1'b0;
             o_wrb_gpr_enable_AX  = 1'b0;
@@ -4686,8 +4658,8 @@ module exu (
                (uopcode == `UOP_SETCC) || (uopcode == `UOP_BTS) ||
                (uopcode == `UOP_BTR) || (uopcode == `UOP_BTC) ||
                (uopcode == `UOP_XADD) || (uopcode == `UOP_CMPXCHG) || (uopcode == `UOP_XCHG) ||
-               (uop_is_flag_ctrl && immediate[7: 0] == 8'h08) ||
-               (uop_is_misc && immediate[7: 0] >= `MISC_SUB_AAA &&
+               (uopcode_flags.system_ops.op_flag_ctrl && immediate[7: 0] == 8'h08) ||
+               (uopcode_flags.system_ops.op_misc && immediate[7: 0] >= `MISC_SUB_AAA &&
                 immediate[7: 0] <= `MISC_SUB_AAM)) && i_uop.uop_mem_size != 2'b10) ||
              (mov_extend_inst && !immediate[1]) ||
              (imul_inst && !imul_accumulator && mem_size_is_word))) begin
@@ -4748,7 +4720,7 @@ module exu (
             end
         end
         // LODSB/LODSW: only touch AL or AX; do not clear AH via full EAX enable.
-        if (load_pending_r & i_mem_done & (uop_is_string) &
+        if (load_pending_r & i_mem_done & (uopcode_flags.string_ops.op_string) &
             (string_kind == `STRING_KIND_LODS) & write_gpr) begin
             o_wrb_gpr_enable_EAX = (mem_size_is_dword);
             o_wrb_gpr_enable_AX  = (i_uop.uop_mem_size != 2'b00);
@@ -4783,7 +4755,7 @@ module exu (
         end
         // LEAVE: also write ESP := EBP+4 on issue cycle
         if (i_uop_valid & ~load_pending_r & ~far_call_pending_r & ~mem_op_complete_eff &
-            (uop_is_misc) & (imm_sub_is_leave)) begin
+            (uopcode_flags.system_ops.op_misc) & (imm_sub_is_leave)) begin
             o_wrb_gpr_enable_ESP = 1'b1;
             o_wrb_gpr_enable_SP  = 1'b1;
         end
@@ -4791,11 +4763,11 @@ module exu (
         // mem_op_complete is sticky — RF may already hold ESP+4 and src1 may
         // have been refreshed, which would add 4 again).
         if (load_pending_r & i_mem_done &
-            ((uop_is_pop) | (uop_is_ret) |
-             ((uop_is_misc) &
+            ((uopcode_flags.stack_ops.op_pop) | (uopcode_flags.control.op_ret) |
+             ((uopcode_flags.system_ops.op_misc) &
               ((misc_is_pop_seg) |
                (misc_is_push_seg))))) begin
-            o_wrb_gpr_enable_ESP = (uop_is_ret) ? i_stack_addr_32 :
+            o_wrb_gpr_enable_ESP = (uopcode_flags.control.op_ret) ? i_stack_addr_32 :
                                    pop_mem_inst ? (pop_mem_store_r && !pop_mem_stack16) : 1'b1;
             o_wrb_gpr_enable_SP  = !pop_mem_inst || pop_mem_store_r;
         end
@@ -4846,7 +4818,7 @@ module exu (
         // At level=0 active_r is cleared in the same cycle, so gate on uop match rather than active;
         // on the first beat frame/top come from the current store address (registers are not yet updated).
         if (load_pending_r & i_mem_done &
-            (uop_is_misc) & (imm_sub_is_enter) &
+            (uopcode_flags.system_ops.op_misc) & (imm_sub_is_enter) &
             (enter_step_r == enter_level_r) & ~enter_load_phase_r) begin
             o_wrb_gpr_enable_ESP = 1'b1;
             o_wrb_gpr_enable_SP  = 1'b1;
@@ -4868,7 +4840,7 @@ module exu (
         end
         // CPUID: write EAX/EBX/ECX/EDX together
         if (i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-            (uop_is_misc) & (imm_sub_is_cpuid)) begin
+            (uopcode_flags.system_ops.op_misc) & (imm_sub_is_cpuid)) begin
             o_wrb_gpr_enable_EAX = 1'b1;
             o_wrb_gpr_enable_AX  = 1'b1;
             o_wrb_gpr_enable_AL  = 1'b1;
@@ -4886,7 +4858,7 @@ module exu (
             o_wrb_gpr_enable_DL  = 1'b1;
             o_wrb_gpr_enable_DH  = 1'b1;
         end
-        if (write_gpr && i_uop_valid && !load_pending_r && (uop_is_misc)) begin
+        if (write_gpr && i_uop_valid && !load_pending_r && (uopcode_flags.system_ops.op_misc)) begin
             if (immediate[7: 0] == `MISC_SUB_CDQ) begin
                 o_wrb_gpr_enable_EDX = (mem_size_is_dword);
                 o_wrb_gpr_enable_DX  = (mem_size_is_word);
@@ -4976,11 +4948,11 @@ module exu (
     wire logic [31: 0] xchg_acc_data = (mem_size_is_word) ?
                            {src1_data[31: 16], src2_data[15: 0]} : src2_data;
     assign xchg_acc_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                           (uop_is_xchg) & (dest_reg != 3'd0) &
+                           (uopcode_flags.data.op_xchg) & (dest_reg != 3'd0) &
                            (i_uop.uop_src1_reg == 3'd0);
 
     wire logic         cpuid_wb = i_uop_valid & ~load_pending_r & ~far_call_pending_r &
-                      (uop_is_misc) & (imm_sub_is_cpuid);
+                      (uopcode_flags.system_ops.op_misc) & (imm_sub_is_cpuid);
 
     assign o_wrb_gpr_data_EAX = (exchange_aux_wb && exchange_aux_reg == 3'd0) ? exchange_aux_data       :
                                 cpuid_wb                                      ? cpuid_eax               :
@@ -5014,7 +4986,7 @@ module exu (
     assign o_wrb_gpr_data_DL  = o_wrb_gpr_data_EDX[ 7: 0];
     assign o_wrb_gpr_data_DH  = o_wrb_gpr_data_EDX[15: 8];
     assign o_wrb_gpr_data_ESP = (exchange_aux_wb && exchange_aux_reg == 3'd4) ? exchange_aux_data :
-                                (uop_is_misc && imm_sub_is_leave) ?
+                                (uopcode_flags.system_ops.op_misc && imm_sub_is_leave) ?
                                 (mem_size_is_word ? {16'h0, 16'(i_gpr_ebp + 32'd2)} :
                                                     (i_gpr_ebp + 32'd4)) :
                                 pop_mem_inst ? pop_mem_next_sp :
@@ -5027,7 +4999,7 @@ module exu (
                                               (32'd8 * pusha_size_bytes),
                                               pusha_size_r == 2'b01)) :
                                 (load_pending_r & i_mem_done &
-                                 (uop_is_misc) &
+                                 (uopcode_flags.system_ops.op_misc) &
                                  (imm_sub_is_enter) &
                                  (enter_step_r == enter_level_r) &
                                  ~enter_load_phase_r) ?
@@ -5040,11 +5012,11 @@ module exu (
                                              (mem_size_is_word) :
                                              (enter_size_r == 2'b01)) :
                                 (load_pending_r & i_mem_done &
-                                 ((uop_is_pop) |
-                                  ((uop_is_misc) &
+                                 ((uopcode_flags.stack_ops.op_pop) |
+                                  ((uopcode_flags.system_ops.op_misc) &
                                    ((misc_is_pop_seg) |
                                     (misc_is_push_seg))))) ?
-                                ((uop_is_misc) &
+                                ((uopcode_flags.system_ops.op_misc) &
                                  (misc_is_push_seg)) ?
                                 ((mem_size_is_word) ?
                                  {16'h0, 16'(i_gpr_esp - 32'd2)} :
@@ -5055,7 +5027,7 @@ module exu (
                                 tmp_result;
     assign o_wrb_gpr_data_EBP = (exchange_aux_wb && exchange_aux_reg == 3'd5) ? exchange_aux_data :
                                 (load_pending_r & i_mem_done &
-                                 (uop_is_misc) &
+                                 (uopcode_flags.system_ops.op_misc) &
                                  (imm_sub_is_enter) &
                                  (enter_step_r == enter_level_r) &
                                  ~enter_load_phase_r) ?
@@ -5104,7 +5076,7 @@ module exu (
     assign o_exc_ud_valid          = exc_ud_valid & uop_issue_ok;
     assign o_exc_de_valid          = exc_de_valid && !far_call_pending_r && wrb_data_valid;
     assign o_exc_gp_valid          = exc_gp_valid & uop_issue_ok;
-    assign o_exc_br_valid          = wide_done_now & uop_is_bound & bound_outside;
+    assign o_exc_br_valid          = wide_done_now & uopcode_flags.system_ops.op_bound & bound_outside;
     assign o_far_ret_new_esp_valid = far_ret_new_esp_valid & uop_issue_ok;
     assign o_far_ret_new_esp       = far_ret_new_esp;
 
@@ -5133,12 +5105,12 @@ module exu (
     wire logic [ 1: 0] mem_size_far_call = far_call_op16 ? 2'b01 : 2'b10;
     // Each table-register load beat is a dword, including at unaligned addresses.
     assign o_mem_size        =
-                               (uop_is_misc && ((immediate[7: 0] == `MISC_SUB_LGDT) ||
+                               (uopcode_flags.system_ops.op_misc && ((immediate[7: 0] == `MISC_SUB_LGDT) ||
                                                (immediate[7: 0] == `MISC_SUB_LIDT))) ? 2'b10 :
                                (fx_active_r && fx_env_r && !fx_env_32_r && fx_beat_r == fx_last_beat_r) ? 2'b01 :
                                (fx_op || fx_active_r) ? 2'b10 :
                                (x87_mem64 && !wide_active_r) ? 2'b10 :
-                               (wide_active_r && uop_is_bound) ? i_uop.uop_mem_size :
+                               (wide_active_r && uopcode_flags.system_ops.op_bound) ? i_uop.uop_mem_size :
                                wide_active_r ? (((table_store && wide_beat_r == 3'd1) ||
                                                  (x87_mem80 && wide_beat_r == 3'd2)) ? 2'b01 : 2'b10) :
                                table_store ? 2'b10 :
@@ -5165,8 +5137,8 @@ module exu (
     // Memory-form PUSH/CALL first reads its operand segment. POP to memory
     // writes its operand segment after reading the stack.
     wire logic         stack_segment_override = far_call_pending_r || far_ret_real ||
-                                    (((uop_is_push || uop_is_call || uop_is_pop) && !mem_access) ||
-                                     uop_is_ret || (uop_is_misc && (misc_is_push_seg || misc_is_pop_seg))) ||
+                                    (((uopcode_flags.stack_ops.op_push || uopcode_flags.control.op_call || uopcode_flags.stack_ops.op_pop) && !mem_access) ||
+                                     uopcode_flags.control.op_ret || (uopcode_flags.system_ops.op_misc && (misc_is_push_seg || misc_is_pop_seg))) ||
                                     (stack_mem_source && stack_mem_store_r) ||
                                     (pop_mem_inst && !pop_mem_store_r);
     wire logic         str_ds_force = str_ds_phase && (load_pending_r || mem_valid);

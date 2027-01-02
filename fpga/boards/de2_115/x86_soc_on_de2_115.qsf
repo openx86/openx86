@@ -1206,6 +1206,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_mc14681
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_ns16550_com.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/peripheral/flash/bios_flash_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/chipset/chip_pc_sysport.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/opcode_groups_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/segment_descriptor_pkg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/fifo.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/register.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/common/single_port_rom.sv
@@ -1220,8 +1222,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/mmu_bus
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/mmu_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/paging_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/tlb_simple.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/segmentation/segment_descriptor_decode.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/segmentation/segment_descriptor_encode.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/segment_load_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/segmentation_unit.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/cpu/core/mmu/tss_privilege_stack.sv
