@@ -42,19 +42,13 @@ module exu_mmx_packuswb (
         s16_a    = 16'sd0;
         for (int i = 0; i < 4; i++) begin
             s16_a = $signed(i_src1[i*16 +: 16]);
-            if (s16_a < 0)
-                o_result[i*8 +: 8] = 8'h00;
-            else if (s16_a > 16'sd255)
-                o_result[i*8 +: 8] = 8'hFF;
-            else
-                o_result[i*8 +: 8] = s16_a[7: 0];
+            o_result[i*8 +: 8] = ((|(s16_a < 0)) === 1'b1)        ? 8'h00 :
+                                 ((|(s16_a > 16'sd255)) === 1'b1) ? 8'hFF :
+                                                                    s16_a[7: 0];
             s16_a = $signed(i_src2[i*16 +: 16]);
-            if (s16_a < 0)
-                o_result[(i+4)*8 +: 8] = 8'h00;
-            else if (s16_a > 16'sd255)
-                o_result[(i+4)*8 +: 8] = 8'hFF;
-            else
-                o_result[(i+4)*8 +: 8] = s16_a[7: 0];
+            o_result[(i+4)*8 +: 8] = ((|(s16_a < 0)) === 1'b1)        ? 8'h00 :
+                                     ((|(s16_a > 16'sd255)) === 1'b1) ? 8'hFF :
+                                                                        s16_a[7: 0];
         end
     end
 

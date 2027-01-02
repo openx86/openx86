@@ -155,6 +155,10 @@ module chip_8259_pic (
     assign o_inta_vector = irq_eligible ? (icw2_vec + {5'h0, pending_idx}) : inta_vector;
 
     // Next-pic_state logic and write side effects: ICW/OCW decode, IRR sampling, and interrupt acknowledgement.
+    wire logic cond_i_a0_eq = i_a0 == 1'b0;
+    wire logic cond_pic_state_eq = pic_state == ST_READY;
+    wire logic cond_i_inta_and = i_inta && irq_eligible;
+
     always_comb begin
         pic_state_n      = pic_state;
         need_icw3_n  = need_icw3;
@@ -178,7 +182,7 @@ module chip_8259_pic (
         ir_prev_n = i_ir;
 
         if (io_write_strobe) begin
-            if (i_a0 == 1'b0) begin
+            if (cond_i_a0_eq) begin
                 // Command port: ICW1 (D4=1) or OCW2/OCW3
                 if (i_d[4]) begin
                     icw1_n      = i_d;
@@ -193,7 +197,7 @@ module chip_8259_pic (
                     isr_n       = 8'h00;
                     ir_prev_n   = i_ir;
                     pic_state_n     = ST_ICW2;
-                end else if (pic_state == ST_READY) begin
+                end else if (cond_pic_state_eq) begin
                     if (i_d[3]) begin
                         // OCW3: IRR/ISR read selection
                         if (i_d[1]) begin
@@ -216,12 +220,9 @@ module chip_8259_pic (
                     ST_RESET: ;
                     ST_ICW2: begin
                         icw2_vec_n = {i_d[7:3], 3'b000};
-                        if (need_icw3)
-                            pic_state_n = ST_ICW3;
-                        else if (need_icw4)
-                            pic_state_n = ST_ICW4;
-                        else
-                            pic_state_n = ST_READY;
+                        pic_state_n = ((|(need_icw3)) === 1'b1) ? ST_ICW3 :
+                                      ((|(need_icw4)) === 1'b1) ? ST_ICW4 :
+                                                                  ST_READY;
                     end
                     ST_ICW3: begin
                         icw3_n = i_d;
@@ -242,7 +243,7 @@ module chip_8259_pic (
             end
         end
 
-        if (i_inta && irq_eligible) begin
+        if (cond_i_inta_and) begin
             irr_n[pending_idx] = 1'b0;
             if (!aeoi)
                 isr_n[pending_idx] = 1'b1;
@@ -288,10 +289,12 @@ module chip_8259_pic (
     end
 
     // Read path: command port returns IRR or ISR; data port returns IMR.
+    wire logic cond_i_a0_eq_2 = i_a0 == 1'b0;
+
     always_comb begin
         o_d = 8'hFF;
         if (io_read_strobe) begin
-            if (i_a0 == 1'b0)
+            if (cond_i_a0_eq_2)
                 o_d = read_isr ? isr : irr;
             else
                 o_d = imr;

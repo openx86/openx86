@@ -39,10 +39,12 @@ module exu_sys_lgdt (
     output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
+    wire logic cond_i_misc_load_pending_r_masked = |(~i_misc_load_pending_r & ~i_mem_op_complete_eff);
+
     always_comb begin
         o_effect        = '0;
         o_effect.new_zf = i_zf;
-        if (~i_misc_load_pending_r & ~i_mem_op_complete_eff) begin
+        if (cond_i_misc_load_pending_r_masked) begin
             o_effect.mem_address      = i_agu_addr;
             o_effect.mem_valid        = 1'b1;
             o_effect.mem_write_enable = 1'b0;

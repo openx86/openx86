@@ -188,6 +188,10 @@ module exu_x87_arith_decode (
         .o_req (r_fscale)
     );
 
+    wire logic cond_i_opcode_eq = i_opcode == 11'h1f8;
+    wire logic cond_i_opcode_eq_2 = i_opcode == 11'h1f5;
+    wire logic cond_i_opcode_eq_3 = i_opcode == 11'h1fd;
+
     always_comb begin
         o_result = '0;
         case (i_subop)
@@ -212,9 +216,9 @@ module exu_x87_arith_decode (
             `EXE_X87_FSQRT    : o_result = r_fsqrt;
             `EXE_X87_FRNDINT  : o_result = r_frndint;
             `EXE_X87_FNOP: begin
-                if (i_opcode == 11'h1f8) o_result = r_fprem;
-                else if (i_opcode == 11'h1f5) o_result = r_fprem1;
-                else if (i_opcode == 11'h1fd) o_result = r_fscale;
+                if (cond_i_opcode_eq) o_result = r_fprem;
+                else if (cond_i_opcode_eq_2) o_result = r_fprem1;
+                else if (cond_i_opcode_eq_3) o_result = r_fscale;
             end
             default: ;
         endcase

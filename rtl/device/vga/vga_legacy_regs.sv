@@ -97,9 +97,11 @@ module vga_legacy_regs (
         assign o_attr[index * 8 +: 8] = attr[index];
     end
 
+    wire logic cond_i_valid_and = i_valid && !i_write;
+
     always_comb begin
         o_rdata = 8'hFF;
-        if (i_valid && !i_write) begin
+        if (cond_i_valid_and) begin
             if (crtc_index_sel)
                 o_rdata = crtc_index;
             else if (crtc_data_sel)

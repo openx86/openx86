@@ -120,12 +120,16 @@ module vga_vbe_dispi #(
         endcase
     end
 
+    wire logic cond_i_valid_and = i_valid && !i_write;
+    wire logic cond_i_addr_eq = i_addr == 16'h01CE;
+    wire logic cond_i_addr_eq_2 = i_addr == 16'h01CF;
+
     always_comb begin
         o_rdata = 16'hFFFF;
-        if (i_valid && !i_write) begin
-            if (i_addr == 16'h01CE)
+        if (cond_i_valid_and) begin
+            if (cond_i_addr_eq)
                 o_rdata = index_reg;
-            else if (i_addr == 16'h01CF)
+            else if (cond_i_addr_eq_2)
                 o_rdata = reg_data;
         end
     end

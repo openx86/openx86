@@ -37,10 +37,12 @@ module exu_sys_arpl (
     output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
+    wire logic cond_i_src1_data_lt = i_src1_data[1: 0] < i_src2_data[1: 0];
+
     always_comb begin
         o_effect        = '0;
         o_effect.new_zf = i_zf;
-        if (i_src1_data[1: 0] < i_src2_data[1: 0]) begin
+        if (cond_i_src1_data_lt) begin
             o_effect.tmp_result = {i_src1_data[31: 16], i_src1_data[15: 2], i_src2_data[1: 0]};
             o_effect.new_zf     = 1'b1;
         end else begin

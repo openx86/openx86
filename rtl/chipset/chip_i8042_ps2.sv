@@ -319,12 +319,18 @@ module chip_i8042_ps2 #(
 
     assign kbd_pop_event = rd_data_port_d && !(io_read_strobe && !i_a0) && !obf_from_aux && kbd_obf;
     assign aux_pop_event = rd_data_port_d && !(io_read_strobe && !i_a0) && obf_from_aux && aux_obf;
+    wire logic cond_P_USE_REAL_PS2_eq = P_USE_REAL_PS2 && kbd_rx_str && !(command_byte[6] && kbd_rx_dat == 8'hf0);
+    wire logic cond_P_USE_REAL_PS2_and = P_USE_REAL_PS2 && aux_rx_str;
+    wire logic cond_io_write_strobe_and = io_write_strobe && i_a0;
+    wire logic cond_io_write_strobe_and_2 = io_write_strobe && !i_a0 && cmd_d2_pending;
+    wire logic cond_io_write_strobe_and_3 = io_write_strobe && !i_a0 && cmd_d3_pending;
+
     always_comb begin
         kbd_push_event = 1'b0;
         aux_push_event = 1'b0;
         kbd_push_data = 8'h00;
         aux_push_data = 8'h00;
-        if (P_USE_REAL_PS2 && kbd_rx_str && !(command_byte[6] && kbd_rx_dat == 8'hf0)) begin
+        if (cond_P_USE_REAL_PS2_eq) begin
             kbd_push_event = 1'b1;
             kbd_push_data = command_byte[6] ? translate_set2(kbd_rx_dat) |
                             (kbd_break_pending ? 8'h80 : 8'h00) : kbd_rx_dat;
@@ -333,7 +339,7 @@ module chip_i8042_ps2 #(
             kbd_push_event = 1'b1;
             kbd_push_data = i_kbd_data;
         end
-        if (P_USE_REAL_PS2 && aux_rx_str) begin
+        if (cond_P_USE_REAL_PS2_and) begin
             aux_push_event = 1'b1;
             aux_push_data = aux_rx_dat;
         end
@@ -341,7 +347,7 @@ module chip_i8042_ps2 #(
             aux_push_event = 1'b1;
             aux_push_data = i_aux_data;
         end
-        if (io_write_strobe && i_a0) begin
+        if (cond_io_write_strobe_and) begin
             case (i_d)
                 8'h20: begin kbd_push_event = 1'b1; kbd_push_data = command_byte; end
                 8'hAA: begin kbd_push_event = 1'b1; kbd_push_data = 8'h55; end
@@ -349,11 +355,11 @@ module chip_i8042_ps2 #(
                 default: ;
             endcase
         end
-        if (io_write_strobe && !i_a0 && cmd_d2_pending) begin
+        if (cond_io_write_strobe_and_2) begin
             kbd_push_event = 1'b1;
             kbd_push_data = i_d;
         end
-        if (io_write_strobe && !i_a0 && cmd_d3_pending) begin
+        if (cond_io_write_strobe_and_3) begin
             aux_push_event = 1'b1;
             aux_push_data = i_d;
         end
@@ -616,12 +622,9 @@ module chip_i8042_ps2 #(
         o_d = 8'hFF;
         if (io_read_strobe) begin
             if (!i_a0) begin
-                if (obf_from_aux)
-                    o_d = aux_head;
-                else if (kbd_obf)
-                    o_d = kbd_head;
-                else
-                    o_d = 8'h00;
+                o_d = ((|(obf_from_aux)) === 1'b1) ? aux_head :
+                      ((|(kbd_obf)) === 1'b1)      ? kbd_head :
+                                                     8'h00;
             end else
                 o_d = status_rd;
         end

@@ -243,16 +243,20 @@ module pci_vga #(
         .rst_n           (rst_n)
     );
 
+    wire logic cond_i_io_valid_and = i_io_valid && vbe_select;
+    wire logic cond_io_state_eq = io_state == IO_RESPONSE;
+    wire logic cond_i_io_valid_and_2 = i_io_valid && !command[0];
+
     always_comb begin
         o_io_ready = 1'b0;
         o_io_rdata = 16'hFFFF;
-        if (i_io_valid && vbe_select) begin
+        if (cond_i_io_valid_and) begin
             o_io_ready = vbe_ready;
             o_io_rdata = vbe_rdata;
-        end else if (io_state == IO_RESPONSE) begin
+        end else if (cond_io_state_eq) begin
             o_io_ready = 1'b1;
             o_io_rdata = io_result;
-        end else if (i_io_valid && !command[0]) begin
+        end else if (cond_i_io_valid_and_2) begin
             o_io_ready = 1'b1;
         end
     end

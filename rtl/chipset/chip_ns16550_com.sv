@@ -182,16 +182,11 @@ module chip_ns16550_com (
     // IIR interrupt priority: RDA > THRE > modem status.
     always_comb begin
         // implemented priorities: RDA > THRE > Modem Status
-        if (irq_line)
-            iir_code = 4'b0110;
-        else if (irq_rda)
-            iir_code = LP_IIR_RDA;
-        else if (irq_thre)
-            iir_code = LP_IIR_THRE;
-        else if (irq_ms)
-            iir_code = LP_IIR_MS;
-        else
-            iir_code = LP_IIR_NONE;
+        iir_code = ((|(irq_line)) === 1'b1) ? 4'b0110     :
+                   ((|(irq_rda)) === 1'b1)  ? LP_IIR_RDA  :
+                   ((|(irq_thre)) === 1'b1) ? LP_IIR_THRE :
+                   ((|(irq_ms)) === 1'b1)   ? LP_IIR_MS   :
+                                              LP_IIR_NONE;
     end
 
     // Simulation TX probe — hierarchical path:

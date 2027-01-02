@@ -70,24 +70,29 @@ module exu_x87_fxtract (
     logic [95: 0] extract_normalized;
 
     assign extract_normalized = f_extract_normalize(i_st0);
+    wire logic cond_i_st0_ne = i_st0[78: 64] != 15'd0 && !i_st0[63];
+    wire logic cond_i_st0_eq = i_st0[78: 64] == 15'h7fff;
+    wire logic cond_i_st0_ne_2 = i_st0[62: 0] != 63'd0;
+    wire logic cond_i_st0_eq_2 = i_st0[78: 0] == 79'd0;
+
     always_comb begin
         o_significand = i_st0;
         o_exponent    = 80'd0;
         o_exceptions  = 6'd0;
         begin
-            if (i_st0[78: 64] != 15'd0 && !i_st0[63]) begin
+            if (cond_i_st0_ne) begin
                 o_significand   = 80'hffff_c000_0000_0000_0000;
                 o_exponent      = o_significand;
                 o_exceptions[0] = 1'b1;
-            end else if (i_st0[78: 64] == 15'h7fff) begin
-                if (i_st0[62: 0] != 63'd0) begin
+            end else if (cond_i_st0_eq) begin
+                if (cond_i_st0_ne_2) begin
                     o_significand[62] = 1'b1;
                     o_exponent        = o_significand;
                     o_exceptions[0]   = !i_st0[62];
                 end else begin
                     o_exponent = 80'h7fff_8000_0000_0000_0000;
                 end
-            end else if (i_st0[78: 0] == 79'd0) begin
+            end else if (cond_i_st0_eq_2) begin
                 o_exponent      = 80'hffff_8000_0000_0000_0000;
                 o_exceptions[2] = 1'b1;
             end else begin

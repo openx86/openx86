@@ -79,6 +79,12 @@ module exu_x87_fsin (
         return {value[79], exponent, sig};
     endfunction
 
+    wire logic cond_i_exp_gt = i_exp >= 63;
+    wire logic cond_i_exp_lt = i_exp < -90;
+    wire logic cond_LP_OP_eq = LP_OP == 4'hf;
+    wire logic cond_LP_OP_eq_2 = LP_OP == 4'h2;
+    wire logic cond_LP_OP_eq_3 = LP_OP == 4'hb;
+
     always_comb begin
         o_special         = '0;
         o_special.special = 1'b1;
@@ -89,22 +95,22 @@ module exu_x87_fsin (
             o_special.flags[0] = 1'b1;
         end else if (f_zero(i_a)) begin
             o_special.result = LP_OP == 4'hf ? LP_FPONE : i_a;
-        end else if (i_exp >= 63) begin
+        end else if (cond_i_exp_gt) begin
             o_special.result      = i_a;
             o_special.range_error = 1'b1;
-        end else if (i_exp < -90) begin
+        end else if (cond_i_exp_lt) begin
             // For tiny arguments the cubic term is below one ulp.
             // Directed rounding still distinguishes the two adjacent values.
-            if (LP_OP == 4'hf) begin
+            if (cond_LP_OP_eq) begin
                 o_special.result = (i_round == 2'b01 || i_round == 2'b11) ?
                                  80'h3ffe_ffff_ffff_ffff_ffff : LP_FPONE;
-            end else if (LP_OP == 4'h2) begin
+            end else if (cond_LP_OP_eq_2) begin
                 o_special.result = ((i_round == 2'b10 && !i_a[79]) || (i_round == 2'b01 && i_a[79])) ?
                                  f_step_magnitude(i_a, 1'b1) : i_a;
             end else begin
                 o_special.result = (i_round == 2'b11 || (i_round == 2'b01 && !i_a[79]) ||
                                   (i_round == 2'b10 && i_a[79])) ? f_step_magnitude(i_a, 1'b0) : i_a;
-                if (LP_OP == 4'hb)
+                if (cond_LP_OP_eq_3)
                     o_special.aux = (i_round == 2'b01 || i_round == 2'b11) ?
                                   80'h3ffe_ffff_ffff_ffff_ffff : LP_FPONE;
             end

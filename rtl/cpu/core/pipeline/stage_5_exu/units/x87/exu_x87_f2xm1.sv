@@ -56,6 +56,8 @@ module exu_x87_f2xm1 (
         return value[78: 0] == 79'd0;
     endfunction
 
+    wire logic cond_i_exp_eq = i_exp == 0;
+
     always_comb begin
         o_special         = '0;
         o_special.special = 1'b1;
@@ -66,7 +68,7 @@ module exu_x87_f2xm1 (
                      (i_exp == 0 && i_sig != 64'h8000_0000_0000_0000)) begin
             o_special.result   = LP_INDEF;
             o_special.flags[0] = 1'b1;
-        end else if (i_exp == 0) begin
+        end else if (cond_i_exp_eq) begin
             o_special.result = i_a[79] ? 80'hbffe_8000_0000_0000_0000 :
                              ((i_round == 2'b01 || i_round == 2'b11) ?
                               80'h3ffe_ffff_ffff_ffff_ffff : LP_FPONE);

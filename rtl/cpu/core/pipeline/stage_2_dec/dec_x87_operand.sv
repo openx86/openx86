@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : dec_x87_operand.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2027-01-02 09:01:21 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x87 operand decoder classifying memory/stack forms, ST(i) index and memory
@@ -86,7 +86,6 @@ module dec_x87_operand (
 
     wire logic [1: 0] mod       = i_instruction[1][7: 6];
     wire logic [2: 0] rm        = i_instruction[1][2: 0];
-    wire logic [2: 0] reg_field = i_instruction[1][5: 3];
 
     wire logic is_mem = (mod != 2'b11);
     wire logic is_reg = (mod == 2'b11);

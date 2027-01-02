@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : exu_cpuid.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-28 11:58:18 (UTC+0)
+//  Updated at : 2027-01-02 09:01:21 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  CPUID execution unit reporting leaf 0 and leaf 1 feature information for
@@ -29,7 +29,7 @@
 //
 //  Selection logic uses case decoding on i_eax_in.
 //
-//  Continuous assignments include unused_ecx = |i_ecx_in; vendor_ebx =
+//  Continuous assignments include vendor_ebx =
 //  32'h6E65704F; vendor_edx = 32'h2D363858; vendor_ecx = 32'h65657246.
 //
 //  Return CPUID vendor, version, and feature leaves for the requested EAX
@@ -55,11 +55,6 @@ module exu_cpuid (
     wire logic [31: 0] vendor_ecx = 32'h65657246; // "Free"
     logic [31: 0] feature_edx;
     logic [31: 0] version_eax;
-
-    // Unused on leaf 1; keep port for future leaves
-    // verilator lint_off UNUSEDSIGNAL
-    wire logic unused_ecx = |i_ecx_in;
-    // verilator lint_on UNUSEDSIGNAL
 
     // Standard leaf-1 EAX: {ExtFamily, ExtModel, Type, Family, Model, Stepping}
     assign version_eax = {

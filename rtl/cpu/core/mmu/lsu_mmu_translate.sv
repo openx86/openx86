@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : lsu_mmu_translate.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-02 09:02:57 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Load/store-unit MMU translation front-end that resolves segment and paging
@@ -36,8 +36,7 @@
 //  latched_seg_index.
 //
 //  Continuous assignments include o_busy = active_r & ~o_done; o_done =
-//  active_r & mmu_ready; mmu_valid = active_r; unused_lsu_mmu = mmu_bus_we ^
-//  mmu_bus_wdata[0].
+//  active_r & mmu_ready; mmu_valid = active_r.
 //
 //  Latch an MMU translation request and its attributes, clearing the active
 //  flag on completion.
@@ -152,7 +151,5 @@ module lsu_mmu_translate (
             end
         end
     end
-
-    wire logic unused_lsu_mmu = mmu_bus_we ^ mmu_bus_wdata[0];
 
 endmodule

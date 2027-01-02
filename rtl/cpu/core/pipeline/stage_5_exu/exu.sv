@@ -799,6 +799,8 @@ module exu (
     assign fx_new_st[6] = x87_st6_out;
     assign fx_new_st[7] = x87_st7_out;
 
+    wire logic cond_i_cr0_data_or = !i_cr0_data[0] || i_vm;
+
     always_comb begin
         fx_env_save_image = 2304'd0;
         fx_env_save_image[15: 0] = i_fpu_fcw;
@@ -810,7 +812,7 @@ module exu (
             fx_env_save_image[63: 48] = 16'hffff;
             fx_env_save_image[79: 64] = fx_full_tags_r;
             fx_env_save_image[95: 80] = 16'hffff;
-            if (!i_cr0_data[0] || i_vm) begin
+            if (cond_i_cr0_data_or) begin
                 fx_env_save_image[111: 96] = fx_env_linear_ip[15: 0];
                 fx_env_save_image[138: 128] = fx_fop_r;
                 fx_env_save_image[155: 140] = fx_env_linear_ip[31: 16];
@@ -828,7 +830,7 @@ module exu (
         end else begin
             fx_env_save_image[31: 16] = i_fpu_fsw;
             fx_env_save_image[47: 32] = fx_full_tags_r;
-            if (!i_cr0_data[0] || i_vm) begin
+            if (cond_i_cr0_data_or) begin
                 fx_env_save_image[63: 48] = fx_env_linear_ip[15: 0];
                 fx_env_save_image[74: 64] = fx_fop_r;
                 fx_env_save_image[79: 76] = fx_env_linear_ip[19: 16];
@@ -853,6 +855,8 @@ module exu (
         end
     end
 
+    wire logic cond_fx_env_32_r_and = fx_env_32_r && fx_env_real_r;
+
     always_comb begin
         fx_env_fcw = fx_restore_image[15: 0];
         fx_env_fsw = fx_env_32_r ? fx_restore_image[47: 32] : fx_restore_image[31: 16];
@@ -862,7 +866,7 @@ module exu (
         fx_env_fcs = 16'd0;
         fx_env_fds = 16'd0;
         fx_env_fop = 11'd0;
-        if (fx_env_32_r && fx_env_real_r) begin
+        if (cond_fx_env_32_r_and) begin
             fx_env_fip = {fx_restore_image[155: 140], fx_restore_image[111: 96]};
             fx_env_fdp = {fx_restore_image[219: 204], fx_restore_image[175: 160]};
             fx_env_fop = fx_restore_image[138: 128];
@@ -1064,10 +1068,12 @@ module exu (
         .i_mem_size  (i_uop.uop_mem_size),
         .o_result    (bit_mem_exec_result)
     );
+    wire logic cond_uopcode_eq = uopcode == `UOP_BTS || uopcode == `UOP_BTR || uopcode == `UOP_BTC;
+
     always_comb begin
         bit_mem_result = mem_operand;
         bit_mem_cf     = bit_mem_exec_result.cf;
-        if (uopcode == `UOP_BTS || uopcode == `UOP_BTR || uopcode == `UOP_BTC)
+        if (cond_uopcode_eq)
             bit_mem_result = bit_mem_exec_result.result;
     end
 
@@ -1079,9 +1085,11 @@ module exu (
                             i_mem_rdata : i_mem_rdata >> {mem_hold_addr_r[1: 0], 3'b000};
     logic [31: 0] nop_result;
     // Functional block: Extract and align the memory operand from returned bus data according to address and operand size.
+    wire logic cond_mem_size_is_word_eq = (mem_size_is_word && mem_hold_addr_r[ 1: 0] == 2'b11) ||
+            (mem_size_is_dword);
+
     always_comb begin
-        if ((mem_size_is_word && mem_hold_addr_r[ 1: 0] == 2'b11) ||
-            (mem_size_is_dword)) begin
+        if (cond_mem_size_is_word_eq) begin
             mem_operand_lane = i_mem_rdata;
         end else begin
             unique case (mem_hold_addr_r[ 1: 0])
@@ -1710,17 +1718,16 @@ module exu (
     end
 
     // High half for MUL/IMUL/DIV/IDIV → EDX writeback in EXU.
+    wire logic cond_int_exec_i_mem_size_eq = int_exec_i_mem_size == 2'b00;
+
     always_comb begin
         unique case (uopcode)
             `UOP_MUL: begin
                 // Byte: AX only (hi unused). Word: DX = product[31:16].
                 // Dword: EDX = alu_result_high.
-                if (int_exec_i_mem_size == 2'b00)
-                    muldiv_hi_r = 32'h0;
-                else if (int_exec_mem_size_is_word)
-                    muldiv_hi_r = {16'h0, alu_result.result[31: 16]};
-                else
-                    muldiv_hi_r = alu_result_high;
+                muldiv_hi_r = ((|(cond_int_exec_i_mem_size_eq)) === 1'b1) ? 32'h0                              :
+                              ((|(int_exec_mem_size_is_word)) === 1'b1)    ? {16'h0, alu_result.result[31: 16]} :
+                                                                             alu_result_high;
             end
             `UOP_IMUL: muldiv_hi_r = alu_result_high;
             `UOP_DIV : muldiv_hi_r = alu_result_high;
@@ -1797,6 +1804,14 @@ module exu (
         if (fx_done)
             fx_restore_image[fx_beat_r * 32 +: 32] = i_mem_rdata;
     end
+    wire logic cond_x87_fsw_out_eq = x87_fsw_out[13: 11] ==
+                        3'((i_fpu_fsw[13: 11]) + 3'd1);
+    wire logic cond_x87_fsw_out_eq_2 = x87_fsw_out[13: 11] ==
+                        3'((i_fpu_fsw[13: 11]) + 3'd2);
+    wire logic cond_mmx_state_op_and = mmx_state_op && aux_wr_en;
+    wire logic cond_uopcode_eq_2 = uopcode == `UOP_EMMS && aux_reg_beat;
+    wire logic cond_fx_env_save_done_and = fx_env_save_done && fx_env_full_r;
+
     always_comb begin
         fx_tags_next = fx_tags_r;
         if (x87_valid) begin
@@ -1809,20 +1824,18 @@ module exu (
                     fx_tags_next = fx_tags_next & ffree_tag_mask;
                 if (x87_fsw_we && i_uop.uop_eee != `EXE_X87_FINCSTP &&
                     i_uop.uop_eee != `EXE_X87_FDECSTP) begin
-                    if (x87_fsw_out[13: 11] ==
-                        3'((i_fpu_fsw[13: 11]) + 3'd1))
+                    if (cond_x87_fsw_out_eq)
                         fx_tags_next[i_fpu_fsw[13: 11]] = 1'b0;
-                    if (x87_fsw_out[13: 11] ==
-                        3'((i_fpu_fsw[13: 11]) + 3'd2)) begin
+                    if (cond_x87_fsw_out_eq_2) begin
                         fx_tags_next[i_fpu_fsw[13: 11]] = 1'b0;
                         fx_tags_next[3'((i_fpu_fsw[13: 11]) + 3'd1)] = 1'b0;
                     end
                 end
             end
         end
-        if (mmx_state_op && aux_wr_en)
+        if (cond_mmx_state_op_and)
             fx_tags_next = 8'hff;
-        if (uopcode == `UOP_EMMS && aux_reg_beat)
+        if (cond_uopcode_eq_2)
             fx_tags_next = fx_tags_next & emms_tag_mask;
         if (fx_commit)
             fx_tags_next = fx_restore_image[39: 32];
@@ -1830,9 +1843,10 @@ module exu (
             for (int k = 0; k < 8; k++)
                 fx_tags_next[k] = fx_env_tags[k * 2 +: 2] != 2'b11;
         end
-        if (fx_env_save_done && fx_env_full_r)
+        if (cond_fx_env_save_done_and)
             fx_tags_next = 8'd0;
     end
+
     always_comb begin
         fx_full_tags_next = fx_full_tags_r;
         for (int k = 0; k < 8; k++) begin
@@ -1842,7 +1856,7 @@ module exu (
                 fx_full_tags_next[k * 2 +: 2] = 2'b11;
             else if (fx_commit)
                 fx_full_tags_next[k * 2 +: 2] = f_x87_tag(fx_restore_st[k]);
-            else if (mmx_state_op && aux_wr_en)
+            else if (cond_mmx_state_op_and)
                 fx_full_tags_next[k * 2 +: 2] = 2'b00;
             else if (x87_valid && fx_new_we[k])
                 fx_full_tags_next[k * 2 +: 2] = f_x87_tag(fx_new_st[k]);
@@ -2262,11 +2276,13 @@ module exu (
         .o_store_rounded_up (fpu_stack_store_rounded_up)
     );
 
+    wire logic cond_fpu_stack_store_exceptions_reduced = |(fpu_stack_store_exceptions[4: 0] & ~fpu_exec_i_fcw[4: 0]);
+
     always_comb begin
         fpu_stack_operation_exceptions = fpu_stack_alu_exceptions | fpu_stack_compare_exceptions | fpu_stack_store_exceptions | fpu_stack_load_exceptions | fpu_stack_extract_exceptions;
         if (fpu_stack_op_trans)
             fpu_stack_operation_exceptions = fpu_stack_operation_exceptions | trans_exceptions;
-        if (|(fpu_stack_store_exceptions[4: 0] & ~fpu_exec_i_fcw[4: 0]))
+        if (cond_fpu_stack_store_exceptions_reduced)
             fpu_stack_operation_exceptions[5] = 1'b0;
     end
     wire logic         fpu_stack_result_suppressed = |(fpu_stack_operation_exceptions & ~fpu_exec_i_fcw[5: 0] & 6'h07) ||
@@ -2274,6 +2290,36 @@ module exu (
                                (fpu_stack_stack_fault && !fpu_exec_i_fcw[0]);
 
     // Functional block: x87 core FSM: update stack registers and status/control words, and raise FPU exceptions.
+    wire logic cond_fpu_exec_i_x87_opcode_eq = fpu_exec_i_x87_opcode[3: 0] == 4'h2 || fpu_exec_i_x87_opcode[3: 0] == 4'hb ||
+                    fpu_exec_i_x87_opcode[3: 0] == 4'he || fpu_exec_i_x87_opcode[3: 0] == 4'hf;
+    wire logic cond_fpu_stack_op_add_or = fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div || fpu_stack_op_sqrt || fpu_stack_op_round || fpu_stack_op_fscale;
+    wire logic cond_fpu_stack_op_fprem_or = fpu_stack_op_fprem || fpu_stack_op_fprem1;
+    wire logic cond_fpu_stack_op_store_and = fpu_stack_op_store && mem_access;
+    wire logic cond_fpu_stack_operation_exceptions_reduced = |fpu_stack_operation_exceptions;
+    wire logic cond_fpu_stack_op_trans_and = fpu_stack_op_trans && !trans_range && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_op_fxtract_and = fpu_stack_op_fxtract && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_op_fcmov_and = fpu_stack_op_fcmov && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_op_compare_and = fpu_stack_op_compare && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_exec_i_x87_subop_eq = fpu_exec_i_x87_subop == `EXE_X87_FCHS || fpu_exec_i_x87_subop == `EXE_X87_FABS;
+    wire logic cond_fpu_stack_op_load_and = fpu_stack_op_load && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_op_store_and_2 = fpu_stack_op_store && !mem_access;
+    wire logic cond_fpu_stack_op_add_and = (fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div || fpu_stack_op_sqrt || fpu_stack_op_round ||
+                          fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale) && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_stack_push_and = fpu_stack_stack_push && !fpu_stack_result_suppressed;
+    wire logic cond_fpu_exec_i_x87_subop_eq_2 = (fpu_exec_i_x87_subop == `EXE_X87_FCOMPP || fpu_exec_i_x87_subop == `EXE_X87_FUCOMPP) &&
+                         !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_op_fstp_eq = (fpu_stack_op_fstp || fpu_stack_op_arith_pop || fpu_stack_trans_pop || fpu_exec_i_x87_subop == `EXE_X87_FCOMP ||
+                          fpu_exec_i_x87_subop == `EXE_X87_FUCOMP || fpu_exec_i_x87_subop == `EXE_X87_FCOMIP ||
+                          fpu_exec_i_x87_subop == `EXE_X87_FUCOMIP) &&
+                         !fpu_stack_result_suppressed;
+    wire logic cond_fpu_stack_op_fxtract_and_2 = (fpu_stack_op_fxtract || fpu_stack_trans_push) && !fpu_stack_stack_overflow;
+    wire logic cond_fpu_stack_op_compare_and_2 = fpu_stack_op_compare && !fpu_stack_compare_eflags;
+    wire logic cond_fpu_stack_op_trans_eq = fpu_stack_op_trans || fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div || fpu_stack_op_sqrt || fpu_stack_op_round || fpu_stack_op_fcmov ||
+                                 fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale ||
+                                 (fpu_stack_op_store && !mem_access) ||
+                                 fpu_exec_i_x87_subop == `EXE_X87_FCHS || fpu_exec_i_x87_subop == `EXE_X87_FABS;
+    wire logic cond_fpu_exec_i_x87_subop_eq_3 = fpu_exec_i_x87_subop == `EXE_X87_FCOMPP || fpu_exec_i_x87_subop == `EXE_X87_FUCOMPP;
+
     always_comb begin
         for (int k = 0; k < 8; k++) begin
             fpu_stack_st_next[k] = fpu_stack_st_phys[k];
@@ -2289,25 +2335,24 @@ module exu (
         if (x87_valid) begin
             if (fpu_stack_op_trans) begin
                 fpu_stack_fsw_next[9] = trans_rounded;
-                if (fpu_exec_i_x87_opcode[3: 0] == 4'h2 || fpu_exec_i_x87_opcode[3: 0] == 4'hb ||
-                    fpu_exec_i_x87_opcode[3: 0] == 4'he || fpu_exec_i_x87_opcode[3: 0] == 4'hf)
+                if (cond_fpu_exec_i_x87_opcode_eq)
                     fpu_stack_fsw_next[10] = trans_range;
                 x87_fsw_we = 1'b1;
             end
-            if (fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div || fpu_stack_op_sqrt || fpu_stack_op_round || fpu_stack_op_fscale) begin
+            if (cond_fpu_stack_op_add_or) begin
                 fpu_stack_fsw_next[9] = fpu_stack_alu_rounded_up;
                 x87_fsw_we = 1'b1;
             end
-            if (fpu_stack_op_fprem || fpu_stack_op_fprem1) begin
+            if (cond_fpu_stack_op_fprem_or) begin
                 {fpu_stack_fsw_next[14], fpu_stack_fsw_next[10], fpu_stack_fsw_next[9], fpu_stack_fsw_next[8]} = fpu_stack_remainder_cc;
                 x87_fsw_we = 1'b1;
             end
-            if (fpu_stack_op_store && mem_access) begin
+            if (cond_fpu_stack_op_store_and) begin
                 fpu_stack_fsw_next[9] = fpu_stack_store_rounded_up && !fpu_stack_result_suppressed;
                 x87_fsw_we = 1'b1;
             end
             o_fpu_exception = |(fpu_stack_operation_exceptions & ~fpu_exec_i_fcw[5: 0]);
-            if (|fpu_stack_operation_exceptions) begin
+            if (cond_fpu_stack_operation_exceptions_reduced) begin
                 fpu_stack_fsw_next[5: 0] = fpu_exec_i_fsw[5: 0] | fpu_stack_operation_exceptions;
                 if (o_fpu_exception) begin
                     fpu_stack_fsw_next[7] = 1'b1;
@@ -2332,7 +2377,7 @@ module exu (
                 o_fpu_exception = fpu_stack_fsw_next[7] && !fpu_exec_i_fsw[7];
                 x87_fcw_we     = 1'b1;
                 x87_fsw_we     = 1'b1;
-            end else if (fpu_stack_op_trans && !trans_range && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_trans_and) begin
                 if (fpu_stack_trans_pop) begin
                     fpu_stack_st_next[3'(fpu_stack_stack_top + 3'd1)] = trans_result;
                     fpu_stack_st_we[3'(fpu_stack_stack_top + 3'd1)] = 1'b1;
@@ -2344,7 +2389,7 @@ module exu (
                         fpu_stack_st_we[3'(fpu_stack_stack_top - 3'd1)] = 1'b1;
                     end
                 end
-            end else if (fpu_stack_op_fxtract && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_fxtract_and) begin
                 fpu_stack_st_next[fpu_stack_stack_top] = fpu_stack_extract_exponent;
                 fpu_stack_st_we[fpu_stack_stack_top] = 1'b1;
                 fpu_stack_st_next[3'(fpu_stack_stack_top - 3'd1)] = fpu_stack_extract_significand;
@@ -2355,7 +2400,7 @@ module exu (
                 {fpu_stack_fsw_next[14], fpu_stack_fsw_next[10], fpu_stack_fsw_next[8]} = fpu_stack_examine_class;
                 fpu_stack_fsw_next[9] = fpu_stack_st0_val[79];
                 x87_fsw_we = 1'b1;
-            end else if (fpu_stack_op_fcmov && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_fcmov_and) begin
                 if (fpu_stack_move_condition) begin
                     fpu_stack_st_next[fpu_stack_stack_top] = fpu_stack_sti_val;
                     fpu_stack_st_we[fpu_stack_stack_top] = 1'b1;
@@ -2365,7 +2410,7 @@ module exu (
                 fpu_stack_st_next[fpu_stack_phys_sti[2: 0]]  = fpu_stack_exchange_sti;
                 fpu_stack_st_we[fpu_stack_stack_top]         = 1'b1;
                 fpu_stack_st_we[fpu_stack_phys_sti[2: 0]]    = 1'b1;
-            end else if (fpu_stack_op_compare && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_compare_and) begin
                 fpu_stack_fsw_next[9]  = 1'b0;
                 if (!fpu_stack_compare_eflags) begin
                     fpu_stack_fsw_next[14] = fpu_stack_compare_unordered || fpu_stack_compare_equal;
@@ -2373,7 +2418,7 @@ module exu (
                     fpu_stack_fsw_next[8]  = fpu_stack_compare_unordered || (!fpu_stack_compare_equal && fpu_stack_compare_less);
                 end
                 x87_fsw_we     = 1'b1;
-            end else if (fpu_exec_i_x87_subop == `EXE_X87_FCHS || fpu_exec_i_x87_subop == `EXE_X87_FABS) begin
+            end else if (cond_fpu_exec_i_x87_subop_eq) begin
                 fpu_stack_st_next[fpu_stack_stack_top]     = fpu_stack_sign_value;
                 fpu_stack_st_we[fpu_stack_stack_top]       = 1'b1;
             end else if (fpu_stack_op_constant) begin
@@ -2384,14 +2429,13 @@ module exu (
             end else if (fpu_stack_op_fld_sti) begin
                 fpu_stack_st_next[3'(fpu_stack_stack_top - 3'd1)] = fpu_stack_mem_req.stack_value;
                 fpu_stack_st_we[3'(fpu_stack_stack_top - 3'd1)] = 1'b1;
-            end else if (fpu_stack_op_load && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_load_and) begin
                 fpu_stack_st_next[3'(fpu_stack_stack_top - 3'd1)] = fpu_stack_ls_result;
                 fpu_stack_st_we[3'(fpu_stack_stack_top - 3'd1)] = 1'b1;
-            end else if (fpu_stack_op_store && !mem_access) begin
+            end else if (cond_fpu_stack_op_store_and_2) begin
                 fpu_stack_st_next[fpu_stack_phys_sti] = fpu_stack_st0_val;
                 fpu_stack_st_we[fpu_stack_phys_sti] = 1'b1;
-            end else if ((fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div || fpu_stack_op_sqrt || fpu_stack_op_round ||
-                          fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale) && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_add_and) begin
                 fpu_stack_st_next[fpu_stack_op_dst_sti ? fpu_stack_phys_sti : fpu_stack_stack_top] = fpu_stack_alu_result;
                 fpu_stack_st_we[fpu_stack_op_dst_sti ? fpu_stack_phys_sti : fpu_stack_stack_top]   = 1'b1;
             end
@@ -2401,19 +2445,15 @@ module exu (
                 fpu_stack_fsw_next[13: 11] = fpu_stack_top_next;
                 fpu_stack_fsw_next[9]      = 1'b0;
                 x87_fsw_we         = 1'b1;
-            end else if (fpu_stack_stack_push && !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_stack_push_and) begin
                 fpu_stack_top_next = fpu_stack_stack_top - 3'd1;
                 fpu_stack_fsw_next[13: 11] = fpu_stack_top_next;
                 x87_fsw_we = 1'b1;
-            end else if ((fpu_exec_i_x87_subop == `EXE_X87_FCOMPP || fpu_exec_i_x87_subop == `EXE_X87_FUCOMPP) &&
-                         !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_exec_i_x87_subop_eq_2) begin
                 fpu_stack_top_next         = fpu_stack_stack_top + 3'd2;
                 fpu_stack_fsw_next[13: 11] = fpu_stack_top_next;
                 x87_fsw_we         = 1'b1;
-            end else if ((fpu_stack_op_fstp || fpu_stack_op_arith_pop || fpu_stack_trans_pop || fpu_exec_i_x87_subop == `EXE_X87_FCOMP ||
-                          fpu_exec_i_x87_subop == `EXE_X87_FUCOMP || fpu_exec_i_x87_subop == `EXE_X87_FCOMIP ||
-                          fpu_exec_i_x87_subop == `EXE_X87_FUCOMIP) &&
-                         !fpu_stack_result_suppressed) begin
+            end else if (cond_fpu_stack_op_fstp_eq) begin
                 fpu_stack_top_next         = fpu_stack_stack_top + 3'd1;
                 fpu_stack_fsw_next[13: 11] = fpu_stack_top_next;
                 x87_fsw_we         = 1'b1;
@@ -2435,12 +2475,12 @@ module exu (
                     fpu_stack_fsw_next[13: 11] = fpu_stack_stack_top - 3'd1;
                     fpu_stack_st_next[3'(fpu_stack_stack_top - 3'd1)] = 80'hffff_c000_0000_0000_0000;
                     fpu_stack_st_we[3'(fpu_stack_stack_top - 3'd1)] = 1'b1;
-                    if ((fpu_stack_op_fxtract || fpu_stack_trans_push) && !fpu_stack_stack_overflow) begin
+                    if (cond_fpu_stack_op_fxtract_and_2) begin
                         fpu_stack_st_next[fpu_stack_stack_top] = 80'hffff_c000_0000_0000_0000;
                         fpu_stack_st_we[fpu_stack_stack_top] = 1'b1;
                     end
                 end else begin
-                    if (fpu_stack_op_compare && !fpu_stack_compare_eflags) begin
+                    if (cond_fpu_stack_op_compare_and_2) begin
                         fpu_stack_fsw_next[14] = 1'b1;
                         fpu_stack_fsw_next[10] = 1'b1;
                         fpu_stack_fsw_next[8]  = 1'b1;
@@ -2452,17 +2492,14 @@ module exu (
                     end else if (fpu_stack_trans_pop) begin
                         fpu_stack_st_next[3'(fpu_stack_stack_top + 3'd1)] = 80'hffff_c000_0000_0000_0000;
                         fpu_stack_st_we[3'(fpu_stack_stack_top + 3'd1)] = 1'b1;
-                    end else if (fpu_stack_op_trans || fpu_stack_op_add || fpu_stack_op_sub || fpu_stack_op_mul || fpu_stack_op_div || fpu_stack_op_sqrt || fpu_stack_op_round || fpu_stack_op_fcmov ||
-                                 fpu_stack_op_fprem || fpu_stack_op_fprem1 || fpu_stack_op_fscale ||
-                                 (fpu_stack_op_store && !mem_access) ||
-                                 fpu_exec_i_x87_subop == `EXE_X87_FCHS || fpu_exec_i_x87_subop == `EXE_X87_FABS) begin
+                    end else if (cond_fpu_stack_op_trans_eq) begin
                         fpu_stack_st_next[(fpu_stack_op_dst_sti || (fpu_stack_op_store && !mem_access)) ? fpu_stack_phys_sti : fpu_stack_stack_top] =
                             80'hffff_c000_0000_0000_0000;
                         fpu_stack_st_we[(fpu_stack_op_dst_sti || (fpu_stack_op_store && !mem_access)) ? fpu_stack_phys_sti : fpu_stack_stack_top] = 1'b1;
                     end
                     if (fpu_stack_stack_pop)
                         fpu_stack_fsw_next[13: 11] = fpu_stack_stack_top + 3'd1;
-                    if (fpu_exec_i_x87_subop == `EXE_X87_FCOMPP || fpu_exec_i_x87_subop == `EXE_X87_FUCOMPP)
+                    if (cond_fpu_exec_i_x87_subop_eq_3)
                         fpu_stack_fsw_next[13: 11] = fpu_stack_stack_top + 3'd2;
                 end
             end
@@ -2501,12 +2538,9 @@ module exu (
         fpu_stack_o_stack_pop        = (fpu_stack_op_fstp);
         fpu_exec_mem_valid        = x87_valid & (fpu_stack_op_fstcw | fpu_stack_op_fstsw | fpu_stack_ls_mem_we);
         fpu_exec_mem_we = fpu_stack_op_fstcw | fpu_stack_op_fstsw | fpu_stack_ls_mem_we;
-        if (fpu_stack_op_fstcw)
-            fpu_exec_mem_wdata = {64'h0, fpu_exec_i_fcw};
-        else if (fpu_stack_op_fstsw)
-            fpu_exec_mem_wdata = {64'h0, fpu_exec_i_fsw};
-        else
-            fpu_exec_mem_wdata = fpu_stack_ls_mem_data;
+        fpu_exec_mem_wdata = ((|(fpu_stack_op_fstcw)) === 1'b1) ? {64'h0, fpu_exec_i_fcw} :
+                             ((|(fpu_stack_op_fstsw)) === 1'b1) ? {64'h0, fpu_exec_i_fsw} :
+                                                                  fpu_stack_ls_mem_data;
     end
 
     assign x87_result.result           = 32'd0;
@@ -2550,6 +2584,7 @@ module exu (
     end
 
     // Route current execution results to writeback in the same cycle.
+
     always_comb begin
         o_fpu_st0_we    = fpu_st_we_comb[0];
         o_fpu_st1_we    = fpu_st_we_comb[1];
@@ -2571,7 +2606,7 @@ module exu (
         o_fpu_st7_wdata = fpu_st_wdata_comb[7];
         o_fpu_fsw_wdata = x87_fsw_out;
         o_fpu_fcw_wdata = x87_fcw_out;
-        if (mmx_state_op && aux_wr_en) begin
+        if (cond_mmx_state_op_and) begin
             o_fpu_fsw_we = 1'b1;
             o_fpu_fsw_wdata = {(x87_fsw_we ? x87_fsw_out[15: 14] : i_fpu_fsw[15: 14]),
                                  3'd0, (x87_fsw_we ? x87_fsw_out[10: 0] : i_fpu_fsw[10: 0])};
@@ -2753,6 +2788,27 @@ module exu (
     );
 
     // Functional block: Main execute combinational block: decode the uop, compute its result, and drive memory, register, and flag outputs.
+    wire logic cond_i_uop_valid_and = i_uop_valid && ~load_pending_r && ~mem_op_complete_eff;
+    wire logic cond_uopcode_eq_3 = uopcode == `UOP_SETCC && alu_dest_high;
+    wire logic cond_uopcode_eq_4 = (uopcode == `UOP_ROL) || (uopcode == `UOP_ROR) ||
+                                     (uopcode == `UOP_RCL) || (uopcode == `UOP_RCR);
+    wire logic cond_uopcode_eq_5 = (uopcode == `UOP_BT) || (uopcode == `UOP_BTS) ||
+                                 (uopcode == `UOP_BTR) || (uopcode == `UOP_BTC);
+    wire logic cond_uopcode_eq_6 = (uopcode == `UOP_BSF) || (uopcode == `UOP_BSR);
+    wire logic cond_uopcode_eq_7 = (uopcode == `UOP_XADD) || (uopcode == `UOP_CMPXCHG);
+    wire logic cond_uopcode_eq_8 = uopcode == `UOP_SETCC && mem_access;
+    wire logic cond_is_store_eq = is_store && (mmx_subop == `MMX_OP_MOVD);
+    wire logic cond_mem_access_and = mem_access && is_store;
+    wire logic cond_disp_handled_and = disp_handled && divide_inst && !mem_access;
+    wire logic cond_load_pending_r_masked = |(load_pending_r & i_mem_done);
+    wire logic cond_exchange_mem_and = exchange_mem && !alu_rmw_store_r;
+    wire logic cond_exchange_mem_and_2 = exchange_mem && alu_rmw_store_r;
+    wire logic cond_bit_mem_access_and = bit_mem_access && !alu_rmw_store_r;
+    wire logic cond_imul_inst_and = imul_inst && mem_access;
+    wire logic cond_divide_inst_and = divide_inst && mem_access;
+    wire logic cond_far_ind_step_r_eq = (far_ind_step_r == 2'd0) && ~far_ptr16;
+    wire logic cond_far_call_step_r_eq = far_call_step_r == 2'd1 && i_mem_done;
+
     always_comb begin
         tmp_result            = 32'd0;
         new_cf                = i_cf;
@@ -2811,7 +2867,7 @@ module exu (
         testreg_widx          = 3'b0;
         testreg_wdata         = 32'h0;
 
-        if (i_uop_valid && ~load_pending_r && ~mem_op_complete_eff) begin
+        if (cond_i_uop_valid_and) begin
             // Memory-form ALU/MUL/DIV: load operand first; finish on i_mem_done.
             if (mem_access && ~is_store &&
                 (stack_mem_source |
@@ -2826,7 +2882,7 @@ module exu (
                 tmp_result       = alu_mask_en     ? alu_disp_result                            :
                                    shift_high_byte ? {16'h0, disp_out.data.result[ 7: 0], 8'h0} :
                                                      disp_out.data.result;
-                if (uopcode == `UOP_SETCC && alu_dest_high)
+                if (cond_uopcode_eq_3)
                     tmp_result = {16'h0, disp_out.data.result[7: 0], 8'h0};
                 if (uopcode_flags.data.op_xchg && mem_size_is_word)
                     tmp_result = {src2_data[31: 16], src1_data[15: 0]};
@@ -2871,8 +2927,7 @@ module exu (
                     if (exu_opcode_is_shift(uopcode)) begin
                         if (exu_select_count(has_imm, immediate, src2_data) == 5'd0) begin
                             write_flags = 1'b0;
-                        end else if ((uopcode == `UOP_ROL) || (uopcode == `UOP_ROR) ||
-                                     (uopcode == `UOP_RCL) || (uopcode == `UOP_RCR)) begin
+                        end else if (cond_uopcode_eq_4) begin
                             new_pf = i_pf;
                             new_af = i_af;
                             new_zf = i_zf;
@@ -2889,8 +2944,7 @@ module exu (
                             flags_data = pack_eflags_status(eflags_base, new_cf, new_pf, new_af,
                                                             new_zf, new_sf, new_of);
                         end
-                    end else if ((uopcode == `UOP_BT) || (uopcode == `UOP_BTS) ||
-                                 (uopcode == `UOP_BTR) || (uopcode == `UOP_BTC)) begin
+                    end else if (cond_uopcode_eq_5) begin
                         new_pf = i_pf;
                         new_af = i_af;
                         new_zf = i_zf;
@@ -2898,7 +2952,7 @@ module exu (
                         new_of = i_of;
                         flags_data = pack_eflags_status(eflags_base, new_cf, i_pf, i_af,
                                                         i_zf, i_sf, i_of);
-                    end else if ((uopcode == `UOP_BSF) || (uopcode == `UOP_BSR)) begin
+                    end else if (cond_uopcode_eq_6) begin
                         new_cf = i_cf;
                         new_pf = i_pf;
                         new_af = i_af;
@@ -2911,7 +2965,7 @@ module exu (
                                                         new_zf, new_sf, new_of);
                     end
                 end
-                if ((uopcode == `UOP_XADD) || (uopcode == `UOP_CMPXCHG)) begin
+                if (cond_uopcode_eq_7) begin
                     tmp_result = (uopcode == `UOP_XADD) ? exchange_result :
                                                              exu_lane_extract(src2_data, alu_size, i_uop.uop_reg_high);
                     if (mem_size_is_byte && i_uop.uop_rm_high)
@@ -2948,7 +3002,7 @@ module exu (
                 // (mem_start needs exu_mem_valid & lsu_done). Gating with
                 // ~load_pending dropped the request after the first cycle.
                 mem_valid        = disp_out.data.mem_valid;
-                if (uopcode == `UOP_SETCC && mem_access) begin
+                if (cond_uopcode_eq_8) begin
                     mem_address      = agu_addr;
                     mem_valid        = 1'b1;
                     mem_write_enable = 1'b1;
@@ -3156,7 +3210,7 @@ module exu (
                         mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                         mem_write_enable = is_store;
                         mem_write_data   = mmx_store_val[31: 0];
-                    end else if (is_store && (mmx_subop == `MMX_OP_MOVD)) begin
+                    end else if (cond_is_store_eq) begin
                         tmp_result = mmx_move_gpr_data;
                         write_gpr  = ~aux_wb_done_r;
                     end
@@ -3165,7 +3219,7 @@ module exu (
                     tmp_result = 32'd0;
                 end
                 `UOP_MOVBE: begin
-                    if (mem_access && is_store) begin
+                    if (cond_mem_access_and) begin
                         mem_address      = agu_addr;
                         mem_valid        = ~load_pending_r & ~mem_op_complete_eff;
                         mem_write_enable = 1'b1;
@@ -3188,7 +3242,7 @@ module exu (
             endcase
             end
 
-            if (disp_handled && divide_inst && !mem_access) begin
+            if (cond_disp_handled_and) begin
                 exc_de_valid = divide_error;
                 write_gpr    = !divide_error;
             end
@@ -3205,7 +3259,7 @@ module exu (
             end
         end
 
-        if (load_pending_r & i_mem_done) begin
+        if (cond_load_pending_r_masked) begin
             if ((uopcode_flags.data.op_cmov) && !wide_active_r) begin
                 tmp_result = compute_condition(tttn, i_of, i_cf, i_zf, i_sf, i_pf) ?
                              mem_operand : src2_data;
@@ -3227,17 +3281,17 @@ module exu (
             end else if (uopcode_flags.control.op_branch) begin
                 write_ip = 1'b1;
                 ip_data  = mem_operand;
-            end else if (exchange_mem && !alu_rmw_store_r) begin
+            end else if (cond_exchange_mem_and) begin
                 tmp_result = uopcode == `UOP_XADD                       ? exchange_result :
                              uopcode == `UOP_CMPXCHG && !exchange_equal ? mem_operand     :
                                                                              exchange_mem_source;
-            end else if (exchange_mem && alu_rmw_store_r) begin
+            end else if (cond_exchange_mem_and_2) begin
                 tmp_result = mem_size_is_byte && i_uop.uop_rm_high ?
                              {16'd0, exchange_mem_old_r[7: 0], 8'd0} : exchange_mem_old_r;
                 write_gpr = uopcode != `UOP_CMPXCHG || !exchange_mem_equal_r;
                 write_flags = uopcode != `UOP_XCHG;
                 flags_data = exchange_mem_flags_r;
-            end else if (bit_mem_access && !alu_rmw_store_r) begin
+            end else if (cond_bit_mem_access_and) begin
                 tmp_result = bit_mem_result;
                 write_flags = 1'b1;
                 flags_data = pack_eflags_status(eflags_base, bit_mem_cf, i_pf, i_af, i_zf, i_sf, i_of);
@@ -3268,13 +3322,13 @@ module exu (
                     new_cf = (muldiv_hi_wb != 32'h0);
                 new_of     = new_cf;
                 flags_data = pack_eflags_status(eflags_base, new_cf, new_pf, new_af, new_zf, new_sf, new_of);
-            end else if (imul_inst && mem_access) begin
+            end else if (cond_imul_inst_and) begin
                 tmp_result  = disp_out.data.result;
                 write_gpr   = 1'b1;
                 write_flags = 1'b1;
                 flags_data  = pack_eflags_status(eflags_base, disp_out.data.cf, i_pf, i_af,
                                                  i_zf, i_sf, disp_out.data.of);
-            end else if (divide_inst && mem_access) begin
+            end else if (cond_divide_inst_and) begin
                 exc_de_valid = divide_error;
                 tmp_result   = disp_out.data.result;
                 write_gpr    = !divide_error;
@@ -3460,7 +3514,7 @@ module exu (
             end else if ((uopcode_flags.system_ops.op_misc) &&
                          ((misc_is_far_jmp) ||
                           (misc_is_far_call))) begin
-                if ((far_ind_step_r == 2'd0) && ~far_ptr16) begin
+                if (cond_far_ind_step_r_eq) begin
                     mem_address      = far_ind_addr_r + 32'd4;
                     mem_valid        = 1'b1;
                     mem_write_enable = 1'b0;
@@ -3578,7 +3632,7 @@ module exu (
             mem_write_enable = 1'b1;
             mem_write_data   = (far_call_step_r == 2'd0) ? {16'h0, i_cs_selector} :
                                                            i_uop.uop_next_eip;
-            if (far_call_step_r == 2'd1 && i_mem_done) begin
+            if (cond_far_call_step_r_eq) begin
                 seg_load_valid        = 1'b1;
                 seg_load_op_type      = 2'b10;
                 seg_load_far_offset   = far_call_far_offset_r;
@@ -3753,12 +3807,14 @@ module exu (
     end
 
     // Select MMX move or arithmetic writeback.
+    wire logic cond_mmx_subop_eq = mmx_subop == `MMX_OP_MOVD || mmx_subop == `MMX_OP_MOVQ;
+
     always_comb begin
         mmx_rf_we    = 1'b0;
         mmx_rf_waddr = i_uop.uop_dest_reg;
         mmx_rf_wdata = 64'd0;
         if (aux_wr_en && uopcode_flags.mmx.op_mmx) begin
-            if (mmx_subop == `MMX_OP_MOVD || mmx_subop == `MMX_OP_MOVQ) begin
+            if (cond_mmx_subop_eq) begin
                 mmx_rf_we    = mmx_move_rf_we;
                 mmx_rf_wdata = mmx_move_rf_data;
             end else begin
@@ -4519,6 +4575,15 @@ module exu (
                                   ~(i_cr0_data[0] & seg_load_valid))) & (~trans_req | trans_done);
 
     // Functional block: Drive GPR write enables for the active destination register and its sub-register forms.
+    wire logic cond_mem_size_is_byte_and = mem_size_is_byte && !mov_extend_inst;
+    wire logic cond_alu_dest_high_or = alu_dest_high || shift_high_byte;
+    wire logic cond_load_pending_r_and = load_pending_r && i_mem_done && stack_mem_source && stack_mem_store_r;
+    wire logic cond_load_pending_r_masked_2 = |(load_pending_r & i_mem_done & pusha_active_r & pusha_is_popa_r);
+    wire logic cond_pusha_step_r_ne = pusha_step_r != 4'd3;
+    wire logic cond_rdtsc_wb_reduced = |(rdtsc_wb | rdmsr_wb | rdpmc_wb | cmpxchg8b_wb);
+    wire logic cond_far_call_pending_r_eq = far_call_pending_r && far_call_step_r == 2'd1 && i_mem_done;
+    wire logic cond_muldiv_wb_and = muldiv_wb && !exc_de_valid;
+
     always_comb begin
         logic [ 2: 0] active_dest;
         active_dest = (far_call_pending_r & i_mem_done) ? 3'd4 :
@@ -4687,8 +4752,8 @@ module exu (
             o_wrb_gpr_enable_SI  = 1'b0;
             o_wrb_gpr_enable_EDI = 1'b0;
             o_wrb_gpr_enable_DI  = 1'b0;
-            if (mem_size_is_byte && !mov_extend_inst) begin
-                if (alu_dest_high || shift_high_byte) begin
+            if (cond_mem_size_is_byte_and) begin
+                if (cond_alu_dest_high_or) begin
                     unique case (active_dest)
                         3'd0   : o_wrb_gpr_enable_AH = 1'b1;
                         3'd1   : o_wrb_gpr_enable_CH = 1'b1;
@@ -4771,19 +4836,19 @@ module exu (
                                    pop_mem_inst ? (pop_mem_store_r && !pop_mem_stack16) : 1'b1;
             o_wrb_gpr_enable_SP  = !pop_mem_inst || pop_mem_store_r;
         end
-        if (load_pending_r && i_mem_done && stack_mem_source && stack_mem_store_r) begin
+        if (cond_load_pending_r_and) begin
             o_wrb_gpr_enable_ESP = !stack_mem_stack16;
             o_wrb_gpr_enable_SP  = stack_mem_stack16;
         end
         // POPA: write the destination register at each step (step 3 corresponds to the original ESP slot and is skipped); commit final ESP separately
-        if (load_pending_r & i_mem_done & pusha_active_r & pusha_is_popa_r) begin
+        if (cond_load_pending_r_masked_2) begin
             o_wrb_gpr_enable_EAX = 1'b0;
             o_wrb_gpr_enable_AX  = 1'b0;
             o_wrb_gpr_enable_AL  = 1'b0;
             o_wrb_gpr_enable_AH  = 1'b0;
             o_wrb_gpr_enable_ESP = 1'b0;
             o_wrb_gpr_enable_SP  = 1'b0;
-            if (pusha_step_r != 4'd3) begin
+            if (cond_pusha_step_r_ne) begin
                 if (mem_size_is_word) begin
                     unique case (pusha_step_r)
                         4'd0   : o_wrb_gpr_enable_DI = 1'b1;
@@ -4826,12 +4891,12 @@ module exu (
             o_wrb_gpr_enable_BP  = 1'b1;
         end
         // RDTSC/RDMSR/CMPXCHG8B: write EAX/EDX (or EAX only) together
-        if (rdtsc_wb | rdmsr_wb | rdpmc_wb | cmpxchg8b_wb) begin
+        if (cond_rdtsc_wb_reduced) begin
             o_wrb_gpr_enable_EAX = 1'b1;
             o_wrb_gpr_enable_AX  = 1'b1;
             o_wrb_gpr_enable_AL  = 1'b1;
             o_wrb_gpr_enable_AH  = 1'b1;
-            if (rdtsc_wb | rdmsr_wb | rdpmc_wb | cmpxchg8b_wb) begin
+            if (cond_rdtsc_wb_reduced) begin
                 o_wrb_gpr_enable_EDX = 1'b1;
                 o_wrb_gpr_enable_DX  = 1'b1;
                 o_wrb_gpr_enable_DL  = 1'b1;
@@ -4879,10 +4944,10 @@ module exu (
         end
         if (far_ret_commit)
             o_wrb_gpr_enable_SP = 1'b1;
-        if (far_call_pending_r && far_call_step_r == 2'd1 && i_mem_done)
+        if (cond_far_call_pending_r_eq)
             o_wrb_gpr_enable_ESP = !far_call_stack16;
         // Accumulator multiply and divide write both halves of the result.
-        if (muldiv_wb && !exc_de_valid) begin
+        if (cond_muldiv_wb_and) begin
             o_wrb_gpr_enable_EAX = (mem_size_is_dword);
             o_wrb_gpr_enable_AX  = (i_uop.uop_mem_size != 2'b10);
             o_wrb_gpr_enable_AL  = 1'b0;

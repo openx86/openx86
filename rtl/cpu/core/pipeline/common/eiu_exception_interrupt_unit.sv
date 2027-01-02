@@ -195,6 +195,8 @@ module eiu_exception_interrupt_unit (
 
 
     // Functional block: Arbitrate pending exception, external interrupt, and software interrupt sources into one delivery request.
+    wire logic cond_i_external_intr_masked = |(i_external_intr & i_if_flag & ~i_reload_in_flight);
+
     always_comb begin
         pending_vector     = 8'hFF;
         pending_has_ec     = 1'b0;
@@ -206,7 +208,7 @@ module eiu_exception_interrupt_unit (
             pending_error_code = i_error_code;
         end else if (i_nmi) begin
             pending_vector = 8'h02;
-        end else if (i_external_intr & i_if_flag & ~i_reload_in_flight) begin
+        end else if (cond_i_external_intr_masked) begin
             pending_vector   = 8'h20;
             pending_external = 1'b1;
         end else if (i_software_int_valid) begin

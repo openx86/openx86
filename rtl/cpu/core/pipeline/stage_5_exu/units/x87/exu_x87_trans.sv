@@ -341,16 +341,21 @@ module exu_x87_trans (
     // The angle step ROM is synchronous: present the next iteration's address
     // during the current cycle so angle_step matches iter_r/hyper_r when the
     // CORDIC step is registered at the next clock edge.
+    wire logic cond_state_r_eq = state_r == ROTATE || state_r == VECTOR;
+    wire logic cond_state_r_eq_2 = state_r == RED_END;
+    wire logic cond_state_r_eq_3 = state_r == PREP;
+    wire logic cond_state_r_eq_4 = state_r == MUL_END;
+
     always_comb begin : comb_angle_rom_addr
         angle_rom_addr = 9'd0;
-        if (state_r == ROTATE || state_r == VECTOR)
+        if (cond_state_r_eq)
             angle_rom_addr = {hyper_r, angle_iter_next};
-        else if (state_r == RED_END)
+        else if (cond_state_r_eq_2)
             angle_rom_addr = {1'b0, 8'd0};
-        else if (state_r == PREP)
+        else if (cond_state_r_eq_3)
             angle_rom_addr = (op_r == 4'h1 || op_r == 4'h9) ?
                              {1'b1, 8'd1} : {1'b0, 8'd0};
-        else if (state_r == MUL_END)
+        else if (cond_state_r_eq_4)
             angle_rom_addr = (mul_kind_r == EXP_Z && exp_a >= -90) ?
                              {1'b1, 8'd1} : 9'd0;
     end
@@ -687,11 +692,14 @@ module exu_x87_trans (
         else
             angle_rom_rdata <= angle_rom_value;
     end
+    wire logic cond_state_r_eq_5 = state_r == VECTOR;
+    wire logic cond_state_r_eq_6 = state_r == ROTATE;
+
     always_comb begin
         x_step = x_r;
         y_step = y_r;
         z_step = z_r;
-        if (state_r == VECTOR) begin
+        if (cond_state_r_eq_5) begin
             if (hyper_r) begin
                 x_step = direction ? x_r - (y_r >>> iter_r) : x_r + (y_r >>> iter_r);
                 y_step = direction ? y_r - (x_r >>> iter_r) : y_r + (x_r >>> iter_r);
@@ -700,7 +708,7 @@ module exu_x87_trans (
                 y_step = direction ? y_r - (x_r >>> iter_r) : y_r + (x_r >>> iter_r);
             end
             z_step = direction ? z_r + $signed(angle_step) : z_r - $signed(angle_step);
-        end else if (state_r == ROTATE) begin
+        end else if (cond_state_r_eq_6) begin
             x_step = hyper_r ?
                      (direction ? x_r + (y_r >>> iter_r) : x_r - (y_r >>> iter_r)) :
                      (direction ? x_r - (y_r >>> iter_r) : x_r + (y_r >>> iter_r));

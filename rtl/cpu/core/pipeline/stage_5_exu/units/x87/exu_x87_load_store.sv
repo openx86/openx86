@@ -282,9 +282,11 @@ module exu_x87_load_store (
         return {value[79], float_exp, rounded[22: 0]};
     endfunction
 
+    wire logic cond_i_load_and = i_load && !i_integer && !i_real80 && !i_bcd;
+
     always_comb begin
         o_load_exceptions = 6'd0;
-        if (i_load && !i_integer && !i_real80 && !i_bcd) begin
+        if (cond_i_load_and) begin
             if (i_real64) begin
                 o_load_exceptions[1] = i_mem_data[62: 52] == 11'd0 && (|i_mem_data[51: 0]);
                 o_load_exceptions[0] = i_mem_data[62: 52] == 11'h7ff &&
@@ -296,6 +298,9 @@ module exu_x87_load_store (
             end
         end
     end
+
+    wire logic cond_i_store_and = i_store && !i_real80;
+    wire logic cond_i_st_val_eq = i_st_val[78: 64] == 15'h7fff;
 
     always_comb begin
         int exponent;
@@ -318,7 +323,7 @@ module exu_x87_load_store (
         limit = 64'd0;
         inexact = 1'b0;
         invalid_value = 1'b0;
-        if (i_store && !i_real80) begin
+        if (cond_i_store_and) begin
             invalid_value = (i_st_val[78: 64] != 15'd0 && !i_st_val[63]);
             if (i_bcd) begin
                 if (i_st_val[78: 64] == 15'h7fff || exponent >= 60)
@@ -344,7 +349,7 @@ module exu_x87_load_store (
                     inexact = shift >= 64 ? (|i_st_val[63: 0]) :
                                             shift > 0 && ((i_st_val[63: 0] & ((64'd1 << shift) - 64'd1)) != 64'd0);
                 end
-            end else if (i_st_val[78: 64] == 15'h7fff) begin
+            end else if (cond_i_st_val_eq) begin
                 invalid_value = invalid_value || ((|i_st_val[62: 0]) && !i_st_val[62]);
             end else if (!invalid_value && i_st_val[63: 0] != 64'd0) begin
                 width_bits = i_real64 ? 53 : 24;

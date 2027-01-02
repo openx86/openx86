@@ -72,12 +72,15 @@ module sdcard_controller #(
             end
 
             // Pure BRAM: combinational image read, returning 0 on out-of-range addresses
+            wire logic cond_i_disk_raddr_lt = i_disk_raddr < P_BYTE_DEPTH;
+            wire logic cond_i_disk_raddr_lt_2 = (i_disk_raddr + 32'd1) < P_BYTE_DEPTH;
+
             always_comb begin
-                if (i_disk_raddr < P_BYTE_DEPTH) // address within image range
+                if (cond_i_disk_raddr_lt) // address within image range
                     o_disk_rdata = image[i_disk_raddr[LP_AW-1: 0]];
                 else
                     o_disk_rdata = 8'h00; // out-of-range read protection
-                if ((i_disk_raddr + 32'd1) < P_BYTE_DEPTH)
+                if (cond_i_disk_raddr_lt_2)
                     o_disk_rdata_next = image[i_disk_raddr[LP_AW-1: 0] + 1'b1];
                 else
                     o_disk_rdata_next = 8'h00;
@@ -162,8 +165,10 @@ module sdcard_controller #(
             end
 
             // Return buffer bytes only when the read address lies in the loaded LBA sector, otherwise 0 (prevents stale data)
+            wire logic cond_sector_loaded_eq = sector_loaded && ((i_disk_raddr >> 9) == hold_lba);
+
             always_comb begin
-                if (sector_loaded && ((i_disk_raddr >> 9) == hold_lba)) begin
+                if (cond_sector_loaded_eq) begin
                     o_disk_rdata      = sector_buf[i_disk_raddr[8: 0]];
                     o_disk_rdata_next = sector_buf[i_disk_raddr[8: 0] + 9'd1];
                 end else begin

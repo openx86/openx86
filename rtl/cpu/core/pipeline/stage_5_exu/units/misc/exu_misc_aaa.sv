@@ -45,10 +45,12 @@ module exu_misc_aaa (
     wire logic         al_nibble_gt9 = (al_in[ 3: 0] > 4'h9);
 
 
+    wire logic cond_al_nibble_gt9_reduced = |(al_nibble_gt9 | af_in);
+
     always_comb begin
         o_result = '0;
         al_adj   = al_in;
-        if (al_nibble_gt9 | af_in) begin
+        if (cond_al_nibble_gt9_reduced) begin
             al_adj          = al_in + 8'h06;
             o_result.result = {16'h0, ah_in + 8'h01, {4'h0, al_adj[ 3: 0]}};
             o_result.af     = 1'b1;

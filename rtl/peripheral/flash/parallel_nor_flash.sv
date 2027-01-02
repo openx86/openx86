@@ -147,6 +147,8 @@ module parallel_nor_flash #(
     endfunction
 
     // All command and array accesses use the same pin timing.
+    wire logic cond_nor_state_eq = nor_state == NOR_PROGRAM && command_step == 3'd3;
+
     always_comb begin
         cycle_start = 1'b1;
         cycle_we    = 1'b0;
@@ -170,7 +172,7 @@ module parallel_nor_flash #(
                 cycle_we = 1'b1;
                 case (command_step)
                     3'd0, 3'd3: begin
-                        if (nor_state == NOR_PROGRAM && command_step == 3'd3) begin
+                        if (cond_nor_state_eq) begin
                             cycle_addr  = request_addr;
                             cycle_wdata = request_data;
                         end else begin

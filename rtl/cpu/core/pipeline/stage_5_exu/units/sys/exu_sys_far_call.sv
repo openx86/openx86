@@ -40,10 +40,12 @@ module exu_sys_far_call (
     output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
+    wire logic cond_i_mem_access_and = i_mem_access && !i_misc_load_pending_r && !i_far_call_pending_r;
+
     always_comb begin
         o_effect        = '0;
         o_effect.new_zf = i_zf;
-        if (i_mem_access && !i_misc_load_pending_r && !i_far_call_pending_r) begin
+        if (cond_i_mem_access_and) begin
             o_effect.mem_address = i_agu_addr;
             o_effect.mem_valid   = 1'b1;
         end

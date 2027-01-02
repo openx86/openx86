@@ -43,10 +43,12 @@ module exu_sys_fxsave (
     output exu_misc_system_effect_t         o_effect // Architectural effects of the system instruction
 );
 
+    wire logic cond_i_agu_addr_ne = i_agu_addr[3: 0] != 4'd0;
+
     always_comb begin
         o_effect        = '0;
         o_effect.new_zf = i_zf;
-        if (i_agu_addr[3: 0] != 4'd0) begin
+        if (cond_i_agu_addr_ne) begin
             o_effect.exc_gp_valid = 1'b1;
         end else begin
             o_effect.mem_address      = i_agu_addr;

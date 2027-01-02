@@ -102,11 +102,9 @@ module pci_config_function #(
                     for (int index = 0; index < 6; index++) begin
                         if (i_reg == 6'(index + 4)) begin
                             if (P_BAR_MASKS[index * 32 +: 32] != 32'h0) begin
-                                o_rdata = bar_probe[index] ? P_BAR_MASKS[index * 32 +: 32] : bar[index];
-                                if (P_BAR_IO[index])
-                                    o_rdata = o_rdata | 32'h0000_0001;
-                                else if (P_BAR_PREFETCH[index])
-                                    o_rdata = o_rdata | 32'h0000_0008;
+                                o_rdata = ((|(P_BAR_IO[index])) === 1'b1)       ? o_rdata | 32'h0000_0001 :
+                                          ((|(P_BAR_PREFETCH[index])) === 1'b1) ? o_rdata | 32'h0000_0008 :
+                                                                                  bar_probe[index] ? P_BAR_MASKS[index * 32 +: 32] : bar[index];
                             end
                         end
                     end

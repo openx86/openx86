@@ -33,17 +33,15 @@ module exu_x87_fxam (
     output logic [2: 0]  o_class // Class
 );
 
+    wire logic exponent_zero = i_st0[78: 64] == 15'd0;
+    wire logic exponent_all_ones = i_st0[78: 64] == 15'h7fff;
+
     always_comb begin
-        if (!i_tag)
-            o_class = 3'b101;
-        else if (i_st0[78: 64] == 15'd0)
-            o_class = (|i_st0[63: 0]) ? 3'b110 : 3'b100;
-        else if (!i_st0[63])
-            o_class = 3'b000;
-        else if (i_st0[78: 64] == 15'h7fff)
-            o_class = (|i_st0[62: 0]) ? 3'b001 : 3'b011;
-        else
-            o_class = 3'b010;
+        o_class = ((|(!i_tag)) === 1'b1)                    ? 3'b101                            :
+                  ((|(exponent_zero)) === 1'b1)    ? (|i_st0[63: 0]) ? 3'b110 : 3'b100 :
+                  ((|(!i_st0[63])) === 1'b1)                ? 3'b000                            :
+                  ((|(exponent_all_ones)) === 1'b1) ? (|i_st0[62: 0]) ? 3'b001 : 3'b011 :
+                                                              3'b010;
     end
 
 endmodule

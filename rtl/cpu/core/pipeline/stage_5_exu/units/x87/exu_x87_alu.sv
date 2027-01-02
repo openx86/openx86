@@ -264,6 +264,17 @@ module exu_x87_alu (
     assign o_divide_by_zero = o_exceptions[2];
     assign o_invalid_op = o_exceptions[0];
 
+    wire logic cond_nan_a_and = nan_a && nan_b;
+    wire logic cond_i_st0_ne = i_st0[62] != i_sti[62];
+    wire logic cond_i_st0_ne_2 = i_st0[62: 0] != i_sti[62: 0];
+    wire logic cond_i_op_add_or = i_op_add || i_op_sub;
+    wire logic cond_zero_a_and = zero_a && zero_b;
+    wire logic cond_zero_a_or = zero_a || zero_b;
+    wire logic cond_exp_a_lt = exp_a < 63;
+    wire logic cond_zero_a_and_2 = !zero_a && !inf_b;
+    wire logic cond_zero_b_and = !zero_b && exp_b >= 0;
+    wire logic cond_exp_b_gt = exp_b >= 16;
+
     always_comb begin
         o_result = i_st0;
         flags = 6'd0;
@@ -299,13 +310,10 @@ module exu_x87_alu (
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
             end else if (nan_operand) begin
-                if (nan_a && nan_b) begin
-                    if (i_st0[62] != i_sti[62])
-                        o_result = i_st0[62] ? i_st0 : i_sti;
-                    else if (i_st0[62: 0] != i_sti[62: 0])
-                        o_result = i_st0[62: 0] > i_sti[62: 0] ? i_st0 : i_sti;
-                    else
-                        o_result = i_st0[79] ? i_sti : i_st0;
+                if (cond_nan_a_and) begin
+                    o_result = ((|(cond_i_st0_ne)) === 1'b1)       ? i_st0[62] ? i_st0 : i_sti                   :
+                               ((|(cond_i_st0_ne_2)) === 1'b1) ? i_st0[62: 0] > i_sti[62: 0] ? i_st0 : i_sti :
+                                                                              i_st0[79] ? i_sti : i_st0;
                 end else begin
                     o_result = nan_a ? i_st0 : i_sti;
                 end
@@ -334,10 +342,10 @@ module exu_x87_alu (
                         flags[2] = 1'b1;
                     end
                     default: begin
-                        if (i_op_add || i_op_sub) begin
-                            if (zero_a && zero_b) begin
+                        if (cond_i_op_add_or) begin
+                            if (cond_zero_a_and) begin
                                 result_sign = (i_st0[79] == sign_b) ? i_st0[79] : (i_round_mode == 2'b01);
-                            end else if (zero_a || zero_b) begin
+                            end else if (cond_zero_a_or) begin
                                 magnitude = zero_a ? {64'd0, sig_b} : {64'd0, sig_a};
                                 scale = (zero_a ? exp_b : exp_a) - 63;
                                 result_sign = zero_a ? sign_b : i_st0[79];
@@ -409,7 +417,7 @@ module exu_x87_alu (
                     o_result = packed_result[79: 0];
                     flags = flags | packed_result[85: 80];
                     rounded_up = packed_result[86];
-                end else if (exp_a < 63) begin
+                end else if (cond_exp_a_lt) begin
                     // FRNDINT uses the rounding control independently of precision control.
                     integer_shift = 63 - exp_a;
                     integer_part = integer_shift >= 64 ? 64'd0 : sig_a >> integer_shift;
@@ -436,13 +444,10 @@ module exu_x87_alu (
                 o_result = 80'hffff_c000_0000_0000_0000;
                 flags[0] = 1'b1;
             end else if (nan_operand) begin
-                if (nan_a && nan_b) begin
-                    if (i_st0[62] != i_sti[62])
-                        o_result = i_st0[62] ? i_st0 : i_sti;
-                    else if (i_st0[62: 0] != i_sti[62: 0])
-                        o_result = i_st0[62: 0] > i_sti[62: 0] ? i_st0 : i_sti;
-                    else
-                        o_result = i_st0[79] ? i_sti : i_st0;
+                if (cond_nan_a_and) begin
+                    o_result = ((|(cond_i_st0_ne)) === 1'b1)       ? i_st0[62] ? i_st0 : i_sti                   :
+                               ((|(cond_i_st0_ne_2)) === 1'b1) ? i_st0[62: 0] > i_sti[62: 0] ? i_st0 : i_sti :
+                                                                              i_st0[79] ? i_sti : i_st0;
                 end else begin
                     o_result = nan_a ? i_st0 : i_sti;
                 end
@@ -455,7 +460,7 @@ module exu_x87_alu (
                 end else begin
                     flags[1] = ((i_st0[78: 64] == 15'd0) && !zero_a) ||
                                ((i_sti[78: 64] == 15'd0) && !zero_b);
-                    if (!zero_a && !inf_b) begin
+                    if (cond_zero_a_and_2) begin
                         result_sign = i_st0[79];
                         if (exponent_difference >= 64) begin
                             // Reduce the exponent by at least 32 bits per partial step.
@@ -505,8 +510,8 @@ module exu_x87_alu (
                         o_result = i_sti[79] ? {i_st0[79], 79'd0} :
                                                {i_st0[79], 15'h7fff, 64'h8000_0000_0000_0000};
                     end else if (finite_nonzero_a) begin
-                        if (!zero_b && exp_b >= 0) begin
-                            if (exp_b >= 16)
+                        if (cond_zero_b_and) begin
+                            if (cond_exp_b_gt)
                                 scale_count = 65536;
                             else
                                 scale_count = int'(sig_b >> (63 - exp_b));

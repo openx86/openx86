@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : paging_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2026-12-29 04:13:25 (UTC+0)
+//  Updated at : 2027-01-02 09:02:57 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Two-level 32-bit paging unit with combined PDE/PTE R/W and U/S checks, TLB
@@ -42,8 +42,7 @@
 //  Selection logic uses case decoding on paging_state.
 //
 //  Continuous assignments include page_directory_index =
-//  latched_linear_address[31: 22]; page_table_index =
-//  latched_linear_address[21: 12]; page_frame_offset =
+//  latched_linear_address[31: 22]; page_frame_offset =
 //  latched_linear_address[11: 0]; page_directory_offset =
 //  i_page_directory_base + (32'(page_directory_index) << 2); i_valid_rise =
 //  i_valid & ~i_valid_r.
@@ -109,7 +108,6 @@ module paging_unit (
     logic  [31: 0] latched_linear_address;
 
     assign page_directory_index  = latched_linear_address[31: 22];
-    wire logic  [ 9: 0] page_table_index = latched_linear_address[21: 12];
     wire logic  [11: 0] page_frame_offset = latched_linear_address[11: 0];
 
     function automatic logic [31: 0] frame_base(input logic [31: 0] entry);
@@ -148,7 +146,6 @@ module paging_unit (
     logic [31: 0] tlb_phys_latched_r;
     wire logic         pte_rw_effective = pde_rw_r & i_bus_data_read[`PTE_BIT_RW];
     wire logic         pte_us_effective = pde_us_r & i_bus_data_read[`PTE_BIT_US];
-
 
     tlb_simple u_tlb (
         .i_lookup_valid   (tlb_lookup_valid),

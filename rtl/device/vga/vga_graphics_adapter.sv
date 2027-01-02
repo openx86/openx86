@@ -289,6 +289,8 @@ module vga_graphics_adapter (
     );
 
     // Select graphics or text output according to vga_mode
+    wire logic cond_video_active_and = video_active && (v_count < 10'd400);
+
     always_comb begin
         unique case (vga_mode)
             LP_MODE_GRAPHICS: begin
@@ -302,7 +304,7 @@ module vga_graphics_adapter (
                 o_vga_graphics_adapter_phy_b = vga_b_mode13;
             end
             LP_MODE_TEXT_COLOR, LP_MODE_TEXT_INTENSE: begin
-                if (video_active && (v_count < 10'd400)) begin
+                if (cond_video_active_and) begin
                     o_vga_graphics_adapter_phy_r = text_rgb[11: 8];
                     o_vga_graphics_adapter_phy_g = text_rgb[ 7: 4];
                     o_vga_graphics_adapter_phy_b = text_rgb[ 3: 0];
@@ -370,6 +372,10 @@ module vga_graphics_adapter (
     end
 
     // I/O read: combinational decode of status/MISC
+    wire logic cond_attr_index_eq = attr_index == 5'h10;
+    wire logic cond_seq_index_eq = seq_index == 8'h04;
+    wire logic cond_gc_index_eq = gc_index == 8'h06;
+
     always_comb begin
         o_io_data_r = 8'hFF;
 
@@ -380,11 +386,11 @@ module vga_graphics_adapter (
                 end
                 16'h03CC         : o_io_data_r                          = misc_out_reg;
                 LP_PORT_ATTR     : o_io_data_r                          = {2'b00, display_enable, attr_index};
-                16'h03C1         : if (attr_index == 5'h10) o_io_data_r = attr_mode;
+                16'h03C1         : if (cond_attr_index_eq) o_io_data_r = attr_mode;
                 LP_PORT_SEQ_INDEX: o_io_data_r                          = seq_index;
-                LP_PORT_SEQ_DATA : if (seq_index == 8'h04) o_io_data_r  = seq_memory_mode;
+                LP_PORT_SEQ_DATA : if (cond_seq_index_eq) o_io_data_r  = seq_memory_mode;
                 LP_PORT_GC_INDEX : o_io_data_r                          = gc_index;
-                LP_PORT_GC_DATA  : if (gc_index == 8'h06) o_io_data_r   = gc_misc;
+                LP_PORT_GC_DATA  : if (cond_gc_index_eq) o_io_data_r   = gc_misc;
                 LP_PORT_STATUS1: begin
                     // Simplified status register 1 (0x3DA):
                     // bit 3: VSYNC status

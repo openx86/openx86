@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segmentation_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-02 09:02:57 (UTC+0)
+//  Updated at : 2027-01-02 09:22:53 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  Segmentation check unit that validates segment limits and access rights and
@@ -92,7 +92,6 @@ module segmentation_unit #(
     logic        data_writable;
     logic        code_conforming;
     logic        code_readable;
-    logic        data_or_code_accessed;
 
     // ============================================================
     // segment descriptor decode
@@ -112,7 +111,6 @@ module segmentation_unit #(
     assign data_writable = u_segment_descriptor_decode_fields.writable_readable;
     assign code_conforming = u_segment_descriptor_decode_fields.direction_conforming;
     assign code_readable = u_segment_descriptor_decode_fields.writable_readable;
-    assign data_or_code_accessed = u_segment_descriptor_decode_fields.accessed;
 
     // ============================================================
     // segment type detection
@@ -174,7 +172,6 @@ module segmentation_unit #(
                                       );
     // Only code segments require the readable bit for data reads; data segments
     // are always readable (R/W bit only controls write access).
-
 
     assign o_segment_not_present    = exception_not_present;
     assign o_stack_segment_fault    = fault_limit_ss | fault_access_ss;

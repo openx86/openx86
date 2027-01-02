@@ -37,6 +37,8 @@ module exu_x87_fcmov (
     output logic         o_move // Move
 );
 
+    wire logic cond_i_opcode_eq = i_opcode[10: 8] == 3'd3;
+
     always_comb begin
         case (i_opcode[4: 3])
             2'b00  : o_move = i_cf;
@@ -44,7 +46,7 @@ module exu_x87_fcmov (
             2'b10  : o_move = i_cf || i_zf;
             default: o_move = i_pf;
         endcase
-        if (i_opcode[10: 8] == 3'd3)
+        if (cond_i_opcode_eq)
             o_move = !o_move;
     end
 

@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : segment_load_unit.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-02 09:02:57 (UTC+0)
+//  Updated at : 2027-01-02 09:22:53 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  State machine that loads segment descriptors from the GDT or LDT through
@@ -203,8 +203,6 @@ module segment_load_unit (
     logic         ip_write_enable_r;
     logic [31: 0] ip_write_data_r;
 
-    logic [31: 0] dec_base;
-    logic [19: 0] dec_limit;
     logic         dec_present;
     logic [ 1: 0] dec_dpl;
     logic         dec_segment_type;
@@ -229,11 +227,6 @@ module segment_load_unit (
     logic         descriptor_fault_ss;
     logic         descriptor_fault_gp;
 
-    // Each unused port occupies a distinct bit to avoid multiple drivers on the same net (Verilator MULTIDRIVEN)
-    logic [15: 0] dec_unused;
-    logic [ 1: 0] dec_unused_dpl;
-
-
     always_ff @(posedge clk or negedge rst_n) begin
         if (~rst_n) begin
             i_valid_r <= 1'b0;
@@ -242,27 +235,12 @@ module segment_load_unit (
         end
     end
 
-
     wire segment_descriptor_pkg::segment_descriptor_t u_ldtr_descriptor_decode_fields =
         segment_descriptor_pkg::decode_segment_descriptor(latched_ldtr_descriptor);
     assign ldtr_base = u_ldtr_descriptor_decode_fields.base;
     assign ldtr_limit = u_ldtr_descriptor_decode_fields.limit;
-    assign dec_unused[0] = u_ldtr_descriptor_decode_fields.present;
-    assign dec_unused_dpl = u_ldtr_descriptor_decode_fields.privilege_level;
-    assign dec_unused[1] = u_ldtr_descriptor_decode_fields.available_field;
-    assign dec_unused[2] = u_ldtr_descriptor_decode_fields.segment_type;
-    assign dec_unused[3] = u_ldtr_descriptor_decode_fields.granularity;
-    assign dec_unused[4] = u_ldtr_descriptor_decode_fields.default_operation_size;
-    assign dec_unused[5] = u_ldtr_descriptor_decode_fields.executable;
-    assign dec_unused[6] = u_ldtr_descriptor_decode_fields.direction_conforming;
-    assign dec_unused[7] = u_ldtr_descriptor_decode_fields.writable_readable;
-    assign dec_unused[8] = u_ldtr_descriptor_decode_fields.direction_conforming;
-    assign dec_unused[9] = u_ldtr_descriptor_decode_fields.writable_readable;
-    assign dec_unused[10] = u_ldtr_descriptor_decode_fields.accessed;
 
     assign table_base      = selector_ti ? ldtr_base : latched_gdtr_base;
-    wire logic [15: 0] table_limit = selector_ti ? ldtr_limit[15: 0] : latched_gdtr_limit;
-
 
     assign assembled_descriptor_next = {
         desc_lo_r[31: 16],
@@ -276,23 +254,15 @@ module segment_load_unit (
     assign is_target_cs   = (latched_target_seg_index == `sreg_index_CS);
     assign is_target_ss   = (latched_target_seg_index == `sreg_index_SS);
 
-
     wire segment_descriptor_pkg::segment_descriptor_t u_segment_descriptor_decode_fields =
         segment_descriptor_pkg::decode_segment_descriptor(assembled_descriptor_next);
-    assign dec_base = u_segment_descriptor_decode_fields.base;
-    assign dec_limit = u_segment_descriptor_decode_fields.limit;
     assign dec_present = u_segment_descriptor_decode_fields.present;
     assign dec_dpl = u_segment_descriptor_decode_fields.privilege_level;
-    assign dec_unused[11] = u_segment_descriptor_decode_fields.available_field;
     assign dec_segment_type = u_segment_descriptor_decode_fields.segment_type;
-    assign dec_unused[12] = u_segment_descriptor_decode_fields.granularity;
-    assign dec_unused[13] = u_segment_descriptor_decode_fields.default_operation_size;
     assign dec_executable = u_segment_descriptor_decode_fields.executable;
-    assign dec_unused[14] = u_segment_descriptor_decode_fields.direction_conforming;
     assign dec_writable = u_segment_descriptor_decode_fields.writable_readable;
     assign dec_conforming = u_segment_descriptor_decode_fields.direction_conforming;
     assign dec_readable = u_segment_descriptor_decode_fields.writable_readable;
-    assign dec_unused[15] = u_segment_descriptor_decode_fields.accessed;
 
     // Functional block: Check selector bounds and privilege for a segment load, reporting SS or GP faults.
     function automatic void check_selector_faults(
@@ -361,25 +331,11 @@ module segment_load_unit (
     logic [15: 0] entry_tbl_limit;
     logic [31: 0] entry_ldtr_base;
     logic [19: 0] entry_ldtr_limit;
-    logic [ 1: 0] entry_ldtr_unused_dpl;
-    logic [10: 0] entry_dec_unused;
 
     wire segment_descriptor_pkg::segment_descriptor_t u_entry_ldtr_decode_fields =
         segment_descriptor_pkg::decode_segment_descriptor(i_ldtr_descriptor);
     assign entry_ldtr_base = u_entry_ldtr_decode_fields.base;
     assign entry_ldtr_limit = u_entry_ldtr_decode_fields.limit;
-    assign entry_dec_unused[0] = u_entry_ldtr_decode_fields.present;
-    assign entry_ldtr_unused_dpl = u_entry_ldtr_decode_fields.privilege_level;
-    assign entry_dec_unused[1] = u_entry_ldtr_decode_fields.available_field;
-    assign entry_dec_unused[2] = u_entry_ldtr_decode_fields.segment_type;
-    assign entry_dec_unused[3] = u_entry_ldtr_decode_fields.granularity;
-    assign entry_dec_unused[4] = u_entry_ldtr_decode_fields.default_operation_size;
-    assign entry_dec_unused[5] = u_entry_ldtr_decode_fields.executable;
-    assign entry_dec_unused[6] = u_entry_ldtr_decode_fields.direction_conforming;
-    assign entry_dec_unused[7] = u_entry_ldtr_decode_fields.writable_readable;
-    assign entry_dec_unused[8] = u_entry_ldtr_decode_fields.direction_conforming;
-    assign entry_dec_unused[9] = u_entry_ldtr_decode_fields.writable_readable;
-    assign entry_dec_unused[10] = u_entry_ldtr_decode_fields.accessed;
 
     always_comb begin
         entry_selector = (i_op_type == LP_OP_MOV_SEG) ? i_selector : i_far_selector;
@@ -394,6 +350,11 @@ module segment_load_unit (
     end
 
     // Functional block: Validate the decoded descriptor against the requested segment operation and report NP/SS/GP faults.
+    wire logic cond_dec_conforming_and = ~dec_conforming && (dec_dpl > latched_cpl);
+    wire logic cond_dec_executable_or = dec_executable || ~dec_writable;
+    wire logic cond_latched_cpl_ne = (latched_cpl != dec_dpl) || (selector_rpl != latched_cpl);
+    wire logic cond_effective_privilege_gt = effective_privilege > dec_dpl;
+
     always_comb begin
         descriptor_fault_np = 1'b0;
         descriptor_fault_ss = 1'b0;
@@ -408,13 +369,13 @@ module segment_load_unit (
         end else if (load_cs) begin
             if (~dec_executable) begin
                 descriptor_fault_gp = 1'b1;
-            end else if (~dec_conforming && (dec_dpl > latched_cpl)) begin
+            end else if (cond_dec_conforming_and) begin
                 descriptor_fault_gp = 1'b1;
             end
         end else if (is_target_ss) begin
-            if (dec_executable || ~dec_writable) begin
+            if (cond_dec_executable_or) begin
                 descriptor_fault_ss = 1'b1;
-            end else if ((latched_cpl != dec_dpl) || (selector_rpl != latched_cpl)) begin
+            end else if (cond_latched_cpl_ne) begin
                 descriptor_fault_ss = 1'b1;
             end
         end else begin
@@ -422,7 +383,7 @@ module segment_load_unit (
                 if (~dec_readable) begin
                     descriptor_fault_gp = 1'b1;
                 end
-            end else if (effective_privilege > dec_dpl) begin
+            end else if (cond_effective_privilege_gt) begin
                 descriptor_fault_gp = 1'b1;
             end
         end

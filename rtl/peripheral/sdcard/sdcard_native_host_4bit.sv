@@ -231,33 +231,42 @@ module sdcard_native_host_4bit #(
         command_body = {2'b01, command_index, command_argument};
     end
 
+    wire logic cond_sd_sequence_state_eq = sd_sequence_state == SEQ_CMD2;
+    wire logic cond_response_ne = response[47: 46] != 2'b00 || !response[0];
+    wire logic cond_sd_sequence_state_eq_2 = sd_sequence_state == SEQ_ACMD41;
+    wire logic cond_response_ne_2 = response[45: 40] != 6'h3f || response[ 7: 1] != 7'h7f;
+    wire logic cond_sd_sequence_state_eq_3 = sd_sequence_state == SEQ_CMD8 && response[19: 8] != 12'h1aa;
+    wire logic cond_sd_sequence_state_eq_4 = sd_sequence_state == SEQ_CMD3 && response[23: 21] != 3'b000;
+    wire logic cond_sd_sequence_state_eq_5 = |((sd_sequence_state == SEQ_CMD55_INIT || sd_sequence_state == SEQ_CMD55_BUS ||
+                 sd_sequence_state == SEQ_CMD7 || sd_sequence_state == SEQ_CMD16 ||
+                 sd_sequence_state == SEQ_ACMD6 || sd_sequence_state == SEQ_CMD17 ||
+                 sd_sequence_state == SEQ_CMD24) &&
+                ((response[39: 8] & 32'hfff9a000) != 32'h00000000));
+    wire logic cond_sd_sequence_state_eq_6 = (sd_sequence_state == SEQ_CMD55_INIT || sd_sequence_state == SEQ_CMD55_BUS) && !response[13];
+
     always_comb begin
         response_bad = 1'b0;
-        if (sd_sequence_state == SEQ_CMD2) begin
+        if (cond_sd_sequence_state_eq) begin
             if (response[135: 128] != 8'h3f || !response[0] ||
                 response[ 7: 1] != crc7_120(response[127: 8]))
                 response_bad = 1'b1;
         end else begin
-            if (response[47: 46] != 2'b00 || !response[0])
+            if (cond_response_ne)
                 response_bad = 1'b1;
-            if (sd_sequence_state == SEQ_ACMD41) begin
-                if (response[45: 40] != 6'h3f || response[ 7: 1] != 7'h7f)
+            if (cond_sd_sequence_state_eq_2) begin
+                if (cond_response_ne_2)
                     response_bad = 1'b1;
             end else if (response[45: 40] != command_index ||
                          response[ 7: 1] != crc7_40(response[47: 8])) begin
                 response_bad = 1'b1;
             end
-            if (sd_sequence_state == SEQ_CMD8 && response[19: 8] != 12'h1aa)
+            if (cond_sd_sequence_state_eq_3)
                 response_bad = 1'b1;
-            if (sd_sequence_state == SEQ_CMD3 && response[23: 21] != 3'b000)
+            if (cond_sd_sequence_state_eq_4)
                 response_bad = 1'b1;
-            if ((sd_sequence_state == SEQ_CMD55_INIT || sd_sequence_state == SEQ_CMD55_BUS ||
-                 sd_sequence_state == SEQ_CMD7 || sd_sequence_state == SEQ_CMD16 ||
-                 sd_sequence_state == SEQ_ACMD6 || sd_sequence_state == SEQ_CMD17 ||
-                 sd_sequence_state == SEQ_CMD24) &&
-                ((response[39: 8] & 32'hfff9a000) != 32'h00000000))
+            if (cond_sd_sequence_state_eq_5)
                 response_bad = 1'b1;
-            if ((sd_sequence_state == SEQ_CMD55_INIT || sd_sequence_state == SEQ_CMD55_BUS) && !response[13])
+            if (cond_sd_sequence_state_eq_6)
                 response_bad = 1'b1;
         end
     end

@@ -198,6 +198,9 @@ module uop (
     };
 
     // Macro-instruction to micro-op conversion logic
+    wire logic cond_i_x87_exe_subop_eq = i_x87_exe_subop == `EXE_X87_FSTSW && !i_x87_mem_access;
+    wire logic cond_i_dec_modrm_mod_eq = i_dec_modrm_mod == 2'b11;
+
     always_comb begin
         uop_next = uop_default;
         // Tag defaults to the low 16 bits of the instruction address; at queue entry each uop is overwritten with push_tag_r,
@@ -1570,7 +1573,7 @@ module uop (
                 uop_next.uop_immediate[11] = |i_x87_int_mem;
                 uop_next.uop_immediate[12] = i_dec_opsz_32;
                 uop_next.uop_src2_reg   = i_x87_sti;
-                if (i_x87_exe_subop == `EXE_X87_FSTSW && !i_x87_mem_access) begin
+                if (cond_i_x87_exe_subop_eq) begin
                     uop_next.uop_dest_reg = 3'd0;
                     uop_next.uop_mem_size = 2'b01;
                 end
@@ -1784,7 +1787,7 @@ module uop (
                 uop_next.uop_src2_reg   = i_dec_index_reg_index;
                 uop_next.uop_src3_reg   = i_eee;
                 uop_next.uop_sib_scale  = i_dec_sib_scale_factor;
-                if (i_dec_modrm_mod == 2'b11)
+                if (cond_i_dec_modrm_mod_eq)
                     uop_next.uop_immediate = {24'h0, `MISC_SUB_UD};
             end else if (i_mopcode.stack_ops.op_leave) begin
                 uop_next.uopcode    = `UOP_MISC;
@@ -1922,12 +1925,9 @@ module uop (
                 end
                 uop_next.uop_dest_reg = 3'd0; // AL/AX/EAX
                 // Width must follow opsize (66 prefix → inw), not default dword.
-                if (dec_is_byte_op)
-                    uop_next.uop_mem_size = 2'b00;
-                else if (~i_dec_opsz_32)
-                    uop_next.uop_mem_size = 2'b01;
-                else
-                    uop_next.uop_mem_size = 2'b10;
+                uop_next.uop_mem_size = ((|(dec_is_byte_op)) === 1'b1) ? 2'b00 :
+                                        ((|(~i_dec_opsz_32)) === 1'b1) ? 2'b01 :
+                                                                         2'b10;
             end else if (i_mopcode.system_ops.op_out_fixed || i_mopcode.system_ops.op_out_var) begin
                 uop_next.uopcode = `UOP_MISC;
                 if (i_mopcode.system_ops.op_out_fixed)
@@ -1937,12 +1937,9 @@ module uop (
                     uop_next.uop_src1_reg  = 3'd2; // EDX holds DX port
                 end
                 uop_next.uop_src2_reg = 3'd0; // AL/AX/EAX data
-                if (dec_is_byte_op)
-                    uop_next.uop_mem_size = 2'b00;
-                else if (~i_dec_opsz_32)
-                    uop_next.uop_mem_size = 2'b01;
-                else
-                    uop_next.uop_mem_size = 2'b10;
+                uop_next.uop_mem_size = ((|(dec_is_byte_op)) === 1'b1) ? 2'b00 :
+                                        ((|(~i_dec_opsz_32)) === 1'b1) ? 2'b01 :
+                                                                         2'b10;
             end
 
             // Explicit undefined opcodes

@@ -565,18 +565,19 @@ module ata_controller #(
     endfunction
 
     // Combinational read path: default FF; decode register ports and the data port (1F0 = 16-bit little-endian)
+    wire logic cond_io_read_strobe_and = io_read_strobe && !drv_head[4];
+    wire logic cond_byte_addr_lt = byte_addr < mem_bytes;
+    wire logic cond_io_read_strobe_eq = io_read_strobe && drv_head[4] && (i_addr == 16'h01F7 || i_addr == 16'h03F6);
+
     always_comb begin
         o_rdata = 16'hFFFF;
-        if (io_read_strobe && !drv_head[4]) begin
+        if (cond_io_read_strobe_and) begin
             unique case (i_addr)
                 16'h01F0: begin
                     if (state_is_drq) begin
-                        if (identify_active)
-                            o_rdata = f_identify_word(identify_words);
-                        else if (byte_addr < mem_bytes)
-                            o_rdata = {i_disk_rdata_next, i_disk_rdata};
-                        else
-                            o_rdata = 16'h0000;
+                        o_rdata = ((|(identify_active)) === 1'b1)       ? f_identify_word(identify_words)   :
+                                  ((|(cond_byte_addr_lt)) === 1'b1) ? {i_disk_rdata_next, i_disk_rdata} :
+                                                                          16'h0000;
                     end else if (state_is_write_drq) begin
                         o_rdata = 16'h0000;
                     end else
@@ -594,7 +595,7 @@ module ata_controller #(
             endcase
         end
         // An absent slave reports zero status so firmware can select the master.
-        if (io_read_strobe && drv_head[4] && (i_addr == 16'h01F7 || i_addr == 16'h03F6))
+        if (cond_io_read_strobe_eq)
             o_rdata = 16'h0000;
     end
 

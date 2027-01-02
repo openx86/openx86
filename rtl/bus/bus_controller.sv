@@ -670,38 +670,23 @@ pci_config_router #(
 always_comb begin
     chipset_io_rdata = 8'hFF;
     if (chip_io_vld) begin
-        if (pci_elcr_hit)
-            chipset_io_rdata = pci_elcr_rdata;
-        else if (hit_dma)
-            chipset_io_rdata = r_dma;
-        else if (hit_pic_m)
-            chipset_io_rdata = r_pic_m;
-        else if (hit_pic_s)
-            chipset_io_rdata = r_pic_s;
-        else if (hit_pit)
-            chipset_io_rdata = r_pit;
-        else if (hit_ps2)
-            chipset_io_rdata = r_ps2;
-        else if (hit_sysport)
-            chipset_io_rdata = r_sysport;
-        else if (hit_rtc)
-            chipset_io_rdata = r_rtc;
-        else if (hit_com)
-            chipset_io_rdata = r_com;
-        else if (hit_com2)
-            chipset_io_rdata = r_com2;
-        else if (hit_com3)
-            chipset_io_rdata = r_com3;
-        else if (hit_com4)
-            chipset_io_rdata = r_com4;
-        else if (hit_lpt)
-            chipset_io_rdata = r_lpt;
-        else if (hit_lpt2)
-            chipset_io_rdata = r_lpt2;
-        else if (hit_ide)
-            chipset_io_rdata = pci_ide_io_rdata[7: 0];
-        else if (hit_pci)
-            chipset_io_rdata = r_pci[ 7: 0];
+        chipset_io_rdata = ((|(pci_elcr_hit)) === 1'b1) ? pci_elcr_rdata         :
+                           ((|(hit_dma)) === 1'b1)      ? r_dma                  :
+                           ((|(hit_pic_m)) === 1'b1)    ? r_pic_m                :
+                           ((|(hit_pic_s)) === 1'b1)    ? r_pic_s                :
+                           ((|(hit_pit)) === 1'b1)      ? r_pit                  :
+                           ((|(hit_ps2)) === 1'b1)      ? r_ps2                  :
+                           ((|(hit_sysport)) === 1'b1)  ? r_sysport              :
+                           ((|(hit_rtc)) === 1'b1)      ? r_rtc                  :
+                           ((|(hit_com)) === 1'b1)      ? r_com                  :
+                           ((|(hit_com2)) === 1'b1)     ? r_com2                 :
+                           ((|(hit_com3)) === 1'b1)     ? r_com3                 :
+                           ((|(hit_com4)) === 1'b1)     ? r_com4                 :
+                           ((|(hit_lpt)) === 1'b1)      ? r_lpt                  :
+                           ((|(hit_lpt2)) === 1'b1)     ? r_lpt2                 :
+                           ((|(hit_ide)) === 1'b1)      ? pci_ide_io_rdata[7: 0] :
+                           ((|(hit_pci)) === 1'b1)      ? r_pci[ 7: 0]           :
+                                                          8'hFF;
     end
 end
 

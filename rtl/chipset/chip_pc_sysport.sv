@@ -108,11 +108,9 @@ module chip_pc_sysport (
 
     // Read data: 0x61 synthesizes the refresh toggle (bit 4) and T2 OUT (bit 5); unmatched ports return 0xFF
     always_comb begin
-        o_d = 8'hFF;
-        if (rd_port_b)
-            o_d = {port_b_latch[ 7: 6], i_pit_out2, refresh_toggle, port_b_latch[ 3: 0]};
-        else if (rd_port_a92)
-            o_d = {6'h00, port_a92_latch};
+        o_d = ((|(rd_port_b)) === 1'b1)   ? {port_b_latch[ 7: 6], i_pit_out2, refresh_toggle, port_b_latch[ 3: 0]} :
+              ((|(rd_port_a92)) === 1'b1) ? {6'h00, port_a92_latch}                                                :
+                                            8'hFF;
     end
 
     // Functional block: Latch Port B and Port 0x92 writes; toggle the refresh state on each Port B read.

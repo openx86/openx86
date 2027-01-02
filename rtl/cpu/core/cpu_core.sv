@@ -16,7 +16,7 @@
 // ----------------------------------------------------------------------------
 //  File       : cpu_core.sv
 //  Author     : Chang Wei <changwei1006@gmail.com>
-//  Updated at : 2027-01-02 09:09:07 (UTC+0)
+//  Updated at : 2027-01-02 09:22:53 (UTC+0)
 // ----------------------------------------------------------------------------
 //  Overview:
 //  x86 execution core integrating architectural registers, MMU and pipeline.
@@ -121,7 +121,6 @@ module cpu_core #(
 
     logic         biu_bus_ready;
 
-
     logic [63: 0]            sr_msr_tsc;
     logic [1: 0][39: 0]      sr_msr_pmc;
     logic [1: 0][31: 0]      sr_msr_event_select;
@@ -220,7 +219,6 @@ module cpu_core #(
     wire logic [63: 0] fast_seg_cs_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_FB00 : 64'h0000_FFFF_00CF_9B00;
     wire logic [63: 0] fast_seg_ss_descriptor = fast_seg_exit ? 64'h0000_FFFF_00CF_F300 : 64'h0000_FFFF_00CF_9300;
 
-
     // ============================================================
     // flags register write ports
     // ============================================================
@@ -306,12 +304,6 @@ module cpu_core #(
     logic PE, MP, EM, TS, R, PG;
     logic [19: 0] page_directory_base;
     wire logic [ 1: 0] cpl = descriptor_cache[`sreg_index_CS][14:13];
-
-    // Internal descriptor layout (segment_descriptor_encode): DPL is [14:13]
-    wire logic FLAGS_write_enable = wrb_FLAGS_write_enable;
-    wire logic [31: 0] FLAGS_write_data = wrb_FLAGS_write_data;
-    wire logic IP_write_enable = wrb_IP_write_enable;
-    wire logic [31: 0] IP_write_data = wrb_IP_write_data;
 
     // ============================================================
     // debug and test registers

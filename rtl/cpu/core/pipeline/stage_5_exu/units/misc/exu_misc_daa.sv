@@ -48,14 +48,17 @@ module exu_misc_daa (
     wire logic         al_gt99 = (al_in > 8'h99);
 
 
+    wire logic cond_al_nibble_gt9_reduced = |(al_nibble_gt9 | af_in);
+    wire logic cond_al_gt99_reduced = |(al_gt99 | cf_in);
+
     always_comb begin
         o_result = '0;
         al_adj   = al_in;
-        if (al_nibble_gt9 | af_in) begin
+        if (cond_al_nibble_gt9_reduced) begin
             al_adj      = al_in + 8'h06;
             o_result.af = 1'b1;
         end
-        if (al_gt99 | cf_in) begin
+        if (cond_al_gt99_reduced) begin
             al_adj      = al_adj + 8'h60;
             o_result.cf = 1'b1;
         end
