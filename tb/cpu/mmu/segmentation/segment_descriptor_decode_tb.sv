@@ -31,23 +31,18 @@ module segment_descriptor_decode_tb;
     logic [19: 0] limit;
     logic [ 1: 0] dpl;
     logic         present, granularity, operation_size, writable, executable, avl, seg_type;
-    segment_descriptor_decode dut (
-        .o_base                                (base),
-        .o_limit                               (limit),
-        .o_data_or_code_present                (present),
-        .o_data_or_code_privilege_level        (dpl),
-        .o_available_field                     (avl),
-        .o_segment_type                        (seg_type),
-        .o_data_or_code_granularity            (granularity),
-        .o_data_or_code_default_operation_size (operation_size),
-        .o_data_or_code_executable             (executable),
-        .o_data_expansion_direction            (),
-        .o_data_writable                       (writable),
-        .o_code_conforming                     (),
-        .o_code_readable                       (),
-        .o_data_or_code_accessed               (),
-        .i_descriptor                          (64'h5678_BCDE_12DA_D234)
-    );
+    wire segment_descriptor_pkg::segment_descriptor_t dut_fields =
+        segment_descriptor_pkg::decode_segment_descriptor(64'h5678_BCDE_12DA_D234);
+    assign base = dut_fields.base;
+    assign limit = dut_fields.limit;
+    assign present = dut_fields.present;
+    assign dpl = dut_fields.privilege_level;
+    assign avl = dut_fields.available_field;
+    assign seg_type = dut_fields.segment_type;
+    assign granularity = dut_fields.granularity;
+    assign operation_size = dut_fields.default_operation_size;
+    assign executable = dut_fields.executable;
+    assign writable = dut_fields.writable_readable;
 
     initial begin
         #1;

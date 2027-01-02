@@ -81,20 +81,19 @@ module segment_load_unit_tb;
     logic [63: 0] expected_descriptor;
     int           pass_count;
 
-    segment_descriptor_encode u_desc_enc (
-        .i_base                                     (32'h0001_0000),
-        .i_limit                                    (20'hF_FFFF),
-        .i_present                                  (1'b1),
-        .i_privilege_level                          (2'b00),
-        .i_available_field                          (1'b0),
-        .i_descriptor_type                          (1'b1),
-        .i_data_or_code_granularity                 (1'b1),
-        .i_data_or_code_default_operation_size      (1'b1),
-        .i_data_or_code_executable                  (1'b1),
-        .i_data_expansion_direction_code_conforming (1'b0),
-        .i_data_writable_code_readable              (1'b1),
-        .i_data_or_code_accessed                    (1'b0),
-        .o_descriptor                               (expected_descriptor)
+    assign expected_descriptor = segment_descriptor_pkg::encode_segment_descriptor(
+        '{base: 32'h0001_0000,
+          limit: 20'hF_FFFF,
+          present: 1'b1,
+          privilege_level: 2'b00,
+          available_field: 1'b0,
+          segment_type: 1'b1,
+          granularity: 1'b1,
+          default_operation_size: 1'b1,
+          executable: 1'b1,
+          direction_conforming: 1'b0,
+          writable_readable: 1'b1,
+          accessed: 1'b0}
     );
 
     // Free-running clock generator with a 1 ns half period.

@@ -98,23 +98,22 @@ module segmentation_unit #(
     // ============================================================
     // segment descriptor decode
     // ============================================================
-    segment_descriptor_decode u_segment_descriptor_decode (
-        .o_base                                (base),
-        .o_limit                               (limit),
-        .o_data_or_code_present                (data_or_code_present),
-        .o_data_or_code_privilege_level        (data_or_code_privilege_level),
-        .o_available_field                     (available_field),
-        .o_segment_type                        (segment_type),
-        .o_data_or_code_granularity            (data_or_code_granularity),
-        .o_data_or_code_default_operation_size (data_or_code_default_operation_size),
-        .o_data_or_code_executable             (data_or_code_executable),
-        .o_data_expansion_direction            (data_expansion_direction),
-        .o_data_writable                       (data_writable),
-        .o_code_conforming                     (code_conforming),
-        .o_code_readable                       (code_readable),
-        .o_data_or_code_accessed               (data_or_code_accessed),
-        .i_descriptor                          (segment_descriptor)
-    );
+    wire segment_descriptor_pkg::segment_descriptor_t u_segment_descriptor_decode_fields =
+        segment_descriptor_pkg::decode_segment_descriptor(segment_descriptor);
+    assign base = u_segment_descriptor_decode_fields.base;
+    assign limit = u_segment_descriptor_decode_fields.limit;
+    assign data_or_code_present = u_segment_descriptor_decode_fields.present;
+    assign data_or_code_privilege_level = u_segment_descriptor_decode_fields.privilege_level;
+    assign available_field = u_segment_descriptor_decode_fields.available_field;
+    assign segment_type = u_segment_descriptor_decode_fields.segment_type;
+    assign data_or_code_granularity = u_segment_descriptor_decode_fields.granularity;
+    assign data_or_code_default_operation_size = u_segment_descriptor_decode_fields.default_operation_size;
+    assign data_or_code_executable = u_segment_descriptor_decode_fields.executable;
+    assign data_expansion_direction = u_segment_descriptor_decode_fields.direction_conforming;
+    assign data_writable = u_segment_descriptor_decode_fields.writable_readable;
+    assign code_conforming = u_segment_descriptor_decode_fields.direction_conforming;
+    assign code_readable = u_segment_descriptor_decode_fields.writable_readable;
+    assign data_or_code_accessed = u_segment_descriptor_decode_fields.accessed;
 
     // ============================================================
     // segment type detection

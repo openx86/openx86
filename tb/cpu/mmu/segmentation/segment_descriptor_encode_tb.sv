@@ -28,20 +28,19 @@
 `timescale 1ns/1ps
 module segment_descriptor_encode_tb;
     logic [63: 0] descriptor;
-    segment_descriptor_encode dut (
-        .i_base                                     (32'h1234_5678),
-        .i_limit                                    (20'hABCDE),
-        .i_present                                  (1'b1),
-        .i_privilege_level                          (2'b10),
-        .i_available_field                          (1'b1),
-        .i_descriptor_type                          (1'b1),
-        .i_data_or_code_granularity                 (1'b1),
-        .i_data_or_code_default_operation_size      (1'b1),
-        .i_data_or_code_executable                  ('0),
-        .i_data_expansion_direction_code_conforming ('0),
-        .i_data_writable_code_readable              (1'b1),
-        .i_data_or_code_accessed                    ('0),
-        .o_descriptor                               (descriptor)
+    assign descriptor = segment_descriptor_pkg::encode_segment_descriptor(
+        '{base: 32'h1234_5678,
+          limit: 20'hABCDE,
+          present: 1'b1,
+          privilege_level: 2'b10,
+          available_field: 1'b1,
+          segment_type: 1'b1,
+          granularity: 1'b1,
+          default_operation_size: 1'b1,
+          executable: '0,
+          direction_conforming: '0,
+          writable_readable: 1'b1,
+          accessed: '0}
     );
 
     initial begin

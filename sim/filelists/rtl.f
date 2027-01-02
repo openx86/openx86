@@ -13,6 +13,7 @@ rtl/chipset/chip_mc146818_rtc.sv
 rtl/chipset/chip_ns16550_com.sv
 rtl/chipset/chip_pc_sysport.sv
 rtl/chipset/soc_chipset.sv
+rtl/common/segment_descriptor_pkg.sv
 rtl/common/fifo.sv
 rtl/common/register.sv
 rtl/common/single_port_rom.sv
@@ -28,8 +29,6 @@ rtl/cpu/mmu/mmu_core.sv
 rtl/cpu/mmu/mmu_subsystem.sv
 rtl/cpu/mmu/paging/paging_unit.sv
 rtl/cpu/mmu/paging/tlb_simple.sv
-rtl/cpu/mmu/segmentation/segment_descriptor_decode.sv
-rtl/cpu/mmu/segmentation/segment_descriptor_encode.sv
 rtl/cpu/mmu/segmentation/segment_load_unit.sv
 rtl/cpu/mmu/segmentation/segmentation_unit.sv
 rtl/cpu/mmu/tss/tss_privilege_stack.sv
