@@ -531,11 +531,11 @@ module exu_pipeline_tb;
         #1;
         rst_n = 1'b1;
         i_reg_stage_valid = 1'b1;
-        i_reg_uop.uop_opcode = `UOP_NOP;
+        i_reg_uop.uopcode = `UOP_NOP;
         #1;
         if (!o_exu_valid || o_lsu_mmu_start)
             $fatal(1, "FAIL NOP execution");
-        i_reg_uop.uop_opcode = `UOP_X87;
+        i_reg_uop.uopcode = `UOP_X87;
         i_cr0_data[3] = 1'b1;
         #1;
         if (!o_x87_nm || o_exu_valid)

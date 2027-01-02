@@ -453,7 +453,7 @@
 // Micro-op structure definition for uop
 // Micro-op format: simplified internal instruction representation
 typedef struct packed {
-    logic [5: 0]  uop_opcode;        // Micro-op operation code
+    logic [5: 0]  uopcode;        // Micro-op operation code
     logic [2: 0]  uop_dest_reg;      // Destination register index
     logic [2: 0]  uop_src1_reg;      // Source register 1 index
     logic [2: 0]  uop_src2_reg;      // Source register 2 index

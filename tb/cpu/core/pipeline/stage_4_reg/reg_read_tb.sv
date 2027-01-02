@@ -218,7 +218,7 @@ module reg_read_tb;
         // Test 1: Read from EAX (index 0) and ECX (index 1)
         $display("Test 1: Read from EAX and ECX");
         i_uop_valid = 1;
-        i_uop.uop_opcode = `UOP_ADD;
+        i_uop.uopcode = `UOP_ADD;
         i_uop.uop_src1_reg = 3'b000;  // EAX
         i_uop.uop_src2_reg = 3'b001;  // ECX
         i_exu_ready = 1;

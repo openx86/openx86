@@ -103,7 +103,7 @@ module isa_string_io_tb;
             ~dut.u_exu_pipeline.u_exu.load_pending_r)
             $display("UOPX t=%0t op=%0d tttn=%0d hi=%b disp=%08h imm=%08h cf=%b zf=%b sf=%b of=%b wip=%b ipd=%08h",
                      $time,
-                     dut.u_exu_pipeline.u_exu.i_uop.uop_opcode,
+                     dut.u_exu_pipeline.u_exu.i_uop.uopcode,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_tttn,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_rm_high,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_displacement,
@@ -128,7 +128,7 @@ module isa_string_io_tb;
                      $time,
                      data_write_enable ? "WR" : "RD", data_io_access,
                      data_address, data_size, data_data_write,
-                     dut.u_exu_pipeline.u_exu.i_uop.uop_opcode,
+                     dut.u_exu_pipeline.u_exu.i_uop.uopcode,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_has_disp,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_agu_base,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_displacement);
@@ -152,9 +152,9 @@ module isa_string_io_tb;
     //   - Emit a diagnostic/progress message (ALUDBG t=%0t a=%08h b=%08h res=%08h azf=%b acf=%b asf=%b aof=%b rmh=%b).
     always @(posedge clk) begin
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd26).
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd26).
         if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
-            (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd26))
+            (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd26))
             $display("ALUDBG t=%0t a=%08h b=%08h res=%08h azf=%b acf=%b asf=%b aof=%b rmh=%b regh=%b s1=%0d imm=%08h fd=%08h nzf=%b s1d=%08h eax=%08h",
                      $time,
                      dut.u_exu_pipeline.u_exu.alu_a,
@@ -219,9 +219,9 @@ module isa_string_io_tb;
                      dut.u_exu_pipeline.u_exu.i_uop_valid,
                      dut.u_exu_pipeline.u_exu.mem_op_complete_eff);
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd49).
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd49).
         if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
-            (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd49))
+            (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd49))
             $display("SUOP t=%0t kind=%0d rep=%b repne=%b sz=%0d s1=%0d s2=%0d d=%0d imm=%08h mv=%b lp=%b mce=%b wrb=%b dh=%b ecx=%0d esi=%08h s3=%0d eip=%04h",
                      $time, dut.u_exu_pipeline.u_exu.i_uop.uop_immediate[ 4: 2],
                      dut.u_exu_pipeline.u_exu.i_uop.uop_rep,

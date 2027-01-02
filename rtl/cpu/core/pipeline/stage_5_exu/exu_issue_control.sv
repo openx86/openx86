@@ -34,7 +34,7 @@
 //
 //  Continuous assignments include o_issue_valid = i_reg_stage_valid &
 //  ~(o_x87_nm | o_x87_pending | o_mmx_ud | o_mmx_nm); o_reg_uop_is_misc =
-//  (i_reg_uop.uop_opcode == `UOP_MISC); o_stack_addr_32 = i_protected_mode &&
+//  (i_reg_uop.uopcode == `UOP_MISC); o_stack_addr_32 = i_protected_mode &&
 //  !i_vm && i_segment_descriptor[`index_reg_seg__SS][22]; o_pipe_hlt =
 //  (o_reg_uop_is_misc) & (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_HLT) &
 //  i_reg_stage_valid; o_mmx_ud = i_reg_stage_valid & mmx_op & i_cr0_data[2].
@@ -90,20 +90,20 @@ module exu_issue_control (
     logic                     x87_wait;
 
     assign o_issue_valid        = i_reg_stage_valid & ~(o_x87_nm | o_x87_pending | o_mmx_ud | o_mmx_nm);
-    assign o_reg_uop_is_misc    = (i_reg_uop.uop_opcode == `UOP_MISC);
+    assign o_reg_uop_is_misc    = (i_reg_uop.uopcode == `UOP_MISC);
     assign o_stack_addr_32      = i_protected_mode && !i_vm &&
                            i_segment_descriptor[`index_reg_seg__SS][22];
     assign o_pipe_hlt           = (o_reg_uop_is_misc) &
                               (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_HLT) &
                               i_reg_stage_valid;
     // V86 sensitive-opcode checker driven from current REG-stage uop
-    assign v86_op_cli   = i_reg_stage_valid & (i_reg_uop.uop_opcode == `UOP_FLAG_CTRL) &
+    assign v86_op_cli   = i_reg_stage_valid & (i_reg_uop.uopcode == `UOP_FLAG_CTRL) &
                         (i_reg_uop.uop_immediate[ 7: 0] == 8'h06);
-    assign v86_op_sti   = i_reg_stage_valid & (i_reg_uop.uop_opcode == `UOP_FLAG_CTRL) &
+    assign v86_op_sti   = i_reg_stage_valid & (i_reg_uop.uopcode == `UOP_FLAG_CTRL) &
                         (i_reg_uop.uop_immediate[ 7: 0] == 8'h07);
-    assign v86_op_pushf = i_reg_stage_valid & (i_reg_uop.uop_opcode == `UOP_PUSH) &
+    assign v86_op_pushf = i_reg_stage_valid & (i_reg_uop.uopcode == `UOP_PUSH) &
                           (i_reg_uop.uop_immediate[ 7: 0] == `UOP_TAG_PUSHF);
-    assign v86_op_popf  = i_reg_stage_valid & (i_reg_uop.uop_opcode == `UOP_POP) &
+    assign v86_op_popf  = i_reg_stage_valid & (i_reg_uop.uopcode == `UOP_POP) &
                           (i_reg_uop.uop_immediate[ 7: 0] == `UOP_TAG_POPF);
     assign v86_op_int   = reg_stage_misc_valid &
                          (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_INT);
@@ -127,16 +127,16 @@ module exu_issue_control (
         .o_trap_gp  (o_v86_trap_gp)
     );
 
-    assign fx_op    = i_reg_uop.uop_opcode == `UOP_MISC &&
+    assign fx_op    = i_reg_uop.uopcode == `UOP_MISC &&
                    (i_reg_uop.uop_immediate[7: 0] == `MISC_SUB_FXSAVE ||
                     i_reg_uop.uop_immediate[7: 0] == `MISC_SUB_FXRSTOR);
-    assign mmx_op   = (i_reg_uop.uop_opcode == `UOP_MMX || i_reg_uop.uop_opcode == `UOP_EMMS);
+    assign mmx_op   = (i_reg_uop.uopcode == `UOP_MMX || i_reg_uop.uopcode == `UOP_EMMS);
     assign o_mmx_ud = i_reg_stage_valid & mmx_op & i_cr0_data[2];
     assign o_mmx_nm = i_reg_stage_valid & mmx_op & ~o_mmx_ud & i_cr0_data[3];
 
-    assign x87_wait      = i_reg_uop.uop_opcode == `UOP_X87 && i_reg_uop.uop_eee == `EXE_X87_FWAIT;
+    assign x87_wait      = i_reg_uop.uopcode == `UOP_X87 && i_reg_uop.uop_eee == `EXE_X87_FWAIT;
     assign o_x87_pending = i_reg_stage_valid &
-                         (((i_reg_uop.uop_opcode == `UOP_X87) & ~o_x87_nm &
+                         (((i_reg_uop.uopcode == `UOP_X87) & ~o_x87_nm &
                            (i_reg_uop.uop_eee != `EXE_X87_FCLEX) &
                            (i_reg_uop.uop_eee != `EXE_X87_FINIT) &
                            (i_reg_uop.uop_eee != `EXE_X87_FSTCW) &
@@ -163,7 +163,7 @@ module exu_issue_control (
     // WAIT checks TS only when MP is set. Other x87 instructions also check EM.
     assign o_x87_nm = x87_nm_raw | (i_reg_stage_valid & x87_wait & i_cr0_data[1] & i_cr0_data[3]);
     x87_cr0_gate u_x87_cr0_gate (
-        .i_x87_op       (i_reg_stage_valid & (((i_reg_uop.uop_opcode == `UOP_X87) & ~x87_wait) | fx_op)),
+        .i_x87_op       (i_reg_stage_valid & (((i_reg_uop.uopcode == `UOP_X87) & ~x87_wait) | fx_op)),
         .i_cr0_em       (i_cr0_data[2]),
         .i_cr0_ts       (i_cr0_data[3]),
         .o_nm_exception (x87_nm_raw)

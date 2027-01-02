@@ -107,11 +107,11 @@ module reg_exu_pipeline_reg_tb;
         @(negedge clk);
         rst_n       = 1'b1;
         i_uop_valid = 1'b1;
-        i_uop.uop_opcode = `UOP_ADD;
+        i_uop.uopcode = `UOP_ADD;
         i_src1_data = 32'h1234;
         i_flag_cf   = 1'b1;
         #1;
-        if (!o_stage_valid || o_uop.uop_opcode != `UOP_ADD || o_src1_data != 32'h1234 || !o_flag_cf)
+        if (!o_stage_valid || o_uop.uopcode != `UOP_ADD || o_src1_data != 32'h1234 || !o_flag_cf)
             $fatal(1, "FAIL combinational transfer");
         i_src1_data = 32'h5678;
         i_flush     = 1'b1;

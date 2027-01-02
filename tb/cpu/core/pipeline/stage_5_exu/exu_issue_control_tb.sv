@@ -98,7 +98,7 @@ module exu_issue_control_tb;
         #1;
         rst_n = 1'b1;
         i_reg_stage_valid = 1'b1;
-        i_reg_uop.uop_opcode = `UOP_MMX;
+        i_reg_uop.uopcode = `UOP_MMX;
         i_cr0_data[2] = 1'b1;
         #1;
         if (!o_mmx_ud || o_issue_valid)
@@ -107,7 +107,7 @@ module exu_issue_control_tb;
         #1;
         if (!o_mmx_nm || o_issue_valid)
             $fatal(1, "FAIL MMX task switched gate");
-        i_reg_uop.uop_opcode = `UOP_X87;
+        i_reg_uop.uopcode = `UOP_X87;
         i_reg_uop.uop_eee = `EXE_X87_FWAIT;
         i_cr0_data = 32'h8;
         #1;
@@ -117,7 +117,7 @@ module exu_issue_control_tb;
         #1;
         if (!o_x87_nm || o_issue_valid)
             $fatal(1, "FAIL WAIT with MP");
-        i_reg_uop.uop_opcode = `UOP_MISC;
+        i_reg_uop.uopcode = `UOP_MISC;
         i_reg_uop.uop_immediate = `MISC_SUB_HLT;
         i_cr0_data = 32'h0;
         #1;

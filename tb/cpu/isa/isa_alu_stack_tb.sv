@@ -85,7 +85,7 @@ module isa_alu_stack_tb;
                      dut.u_exu_pipeline.u_exu.o_wrb_gpr_data_AH,
                      dut.u_exu_pipeline.u_exu.o_wrb_gpr_data_EAX,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_seq[ 7: 0],
-                     dut.u_exu_pipeline.u_exu.i_uop.uop_opcode);
+                     dut.u_exu_pipeline.u_exu.i_uop.uopcode);
     end
 
     // IFU internal probes (+IFU): push/pop/skip/byte stream.
@@ -168,7 +168,7 @@ module isa_alu_stack_tb;
                      data_data_write);
         if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid)
             $display("UOP t=%0t op=%0d s1=%0d s2=%0d s3=%0d imm=%08h ma=%b st=%b",
-                     $time, dut.u_exu_pipeline.u_exu.i_uop.uop_opcode,
+                     $time, dut.u_exu_pipeline.u_exu.i_uop.uopcode,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_src1_reg,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_src2_reg,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_src3_reg,
@@ -190,7 +190,7 @@ module isa_alu_stack_tb;
     always @(posedge clk) begin
         if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid)
             $display("UOP t=%0t op=%0d dest=%0d s1=%0d s2=%0d s3=%0d imm=%08h ma=%b st=%b",
-                     $time, dut.u_exu_pipeline.u_exu.i_uop.uop_opcode,
+                     $time, dut.u_exu_pipeline.u_exu.i_uop.uopcode,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_dest_reg,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_src1_reg,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_src2_reg,
@@ -199,9 +199,9 @@ module isa_alu_stack_tb;
                      dut.u_exu_pipeline.u_exu.i_uop.uop_mem_access,
                      dut.u_exu_pipeline.u_exu.i_uop.uop_is_store);
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd51).
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd51).
         if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
-            (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd51))
+            (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd51))
             $display("MISC t=%0t sub=%02h immfull=%08h disp=%08h uv2=%b lp=%b hdv=%b hwe=%b hadr=%08h md=%b mce=%b",
                      $time, dut.u_exu_pipeline.u_exu.i_uop.uop_immediate[ 7: 0],
                      dut.u_exu_pipeline.u_exu.i_uop.uop_immediate,
@@ -243,9 +243,9 @@ module isa_alu_stack_tb;
                      dut.u_exu_pipeline.u_exu.mem_valid,
                      dut.u_exu_pipeline.u_exu.disp_handled);
 
-        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd16).
+        // If block: Guard the following operations with rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid && (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd16).
         if (rst_n && trace_en && dut.u_exu_pipeline.u_exu.i_uop_valid &&
-            (dut.u_exu_pipeline.u_exu.i_uop.uop_opcode == 6'd16))
+            (dut.u_exu_pipeline.u_exu.i_uop.uopcode == 6'd16))
             $display("PUSHSTART t=%0t wrb=%b lp=%b fc=%b mce=%b tag=%02h act=%b",
                      $time, dut.u_exu_pipeline.u_exu.i_wrb_ready,
                      dut.u_exu_pipeline.u_exu.load_pending_r,

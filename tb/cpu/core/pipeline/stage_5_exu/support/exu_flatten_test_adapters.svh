@@ -301,7 +301,7 @@ module exu_dispatcher_test_adapter (
     assign o_divide_error = access.dut.divide_error;
     always @* begin
         force access.dut.int_exec_i_valid = i_valid;
-        force access.dut.uop_opcode = i_uop_opcode;
+        force access.dut.uopcode = i_uop_opcode;
         force access.dut.dispatch_src1_data = i_src1_data;
         force access.dut.dispatch_src2_data = i_src2_data;
         force access.dut.int_exec_i_immediate = i_immediate;
@@ -811,7 +811,7 @@ module exu_bit_mem_dispatch_test_adapter (
     assign o_result = access.dut.bit_mem_result;
     assign o_cf = access.dut.bit_mem_cf;
     always @* begin
-        force access.dut.uop_opcode = i_opcode;
+        force access.dut.uopcode = i_opcode;
         force access.dut.mem_operand = i_operand;
         force access.dut.bit_mem_i_index = i_index;
     end
@@ -1017,7 +1017,7 @@ module exu_int_integration_test_adapter (
         force access.dut.mem_access = i_mem_access;
         force access.dut.muldiv_dividend = i_muldiv_dividend;
         force access.dut.tttn = i_tttn;
-        force access.dut.uop_opcode = i_uop_opcode;
+        force access.dut.uopcode = i_uop_opcode;
     end
 endmodule
 

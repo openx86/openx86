@@ -98,10 +98,10 @@ module exu_memory_control (
     // offset alone would reuse the DS phys addr for the ES store and hang/corrupt.
 
     assign lsu_seg_req            = i_exu_lsu_seg_force ? i_exu_lsu_seg_index :
-                         (((i_reg_uop.uop_opcode == `UOP_PUSH) && !i_reg_uop.uop_mem_access) |
-                          ((i_reg_uop.uop_opcode == `UOP_POP) && !i_reg_uop.uop_mem_access) |
-                          ((i_reg_uop.uop_opcode == `UOP_CALL) && !i_reg_uop.uop_mem_access) |
-                          (i_reg_uop.uop_opcode == `UOP_RET)  |
+                         (((i_reg_uop.uopcode == `UOP_PUSH) && !i_reg_uop.uop_mem_access) |
+                          ((i_reg_uop.uopcode == `UOP_POP) && !i_reg_uop.uop_mem_access) |
+                          ((i_reg_uop.uopcode == `UOP_CALL) && !i_reg_uop.uop_mem_access) |
+                          (i_reg_uop.uopcode == `UOP_RET)  |
                           ((i_reg_uop_is_misc) &
                            ((i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_PUSH_SEG) |
                             (i_reg_uop.uop_immediate[ 7: 0] == `MISC_SUB_POP_SEG) |

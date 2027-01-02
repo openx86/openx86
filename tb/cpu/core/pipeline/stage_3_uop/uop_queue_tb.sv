@@ -62,7 +62,7 @@ module uop_queue_tb;
         pop       = 1'b0;
         repeat (2) @(negedge clk);
         rst_n = 1'b1;
-        input_uop.uop_opcode = `UOP_ADD;
+        input_uop.uopcode = `UOP_ADD;
         input_uop.uop_valid = 1'b1;
         push = 1'b1;
         for (int i = 0; i < 8; i++) begin
