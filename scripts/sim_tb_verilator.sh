@@ -94,7 +94,7 @@ find rtl -type f -name '*.sv' ! -name '*_pkg.sv' | LC_ALL=C sort >>"$RTL_LIST"
 CMDFILE="${OBJDIR}/verilator_tb.vf"
 CYCLE_CAPTURE_LINK_ARGS=""
 {
-  printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/pipeline/stage_5_exu"
+  printf '%s\n' "-Iinclude" "-Irtl/cpu" "-Irtl/cpu/include" "-Irtl/cpu/core/pipeline/stage_5_exu"
   cat "$RTL_LIST"
   # System and emulator testbenches share the trace and VGA recorder sources.
   case "$TB" in

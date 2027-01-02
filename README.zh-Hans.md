@@ -114,7 +114,7 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
                 bus_controller（地址译码）──▶ SDRAM / BIOS ROM / 芯片组 / IDE / VGA / SD
 ```
 
-流水线各级（目录 `rtl/cpu/pipeline/stage_*`）：
+流水线各级（目录 `rtl/cpu/core/pipeline/stage_*`）：
 
 | 级 | 顶层模块 | 职责 |
 | -- | -------- | ---- |
@@ -125,7 +125,7 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 | 5 | `exu` | 执行分发器：ALU/移位/数据传送/栈/串/访存/系统指令/x87/MMX 各执行单元 |
 | 6 | `wbu` | 回写 GPR/FLAGS/段/控制寄存器，推动 EIP，产生访存请求 |
 
-公共组件（`rtl/cpu/pipeline/common/`）：
+公共组件（`rtl/cpu/core/pipeline/common/`）：
 
 - `pipeline_controller`：流水线冲刷/停顿/重定向控制。
 - `eiu_exception_interrupt_unit` + `eiu_interrupt_delivery_unit`：异常/中断交付
@@ -144,11 +144,11 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 | `rtl/bus/bus_controller.sv` | CPU 总线译码中枢：RAM/ROM/芯片组/IDE/VGA 地址窗口分配、读写应答编排。 |
 | `rtl/bus/sdram_request_arbiter.sv` | ISA DMA、PCI DMA、VGA 和 CPU 的 SDRAM 请求所有权。 |
 | `rtl/cpu/cpu_top.sv` | 80486 引脚级 CPU 顶层：cpu_core + 无缓存适配器 + BIU + 突发控制器。 |
-| `rtl/cpu/cpu_core.sv` | 内核封装：流水线、MMU 子系统、GPR 与 x87 寄存器组及其他架构状态。 |
+| `rtl/cpu/core/cpu_core.sv` | 内核封装：流水线、MMU 子系统、GPR 与 x87 寄存器组及其他架构状态。 |
 | `rtl/bus/soc_bus_bridge.sv` | 80486 引脚级总线 ↔ SoC 内部简单总线协议桥。 |
-| `rtl/cpu/biu/biu_bus_interface_unit.sv` | 无缓存访问与页表走访的两主端口仲裁，锁存响应并按所有者回 ready。 |
-| `rtl/cpu/biu/biu_burst_controller.sv` | 80486 总线突发状态机：ADS# 时序、BE# 通道使能、写通道移位、存储读低对齐提取、I/O 直通。 |
-| `rtl/cpu/biu/biu_uncached_adapter.sv` | 无缓存 CPU 请求适配器：取指按对齐双字读、未对齐数据访存拆分/拼接、跨界写按对齐字节或半字拍拆分；孤儿请求（冲刷后请求方撤回 valid）完成时吞掉响应脉冲，防止错位响应污染流水线。 |
+| `rtl/cpu/core/biu/biu_bus_interface_unit.sv` | 无缓存访问与页表走访的两主端口仲裁，锁存响应并按所有者回 ready。 |
+| `rtl/cpu/core/biu/biu_burst_controller.sv` | 80486 总线突发状态机：ADS# 时序、BE# 通道使能、写通道移位、存储读低对齐提取、I/O 直通。 |
+| `rtl/cpu/core/biu/biu_uncached_adapter.sv` | 无缓存 CPU 请求适配器：取指按对齐双字读、未对齐数据访存拆分/拼接、跨界写按对齐字节或半字拍拆分；孤儿请求（冲刷后请求方撤回 valid）完成时吞掉响应脉冲，防止错位响应污染流水线。 |
 
 
 完整的模块、端口、参数、实例关系和测试路径见 [RTL 架构审查](docs/rtl-architecture-audit.md)。
@@ -192,7 +192,7 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
 | `mmu/segmentation/segment_load_unit` | 段加载单元：GDT/LDT 描述符读取（经数据端口）、far jump/call/ret、选择子检查、写回描述符缓存。 |
 | `mmu/tss/tss_privilege_stack` | TSS ESP0/SS0 读取用于特权级栈切换。 |
 
-### 寄存器堆（`rtl/cpu/register_file/`）
+### 寄存器堆（`rtl/cpu/core/register_file/`）
 
 - 通用寄存器：`rf_x86_gpr_{eax,ebx,ecx,edx,esi,edi,ebp,esp}`。
 - 段寄存器（选择子 + 隐藏描述符缓存）：`rf_x86_seg_{cs,ds,es,fs,gs,ss}`。
@@ -231,7 +231,7 @@ VGA 版 BIOS 输出位于 `artifacts/seabios-vga/`。
   - `emulator/tb/seabios_post_tb.sv`：SeaBIOS POST 全流程检查（reset/32-bit flat、标准版本横幅、
     Hard Disk/DVD/CD 启动失败序列与 `No bootable device.`、IVT 初始化与 flat halt）。
   - `tb/cpu/isa/*`：指令级 ISA 覆盖（ALU/栈/串/IO/原始冒险/指令足迹）。
-  - `tb/cpu/mmu/*`、`tb/cpu/pipeline/*`、`tb/cpu/biu/*` 等模块级 TB。
+  - `tb/cpu/mmu/*`、`tb/cpu/core/pipeline/*`、`tb/cpu/core/biu/*` 等模块级 TB。
 - **质量门槛**：lint 0 error、回归全 PASS、无新增可综合警告、不变量断言。
 
 ## FPGA（DE2-115）

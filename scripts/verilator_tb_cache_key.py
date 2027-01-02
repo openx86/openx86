@@ -15,7 +15,7 @@ INCLUDE_DIRS = (
     Path("include"),
     Path("rtl/cpu"),
     Path("rtl/cpu/include"),
-    Path("rtl/cpu/pipeline/stage_5_exu"),
+    Path("rtl/cpu/core/pipeline/stage_5_exu"),
 )
 HDL_SUFFIXES = {".sv", ".svh", ".v", ".vh", ".inc", ".hex", ".mem"}
 
